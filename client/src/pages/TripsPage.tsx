@@ -25,6 +25,12 @@ function TripsPage() {
       body: JSON.stringify({ name: nome, start, end }),
     });
 
+    if (!res.ok) {                                      // il server ha detto di no (es. 400)
+      const err = await res.json();                     // { error: "..." }
+      alert(err.error);                                 // mostro il motivo
+      return;                                           // mi fermo: non aggiungo niente alla lista
+    }
+
     const nuovoViaggio: Trip = await res.json();        // il server mi rimanda il viaggio con l'id
     setTrips([...trips, nuovoViaggio]);                 // lo aggiungo alla lista → React ridisegna
 
@@ -50,22 +56,29 @@ function TripsPage() {
         </ul>
         {/* lista degli input */}
       <form className="trip-form" onSubmit={handleSubmit}>
-        <label> name 
-          <input 
-            value={nome}                             
-            onChange={(e) => setNome(e.target.value)}/>
+        <label>
+          Nome
+          <input
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+            required />
         </label>
-        <label> start date
-          <input 
+        <label>
+          Data inizio
+          <input
             type="date"
-            value={start}                             
-            onChange={(e) => setStart(e.target.value)}/>
+            value={start}
+            onChange={(e) => setStart(e.target.value)}
+            required />
         </label>
-        <label> end date
-          <input 
+        <label>
+          Data fine
+          <input
             type="date"
-            value={end}                             
-            onChange={(e) => setEnd(e.target.value)}/>
+            min={start}                              // il calendario non fa scegliere giorni prima dell'inizio
+            value={end}
+            onChange={(e) => setEnd(e.target.value)}
+            required />
         </label>
         <button type="submit">Aggiungi</button>
       </form>
