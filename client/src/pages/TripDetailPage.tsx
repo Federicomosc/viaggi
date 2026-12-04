@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { Trip } from "../types";
 import Activities from "../components/Activities";
+import Checklist from "../components/Checklist";
 
 function TripDetailPage() {
   const { id } = useParams();
@@ -79,6 +80,7 @@ function TripDetailPage() {
         </>
       )}
       <Activities trip={trip} />
+      <Checklist trip={trip} />
     </main>
   );
 }

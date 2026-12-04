@@ -1,18 +1,56 @@
+// =============================================================
+//  DATABASE
+//  Apre il file SQLite e crea le tabelle (solo se non esistono).
+//  Gli altri file importano `db` da qui per leggere e scrivere.
+// =============================================================
+
 import { DatabaseSync } from "node:sqlite";
 
-// Apre il file viaggi.db (lo crea se non esiste)
+// Apre il file viaggi.db nella cartella da cui avvii il server
+// (lo crea se non esiste)
 export const db = new DatabaseSync("viaggi.db");
 
-// Attiva il controllo delle chiavi esterne (in SQLite è spento per default)
+// Attiva il controllo delle chiavi esterne (in SQLite è spento per default).
+// Senza questa riga, ON DELETE CASCADE non funzionerebbe.
 db.exec("PRAGMA foreign_keys = ON");
 
+// -------------------------------------------------------------
+//  TABELLA: trips (i viaggi)
+// -------------------------------------------------------------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS trips (
+    id    INTEGER PRIMARY KEY AUTOINCREMENT,
+    name  TEXT NOT NULL,
+    start TEXT NOT NULL,   -- data di inizio, formato AAAA-MM-GG
+    end   TEXT NOT NULL    -- data di fine,   formato AAAA-MM-GG
+  )
+`);
+
+// -------------------------------------------------------------
+//  TABELLA: activities (il programma di un viaggio)
+//  Ogni attività appartiene a un viaggio (trip_id).
+//  Se il viaggio viene eliminato, le sue attività spariscono (CASCADE).
+// -------------------------------------------------------------
 db.exec(`
   CREATE TABLE IF NOT EXISTS activities (
     id      INTEGER PRIMARY KEY AUTOINCREMENT,
     trip_id INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
-    date    TEXT NOT NULL,
-    time    TEXT,
+    date    TEXT NOT NULL,   -- giorno, formato AAAA-MM-GG
+    time    TEXT,            -- ora, facoltativa (es. "10:30")
     title   TEXT NOT NULL,
-    place   TEXT
+    place   TEXT             -- luogo, facoltativo
+  )
+`);
+
+// -------------------------------------------------------------
+//  TABELLA: checklist (le cose da portare)
+//  done: 0 = da fare, 1 = fatto (SQLite non ha vero/falso)
+// -------------------------------------------------------------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS checklist (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    trip_id INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+    text    TEXT NOT NULL,
+    done    INTEGER NOT NULL DEFAULT 0
   )
 `);

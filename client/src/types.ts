@@ -8,3 +8,10 @@ export type Activity = {
   title: string;
   place: string | null;   // può mancare
 };
+
+export type ChecklistItem = {
+  id: number;
+  trip_id: number;
+  text: string;
+  done: number;   // 0 = da fare, 1 = fatto
+};
