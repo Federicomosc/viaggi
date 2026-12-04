@@ -13,6 +13,7 @@ import express from "express";
 import { tripsRouter } from "./routes/trips";
 import { activitiesRouter } from "./routes/activities";
 import { checklistRouter } from "./routes/checklist";
+import { bookingsRouter } from "./routes/booking";
 
 const PORT = 3001;
 
@@ -27,6 +28,7 @@ app.use(express.json());
 app.use("/api", tripsRouter);
 app.use("/api", activitiesRouter);
 app.use("/api", checklistRouter);
+app.use("/api", bookingsRouter);       
 
 // Avvia il server e lo mette in ascolto sulla porta
 app.listen(PORT, () => console.log(`Server su http://localhost:${PORT}`));

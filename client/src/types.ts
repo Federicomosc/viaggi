@@ -15,3 +15,15 @@ export type ChecklistItem = {
   text: string;
   done: number;   // 0 = da fare, 1 = fatto
 };
+
+// I soli 4 tipi di prenotazione ammessi
+export type BookingType = "volo" | "hotel" | "treno" | "altro";
+
+export type Booking = {
+  id: number;
+  trip_id: number;
+  type: BookingType;     // non una stringa qualsiasi: solo uno di quei 4
+  title: string;
+  date: string;
+  code: string | null;   // codice di prenotazione, può mancare
+};

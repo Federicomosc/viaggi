@@ -54,3 +54,18 @@ db.exec(`
     done    INTEGER NOT NULL DEFAULT 0
   )
 `);
+
+// -------------------------------------------------------------
+//  TABELLA: bookings (le prenotazioni: voli, hotel, treni...)
+//  CHECK: il database accetta solo questi quattro tipi
+// -------------------------------------------------------------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS bookings (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    trip_id INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+    type    TEXT NOT NULL CHECK (type IN ('volo', 'hotel', 'treno', 'altro')),
+    title   TEXT NOT NULL,   -- es. "Ryanair FR1234"
+    date    TEXT NOT NULL,   -- formato AAAA-MM-GG
+    code    TEXT             -- codice di prenotazione, facoltativo
+  )
+`);
