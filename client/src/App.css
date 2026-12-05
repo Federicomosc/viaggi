@@ -85,8 +85,6 @@ main {
   font-size: 22px;
   line-height: 1;
 }
-
-
 /* =============================================================
    PEZZI COMUNI DELLE SCHEDE (Programma, Prenotazioni, ...)
    Stanno qui perché App.css si carica sempre, qualunque scheda apri.
@@ -182,4 +180,15 @@ main {
   background: var(--bianco);
   color: var(--nero);
   border: 1.5px solid var(--nero);
+}
+
+/* Due campi affiancati, larghi uguali (Dalle/Alle, Da/A, Partenza/Arrivo) */
+.modulo-coppia {
+  display: flex;
+  gap: 12px;
+}
+
+.modulo-coppia label {
+  flex: 1;
+  min-width: 0;
 }

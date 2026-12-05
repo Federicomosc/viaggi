@@ -93,6 +93,58 @@
   overflow-wrap: break-word;
 }
 
+/* La tratta: partenza a sinistra, arrivo a destra, una linea a puntini in mezzo */
+.carta-tratta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+
+.tappa {
+  max-width: 40%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* L'arrivo si allinea a destra */
+.tappa:last-child {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.tappa-luogo {
+  font-family: var(--titoli);
+  font-size: 32px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.tappa-lungo {
+  font-size: 18px;
+  overflow-wrap: break-word;
+}
+
+.tappa-ora {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* L'icona in mezzo, con i puntini a destra e a sinistra */
+.carta-linea {
+  flex-grow: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.carta-linea::before,
+.carta-linea::after {
+  content: "";
+  flex-grow: 1;
+  border-top: 2px dotted var(--nero);
+}
+
 /* Il codice, sotto la linea a puntini */
 .carta-codice {
   display: flex;

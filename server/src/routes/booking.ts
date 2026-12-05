@@ -19,7 +19,7 @@ const TYPES = ["volo", "hotel", "treno", "altro"];
 // -------------------------------------------------------------
 bookingsRouter.get("/trips/:id/bookings", (req, res) => {
   const bookings = db
-    .prepare("SELECT * FROM bookings WHERE trip_id = ? ORDER BY date")
+    .prepare("SELECT * FROM bookings WHERE trip_id = ? ORDER BY date, depart_time")
     .all(Number(req.params.id));
   res.json(bookings);
 });
@@ -29,7 +29,7 @@ bookingsRouter.get("/trips/:id/bookings", (req, res) => {
 // -------------------------------------------------------------
 bookingsRouter.post("/trips/:id/bookings", (req, res) => {
   const tripId = Number(req.params.id);
-  const { type, title, date, code } = req.body;
+  const { type, title, date, code, origin, destination, depart_time, arrive_time } = req.body;
 
   if (!type || !title || !date) {
     res.status(400).json({ error: "Tipo, titolo e data sono obbligatori" });
@@ -39,6 +39,12 @@ bookingsRouter.post("/trips/:id/bookings", (req, res) => {
   // Controllo io prima del database: così rispondo 400 con un messaggio chiaro
   if (!TYPES.includes(type)) {
     res.status(400).json({ error: "Tipo di prenotazione non valido" });
+    return;
+  }
+  
+  // "arriva alle 07:30" ha senso solo se c'è anche l'ora di partenza
+  if (arrive_time && !depart_time) {
+    res.status(400).json({ error: "Per l'ora di arrivo serve anche quella di partenza" });
     return;
   }
 
@@ -55,10 +61,16 @@ bookingsRouter.post("/trips/:id/bookings", (req, res) => {
     return;
   }
 
-  // code è facoltativo: se è vuoto ("") salvo null
+  // code, tratta e orari sono facoltativi: se sono vuoti ("") salvo null
   const result = db
-    .prepare("INSERT INTO bookings (trip_id, type, title, date, code) VALUES (?, ?, ?, ?, ?)")
-    .run(tripId, type, title, date, code || null);
+    .prepare(
+      `INSERT INTO bookings (trip_id, type, title, date, code, origin, destination, depart_time, arrive_time)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      tripId, type, title, date, code || null,
+      origin || null, destination || null, depart_time || null, arrive_time || null
+    );
 
   const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(result.lastInsertRowid);
   res.status(201).json(booking);

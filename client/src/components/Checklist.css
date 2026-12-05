@@ -110,14 +110,68 @@
   cursor: pointer;
 }
 
+
+/* "2 su 3" a destra del nome del gruppo */
+.gruppo-conto {
+  margin-left: auto;
+}
+
 /* ---------- Il campo per aggiungere ---------- */
 
 .aggiungi-voce {
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* fieldset raggruppa i bottoni dei gruppi; via il suo bordo di default */
+.gruppi {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.gruppi legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 14px;
+  color: var(--grafite);
+}
+
+.gruppi-scelte {
+  display: flex;
+  flex-wrap: wrap;               /* se non ci stanno su una riga, vanno a capo */
+  gap: 6px;
+}
+
+/* I gruppi: pillole bianche, quella scelta nera.
+   (Non ".gruppo": quel nome è già usato nella Home) */
+.scelta-gruppo {
+  height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--cemento);
+  border-radius: 20px;
+  background: var(--bianco);
+  color: var(--nero);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.scelta-gruppo[aria-pressed="true"] {
+  border-color: var(--nero);
+  background: var(--nero);
+  color: var(--bianco);
+}
+
+/* Il campo e il bottone +, uno accanto all'altro */
+.aggiungi-riga {
+  display: flex;
   gap: 8px;
 }
 
-.aggiungi-voce input {
+.aggiungi-riga input {
   -webkit-appearance: none;
   appearance: none;
   flex-grow: 1;
@@ -132,7 +186,7 @@
   font-size: 16px;               /* almeno 16px: sotto, l'iPhone fa lo zoom */
 }
 
-.aggiungi-voce button {
+.aggiungi-riga button {
   width: 50px;
   height: 50px;
   flex-shrink: 0;

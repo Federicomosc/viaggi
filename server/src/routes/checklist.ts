@@ -12,6 +12,9 @@ import { db } from "../db";
 
 export const checklistRouter = Router();
 
+// I gruppi ammessi (gli stessi del CHECK nella tabella)
+const CATEGORIES = ["documenti", "elettronica", "vestiti", "igiene", "altro"];
+
 // -------------------------------------------------------------
 //  LEGGI: le voci di un viaggio, nell'ordine in cui sono state create
 // -------------------------------------------------------------
@@ -27,7 +30,7 @@ checklistRouter.get("/trips/:id/checklist", (req, res) => {
 // -------------------------------------------------------------
 checklistRouter.post("/trips/:id/checklist", (req, res) => {
   const tripId = Number(req.params.id);
-  const { text } = req.body;
+  const { text, category } = req.body;
 
   if (!text) {
     res.status(400).json({ error: "Scrivi cosa portare" });
@@ -40,11 +43,16 @@ checklistRouter.post("/trips/:id/checklist", (req, res) => {
     res.status(404).json({ error: "Viaggio non trovato" });
     return;
   }
+  
+  if (category && !CATEGORIES.includes(category)) {
+    res.status(400).json({ error: "Gruppo non valido" });
+    return;
+  }
 
-  // id e done li riempie il database (automatico e DEFAULT 0)
+  // id e done li riempie il database (automatico e DEFAULT 0); il gruppo è facoltativo
   const result = db
-    .prepare("INSERT INTO checklist (trip_id, text) VALUES (?, ?)")
-    .run(tripId, text);
+    .prepare("INSERT INTO checklist (trip_id, text, category) VALUES (?, ?, ?)")
+    .run(tripId, text, category || null);
 
   const item = db.prepare("SELECT * FROM checklist WHERE id = ?").get(result.lastInsertRowid);
   res.status(201).json(item);

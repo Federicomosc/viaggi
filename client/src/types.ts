@@ -14,11 +14,15 @@ export type Activity = {
   category: Categoria | null;     // le attività vecchie non ce l'hanno
 };
 
+// I soli 5 gruppi della valigia ammessi
+export type Gruppo = "documenti" | "elettronica" | "vestiti" | "igiene" | "altro";
+
 export type ChecklistItem = {
   id: number;
   trip_id: number;
   text: string;
-  done: number;   // 0 = da fare, 1 = fatto
+  done: number;              // 0 = da fare, 1 = fatto
+  category: Gruppo | null;   // le voci di prima non ce l'hanno
 };
 
 // I soli 4 tipi di prenotazione ammessi
@@ -31,4 +35,8 @@ export type Booking = {
   title: string;
   date: string;
   code: string | null;   // codice di prenotazione, può mancare
+  origin: string | null;        // da dove parte, es. "MXP"
+  destination: string | null;   // dove arriva, es. "HND"
+  depart_time: string | null;   // "11:05"
+  arrive_time: string | null;   // "07:30"
 };

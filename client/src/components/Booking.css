@@ -85,6 +85,12 @@
   font-weight: 700;
 }
 
+/* "MXP 11:05 → HND 07:30" sotto il titolo */
+.biglietto-tratta {
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .biglietto-titolo {
   max-width: 100%;
   font-family: var(--titoli);
@@ -146,66 +152,4 @@
   bottom: -1.5px;
   border-bottom: none;
   border-radius: 8px 8px 0 0;
-}
-
-/* Il bottone che compare quando apri un biglietto */
-.biglietto-azioni {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 8px;
-}
-
-.biglietto-azioni button {
-  height: 44px;
-  padding: 0 16px;
-  border: 1.5px solid var(--nero);
-  border-radius: 22px;
-  background: var(--bianco);
-  color: var(--rosso-testo);
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-/* La riga tratteggiata quando in una sezione non c'è niente */
-.vuota {
-  width: 100%;
-  min-height: 56px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 14px;
-  border: 1.5px dashed var(--grafite);
-  border-radius: 10px;
-  background: none;
-  color: var(--grafite);
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-/* ---------- Il modulo per aggiungere ---------- */
-
-.modulo {
-  max-width: none;
-  margin: 0 0 14px;
-  padding: 16px;
-  border-radius: 8px;
-  background: var(--fondo);
-}
-
-.modulo-bottoni {
-  display: flex;
-  gap: 8px;
-}
-
-.modulo-bottoni button {
-  flex: 1;                       /* i due bottoni larghi uguali */
-}
-
-/* Il bottone secondario: bianco col bordo, invece che nero pieno */
-.trip-form .secondario {
-  background: var(--bianco);
-  color: var(--nero);
-  border: 1.5px solid var(--nero);
 }

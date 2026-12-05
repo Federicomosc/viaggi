@@ -234,7 +234,7 @@ function Activities() {
                     ))}
                   </div>
                 </fieldset>
-                <div className="modulo-ore">
+                <div className="modulo-coppia">
                   <label>
                     Dalle
                     <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />

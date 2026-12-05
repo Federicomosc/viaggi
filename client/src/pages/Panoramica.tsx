@@ -3,6 +3,7 @@ import { Link, useOutletContext } from "react-router";
 import type { Activity, Booking, BookingType, ChecklistItem, Trip } from "../types";
 import Icona from "../components/Icona";
 import { durata, elencoGiorni, giornoLungo, oggi } from "../date";
+import { copiaCodice } from "../copia";
 import "./Panoramica.css";
 
 // Il nome da scrivere sulla banda nera del biglietto
@@ -38,12 +39,9 @@ function Panoramica() {
   }, [trip.id]);
 
   async function copia(codice: string) {
-    try {
-      await navigator.clipboard.writeText(codice);
+    if (await copiaCodice(codice)) {
       setCopiato(true);
       setTimeout(() => setCopiato(false), 2000);
-    } catch {
-      alert(`Non riesco a copiarlo. Il codice è: ${codice}`);
     }
   }
 
@@ -144,6 +142,16 @@ function Panoramica() {
                 <span className="carta-data">{giornoLungo(prossimo.date)}</span>
               </div>
               <p className="carta-titolo">{prossimo.title}</p>
+              {/* Da dove a dove, in grande come su una carta d'imbarco */}
+              {prossimo.origin && prossimo.destination && (
+                <div className="carta-tratta">
+                  <Tappa luogo={prossimo.origin} ora={prossimo.depart_time} />
+                  <span className="carta-linea">
+                    <Icona nome={prossimo.type} size={18} />
+                  </span>
+                  <Tappa luogo={prossimo.destination} ora={prossimo.arrive_time} />
+                </div>
+              )}
               {prossimo.code && (
                 <div className="carta-codice">
                   <span className="carta-codice-testo">
@@ -203,6 +211,17 @@ function Panoramica() {
         )}
       </section>
     </>
+  );
+}
+
+// Un capo della tratta: il luogo in grande e, sotto, l'ora.
+// Le sigle corte ("HND") stanno in grande; i nomi lunghi ("Kyoto") un po' più piccoli.
+function Tappa({ luogo, ora }: { luogo: string; ora: string | null }) {
+  return (
+    <span className="tappa">
+      <span className={luogo.length > 4 ? "tappa-luogo tappa-lungo" : "tappa-luogo"}>{luogo}</span>
+      {ora && <span className="tappa-ora">{ora}</span>}
+    </span>
   );
 }
 

@@ -233,12 +233,3 @@
 }
 
 /* "Dalle" e "Alle" una accanto all'altra */
-.modulo-ore {
-  display: flex;
-  gap: 12px;
-}
-
-.modulo-ore label {
-  flex: 1;
-  min-width: 0;
-}

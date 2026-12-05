@@ -87,3 +87,19 @@ function aggiungiColonna(tabella: string, colonna: string, tipo: string) {
 // Tappa 8a: che tipo di attività è, e a che ora finisce (tutte e due facoltative)
 aggiungiColonna("activities", "category", "TEXT CHECK (category IN ('visita', 'cibo', 'shopping', 'altro'))");
 aggiungiColonna("activities", "end_time", "TEXT");
+
+
+// Tappa 8b: il gruppo di ogni cosa da portare (facoltativo: quelle di prima vanno in "Altro")
+aggiungiColonna(
+  "checklist",
+  "category",
+  "TEXT CHECK (category IN ('documenti', 'elettronica', 'vestiti', 'igiene', 'altro'))"
+);
+
+
+// Tappa 8c: la tratta e gli orari di voli e treni (tutti facoltativi)
+aggiungiColonna("bookings", "origin", "TEXT");        // da dove parte, es. "FCO"
+aggiungiColonna("bookings", "destination", "TEXT");   // dove arriva, es. "HND"
+aggiungiColonna("bookings", "depart_time", "TEXT");   // ora di partenza, es. "11:05"
+aggiungiColonna("bookings", "arrive_time", "TEXT");   // ora di arrivo, es. "07:30"
+

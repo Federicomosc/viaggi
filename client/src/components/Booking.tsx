@@ -3,14 +3,15 @@ import { useOutletContext } from "react-router";
 import type { Booking, BookingType, Trip } from "../types";
 import Icona from "./Icona";
 import { giornoBreve, oggi } from "../date";
+import { copiaCodice } from "../copia";
 import "./Booking.css";
 
 // Le sezioni della pagina, nell'ordine in cui compaiono.
 // Ogni tipo ha il suo colore del marchio, per il quadratino e il tagliando.
 const TIPI: { tipo: BookingType; nome: string; uno: string; esempio: string; colore: string }[] = [
-  { tipo: "volo", nome: "Voli", uno: "un volo", esempio: "Roma – Tokyo, AZ 784", colore: "nero" },
+  { tipo: "volo", nome: "Voli", uno: "un volo", esempio: "ITA Airways AZ 784", colore: "nero" },
   { tipo: "hotel", nome: "Hotel", uno: "un hotel", esempio: "Hotel Gracery, Shinjuku", colore: "rosso" },
-  { tipo: "treno", nome: "Treni", uno: "un treno", esempio: "Tokyo – Kyoto, Nozomi 21", colore: "cemento" },
+  { tipo: "treno", nome: "Treni", uno: "un treno", esempio: "Shinkansen Nozomi 21", colore: "cemento" },
   { tipo: "altro", nome: "Altro", uno: "un'altra prenotazione", esempio: "Museo Ghibli", colore: "grafite" },
 ];
 
@@ -23,6 +24,10 @@ function Bookings() {
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(trip.start);
   const [code, setCode] = useState("");
+  const [origin, setOrigin] = useState("");
+  const [destination, setDestination] = useState("");
+  const [departTime, setDepartTime] = useState("");
+  const [arriveTime, setArriveTime] = useState("");
 
   useEffect(() => {
     fetch(`/api/trips/${trip.id}/bookings`)
@@ -36,6 +41,10 @@ function Bookings() {
     setTitle("");
     setDate(trip.start);
     setCode("");
+    setOrigin("");
+    setDestination("");
+    setDepartTime("");
+    setArriveTime("");
   }
 
   async function handleAdd(e: React.FormEvent) {
@@ -44,7 +53,10 @@ function Bookings() {
     const res = await fetch(`/api/trips/${trip.id}/bookings`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type: aggiungo, title, date, code }),
+      body: JSON.stringify({
+        type: aggiungo, title, date, code,
+        origin, destination, depart_time: departTime, arrive_time: arriveTime,
+      }),
     });
 
     if (!res.ok) {
@@ -54,9 +66,12 @@ function Bookings() {
     }
 
     const nuova: Booking = await res.json();
-    // aggiungo e riordino per data
-    const lista = [...bookings, nuova].sort((a, b) => a.date.localeCompare(b.date));
-    setBookings(lista);
+    // aggiungo e riordino per data (e, nello stesso giorno, per ora di partenza)
+    setBookings((prima) =>
+      [...prima, nuova].sort((a, b) =>
+        (a.date + (a.depart_time ?? "")).localeCompare(b.date + (b.depart_time ?? ""))
+      )
+    );
     setAggiungo(null);                    // chiudo il modulo
   }
 
@@ -67,18 +82,13 @@ function Bookings() {
       alert("Non sono riuscito a eliminarla. Riprova.");
       return;
     }
-    setBookings(bookings.filter((x) => x.id !== b.id));
+    setBookings((prima) => prima.filter((x) => x.id !== b.id));
   }
 
   async function copia(b: Booking) {
-    if (!b.code) return;
-    try {
-      await navigator.clipboard.writeText(b.code);
+    if (b.code && (await copiaCodice(b.code))) {
       setCopiato(b.id);
       setTimeout(() => setCopiato(null), 2000);   // dopo 2 secondi torna a dire "Codice"
-    } catch {
-      // alcuni browser non lasciano copiare (per esempio da un indirizzo http)
-      alert(`Non riesco a copiarlo. Il codice è: ${b.code}`);
     }
   }
 
@@ -116,6 +126,33 @@ function Bookings() {
                   <input type="date" min={trip.start} max={trip.end}
                     value={date} onChange={(e) => setDate(e.target.value)} required />
                 </label>
+                {/* Tratta e orari: solo per voli e treni */}
+                {(tipo === "volo" || tipo === "treno") && (
+                  <>
+                    <div className="modulo-coppia">
+                      <label>
+                        Da
+                        <input value={origin} onChange={(e) => setOrigin(e.target.value)}
+                          placeholder={tipo === "volo" ? "FCO" : "Tokyo"} />
+                      </label>
+                      <label>
+                        A
+                        <input value={destination} onChange={(e) => setDestination(e.target.value)}
+                          placeholder={tipo === "volo" ? "HND" : "Kyoto"} />
+                      </label>
+                    </div>
+                    <div className="modulo-coppia">
+                      <label>
+                        Partenza
+                        <input type="time" value={departTime} onChange={(e) => setDepartTime(e.target.value)} />
+                      </label>
+                      <label>
+                        Arrivo
+                        <input type="time" value={arriveTime} onChange={(e) => setArriveTime(e.target.value)} />
+                      </label>
+                    </div>
+                  </>
+                )}
                 <label>
                   Codice (facoltativo)
                   <input value={code} onChange={(e) => setCode(e.target.value)} />
@@ -148,7 +185,7 @@ function Bookings() {
                       onCopia={() => copia(b)}
                     />
                     {aperta === b.id && (
-                      <div className="biglietto-azioni">
+                      <div className="azioni">
                         <button onClick={() => handleDelete(b)}>Elimina prenotazione</button>
                       </div>
                     )}
@@ -161,6 +198,14 @@ function Bookings() {
       })}
     </>
   );
+}
+
+// La tratta in una riga: "MXP 11:05 → HND 07:30".
+// Unisce solo i pezzi che ci sono; se non c'è niente, restituisce "".
+function tratta(b: Booking) {
+  const partenza = [b.origin, b.depart_time].filter(Boolean).join(" ");
+  const arrivo = [b.destination, b.arrive_time].filter(Boolean).join(" ");
+  return [partenza, arrivo].filter(Boolean).join(" → ");
 }
 
 // Un biglietto: a sinistra cosa e quando, a destra il tagliando col codice
@@ -183,6 +228,7 @@ function Biglietto({ b, colore, prossimo, aperto, copiato, onApri, onCopia }: Bi
           {giornoBreve(b.date)}
         </span>
         <span className="biglietto-titolo">{b.title}</span>
+        {tratta(b) && <span className="biglietto-tratta">{tratta(b)}</span>}
       </button>
 
       <button
