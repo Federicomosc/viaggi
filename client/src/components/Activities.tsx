@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import type { Activity, Trip } from "../types";
+import { useOutletContext } from "react-router";
 
-// Le props: cosa riceve questo componente
-type Props = { trip: Trip };
 
-function Activities({ trip }: Props) {
+function Activities() {
+  const trip = useOutletContext<Trip>();   // il viaggio arriva dalla cornice
   const [activities, setActivities] = useState<Activity[]>([]);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(trip.start);   // parte dal primo giorno del viaggio

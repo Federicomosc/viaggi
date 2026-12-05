@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Booking, BookingType, Trip } from "../types";
-
-type Props = { trip: Trip };
+import { useOutletContext } from "react-router";
 
 // Dizionario: dal tipo salvato ("hotel") al testo da mostrare ("🏨 Hotel")
 const LABELS: Record<BookingType, string> = {
@@ -11,7 +10,8 @@ const LABELS: Record<BookingType, string> = {
   altro: "📌 Altro",
 };
 
-function Bookings({ trip }: Props) {
+function Bookings() {
+  const trip = useOutletContext<Trip>();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [type, setType] = useState<BookingType>("volo");
   const [title, setTitle] = useState("");

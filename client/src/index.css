@@ -1,64 +1,41 @@
+/* =============================================================
+   KIPPU: colori, caratteri e regole di base
+   Tutti i colori stanno qui, con un nome. Nel resto del codice
+   usiamo il nome (var(--rosso)), mai il codice del colore.
+   ============================================================= */
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  /* I colori di Kippu */
+  --nero: #000000;
+  --bianco: #ffffff;
+  --rosso: #ff1e3c;        /* solo per riempire: barre, angoli, tagliandi */
+  --rosso-testo: #d0102c;  /* il rosso per le scritte su bianco (si legge meglio) */
+  --grafite: #4a4a4a;      /* testi secondari, come le date */
+  --cemento: #d4d4d4;      /* grigio chiaro: bordi, tagliandi dei treni */
+  --fondo: #f2f2f2;        /* lo sfondo grigio dietro le sezioni bianche */
+  --linea: #e3e3e3;        /* le righe sottili tra un elemento e l'altro */
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  /* I caratteri */
+  --titoli: 'Dela Gothic One', system-ui, sans-serif;
+  --testo: 'Zen Kaku Gothic New', system-ui, sans-serif;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  /* Nomi vecchi, ancora usati in App.css: li facciamo puntare
+     ai colori nuovi, così per ora non dobbiamo toccare App.css */
+  --text: var(--grafite);
+  --text-h: var(--nero);
+  --bg: var(--bianco);
+  --border: var(--cemento);
+  --accent: var(--nero);
+
+  font: 16px/1.5 var(--testo);
+  color: var(--nero);
+  background: var(--fondo);
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+/* Larghezze e altezze contano anche bordo e spazio interno
+   (molto più facile fare i conti) */
+* {
   box-sizing: border-box;
 }
 
@@ -66,46 +43,59 @@ body {
   margin: 0;
 }
 
+/* L'app è una colonna stretta come un telefono, anche sul computer */
+#root {
+  max-width: 480px;
+  min-height: 100svh;
+  margin: 0 auto;
+}
+
+/* Titoli: sempre col carattere grosso.
+   Dela Gothic One ha un solo peso: 400. Con un peso diverso
+   il browser inventerebbe un grassetto finto. */
 h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+h2,
+h3 {
+  font-family: var(--titoli);
+  font-weight: 400;
+  line-height: 1.1;
+  margin: 0;
 }
 
 h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
+  font-size: 30px;
 }
+
 h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
+  font-size: 18px;
 }
+
 p {
   margin: 0;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+/* I link non sono blu né sottolineati: prendono il colore di dove stanno */
+a {
+  color: inherit;
+  text-decoration: none;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+/* I bottoni usano il carattere dell'app, non quello del sistema */
+button,
+input,
+select {
+  font-family: inherit;
+}
+
+/* Il bordo rosso quando ti muovi con la tastiera (tasto Tab) */
+:focus-visible {
+  outline: 2px solid var(--rosso);
+  outline-offset: 2px;
+}
+
+/* La sezione bianca sul fondo grigio: il mattone di tutte le pagine */
+.sezione {
+  background: var(--bianco);
+  margin-top: 8px;
+  padding: 18px 20px 20px;
 }

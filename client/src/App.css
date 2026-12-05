@@ -83,3 +83,17 @@ li button {
   border: 1px solid var(--border);
   border-radius: 8px;
 }
+
+/* Logo + nome in cima alla Home */
+.marchio {
+  display: flex;          /* logo e nome uno accanto all'altro */
+  align-items: center;    /* centrati in altezza */
+  gap: 8px;               /* 8px di spazio tra i due */
+  height: 64px;
+}
+
+.marchio-nome {
+  font-family: var(--titoli);
+  font-size: 22px;
+  line-height: 1;
+}

@@ -1,0 +1,140 @@
+/* =============================================================
+   HOME: la pagina "I miei viaggi"
+   ============================================================= */
+
+.home {
+  min-height: 100svh;
+  padding: 0 20px 40px;
+  background: var(--bianco);   /* la Home è tutta bianca */
+}
+
+.home h1 {
+  padding: 14px 0 18px;
+}
+
+/* Il bottone tondo + in alto a destra */
+.tondo {
+  margin-left: auto;            /* lo spinge tutto a destra */
+  width: 44px;                  /* 44px: la misura minima comoda per un dito */
+  height: 44px;
+  border: none;
+  border-radius: 22px;          /* metà della larghezza = cerchio */
+  background: var(--nero);
+  color: var(--bianco);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Il modulo "nuovo viaggio", su un riquadro grigio */
+.home .nuovo {
+  max-width: none;
+  margin: 4px 0 8px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--fondo);
+}
+
+.vuoto {
+  color: var(--grafite);
+}
+
+/* ---------- Il biglietto nero ---------- */
+
+.prossimo {
+  position: relative;           /* l'angolo rosso si posiziona rispetto a questo */
+  overflow: hidden;             /* niente esce dagli angoli arrotondati */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 20px 20px 18px;
+  border-radius: 6px;
+  background: var(--nero);
+  color: var(--bianco);
+}
+
+.prossimo-strappo {
+  position: absolute;           /* tolto dal flusso: lo metto io dove voglio */
+  top: 0;
+  right: 0;
+  fill: var(--rosso);
+}
+
+.prossimo-sopra {
+  font-size: 13px;
+  color: var(--cemento);
+}
+
+.prossimo-nome {
+  margin-top: 4px;
+  padding-right: 40px;          /* il nome non finisce sotto l'angolo rosso */
+  font-family: var(--titoli);
+  font-size: 46px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;      /* un nome lunghissimo va a capo invece di uscire */
+}
+
+.prossimo-date {
+  margin-top: 2px;
+  font-size: 15px;
+  color: var(--cemento);
+}
+
+.prossimo-tag {
+  margin-top: 16px;
+  padding: 5px 10px;
+  border-radius: 3px;
+  background: var(--rosso);
+  color: var(--nero);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ---------- Le liste "Più avanti" e "Già fatti" ---------- */
+
+.gruppo {
+  margin: 28px 0 4px;
+  font-family: var(--testo);    /* qui niente carattere grosso: è un'etichetta */
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--grafite);
+}
+
+.lista {
+  list-style: none;             /* niente pallini */
+  margin: 0;
+  padding: 0;
+}
+
+.riga {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--cemento);
+}
+
+.riga-testo {
+  flex-grow: 1;                 /* occupa tutto lo spazio, la freccetta resta a destra */
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.riga-nome {
+  font-family: var(--titoli);
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.riga-date {
+  font-size: 14px;
+  color: var(--grafite);
+}
+
+/* I viaggi già fatti hanno il nome grigio */
+.passato .riga-nome {
+  color: var(--grafite);
+}

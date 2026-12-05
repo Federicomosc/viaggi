@@ -1,89 +1,145 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { Trip } from "../types";
+import Logo from "../components/Logo";
+import ProssimoViaggio from "../components/ProssimoViaggio";
+import { oggi, periodo, durata, giorni } from "../date";
+import "./TripsPage.css";
 
 function TripsPage() {
   // Stato: la lista dei viaggi, all'inizio vuota
   const [trips, setTrips] = useState<Trip[]>([]);
+  // Il modulo "nuovo viaggio" è aperto o chiuso?
+  const [showForm, setShowForm] = useState(false);
   const [nome, setNome] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
 
   // useEffect con [] = "esegui questo UNA volta, appena il componente appare"
   useEffect(() => {
-    fetch("/api/trips")                     // chiedo i viaggi al server
-      .then((res) => res.json())            // trasformo la risposta in dati JS
-      .then((data: Trip[]) => setTrips(data)); // li salvo nello stato → React ridisegna
+    fetch("/api/trips")
+      .then((res) => res.json())
+      .then((data: Trip[]) => setTrips(data));
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();                                 // niente ricaricamento
+    e.preventDefault();
 
-    const res = await fetch("/api/trips", {             // invio al server
+    const res = await fetch("/api/trips", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: nome, start, end }),
     });
 
-    if (!res.ok) {                                      // il server ha detto di no (es. 400)
-      const err = await res.json();                     // { error: "..." }
-      alert(err.error);                                 // mostro il motivo
-      return;                                           // mi fermo: non aggiungo niente alla lista
+    if (!res.ok) {
+      const err = await res.json();
+      alert(err.error);
+      return;
     }
 
-    const nuovoViaggio: Trip = await res.json();        // il server mi rimanda il viaggio con l'id
-    setTrips([...trips, nuovoViaggio]);                 // lo aggiungo alla lista → React ridisegna
+    const nuovoViaggio: Trip = await res.json();
+    setTrips([...trips, nuovoViaggio]);
 
-    setNome("");                                        // svuoto il modulo
+    setNome("");
     setStart("");
     setEnd("");
+    setShowForm(false);                                 // chiudo il modulo
   }
-  async function handleDelete(id: number) {
-    await fetch(`/api/trips/${id}`, { method: "DELETE" });  // dico al server di eliminarlo
-    setTrips(trips.filter((t) => t.id !== id));             // lo tolgo anche dallo schermo
-  }
+
+  // Divido i viaggi in "da fare" e "già fatti".
+  // Le date sono testi "AAAA-MM-GG": confrontarle come testo funziona,
+  // perché l'ordine alfabetico coincide con l'ordine delle date.
+  const today = oggi();
+  const futuri = trips
+    .filter((t) => t.end >= today)                      // non ancora finiti
+    .sort((a, b) => a.start.localeCompare(b.start));    // il più vicino per primo
+  const passati = trips
+    .filter((t) => t.end < today)                       // già finiti
+    .sort((a, b) => b.start.localeCompare(a.start));    // il più recente per primo
+
+  // Il primo dei futuri va nel biglietto nero, gli altri in "Più avanti"
+  const [prossimo, ...piuAvanti] = futuri;
 
   return (
-    <main>
-      <h1>I miei viaggi</h1>
-        <ul>
-          {trips.map((trip) => (
-            <li key={trip.id}>
-            <Link to={`/trips/${trip.id}`}>{trip.name}</Link>: dal {trip.start} al {trip.end}
-            <button onClick={() => handleDelete(trip.id)}>Elimina</button>
-            </li>
-          ))}
-        </ul>
-        {/* lista degli input */}
-      <form className="trip-form" onSubmit={handleSubmit}>
-        <label>
-          Nome
-          <input
-            value={nome}
-            onChange={(e) => setNome(e.target.value)}
-            required />
-        </label>
-        <label>
-          Data inizio
-          <input
-            type="date"
-            value={start}
-            onChange={(e) => setStart(e.target.value)}
-            required />
-        </label>
-        <label>
-          Data fine
-          <input
-            type="date"
-            min={start}                              // il calendario non fa scegliere giorni prima dell'inizio
-            value={end}
-            onChange={(e) => setEnd(e.target.value)}
-            required />
-        </label>
-        <button type="submit">Aggiungi</button>
-      </form>
+    <main className="home">
+      <header className="marchio">
+        <Logo />
+        <span className="marchio-nome">kippu</span>
+        <button
+          className="tondo"
+          aria-label="Nuovo viaggio"
+          aria-expanded={showForm}
+          onClick={() => setShowForm(!showForm)}
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M9 2 V16 M2 9 H16" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+          </svg>
+        </button>
+      </header>
 
+      {showForm && (
+        <form className="trip-form nuovo" onSubmit={handleSubmit}>
+          <label>
+            Dove vai?
+            <input value={nome} onChange={(e) => setNome(e.target.value)} required />
+          </label>
+          <label>
+            Partenza
+            <input type="date" value={start} onChange={(e) => setStart(e.target.value)} required />
+          </label>
+          <label>
+            Ritorno
+            <input type="date" min={start} value={end} onChange={(e) => setEnd(e.target.value)} required />
+          </label>
+          <button type="submit">Crea viaggio</button>
+        </form>
+      )}
+
+      <h1>I miei viaggi</h1>
+
+      {trips.length === 0 && (
+        <p className="vuoto">Nessun viaggio per ora. Tocca + per crearne uno.</p>
+      )}
+
+      {prossimo && <ProssimoViaggio trip={prossimo} />}
+
+      {piuAvanti.length > 0 && (
+        <>
+          <h2 className="gruppo">Più avanti</h2>
+          <ul className="lista">
+            {piuAvanti.map((t) => <RigaViaggio key={t.id} trip={t} />)}
+          </ul>
+        </>
+      )}
+
+      {passati.length > 0 && (
+        <>
+          <h2 className="gruppo">Già fatti</h2>
+          <ul className="lista">
+            {passati.map((t) => <RigaViaggio key={t.id} trip={t} passato />)}
+          </ul>
+        </>
+      )}
     </main>
+  );
+}
+
+// Una riga della lista: nome, date e la freccetta a destra
+function RigaViaggio({ trip, passato = false }: { trip: Trip; passato?: boolean }) {
+  return (
+    <li>
+      <Link to={`/trips/${trip.id}`} className={passato ? "riga passato" : "riga"}>
+        <span className="riga-testo">
+          <span className="riga-nome">{trip.name}</span>
+          <span className="riga-date">
+            {periodo(trip.start, trip.end)}, {giorni(durata(trip.start, trip.end))}
+          </span>
+        </span>
+        <svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true">
+          <path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </Link>
+    </li>
   );
 }
 

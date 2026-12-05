@@ -1,0 +1,156 @@
+/* =============================================================
+   PAGINA DEL VIAGGIO: parte nera, menu e schede
+   ============================================================= */
+
+.viaggio {
+  min-height: 100svh;
+  padding: 0;                     /* la parte nera va da bordo a bordo */
+}
+
+.caricamento {
+  padding: 20px;
+}
+
+/* ---------- La parte nera ---------- */
+
+.testata {
+  position: relative;             /* il menu ··· si posiziona rispetto a questa */
+  background: var(--nero);
+  color: var(--bianco);
+}
+
+.testata-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between; /* "Viaggi" a sinistra, ··· a destra */
+  padding: 6px 8px 0 6px;
+}
+
+.indietro {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 8px;
+  font-size: 15px;
+}
+
+.icona {
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--bianco);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Il menu che si apre sotto i tre puntini */
+.menu {
+  position: absolute;
+  top: 52px;
+  right: 12px;
+  z-index: 10;                    /* sta sopra a tutto il resto */
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  overflow: hidden;
+  border: 1.5px solid var(--nero);
+  border-radius: 8px;
+  background: var(--bianco);
+}
+
+.menu button {
+  height: 48px;
+  padding: 0 16px;
+  border: none;
+  background: none;
+  color: var(--nero);
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* una riga sottile tra un bottone e l'altro */
+.menu button + button {
+  border-top: 1px solid var(--linea);
+}
+
+.testata-corpo {
+  display: flex;
+  margin-top: 4px;
+}
+
+.testata-titolo {
+  flex-grow: 1;
+  min-width: 0;
+  padding: 0 12px 20px 20px;
+}
+
+.testata h1 {
+  font-size: 40px;
+  line-height: 1.05;
+  overflow-wrap: break-word;      /* una parola troppo lunga va a capo */
+}
+
+.testata-titolo p {
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--cemento);
+}
+
+/* Il tagliando a destra, staccato dai puntini */
+.tagliando {
+  width: 112px;
+  flex-shrink: 0;                 /* non si stringe mai */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;      /* numero e testo in basso */
+  padding: 0 16px 20px;
+  border-left: 2px dotted var(--grafite);
+}
+
+.tagliando-numero {
+  font-family: var(--titoli);
+  font-size: 40px;
+  line-height: 1;
+  color: var(--rosso);
+}
+
+.tagliando-testo {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--cemento);
+}
+
+/* ---------- Le schede ---------- */
+
+.schede {
+  position: sticky;               /* resta attaccata in alto quando scorri */
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 4px;
+  padding: 0 12px;
+  background: var(--bianco);
+  border-bottom: 1px solid var(--linea);
+  font-size: 14px;
+}
+
+.schede a {
+  flex: 1 1 auto;
+  padding: 14px 0 11px;
+  text-align: center;
+  color: var(--grafite);
+  border-bottom: 3px solid transparent;   /* la riga c'è sempre, ma invisibile */
+}
+
+/* La scheda aperta: NavLink le dà da solo la classe "active" */
+.schede a.active {
+  color: var(--nero);
+  font-weight: 700;
+  border-bottom-color: var(--rosso);
+}

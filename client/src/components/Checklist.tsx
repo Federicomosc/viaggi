@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import type { ChecklistItem, Trip } from "../types";
+import { useOutletContext } from "react-router";
 
-type Props = { trip: Trip };
 
-function Checklist({ trip }: Props) {
+function Checklist() {
+  const trip = useOutletContext<Trip>();   // il viaggio arriva dalla cornice
   const [items, setItems] = useState<ChecklistItem[]>([]);
   const [text, setText] = useState("");
 
