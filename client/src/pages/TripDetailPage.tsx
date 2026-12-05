@@ -149,9 +149,7 @@ function TripDetailPage() {
       )}
 
       {/* ---------- Qui React Router mette la scheda scelta ---------- */}
-      <section className="sezione">
-        <Outlet context={trip} />
-      </section>
+      <Outlet context={trip} />
     </main>
   );
 }

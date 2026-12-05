@@ -1,19 +1,25 @@
 import { useEffect, useState } from "react";
-import type { Booking, BookingType, Trip } from "../types";
 import { useOutletContext } from "react-router";
+import type { Booking, BookingType, Trip } from "../types";
+import Icona from "./Icona";
+import { giornoBreve, oggi } from "../date";
+import "./Booking.css";
 
-// Dizionario: dal tipo salvato ("hotel") al testo da mostrare ("🏨 Hotel")
-const LABELS: Record<BookingType, string> = {
-  volo: "✈️ Volo",
-  hotel: "🏨 Hotel",
-  treno: "🚆 Treno",
-  altro: "📌 Altro",
-};
+// Le sezioni della pagina, nell'ordine in cui compaiono.
+// Ogni tipo ha il suo colore del marchio, per il quadratino e il tagliando.
+const TIPI: { tipo: BookingType; nome: string; uno: string; esempio: string; colore: string }[] = [
+  { tipo: "volo", nome: "Voli", uno: "un volo", esempio: "Roma – Tokyo, AZ 784", colore: "nero" },
+  { tipo: "hotel", nome: "Hotel", uno: "un hotel", esempio: "Hotel Gracery, Shinjuku", colore: "rosso" },
+  { tipo: "treno", nome: "Treni", uno: "un treno", esempio: "Tokyo – Kyoto, Nozomi 21", colore: "cemento" },
+  { tipo: "altro", nome: "Altro", uno: "un'altra prenotazione", esempio: "Museo Ghibli", colore: "grafite" },
+];
 
 function Bookings() {
   const trip = useOutletContext<Trip>();
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [type, setType] = useState<BookingType>("volo");
+  const [aggiungo, setAggiungo] = useState<BookingType | null>(null);   // in quale sezione è aperto il modulo
+  const [aperta, setAperta] = useState<number | null>(null);            // il biglietto aperto (id)
+  const [copiato, setCopiato] = useState<number | null>(null);          // il codice appena copiato (id)
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(trip.start);
   const [code, setCode] = useState("");
@@ -24,13 +30,21 @@ function Bookings() {
       .then((data: Booking[]) => setBookings(data));
   }, [trip.id]);
 
+  // Apro il modulo nella sezione di quel tipo, vuoto
+  function apriModulo(tipo: BookingType) {
+    setAggiungo(tipo);
+    setTitle("");
+    setDate(trip.start);
+    setCode("");
+  }
+
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
 
     const res = await fetch(`/api/trips/${trip.id}/bookings`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type, title, date, code }),
+      body: JSON.stringify({ type: aggiungo, title, date, code }),
     });
 
     if (!res.ok) {
@@ -43,59 +57,148 @@ function Bookings() {
     // aggiungo e riordino per data
     const lista = [...bookings, nuova].sort((a, b) => a.date.localeCompare(b.date));
     setBookings(lista);
-
-    setTitle("");
-    setCode("");
+    setAggiungo(null);                    // chiudo il modulo
   }
 
-  async function handleDelete(id: number) {
-    await fetch(`/api/bookings/${id}`, { method: "DELETE" });
-    setBookings(bookings.filter((b) => b.id !== id));
+  async function handleDelete(b: Booking) {
+    if (!confirm(`Eliminare "${b.title}"?`)) return;
+    const res = await fetch(`/api/bookings/${b.id}`, { method: "DELETE" });
+    if (!res.ok) {
+      alert("Non sono riuscito a eliminarla. Riprova.");
+      return;
+    }
+    setBookings(bookings.filter((x) => x.id !== b.id));
   }
+
+  async function copia(b: Booking) {
+    if (!b.code) return;
+    try {
+      await navigator.clipboard.writeText(b.code);
+      setCopiato(b.id);
+      setTimeout(() => setCopiato(null), 2000);   // dopo 2 secondi torna a dire "Codice"
+    } catch {
+      // alcuni browser non lasciano copiare (per esempio da un indirizzo http)
+      alert(`Non riesco a copiarlo. Il codice è: ${b.code}`);
+    }
+  }
+
+  // La prima prenotazione da oggi in poi è "il prossimo"
+  // (arrivano dal server già in ordine di data)
+  const prossimo = bookings.find((b) => b.date >= oggi());
 
   return (
-    <section>
-      <h2>Prenotazioni</h2>
+    <>
+      {TIPI.map(({ tipo, nome, uno, esempio, colore }) => {
+        const lista = bookings.filter((b) => b.type === tipo);
 
-      {bookings.length === 0 && <p>Nessuna prenotazione.</p>}
+        return (
+          <section key={tipo} className="sezione">
+            <div className="sezione-testa">
+              <span className={`quadratino colore-${colore}`}>
+                <Icona nome={tipo} size={18} />
+              </span>
+              <h2>{nome}</h2>
+              {lista.length > 0 && <span className="conteggio">{lista.length}</span>}
+              <button className="aggiungi" aria-label={`Aggiungi ${uno}`} onClick={() => apriModulo(tipo)}>
+                <Icona nome="piu" size={18} />
+                Aggiungi
+              </button>
+            </div>
 
-      <ul>
-        {bookings.map((b) => (
-          <li key={b.id}>
-            <strong>{LABELS[b.type]}</strong> · {b.date} · {b.title}
-            {b.code && ` — Codice: ${b.code}`}
-            <button onClick={() => handleDelete(b.id)}>Elimina</button>
-          </li>
-        ))}
-      </ul>
+            {aggiungo === tipo && (
+              <form className="trip-form modulo" onSubmit={handleAdd}>
+                <label>
+                  Cosa hai prenotato?
+                  <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={esempio} required autoFocus />
+                </label>
+                <label>
+                  Data
+                  <input type="date" min={trip.start} max={trip.end}
+                    value={date} onChange={(e) => setDate(e.target.value)} required />
+                </label>
+                <label>
+                  Codice (facoltativo)
+                  <input value={code} onChange={(e) => setCode(e.target.value)} />
+                </label>
+                <div className="modulo-bottoni">
+                  <button type="submit">Salva</button>
+                  <button type="button" className="secondario" onClick={() => setAggiungo(null)}>Annulla</button>
+                </div>
+              </form>
+            )}
 
-      <form className="trip-form" onSubmit={handleAdd}>
-        <label>
-          Tipo
-          <select value={type} onChange={(e) => setType(e.target.value as BookingType)}>
-            <option value="volo">✈️ Volo</option>
-            <option value="hotel">🏨 Hotel</option>
-            <option value="treno">🚆 Treno</option>
-            <option value="altro">📌 Altro</option>
-          </select>
-        </label>
-        <label>
-          Descrizione
-          <input value={title} onChange={(e) => setTitle(e.target.value)}
-            placeholder="Ryanair FR1234" required />
-        </label>
-        <label>
-          Data
-          <input type="date" min={trip.start} max={trip.end}
-            value={date} onChange={(e) => setDate(e.target.value)} required />
-        </label>
-        <label>
-          Codice (facoltativo)
-          <input value={code} onChange={(e) => setCode(e.target.value)} />
-        </label>
-        <button type="submit">Aggiungi prenotazione</button>
-      </form>
-    </section>
+            {lista.length === 0 && aggiungo !== tipo && (
+              <button className="vuota" onClick={() => apriModulo(tipo)}>
+                <Icona nome="piu" size={18} />
+                Aggiungi {uno}
+              </button>
+            )}
+
+            {lista.length > 0 && (
+              <ul className="biglietti">
+                {lista.map((b) => (
+                  <li key={b.id}>
+                    <Biglietto
+                      b={b}
+                      colore={colore}
+                      prossimo={b.id === prossimo?.id}
+                      aperto={aperta === b.id}
+                      copiato={copiato === b.id}
+                      onApri={() => setAperta(aperta === b.id ? null : b.id)}
+                      onCopia={() => copia(b)}
+                    />
+                    {aperta === b.id && (
+                      <div className="biglietto-azioni">
+                        <button onClick={() => handleDelete(b)}>Elimina prenotazione</button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
+// Un biglietto: a sinistra cosa e quando, a destra il tagliando col codice
+type BigliettoProps = {
+  b: Booking;
+  colore: string;
+  prossimo: boolean;
+  aperto: boolean;
+  copiato: boolean;
+  onApri: () => void;
+  onCopia: () => void;
+};
+
+function Biglietto({ b, colore, prossimo, aperto, copiato, onApri, onCopia }: BigliettoProps) {
+  return (
+    <div className="biglietto">
+      <button className="biglietto-corpo" aria-expanded={aperto} onClick={onApri}>
+        <span className="biglietto-quando">
+          {prossimo && <span className="etichetta">Il prossimo</span>}
+          {giornoBreve(b.date)}
+        </span>
+        <span className="biglietto-titolo">{b.title}</span>
+      </button>
+
+      <button
+        className={`tagliando-codice colore-${colore}`}
+        onClick={onCopia}
+        disabled={!b.code}
+        aria-label={b.code ? `Copia il codice ${b.code}` : "Nessun codice"}
+      >
+        <span className="piccolo">{copiato ? "Copiato!" : b.code ? "Codice" : "Nessun codice"}</span>
+        {b.code && <span className="codice">{b.code}</span>}
+      </button>
+
+      {/* le due tacche dove il biglietto si strappa */}
+      <span className="tacca tacca-sopra" aria-hidden="true" />
+      <span className="tacca tacca-sotto" aria-hidden="true" />
+    </div>
   );
 }
 

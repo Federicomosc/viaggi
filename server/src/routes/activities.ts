@@ -11,6 +11,9 @@ import { db } from "../db";
 
 export const activitiesRouter = Router();
 
+// Le categorie ammesse (le stesse del CHECK nella tabella)
+const CATEGORIES = ["visita", "cibo", "shopping", "altro"];
+
 // -------------------------------------------------------------
 //  LEGGI: le attività di un viaggio, in ordine di giorno e ora
 // -------------------------------------------------------------
@@ -26,10 +29,21 @@ activitiesRouter.get("/trips/:id/activities", (req, res) => {
 // -------------------------------------------------------------
 activitiesRouter.post("/trips/:id/activities", (req, res) => {
   const tripId = Number(req.params.id);
-  const { date, time, title, place } = req.body;
+  const { date, time, end_time, title, place, category } = req.body;
 
   if (!title || !date) {
     res.status(400).json({ error: "Titolo e giorno sono obbligatori" });
+    return;
+  }
+  
+  if (category && !CATEGORIES.includes(category)) {
+    res.status(400).json({ error: "Categoria non valida" });
+    return;
+  }
+
+  // "fino alle 10:30" ha senso solo se c'è anche l'ora d'inizio
+  if (end_time && !time) {
+    res.status(400).json({ error: "Per l'ora di fine serve anche l'ora di inizio" });
     return;
   }
 
@@ -51,9 +65,12 @@ activitiesRouter.post("/trips/:id/activities", (req, res) => {
   }
 
   // time e place sono facoltativi: se sono vuoti ("") salvo null
+  // time, end_time, place e category sono facoltativi: se sono vuoti salvo null
   const result = db
-    .prepare("INSERT INTO activities (trip_id, date, time, title, place) VALUES (?, ?, ?, ?, ?)")
-    .run(tripId, date, time || null, title, place || null);
+    .prepare(
+      "INSERT INTO activities (trip_id, date, time, end_time, title, place, category) VALUES (?, ?, ?, ?, ?, ?, ?)"
+    )
+    .run(tripId, date, time || null, end_time || null, title, place || null, category || null);
 
   const activity = db.prepare("SELECT * FROM activities WHERE id = ?").get(result.lastInsertRowid);
   res.status(201).json(activity);

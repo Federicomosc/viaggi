@@ -1,15 +1,207 @@
-import { useOutletContext } from "react-router";
-import type { Trip } from "../types";
+import { useEffect, useState } from "react";
+import { Link, useOutletContext } from "react-router";
+import type { Activity, Booking, BookingType, ChecklistItem, Trip } from "../types";
+import Icona from "../components/Icona";
+import { durata, elencoGiorni, giornoLungo, oggi } from "../date";
+import "./Panoramica.css";
 
-// La scheda Panoramica. Per ora è un segnaposto:
-// la riempiamo nella tappa 7.
+// Il nome da scrivere sulla banda nera del biglietto
+const NOMI: Record<BookingType, string> = {
+  volo: "Volo",
+  hotel: "Hotel",
+  treno: "Treno",
+  altro: "Prenotazione",
+};
+
+// Tutto quello che serve alla Panoramica, preso dalle altre tre schede
+type Dati = { bookings: Booking[]; activities: Activity[]; items: ChecklistItem[] };
+
+// Una cosa da sistemare: cosa manca, un dettaglio, e in che scheda si sistema
+type Problema = {
+  icona: "hotel" | "calendario" | "valigia";
+  titolo: string;
+  dettaglio: string;
+  scheda: string;
+  giorno?: string;   // per il Programma: il giorno da aprire
+};
+
 function Panoramica() {
-  const trip = useOutletContext<Trip>();   // il viaggio arriva dalla cornice
+  const trip = useOutletContext<Trip>();
+  const [dati, setDati] = useState<Dati | null>(null);   // null = sto ancora caricando
+  const [copiato, setCopiato] = useState(false);
+
+  // Chiedo al server le tre liste insieme, e aspetto che arrivino tutte
+  useEffect(() => {
+    const chiedi = (cosa: string) => fetch(`/api/trips/${trip.id}/${cosa}`).then((res) => res.json());
+    Promise.all([chiedi("bookings"), chiedi("activities"), chiedi("checklist")])
+      .then(([bookings, activities, items]) => setDati({ bookings, activities, items }));
+  }, [trip.id]);
+
+  async function copia(codice: string) {
+    try {
+      await navigator.clipboard.writeText(codice);
+      setCopiato(true);
+      setTimeout(() => setCopiato(false), 2000);
+    } catch {
+      alert(`Non riesco a copiarlo. Il codice è: ${codice}`);
+    }
+  }
+
+  if (!dati) {
+    return (
+      <section className="sezione">
+        <p className="nota">Un attimo…</p>
+      </section>
+    );
+  }
+
+  const adesso = oggi();
+  const finito = trip.end < adesso;
+
+  // Il prossimo: la prima prenotazione da oggi in poi (arrivano già in ordine di data)
+  const future = dati.bookings.filter((b) => b.date >= adesso);
+  const prossimo = future[0];
+  const altre = future.length - 1;
+
+  // Le cose da sistemare, calcolate dai dati. A viaggio finito, niente.
+  const problemi: Problema[] = [];
+
+  if (!finito) {
+    // 1. Si dorme almeno una notte, ma non c'è nessun hotel
+    const notti = durata(trip.start, trip.end) - 1;
+    if (notti > 0 && !dati.bookings.some((b) => b.type === "hotel")) {
+      problemi.push({
+        icona: "hotel",
+        titolo: "Nessun hotel prenotato",
+        dettaglio: notti === 1 ? "Per 1 notte" : `Per ${notti} notti`,
+        scheda: "prenotazioni",
+      });
+    }
+
+    // 2. I giorni, da oggi in poi, senza niente in programma
+    const vuoti = elencoGiorni(trip.start, trip.end).filter(
+      (g) => g >= adesso && !dati.activities.some((a) => a.date === g)
+    );
+    if (vuoti.length === 1) {
+      problemi.push({
+        icona: "calendario",
+        titolo: `${giornoLungo(vuoti[0])} è ancora vuoto`,
+        dettaglio: "Nessuna attività in programma",
+        scheda: "programma",
+        giorno: vuoti[0],
+      });
+    }
+    if (vuoti.length > 1) {
+      problemi.push({
+        icona: "calendario",
+        titolo: `${vuoti.length} giorni ancora vuoti`,
+        dettaglio: `Il primo è ${giornoLungo(vuoti[0]).toLowerCase()}`,
+        scheda: "programma",
+        giorno: vuoti[0],
+      });
+    }
+
+    // 3. La valigia: vuota, oppure con cose ancora da preparare
+    const daFare = dati.items.filter((i) => !i.done).length;
+    if (dati.items.length === 0) {
+      problemi.push({ icona: "valigia", titolo: "La valigia è vuota", dettaglio: "Scrivi cosa portare", scheda: "valigia" });
+    } else if (daFare > 0) {
+      const percentuale = Math.round(((dati.items.length - daFare) / dati.items.length) * 100);
+      problemi.push({
+        icona: "valigia",
+        titolo: daFare === 1 ? "1 cosa da preparare" : `${daFare} cose da preparare`,
+        dettaglio: `La valigia è pronta al ${percentuale}%`,
+        scheda: "valigia",
+      });
+    }
+  }
 
   return (
     <>
-      <h2>Panoramica</h2>
-      <p>Qui arriveranno il prossimo biglietto, il percorso e le cose da sistemare di {trip.name}.</p>
+      {prossimo && (
+        <section className="sezione">
+          <div className="sezione-testa">
+            <h2>Il prossimo</h2>
+            {altre > 0 && (
+              <Link to="../prenotazioni" className="sezione-link">
+                {altre === 1 ? "poi un'altra" : `poi altre ${altre}`}
+              </Link>
+            )}
+          </div>
+
+          {/* Il mazzo: dietro al biglietto spuntano i bordi dei prossimi */}
+          <div className={`mazzo mazzo-${Math.min(altre, 2)}`}>
+            {altre >= 2 && <div className="dietro dietro-2" />}
+            {altre >= 1 && <div className="dietro dietro-1" />}
+
+            <div className="carta">
+              <svg className="carta-strappo" width="22" height="41" viewBox="0 0 22 41" aria-hidden="true">
+                <polygon points="0,0 22,0 22,41" />
+              </svg>
+              <div className="carta-banda">
+                <Icona nome={prossimo.type} size={18} />
+                <span className="carta-tipo">{NOMI[prossimo.type]}</span>
+                <span className="carta-data">{giornoLungo(prossimo.date)}</span>
+              </div>
+              <p className="carta-titolo">{prossimo.title}</p>
+              {prossimo.code && (
+                <div className="carta-codice">
+                  <span className="carta-codice-testo">
+                    <span className="piccolo">Codice prenotazione</span>
+                    <span className="codice">{prossimo.code}</span>
+                  </span>
+                  <button className="copia" onClick={() => copia(prossimo.code ?? "")}>
+                    {copiato ? "Copiato!" : "Copia"}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {!prossimo && !finito && (
+        <section className="sezione">
+          <div className="sezione-testa">
+            <h2>Il prossimo</h2>
+          </div>
+          <Link to="../prenotazioni" className="vuota">
+            <Icona nome="piu" size={18} />
+            Aggiungi un volo, un hotel o un treno
+          </Link>
+        </section>
+      )}
+
+      <section className="sezione">
+        <div className="sezione-testa">
+          <h2>Da sistemare</h2>
+          {problemi.length > 0 && <span className="pallino">{problemi.length}</span>}
+        </div>
+
+        {problemi.length === 0 ? (
+          <p className="nota">
+            {finito ? "Il viaggio è finito: non c'è più niente da sistemare." : "Tutto a posto: non manca niente."}
+          </p>
+        ) : (
+          <ul className="problemi">
+            {problemi.map((p) => (
+              <li key={p.scheda}>
+                {/* state: un messaggio per la scheda che si apre (qui, quale giorno mostrare) */}
+                <Link to={`../${p.scheda}`} state={{ giorno: p.giorno }} className="problema">
+                  <span className="problema-icona">
+                    <Icona nome={p.icona} />
+                  </span>
+                  <span className="problema-testo">
+                    <span className="problema-titolo">{p.titolo}</span>
+                    <span className="problema-dettaglio">{p.dettaglio}</span>
+                  </span>
+                  <Icona nome="avanti" size={18} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   );
 }

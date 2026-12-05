@@ -1,0 +1,199 @@
+/* =============================================================
+   PANORAMICA: il prossimo biglietto e le cose da sistemare
+   ============================================================= */
+
+.nota {
+  color: var(--grafite);
+}
+
+/* "poi altre 2": porta alle Prenotazioni */
+.sezione-link {
+  margin: -10px 0 -10px auto;    /* auto a sinistra: tutto a destra */
+  padding: 10px 0;               /* il tocco è più alto del testo */
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Il mazzo di biglietti ---------- */
+
+.mazzo {
+  position: relative;            /* i biglietti dietro si posizionano rispetto a questo */
+}
+
+/* Spazio sotto per i bordi che spuntano */
+.mazzo-1 {
+  margin-bottom: 7px;
+}
+
+.mazzo-2 {
+  margin-bottom: 14px;
+}
+
+.dietro {
+  position: absolute;
+  border: 1.5px solid var(--nero);
+  border-radius: 10px;
+}
+
+.dietro-1 {
+  inset: 7px 9px -7px;           /* sopra, ai lati, sotto: 7px più giù e 9px più stretto */
+  background: var(--bianco);
+}
+
+.dietro-2 {
+  inset: 14px 18px -14px;
+  background: var(--cemento);
+}
+
+/* ---------- Il biglietto ---------- */
+
+.carta {
+  position: relative;            /* sta sopra ai biglietti dietro */
+  overflow: hidden;
+  border: 1.5px solid var(--nero);
+  border-radius: 10px;
+  background: var(--bianco);
+}
+
+/* L'angolo rosso in alto a destra, come sulla Home */
+.carta-strappo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  fill: var(--rosso);
+}
+
+.carta-banda {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 36px 11px 16px;  /* a destra lascia posto all'angolo rosso */
+  background: var(--nero);
+  color: var(--bianco);
+}
+
+.carta-tipo {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.carta-data {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--cemento);
+}
+
+.carta-titolo {
+  padding: 14px 16px 16px;
+  font-family: var(--titoli);
+  font-size: 24px;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+
+/* Il codice, sotto la linea a puntini */
+.carta-codice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px 12px;
+  border-top: 2px dotted var(--nero);
+}
+
+.carta-codice-testo {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.carta-codice .piccolo {
+  font-size: 12px;
+  color: var(--grafite);
+}
+
+.carta-codice .codice {
+  font-family: var(--titoli);
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.copia {
+  min-width: 96px;               /* non cambia larghezza quando diventa "Copiato!" */
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0 18px;
+  border: none;
+  border-radius: 6px;
+  background: var(--nero);
+  color: var(--bianco);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- Da sistemare ---------- */
+
+/* Il pallino rosso col numero, accanto al titolo */
+.pallino {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 12px;
+  background: var(--rosso);
+  color: var(--nero);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.problemi {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.problemi li + li {
+  border-top: 1px solid var(--linea);
+}
+
+.problema {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 0;
+}
+
+.problema-icona {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--fondo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.problema-testo {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.problema-titolo {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.problema-dettaglio {
+  font-size: 13px;
+  color: var(--grafite);
+}

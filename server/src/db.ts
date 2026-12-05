@@ -69,3 +69,21 @@ db.exec(`
     code    TEXT             -- codice di prenotazione, facoltativo
   )
 `);
+
+// -------------------------------------------------------------
+//  COLONNE AGGIUNTE DOPO
+//  CREATE TABLE IF NOT EXISTS non tocca una tabella che esiste già,
+//  quindi le colonne nuove vanno aggiunte con ALTER TABLE.
+//  Questa funzione la aggiunge solo se manca: così il server
+//  si può riavviare quante volte vuoi senza errori.
+// -------------------------------------------------------------
+function aggiungiColonna(tabella: string, colonna: string, tipo: string) {
+  const colonne = db.prepare(`PRAGMA table_info(${tabella})`).all() as { name: string }[];
+  if (!colonne.some((c) => c.name === colonna)) {
+    db.exec(`ALTER TABLE ${tabella} ADD COLUMN ${colonna} ${tipo}`);
+  }
+}
+
+// Tappa 8a: che tipo di attività è, e a che ora finisce (tutte e due facoltative)
+aggiungiColonna("activities", "category", "TEXT CHECK (category IN ('visita', 'cibo', 'shopping', 'altro'))");
+aggiungiColonna("activities", "end_time", "TEXT");

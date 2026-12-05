@@ -1,0 +1,244 @@
+/* =============================================================
+   PROGRAMMA: la striscia dei giorni e le attività
+   ============================================================= */
+
+/* La sezione dei giorni: la striscia va da un bordo all'altro */
+.sezione-giorni {
+  padding: 12px 0 16px;
+}
+
+.giorni {
+  display: flex;
+  gap: 4px;
+  padding: 0 14px;
+  overflow-x: auto;              /* nei viaggi lunghi scorre di lato */
+  scrollbar-width: none;         /* niente barra di scorrimento */
+}
+
+.giorni::-webkit-scrollbar {
+  display: none;                 /* stessa cosa per Safari */
+}
+
+.giorno {
+  flex: 1 0 44px;                /* almeno 44px; se c'è posto, si allargano... */
+  max-width: 64px;               /* ...ma non troppo, nei viaggi corti */
+  height: 64px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: var(--bianco);
+  color: var(--nero);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Il giorno scelto: nero pieno */
+.giorno[aria-pressed="true"] {
+  background: var(--nero);
+  color: var(--bianco);
+}
+
+.giorno-nome {
+  font-size: 11px;
+  line-height: 1;
+  color: var(--grafite);
+}
+
+.giorno[aria-pressed="true"] .giorno-nome {
+  color: var(--cemento);
+}
+
+.giorno-numero {
+  font-family: var(--titoli);
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* Il puntino rosso sotto i giorni che hanno qualcosa in programma */
+.puntino {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.puntino-pieno {
+  background: var(--rosso);
+}
+
+/* "Domenica 11 aprile" e quante attività ci sono */
+.giorno-titolo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 16px 20px 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--linea);
+}
+
+.giorno-titolo h2 {
+  font-size: 22px;
+}
+
+.giorno-titolo .conteggio {
+  margin-left: auto;
+}
+
+/* ---------- Le attività ---------- */
+
+.attivita {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* una riga sottile tra un'attività e l'altra */
+.attivita li + li {
+  border-top: 1px solid var(--linea);
+}
+
+.attivita-riga {
+  width: 100%;
+  margin: 0;
+  padding: 12px 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--nero);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-family: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* L'ora d'inizio, e sotto "fino 10:30" */
+.ora-colonna {
+  width: 66px;                   /* ci sta anche "00:00", la più larga */
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ora {
+  font-family: var(--titoli);
+  font-size: 16px;
+  line-height: 22px;
+}
+
+/* La prossima attività di oggi: l'ora in rosso */
+.ora-prossima {
+  color: var(--rosso-testo);
+}
+
+.fino {
+  font-size: 12px;
+  color: var(--grafite);
+}
+
+/* Il quadratino grigio con l'icona della categoria */
+.attivita-icona {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--fondo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.attivita-testo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.attivita-categoria {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--grafite);
+}
+
+.attivita-titolo {
+  font-weight: 700;
+  line-height: 22px;
+  overflow-wrap: break-word;
+}
+
+.attivita-luogo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--grafite);
+}
+
+.attivita-luogo svg {
+  flex-shrink: 0;
+}
+
+/* ---------- Il modulo: categoria e ore ---------- */
+
+/* fieldset raggruppa i bottoni delle categorie; via il suo bordo di default */
+.categorie {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.categorie legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 600;
+}
+
+/* Quattro bottoni larghi uguali, su una riga */
+.categorie-scelte {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+/* .trip-form davanti: deve battere ".trip-form button" (nero pieno) */
+.trip-form .categoria {
+  height: 64px;
+  padding: 0;
+  border: 1.5px solid var(--cemento);
+  border-radius: 8px;
+  background: var(--bianco);
+  color: var(--nero);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.trip-form .categoria[aria-pressed="true"] {
+  border-color: var(--nero);
+  background: var(--nero);
+  color: var(--bianco);
+}
+
+/* "Dalle" e "Alle" una accanto all'altra */
+.modulo-ore {
+  display: flex;
+  gap: 12px;
+}
+
+.modulo-ore label {
+  flex: 1;
+  min-width: 0;
+}

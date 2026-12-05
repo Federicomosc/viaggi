@@ -1,0 +1,147 @@
+/* =============================================================
+   VALIGIA: quante cose sono pronte, la lista e il campo per aggiungere
+   ============================================================= */
+
+/* "14 su 20  cose pronte" */
+.pronte {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.pronte-numero {
+  font-family: var(--titoli);
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.pronte-testo {
+  font-size: 15px;
+  color: var(--grafite);
+}
+
+/* La barra: grigia sotto, rossa per la parte pronta */
+.barra {
+  height: 8px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--linea);
+}
+
+.barra-piena {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--rosso);
+  transition: width 0.3s;        /* quando spunti, la barra cresce piano */
+}
+
+/* Chi ha chiesto al sistema "meno movimento" non vede l'animazione */
+@media (prefers-reduced-motion: reduce) {
+  .barra-piena {
+    transition: none;
+  }
+}
+
+.valigia-vuota {
+  color: var(--grafite);
+}
+
+/* ---------- La lista ---------- */
+
+.voci {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.voce {
+  display: flex;
+  align-items: center;
+}
+
+/* una riga sottile tra una voce e l'altra */
+.voce + .voce {
+  border-top: 1px solid var(--linea);
+}
+
+/* Tutta la riga è cliccabile: tocchi il testo e si spunta */
+.voce-spunta {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+
+.voce-spunta input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--nero);     /* la spunta nera invece che blu */
+  cursor: pointer;
+}
+
+.voce-testo {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.voce-fatta {
+  color: var(--grafite);
+}
+
+.voce-elimina {
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;           /* la X si allinea al bordo, il tocco resta grande */
+  padding: 0;
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  color: var(--grafite);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* ---------- Il campo per aggiungere ---------- */
+
+.aggiungi-voce {
+  display: flex;
+  gap: 8px;
+}
+
+.aggiungi-voce input {
+  -webkit-appearance: none;
+  appearance: none;
+  flex-grow: 1;
+  min-width: 0;
+  height: 50px;
+  padding: 0 14px;
+  border: 1.5px solid var(--nero);
+  border-radius: 8px;
+  background: var(--bianco);
+  color: var(--nero);
+  font-family: inherit;
+  font-size: 16px;               /* almeno 16px: sotto, l'iPhone fa lo zoom */
+}
+
+.aggiungi-voce button {
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 8px;
+  background: var(--nero);
+  color: var(--bianco);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}

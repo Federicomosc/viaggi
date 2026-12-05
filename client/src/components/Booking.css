@@ -1,0 +1,211 @@
+/* =============================================================
+   PRENOTAZIONI: una sezione per tipo, e i biglietti
+   ============================================================= */
+
+
+.quadratino {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* I colori dei tipi: sfondo e colore del testo (e delle icone) */
+.colore-nero {
+  background: var(--nero);
+  color: var(--bianco);
+}
+
+.colore-rosso {
+  background: var(--rosso);
+  color: var(--nero);
+}
+
+.colore-cemento {
+  background: var(--cemento);
+  color: var(--nero);
+}
+
+.colore-grafite {
+  background: var(--grafite);
+  color: var(--bianco);
+}
+
+/* ---------- I biglietti ---------- */
+
+.biglietti {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.biglietto {
+  position: relative;            /* le tacche si posizionano rispetto a questo */
+  display: flex;
+  border: 1.5px solid var(--nero);
+  border-radius: 10px;
+  background: var(--bianco);
+}
+
+.biglietto-corpo {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px 14px 16px;
+  border: none;
+  background: none;
+  color: var(--nero);
+  text-align: left;
+  cursor: pointer;
+}
+
+.biglietto-quando {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--grafite);
+}
+
+.etichetta {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--fondo);
+  color: var(--rosso-testo);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.biglietto-titolo {
+  max-width: 100%;
+  font-family: var(--titoli);
+  font-size: 19px;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+/* Il tagliando col codice: toccalo e il codice si copia */
+.tagliando-codice {
+  width: 108px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0 12px;
+  border: none;
+  border-left: 2px dotted var(--nero);
+  border-radius: 0 8.5px 8.5px 0;  /* segue gli angoli tondi del biglietto */
+  text-align: left;
+  cursor: pointer;
+}
+
+.tagliando-codice:disabled {
+  cursor: default;
+}
+
+.tagliando-codice .piccolo {
+  font-size: 12px;
+}
+
+.tagliando-codice .codice {
+  font-family: var(--titoli);
+  font-size: 13px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;      /* va a capo solo se il codice è lunghissimo */
+}
+
+/* Le tacche: due mezzi cerchi bianchi che "mordono" il bordo,
+   sopra e sotto la linea a puntini, come i buchi di un biglietto vero */
+.tacca {
+  position: absolute;
+  right: 99px;                   /* centrata sui puntini: 108 − 1 − metà tacca (8) */
+  width: 16px;
+  height: 9.5px;                 /* 1.5 per coprire il bordo + 8 di morso */
+  background: var(--bianco);
+  border: 1.5px solid var(--nero);
+}
+
+.tacca-sopra {
+  top: -1.5px;                   /* sale sopra il bordo e lo copre */
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+}
+
+.tacca-sotto {
+  bottom: -1.5px;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+}
+
+/* Il bottone che compare quando apri un biglietto */
+.biglietto-azioni {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+}
+
+.biglietto-azioni button {
+  height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--nero);
+  border-radius: 22px;
+  background: var(--bianco);
+  color: var(--rosso-testo);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* La riga tratteggiata quando in una sezione non c'è niente */
+.vuota {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 1.5px dashed var(--grafite);
+  border-radius: 10px;
+  background: none;
+  color: var(--grafite);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- Il modulo per aggiungere ---------- */
+
+.modulo {
+  max-width: none;
+  margin: 0 0 14px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--fondo);
+}
+
+.modulo-bottoni {
+  display: flex;
+  gap: 8px;
+}
+
+.modulo-bottoni button {
+  flex: 1;                       /* i due bottoni larghi uguali */
+}
+
+/* Il bottone secondario: bianco col bordo, invece che nero pieno */
+.trip-form .secondario {
+  background: var(--bianco);
+  color: var(--nero);
+  border: 1.5px solid var(--nero);
+}

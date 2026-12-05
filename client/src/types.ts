@@ -1,12 +1,17 @@
 export type Trip = { id: number; name: string; start: string; end: string };
 
+// Le sole 4 categorie di attività ammesse
+export type Categoria = "visita" | "cibo" | "shopping" | "altro";
+
 export type Activity = {
   id: number;
   trip_id: number;
   date: string;
-  time: string | null;    // può mancare
+  time: string | null;            // può mancare
+  end_time: string | null;        // a che ora finisce, può mancare
   title: string;
-  place: string | null;   // può mancare
+  place: string | null;           // può mancare
+  category: Categoria | null;     // le attività vecchie non ce l'hanno
 };
 
 export type ChecklistItem = {

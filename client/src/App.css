@@ -57,18 +57,6 @@ main {
   cursor: pointer;      /* manina al passaggio del mouse */
 }
 
-li button {
-  margin-left: 12px;
-  padding: 4px 10px;
-  font-family: inherit;
-  font-size: 14px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: none;
-  color: var(--text);
-  cursor: pointer;
-}
-
 /* Il menu a tendina: come gli input, ma con la sua freccina */
 .trip-form select {
   box-sizing: border-box;
@@ -96,4 +84,102 @@ li button {
   font-family: var(--titoli);
   font-size: 22px;
   line-height: 1;
+}
+
+
+/* =============================================================
+   PEZZI COMUNI DELLE SCHEDE (Programma, Prenotazioni, ...)
+   Stanno qui perché App.css si carica sempre, qualunque scheda apri.
+   ============================================================= */
+
+/* La testa di una sezione: titolo a sinistra, "Aggiungi" a destra */
+.sezione-testa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  margin-bottom: 14px;
+}
+
+.conteggio {
+  font-size: 13px;
+  color: var(--grafite);
+}
+
+.aggiungi {
+  margin: -5px -8px -5px auto;   /* auto a sinistra: lo spinge tutto a destra */
+  height: 44px;
+  padding: 0 8px;
+  border: none;
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--nero);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Il bottone "Elimina" che compare quando apri un elemento */
+.azioni {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 0;
+}
+
+.azioni button {
+  height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1.5px solid var(--nero);
+  border-radius: 22px;
+  background: var(--bianco);
+  color: var(--rosso-testo);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* La riga tratteggiata quando in una sezione non c'è niente */
+.vuota {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 1.5px dashed var(--grafite);
+  border-radius: 10px;
+  background: none;
+  color: var(--grafite);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Il modulo per aggiungere, dentro una sezione */
+.modulo {
+  max-width: none;
+  margin: 0 0 14px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--fondo);
+}
+
+.modulo-bottoni {
+  display: flex;
+  gap: 8px;
+}
+
+.modulo-bottoni button {
+  flex: 1;                       /* i due bottoni larghi uguali */
+}
+
+/* Il bottone secondario: bianco col bordo, invece che nero pieno */
+.trip-form .secondario {
+  background: var(--bianco);
+  color: var(--nero);
+  border: 1.5px solid var(--nero);
 }

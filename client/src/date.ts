@@ -70,3 +70,46 @@ export function contoAllaRovescia(start: string, end: string): { numero: string;
   if (adesso <= end) return { numero: String(-mancano + 1), testo: `giorno di ${totale}` };
   return { numero: String(totale), testo: "giorni di viaggio, finito" };
 }
+const GIORNI = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+const GIORNI_LUNGHI = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"];
+
+// Che giorno della settimana è: 0 = domenica, 1 = lunedì, ...
+function settimana(data: string): number {
+  const { anno, mese, giorno } = parti(data);
+  return new Date(Date.UTC(anno, mese - 1, giorno)).getUTCDay();
+}
+
+// "2027-04-11" → "dom"
+export function giornoSettimana(data: string): string {
+  return GIORNI[settimana(data)];
+}
+
+// "2027-04-11" → "dom 11 aprile"
+export function giornoBreve(data: string): string {
+  const { mese, giorno } = parti(data);
+  return `${GIORNI[settimana(data)]} ${giorno} ${MESI[mese - 1]}`;
+}
+
+// "2027-04-11" → "Domenica 11 aprile"
+export function giornoLungo(data: string): string {
+  const { mese, giorno } = parti(data);
+  return `${GIORNI_LUNGHI[settimana(data)]} ${giorno} ${MESI[mese - 1]}`;
+}
+
+// Tutti i giorni del viaggio, dal primo all'ultimo:
+// ("2027-03-30", "2027-04-01") → ["2027-03-30", "2027-03-31", "2027-04-01"]
+export function elencoGiorni(start: string, end: string): string[] {
+  const { anno, mese, giorno } = parti(start);
+  return Array.from({ length: durata(start, end) }, (_, i) =>
+    // Date.UTC sa che il "32 marzo" è il 1° aprile: passa da solo al mese dopo
+    new Date(Date.UTC(anno, mese - 1, giorno + i)).toISOString().slice(0, 10)
+  );
+}
+
+// L'ora di adesso, "HH:MM", nello stesso formato delle attività
+export function oraAdesso(): string {
+  const d = new Date();
+  const ore = String(d.getHours()).padStart(2, "0");
+  const minuti = String(d.getMinutes()).padStart(2, "0");
+  return `${ore}:${minuti}`;
+}
