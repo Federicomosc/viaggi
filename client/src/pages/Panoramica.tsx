@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router";
-import type { Activity, Booking, BookingType, ChecklistItem, Trip } from "../types";
+import type { Activity, Booking, BookingType, ChecklistItem, Stop, Trip } from "../types";
 import Icona from "../components/Icona";
 import Percorso from "../components/Percorso";
-import { durata, elencoGiorni, giornoLungo, oggi } from "../date";
+import { durata, elencoGiorni, giorniTra, giornoLungo, oggi, periodo } from "../date";
 import { copiaCodice } from "../copia";
+import { hotelDi, viaggioVerso } from "../tappe";
 import "./Panoramica.css";
 
 // Il nome da scrivere sulla banda nera del biglietto
@@ -20,7 +21,7 @@ type Dati = { bookings: Booking[]; activities: Activity[]; items: ChecklistItem[
 
 // Una cosa da sistemare: cosa manca, un dettaglio, e in che scheda si sistema
 type Problema = {
-  icona: "hotel" | "calendario" | "valigia";
+  icona: "hotel" | "calendario" | "valigia" | "luogo";
   titolo: string;
   dettaglio: string;
   scheda: string;
@@ -30,13 +31,17 @@ type Problema = {
 function Panoramica() {
   const trip = useOutletContext<Trip>();
   const [dati, setDati] = useState<Dati | null>(null);   // null = sto ancora caricando
+  const [stops, setStops] = useState<Stop[]>([]);       // a parte: il Percorso le può cambiare
   const [copiato, setCopiato] = useState(false);
 
-  // Chiedo al server le tre liste insieme, e aspetto che arrivino tutte
+  // Chiedo al server le quattro liste insieme, e aspetto che arrivino tutte
   useEffect(() => {
     const chiedi = (cosa: string) => fetch(`/api/trips/${trip.id}/${cosa}`).then((res) => res.json());
-    Promise.all([chiedi("bookings"), chiedi("activities"), chiedi("checklist")])
-      .then(([bookings, activities, items]) => setDati({ bookings, activities, items }));
+    Promise.all([chiedi("bookings"), chiedi("activities"), chiedi("checklist"), chiedi("stops")])
+      .then(([bookings, activities, items, stops]) => {
+        setDati({ bookings, activities, items });
+        setStops(stops);
+      });
   }, [trip.id]);
 
   async function copia(codice: string) {
@@ -66,9 +71,34 @@ function Panoramica() {
   const problemi: Problema[] = [];
 
   if (!finito) {
-    // 1. Si dorme almeno una notte, ma non c'è nessun hotel
+    // 1a. Con il percorso: ogni città dove dormi, e che non hai ancora lasciato, ha il suo hotel?
+    for (const s of stops) {
+      const notti = giorniTra(s.start, s.end);
+      if (notti > 0 && s.end > adesso && !hotelDi(s, dati.bookings)) {
+        problemi.push({
+          icona: "hotel",
+          titolo: `Manca l'hotel a ${s.city}`,
+          dettaglio: `${periodo(s.start, s.end)}, ${notti === 1 ? "1 notte" : `${notti} notti`}`,
+          scheda: "prenotazioni",
+        });
+      }
+    }
+
+    // 1b. Con il percorso: per ogni città dopo la prima, c'è il treno o il volo per arrivarci?
+    stops.forEach((s, i) => {
+      if (i > 0 && s.start >= adesso && !viaggioVerso(s, dati.bookings)) {
+        problemi.push({
+          icona: "luogo",
+          titolo: `Come arrivi a ${s.city}?`,
+          dettaglio: `${giornoLungo(s.start)}, da ${stops[i - 1].city}`,
+          scheda: "prenotazioni",
+        });
+      }
+    });
+
+    // 1c. Senza percorso: si dorme almeno una notte, ma non c'è nessun hotel
     const notti = durata(trip.start, trip.end) - 1;
-    if (notti > 0 && !dati.bookings.some((b) => b.type === "hotel")) {
+    if (stops.length === 0 && notti > 0 && !dati.bookings.some((b) => b.type === "hotel")) {
       problemi.push({
         icona: "hotel",
         titolo: "Nessun hotel prenotato",
@@ -181,7 +211,7 @@ function Panoramica() {
         </section>
       )}
 
-      <Percorso bookings={dati.bookings} />
+      <Percorso bookings={dati.bookings} stops={stops} setStops={setStops} />
 
       <section className="sezione">
         <div className="sezione-testa">
@@ -196,7 +226,7 @@ function Panoramica() {
         ) : (
           <ul className="problemi">
             {problemi.map((p) => (
-              <li key={p.scheda}>
+              <li key={p.titolo + p.dettaglio}>
                 {/* state: un messaggio per la scheda che si apre (qui, quale giorno mostrare) */}
                 <Link to={`../${p.scheda}`} state={{ giorno: p.giorno }} className="problema">
                   <span className="problema-icona">

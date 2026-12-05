@@ -1,26 +1,28 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useOutletContext } from "react-router";
 import type { Booking, Stop, Trip } from "../types";
 import Icona from "./Icona";
 import { giorniTra, giornoLungo, oggi, periodo } from "../date";
+import { viaggioVerso } from "../tappe";
 import "./Percorso.css";
 
 // Il percorso del viaggio, come una linea della metro: una città sotto l'altra.
 // Tra due città, il treno o il volo che le collega (se è tra le prenotazioni).
-function Percorso({ bookings }: { bookings: Booking[] }) {
+// Le tappe le tiene la Panoramica, che le usa anche per "Da sistemare":
+// qui arrivano già, insieme alla funzione per cambiarle.
+type Props = {
+  bookings: Booking[];
+  stops: Stop[];
+  setStops: React.Dispatch<React.SetStateAction<Stop[]>>;
+};
+
+function Percorso({ bookings, stops, setStops }: Props) {
   const trip = useOutletContext<Trip>();
-  const [stops, setStops] = useState<Stop[]>([]);
   const [aggiungo, setAggiungo] = useState(false);
   const [aperta, setAperta] = useState<number | null>(null);   // la tappa aperta (id)
   const [city, setCity] = useState("");
   const [start, setStart] = useState(trip.start);
   const [end, setEnd] = useState(trip.end);
-
-  useEffect(() => {
-    fetch(`/api/trips/${trip.id}/stops`)
-      .then((res) => res.json())
-      .then((data: Stop[]) => setStops(data));
-  }, [trip.id]);
 
   // La nuova tappa comincia, di solito, il giorno in cui finisce l'ultima
   function apriModulo() {
@@ -63,18 +65,6 @@ function Percorso({ bookings }: { bookings: Booking[] }) {
 
   // Il pallino rosso: la tappa dove sei oggi, o la prossima (a viaggio finito, nessuna)
   const adesso = stops.find((s) => s.end >= oggi());
-
-  // Il treno o il volo con cui arrivi in una città: quello del giorno in cui arrivi,
-  // che nel titolo o nella destinazione ha il nome della città
-  function viaggioVerso(s: Stop) {
-    const citta = s.city.toLowerCase();
-    return bookings.find(
-      (b) =>
-        (b.type === "treno" || b.type === "volo") &&
-        b.date === s.start &&
-        `${b.title} ${b.destination ?? ""}`.toLowerCase().includes(citta)
-    );
-  }
 
   return (
     <section className="sezione">
@@ -126,7 +116,7 @@ function Percorso({ bookings }: { bookings: Booking[] }) {
           {stops.map((s, i) => {
             const notti = giorniTra(s.start, s.end);
             const prossima = stops[i + 1];
-            const viaggio = prossima && viaggioVerso(prossima);
+            const viaggio = prossima && viaggioVerso(prossima, bookings);
 
             return (
               <li key={s.id} className="percorso-tappa">
