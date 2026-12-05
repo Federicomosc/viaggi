@@ -1,0 +1,110 @@
+/* =============================================================
+   IL PERCORSO: le città una sotto l'altra, unite da una linea
+   come quella della metro
+   ============================================================= */
+
+.percorso {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Ogni tappa lascia a sinistra lo spazio per la linea e il pallino */
+.percorso-tappa {
+  position: relative;
+  padding-left: 30px;
+}
+
+/* La linea nera: un pezzo per ogni tappa, uno attaccato all'altro */
+.percorso-tappa::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--nero);
+}
+
+/* Comincia dal primo pallino e finisce sull'ultimo */
+.percorso-tappa:first-child::before {
+  top: 11px;
+}
+
+.percorso-tappa:last-child::before {
+  bottom: auto;
+  height: 11px;
+}
+
+.percorso-riga {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0 0 20px;
+  border: none;
+  background: none;
+  color: var(--nero);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.percorso-tappa:last-child .percorso-riga {
+  padding-bottom: 4px;
+}
+
+/* Il pallino della fermata, sopra la linea */
+.fermata {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 18px;
+  height: 18px;
+  border: 4px solid var(--nero);
+  border-radius: 50%;
+  background: var(--bianco);
+}
+
+/* Dove sei oggi (o la prossima città) */
+.fermata-adesso {
+  background: var(--rosso);
+}
+
+.percorso-titolo {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.percorso-citta {
+  min-width: 0;
+  font-family: var(--titoli);
+  font-size: 17px;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.percorso-notti {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--grafite);
+}
+
+.percorso-date {
+  font-size: 13px;
+  color: var(--grafite);
+}
+
+/* Il treno o il volo verso la città dopo, sulla linea */
+.percorso-viaggio {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}

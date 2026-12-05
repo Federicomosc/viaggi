@@ -40,3 +40,12 @@ export type Booking = {
   depart_time: string | null;   // "11:05"
   arrive_time: string | null;   // "07:30"
 };
+
+// Una tappa del percorso: una città, dal giorno in cui arrivi a quello in cui riparti
+export type Stop = {
+  id: number;
+  trip_id: number;
+  city: string;
+  start: string;
+  end: string;
+};

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router";
 import type { Activity, Booking, BookingType, ChecklistItem, Trip } from "../types";
 import Icona from "../components/Icona";
+import Percorso from "../components/Percorso";
 import { durata, elencoGiorni, giornoLungo, oggi } from "../date";
 import { copiaCodice } from "../copia";
 import "./Panoramica.css";
@@ -179,6 +180,8 @@ function Panoramica() {
           </Link>
         </section>
       )}
+
+      <Percorso bookings={dati.bookings} />
 
       <section className="sezione">
         <div className="sezione-testa">

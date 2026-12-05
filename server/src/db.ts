@@ -103,3 +103,18 @@ aggiungiColonna("bookings", "destination", "TEXT");   // dove arriva, es. "HND"
 aggiungiColonna("bookings", "depart_time", "TEXT");   // ora di partenza, es. "11:05"
 aggiungiColonna("bookings", "arrive_time", "TEXT");   // ora di arrivo, es. "07:30"
 
+
+// -------------------------------------------------------------
+//  TABELLA: stops (le tappe del percorso: Tokyo, poi Kyoto...)
+//  Tappa 8d. Una tappa può finire il giorno in cui comincia la prossima:
+//  è il giorno in cui ti sposti.
+// -------------------------------------------------------------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS stops (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    trip_id INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+    city    TEXT NOT NULL,   -- es. "Kyoto"
+    start   TEXT NOT NULL,   -- il giorno in cui arrivi, AAAA-MM-GG
+    end     TEXT NOT NULL    -- il giorno in cui riparti, AAAA-MM-GG
+  )
+`);

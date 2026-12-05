@@ -6,6 +6,8 @@
 //    routes/trips.ts       → i viaggi
 //    routes/activities.ts  → il programma (attività)
 //    routes/checklist.ts   → le cose da portare
+//    routes/booking.ts     → le prenotazioni
+//    routes/stops.ts       → le tappe del percorso
 //  Il database e le tabelle stanno in db.ts.
 // =============================================================
 
@@ -14,6 +16,7 @@ import { tripsRouter } from "./routes/trips";
 import { activitiesRouter } from "./routes/activities";
 import { checklistRouter } from "./routes/checklist";
 import { bookingsRouter } from "./routes/booking";
+import { stopsRouter } from "./routes/stops";
 
 const PORT = 3001;
 
@@ -28,7 +31,8 @@ app.use(express.json());
 app.use("/api", tripsRouter);
 app.use("/api", activitiesRouter);
 app.use("/api", checklistRouter);
-app.use("/api", bookingsRouter);       
+app.use("/api", bookingsRouter);
+app.use("/api", stopsRouter);
 
 // Avvia il server e lo mette in ascolto sulla porta
 app.listen(PORT, () => console.log(`Server su http://localhost:${PORT}`));
