@@ -3,17 +3,20 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "tsx watch --env-file=.env src/index.ts",
-    "test": "tsx --test src/*.test.ts"
+    "test": "tsx --test src/*.test.ts",
+    "copia-su-neon": "tsx --env-file=.env src/copia-su-neon.ts"
   },
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
     "express": "^5.3.0",
-    "firebase-admin": "^14.5.1"
+    "firebase-admin": "^14.5.1",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

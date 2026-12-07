@@ -10,7 +10,7 @@
 // =============================================================
 
 import { Router } from "express";
-import { db, rottaElimina, trovaViaggio } from "../db";
+import { tutte, una, rottaElimina, trovaViaggio } from "../db";
 
 // Un Router è un "mini-app": raccoglie un gruppo di rotte,
 // che poi index.ts aggancia al server con app.use(...)
@@ -42,16 +42,15 @@ function checkTripData(name: string, start: string, end: string, code?: string):
 // -------------------------------------------------------------
 //  LEGGI TUTTI: ordinati per data di inizio
 // -------------------------------------------------------------
-tripsRouter.get("/trips", (_req, res) => {
-  const trips = db.prepare("SELECT * FROM trips ORDER BY start").all();
-  res.json(trips);
+tripsRouter.get("/trips", async (_req, res) => {
+  res.json(await tutte("SELECT * FROM trips ORDER BY start"));
 });
 
 // -------------------------------------------------------------
 //  LEGGI UNO: un viaggio dato il suo id
 // -------------------------------------------------------------
-tripsRouter.get("/trips/:id", (req, res) => {
-  const trip = trovaViaggio(Number(req.params.id));
+tripsRouter.get("/trips/:id", async (req, res) => {
+  const trip = await trovaViaggio(Number(req.params.id));
 
   if (!trip) {
     res.status(404).json({ error: "Viaggio non trovato" });
@@ -64,7 +63,7 @@ tripsRouter.get("/trips/:id", (req, res) => {
 // -------------------------------------------------------------
 //  CREA: un nuovo viaggio
 // -------------------------------------------------------------
-tripsRouter.post("/trips", (req, res) => {
+tripsRouter.post("/trips", async (req, res) => {
   const { name, start, end, code } = req.body;
 
   // Il server ricontrolla sempre, anche se il client ha già controllato
@@ -74,18 +73,18 @@ tripsRouter.post("/trips", (req, res) => {
     return;
   }
 
-  const result = db
-    .prepare("INSERT INTO trips (name, start, end, code) VALUES (?, ?, ?, ?)")
-    .run(name, start, end, code ? code.toUpperCase() : null);
-
-  // Rileggo il viaggio appena creato, con l'id assegnato dal database
-  res.status(201).json(trovaViaggio(Number(result.lastInsertRowid)));   // 201 = creato
+  // RETURNING *: il database rimanda il viaggio appena creato, con l'id assegnato
+  const trip = await una(
+    `INSERT INTO trips (name, start, "end", code) VALUES (?, ?, ?, ?) RETURNING *`,
+    name, start, end, code ? code.toUpperCase() : null
+  );
+  res.status(201).json(trip);   // 201 = creato
 });
 
 // -------------------------------------------------------------
 //  MODIFICA: aggiorna nome e date di un viaggio esistente
 // -------------------------------------------------------------
-tripsRouter.put("/trips/:id", (req, res) => {
+tripsRouter.put("/trips/:id", async (req, res) => {
   const id = Number(req.params.id);
   const { name, start, end, code } = req.body;
 
@@ -95,17 +94,18 @@ tripsRouter.put("/trips/:id", (req, res) => {
     return;
   }
 
-  const result = db
-    .prepare("UPDATE trips SET name = ?, start = ?, end = ?, code = ? WHERE id = ?")
-    .run(name, start, end, code ? code.toUpperCase() : null, id);
+  const trip = await una(
+    `UPDATE trips SET name = ?, start = ?, "end" = ?, code = ? WHERE id = ? RETURNING *`,
+    name, start, end, code ? code.toUpperCase() : null, id
+  );
 
   // Nessuna riga modificata = non esiste un viaggio con quell'id
-  if (result.changes === 0) {
+  if (!trip) {
     res.status(404).json({ error: "Viaggio non trovato" });
     return;
   }
 
-  res.json(trovaViaggio(id));
+  res.json(trip);
 });
 
 // ELIMINA: un viaggio dato il suo id

@@ -8,7 +8,7 @@
 // =============================================================
 
 import { Router } from "express";
-import { db, rottaElimina, trovaViaggio } from "../db";
+import { tutte, una, rottaElimina, trovaViaggio } from "../db";
 
 export const bookingsRouter = Router();
 
@@ -18,11 +18,12 @@ const TYPES = ["volo", "hotel", "treno", "altro"];
 // -------------------------------------------------------------
 //  LEGGI: le prenotazioni di un viaggio, in ordine di data
 // -------------------------------------------------------------
-bookingsRouter.get("/trips/:id/bookings", (req, res) => {
-  const bookings = db
-    .prepare("SELECT * FROM bookings WHERE trip_id = ? ORDER BY date, depart_time")
-    .all(Number(req.params.id));
-  res.json(bookings);
+bookingsRouter.get("/trips/:id/bookings", async (req, res) => {
+  // NULLS FIRST: senza orario prima, come faceva SQLite
+  res.json(await tutte(
+    "SELECT * FROM bookings WHERE trip_id = ? ORDER BY date, depart_time NULLS FIRST",
+    Number(req.params.id)
+  ));
 });
 
 // Controlla i dati di una prenotazione, nuova o modificata.
@@ -61,7 +62,7 @@ function controllaPrenotazione(dati: any, trip: { start: string; end: string }) 
 // -------------------------------------------------------------
 //  CREA: aggiunge una prenotazione a un viaggio
 // -------------------------------------------------------------
-bookingsRouter.post("/trips/:id/bookings", (req, res) => {
+bookingsRouter.post("/trips/:id/bookings", async (req, res) => {
   const tripId = Number(req.params.id);
   const {
     type, title, date, code, origin, destination, depart_time, arrive_time,
@@ -69,7 +70,7 @@ bookingsRouter.post("/trips/:id/bookings", (req, res) => {
   } = req.body;
 
   // Leggo il viaggio: mi servono le sue date per i controlli
-  const trip = trovaViaggio(tripId);
+  const trip = await trovaViaggio(tripId);
   if (!trip) {
     res.status(404).json({ error: "Viaggio non trovato" });
     return;
@@ -82,27 +83,22 @@ bookingsRouter.post("/trips/:id/bookings", (req, res) => {
   }
 
   // code, tratta e orari sono facoltativi: se sono vuoti ("") salvo null
-  const result = db
-    .prepare(
-      `INSERT INTO bookings (trip_id, type, title, date, code, origin, destination, depart_time, arrive_time,
-                             end_date, place, origin_city, destination_city, baggage, duration)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(
-      tripId, type, title, date, code || null,
-      origin || null, destination || null, depart_time || null, arrive_time || null,
-      end_date || null, place || null, origin_city || null, destination_city || null,
-      baggage || null, duration || null
-    );
-
-  const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(result.lastInsertRowid);
+  const booking = await una(
+    `INSERT INTO bookings (trip_id, type, title, date, code, origin, destination, depart_time, arrive_time,
+                           end_date, place, origin_city, destination_city, baggage, duration)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+    tripId, type, title, date, code || null,
+    origin || null, destination || null, depart_time || null, arrive_time || null,
+    end_date || null, place || null, origin_city || null, destination_city || null,
+    baggage || null, duration || null
+  );
   res.status(201).json(booking);
 });
 
 // -------------------------------------------------------------
 //  MODIFICA: cambia una prenotazione che c'è già
 // -------------------------------------------------------------
-bookingsRouter.put("/bookings/:id", (req, res) => {
+bookingsRouter.put("/bookings/:id", async (req, res) => {
   const id = Number(req.params.id);
   const {
     type, title, date, code, origin, destination, depart_time, arrive_time,
@@ -110,14 +106,14 @@ bookingsRouter.put("/bookings/:id", (req, res) => {
   } = req.body;
 
   // Leggo la prenotazione com'è adesso: mi serve sapere di quale viaggio è
-  const vecchia = db.prepare("SELECT trip_id FROM bookings WHERE id = ?").get(id) as { trip_id: number } | undefined;
+  const vecchia = await una<{ trip_id: number }>("SELECT trip_id FROM bookings WHERE id = ?", id);
   if (!vecchia) {
     res.status(404).json({ error: "Prenotazione non trovata" });
     return;
   }
 
   // Leggo il suo viaggio: mi servono le date per i controlli
-  const trip = trovaViaggio(vecchia.trip_id);
+  const trip = await trovaViaggio(vecchia.trip_id);
   if (!trip) {
     res.status(404).json({ error: "Viaggio non trovato" });
     return;
@@ -129,19 +125,16 @@ bookingsRouter.put("/bookings/:id", (req, res) => {
     return;
   }
 
-  db.prepare(
+  const booking = await una(
     `UPDATE bookings
      SET type = ?, title = ?, date = ?, code = ?, origin = ?, destination = ?, depart_time = ?, arrive_time = ?,
          end_date = ?, place = ?, origin_city = ?, destination_city = ?, baggage = ?, duration = ?
-     WHERE id = ?`
-  ).run(
+     WHERE id = ? RETURNING *`,
     type, title, date, code || null,
     origin || null, destination || null, depart_time || null, arrive_time || null,
     end_date || null, place || null, origin_city || null, destination_city || null,
     baggage || null, duration || null, id
   );
-
-  const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id);
   res.json(booking);
 });
 

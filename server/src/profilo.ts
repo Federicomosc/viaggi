@@ -3,7 +3,7 @@
 //  (le usa routes/me.ts; i test stanno in profilo.test.ts)
 // =============================================================
 
-// I soli valori ammessi: gli stessi dei CHECK della tabella utenti in db.ts
+// I soli valori ammessi: gli stessi dei CHECK della tabella utenti in schema.sql
 export const ACCENTI = ["rosso", "blu", "verde", "viola", "arancio", "rosa"];
 export const TEMI = ["chiaro", "scuro", "auto"];
 export const SFONDI = ["nessuno", "puntini", "righe", "onde", "griglia"];

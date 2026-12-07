@@ -8,13 +8,15 @@
 //  tu e gli amici che hai scelto, anche se è raggiungibile dalla rete.
 // =============================================================
 
-import { initializeApp, applicationDefault } from "firebase-admin/app";
+import { initializeApp, applicationDefault, cert } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import type { Request, Response, NextFunction } from "express";
 
-// Legge la chiave del progetto Firebase dal file indicato
-// in GOOGLE_APPLICATION_CREDENTIALS (vedi .env.example)
-initializeApp({ credential: applicationDefault() });
+// La chiave del progetto Firebase:
+// - su Vercel non ci sono file, quindi il contenuto del JSON sta in FIREBASE_CHIAVE
+// - sul Mac la legge dal file indicato in GOOGLE_APPLICATION_CREDENTIALS (vedi .env.example)
+const chiave = process.env.FIREBASE_CHIAVE;
+initializeApp({ credential: chiave ? cert(JSON.parse(chiave)) : applicationDefault() });
 
 // "a@gmail.com, b@gmail.com" → ["a@gmail.com", "b@gmail.com"]
 const ammessi = (process.env.ALLOWED_EMAILS ?? "")

@@ -7,24 +7,21 @@
 // =============================================================
 
 import { Router } from "express";
-import { db, rottaElimina, trovaViaggio } from "../db";
+import { tutte, una, rottaElimina, trovaViaggio } from "../db";
 
 export const stopsRouter = Router();
 
 // -------------------------------------------------------------
 //  LEGGI: le tappe di un viaggio, dalla prima all'ultima
 // -------------------------------------------------------------
-stopsRouter.get("/trips/:id/stops", (req, res) => {
-  const stops = db
-    .prepare("SELECT * FROM stops WHERE trip_id = ? ORDER BY start, end")
-    .all(Number(req.params.id));
-  res.json(stops);
+stopsRouter.get("/trips/:id/stops", async (req, res) => {
+  res.json(await tutte(`SELECT * FROM stops WHERE trip_id = ? ORDER BY start, "end"`, Number(req.params.id)));
 });
 
 // -------------------------------------------------------------
 //  CREA: aggiunge una tappa a un viaggio
 // -------------------------------------------------------------
-stopsRouter.post("/trips/:id/stops", (req, res) => {
+stopsRouter.post("/trips/:id/stops", async (req, res) => {
   const tripId = Number(req.params.id);
   const { city, start, end } = req.body;
 
@@ -39,7 +36,7 @@ stopsRouter.post("/trips/:id/stops", (req, res) => {
     return;
   }
 
-  const trip = trovaViaggio(tripId);
+  const trip = await trovaViaggio(tripId);
   if (!trip) {
     res.status(404).json({ error: "Viaggio non trovato" });
     return;
@@ -50,11 +47,10 @@ stopsRouter.post("/trips/:id/stops", (req, res) => {
     return;
   }
 
-  const result = db
-    .prepare("INSERT INTO stops (trip_id, city, start, end) VALUES (?, ?, ?, ?)")
-    .run(tripId, city, start, end);
-
-  const stop = db.prepare("SELECT * FROM stops WHERE id = ?").get(result.lastInsertRowid);
+  const stop = await una(
+    `INSERT INTO stops (trip_id, city, start, "end") VALUES (?, ?, ?, ?) RETURNING *`,
+    tripId, city, start, end
+  );
   res.status(201).json(stop);
 });
 

@@ -9,29 +9,28 @@
 // =============================================================
 
 import { Router } from "express";
-import { db } from "../db";
+import { una } from "../db";
 import { controllaProfilo, nomeDaGoogle } from "../profilo";
 
 export const meRouter = Router();
 
 // Tutte le colonne tranne uid (al client non serve)
-function leggiProfilo(uid: string) {
-  return db
-    .prepare("SELECT email, nome, cognome, parto_da, accento, tema, sfondo FROM utenti WHERE uid = ?")
-    .get(uid);
-}
+const COLONNE = "email, nome, cognome, parto_da, accento, tema, sfondo";
 
-meRouter.get("/me", (_req, res) => {
+meRouter.get("/me", async (_req, res) => {
   const { uid, email, name } = res.locals.utente;
   const { nome, cognome } = nomeDaGoogle(name, email);
 
-  // OR IGNORE: se la riga c'è già non fa niente (i tuoi cambiamenti restano)
-  db.prepare("INSERT OR IGNORE INTO utenti (uid, email, nome, cognome) VALUES (?, ?, ?, ?)").run(uid, email, nome, cognome);
+  // ON CONFLICT DO NOTHING: se la riga c'è già non fa niente (i tuoi cambiamenti restano)
+  await una(
+    "INSERT INTO utenti (uid, email, nome, cognome) VALUES (?, ?, ?, ?) ON CONFLICT (uid) DO NOTHING",
+    uid, email, nome, cognome
+  );
 
-  res.json(leggiProfilo(uid));
+  res.json(await una(`SELECT ${COLONNE} FROM utenti WHERE uid = ?`, uid));
 });
 
-meRouter.put("/me", (req, res) => {
+meRouter.put("/me", async (req, res) => {
   const { uid } = res.locals.utente;
 
   const error = controllaProfilo(req.body);
@@ -41,15 +40,16 @@ meRouter.put("/me", (req, res) => {
   }
 
   const { nome, cognome = "", parto_da = "", accento, tema, sfondo } = req.body;
-  const result = db
-    .prepare("UPDATE utenti SET nome = ?, cognome = ?, parto_da = ?, accento = ?, tema = ?, sfondo = ? WHERE uid = ?")
-    .run(String(nome).trim(), String(cognome).trim(), String(parto_da).trim(), accento, tema, sfondo, uid);
+  const profilo = await una(
+    `UPDATE utenti SET nome = ?, cognome = ?, parto_da = ?, accento = ?, tema = ?, sfondo = ? WHERE uid = ? RETURNING ${COLONNE}`,
+    String(nome).trim(), String(cognome).trim(), String(parto_da).trim(), accento, tema, sfondo, uid
+  );
 
   // Nessuna riga = il profilo non è mai stato creato (il client chiama prima GET)
-  if (result.changes === 0) {
+  if (!profilo) {
     res.status(404).json({ error: "Profilo non trovato: ricarica la pagina" });
     return;
   }
 
-  res.json(leggiProfilo(uid));
+  res.json(profilo);
 });

@@ -10,7 +10,7 @@
 //    routes/stops.ts       → le tappe del percorso
 //    routes/members.ts     → chi viaggia con te
 //    routes/me.ts          → il tuo profilo (pagina Account)
-//  Il database e le tabelle stanno in db.ts.
+//  Il collegamento al database sta in db.ts, le tabelle in schema.sql.
 // =============================================================
 
 import express from "express";
