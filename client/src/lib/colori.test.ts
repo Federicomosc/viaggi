@@ -35,6 +35,8 @@ test("i testi di base si leggono, di giorno e di notte", () => {
     assert.ok(contrasto(t["--nero"], t["--bianco"]) >= 4.5, `${nome}: testo`);
     assert.ok(contrasto(t["--grafite"], t["--bianco"]) >= 4.5, `${nome}: testo grigio`);
     assert.ok(contrasto(t["--grafite"], t["--fondo"]) >= 4.5, `${nome}: testo grigio sul fondo`);
+    assert.ok(contrasto(t["--su-blocco"], t["--blocco"]) >= 4.5, `${nome}: testo sui blocchi`);
+    assert.ok(contrasto(t["--su-blocco-tenue"], t["--blocco"]) >= 4.5, `${nome}: testo grigio sui blocchi`);
   }
 });
 
@@ -55,8 +57,8 @@ for (const accento of ACCENTI) {
     almeno(v["--rosso-scuro"], giorno["--fondo"], 4.5, "scritte di giorno sul fondo");
     almeno(v["--rosso-notte"], notte["--bianco"], 4.5, "scritte di notte");
     almeno(v["--rosso-notte"], notte["--fondo"], 4.5, "scritte di notte sul fondo");
-    // Il biglietto è --nero: scuro di giorno (numero col tono chiaro), chiaro di notte (tono scuro)
-    almeno(v["--rosso-notte"], giorno["--nero"], 3, "numero sul biglietto di giorno");
-    almeno(v["--rosso-scuro"], notte["--nero"], 3, "numero sul biglietto di notte");
+    // Il biglietto è --blocco: scuro sia di giorno sia di notte, il numero usa il tono chiaro
+    almeno(v["--rosso-notte"], giorno["--blocco"], 3, "numero sul biglietto di giorno");
+    almeno(v["--rosso-notte"], notte["--blocco"], 3, "numero sul biglietto di notte");
   });
 }

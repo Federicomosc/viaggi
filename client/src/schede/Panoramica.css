@@ -19,7 +19,7 @@
 
 .dietro {
   position: absolute;
-  border: 1.5px solid var(--nero);
+  border: 1.5px solid var(--bordo-blocco);
   border-radius: 8px;
 }
 
@@ -38,7 +38,7 @@
 .carta {
   position: relative;            /* sta sopra ai biglietti dietro */
   overflow: hidden;
-  border: 1.5px solid var(--nero);
+  border: 1.5px solid var(--bordo-blocco);
   border-radius: 8px;
   background: var(--bianco);
 }
@@ -56,8 +56,8 @@
   align-items: center;
   gap: 10px;
   padding: 11px 16px;
-  background: var(--nero);
-  color: var(--bianco);
+  background: var(--blocco);
+  color: var(--su-blocco);
 }
 
 .carta-tipo {
@@ -71,7 +71,7 @@
   margin-left: auto;
   flex-shrink: 0;
   font-size: 13px;
-  color: var(--cemento);
+  color: var(--su-blocco-tenue);
 }
 
 /* Partenza a sinistra, arrivo a destra, i puntini in mezzo */
@@ -167,10 +167,10 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  border: none;
+  border: 1px solid var(--bordo-blocco);
   border-radius: 6px;
-  background: var(--nero);
-  color: var(--bianco);
+  background: var(--blocco);
+  color: var(--su-blocco);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;

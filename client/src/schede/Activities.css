@@ -176,8 +176,9 @@
   flex-direction: column;
   padding: 6px 10px;
   border-radius: 6px;
-  background: var(--nero);
-  color: var(--bianco);
+  background: var(--blocco);
+  border: 1px solid var(--bordo-blocco);
+  color: var(--su-blocco);
   font-family: var(--titoli);
   font-size: 14px;
 }
@@ -185,7 +186,7 @@
 .prenotato-sopra {
   font-family: var(--testo);
   font-size: 11px;
-  color: var(--cemento);
+  color: var(--su-blocco-tenue);
 }
 
 /* Lo spostamento tra due attività: i puntini stanno sotto il quadratino dell'icona */
@@ -231,8 +232,9 @@
   height: 40px;
   flex-shrink: 0;
   border-radius: 8px;
-  background: var(--nero);
-  color: var(--bianco);
+  background: var(--blocco);
+  border: 1px solid var(--bordo-blocco);
+  color: var(--su-blocco);
   display: flex;
   align-items: center;
   justify-content: center;

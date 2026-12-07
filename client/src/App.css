@@ -48,10 +48,10 @@ main {
 .trip-form button {
   padding: 10px;
   font-size: 16px;
-  border: none;
+  border: 1px solid var(--bordo-blocco);
   border-radius: 8px;
-  background: var(--nero);
-  color: white;
+  background: var(--blocco);
+  color: var(--su-blocco);
   cursor: pointer;      /* manina al passaggio del mouse */
 }
 

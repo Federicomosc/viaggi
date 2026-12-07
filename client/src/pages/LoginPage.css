@@ -10,9 +10,9 @@
 
 .login-bottone {
   height: 48px;
-  border: none;
-  background: var(--nero);
-  color: var(--bianco);
+  border: 1px solid var(--bordo-blocco);
+  background: var(--blocco);
+  color: var(--su-blocco);
   font-size: 16px;
   cursor: pointer;
 }

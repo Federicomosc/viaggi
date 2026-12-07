@@ -182,10 +182,10 @@
   width: 50px;
   height: 50px;
   flex-shrink: 0;
-  border: none;
+  border: 1px solid var(--bordo-blocco);
   border-radius: 8px;
-  background: var(--nero);
-  color: var(--bianco);
+  background: var(--blocco);
+  color: var(--su-blocco);
   display: flex;
   align-items: center;
   justify-content: center;
