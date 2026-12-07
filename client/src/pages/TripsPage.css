@@ -12,18 +12,24 @@
   padding: 14px 0 18px;
 }
 
-/* "Esci", piccolo, accanto al + */
-.esci {
-  margin-left: auto;
+/* La tua foto, a destra del +: apre la pagina Account */
+.foto-account {
+  display: grid;
+  place-items: center;
+  width: 44px;                  /* 44px da toccare, anche se la foto è 36 */
   height: 44px;
-  border: none;
-  background: none;
-  color: var(--grafite);
-  cursor: pointer;
+  margin-left: 4px;
 }
 
-.esci + .tondo {
-  margin-left: 8px;
+/* "Ciao Federico", sopra il titolo */
+.saluto {
+  margin: 0;
+  padding-top: 8px;
+  color: var(--grafite);
+}
+
+.saluto + h1 {
+  padding-top: 2px;
 }
 
 /* Il bottone tondo + in alto a destra */

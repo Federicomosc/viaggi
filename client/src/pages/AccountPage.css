@@ -1,0 +1,111 @@
+/* =============================================================
+   PAGINA ACCOUNT
+   ============================================================= */
+
+.account {
+  min-height: 100svh;
+  padding: 0 0 40px;
+}
+
+.account-barra {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 8px;
+}
+
+/* Foto, nome, email e numeri, centrati */
+.account-chi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 20px 20px;
+  text-align: center;
+}
+
+.account-chi h1 {
+  margin-top: 6px;
+  font-size: 26px;
+}
+
+.account-chi p {
+  margin: 0;
+}
+
+.account-numeri {
+  font-weight: 700;
+  color: var(--rosso-testo);
+}
+
+.account-titoletto {
+  margin: 18px 0 8px;
+  font-family: var(--testo);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--grafite);
+}
+
+/* Una fila di scelte che va a capo */
+.scelte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* I cerchi dei colori: ognuno ha il suo data-accento, quindi var(--rosso) è il suo colore */
+.scelta-colore {
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--bianco);
+  border-radius: 50%;
+  background: var(--rosso);
+  box-shadow: 0 0 0 1.5px var(--cemento);
+  cursor: pointer;
+}
+
+/* Quello scelto: un anello nero intorno (non solo il colore, per chi non distingue i colori) */
+.scelta-colore[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px var(--nero);
+}
+
+/* Gli sfondi: un riquadro di anteprima con il nome sotto */
+.scelta-sfondo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--nero);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.scelta-sfondo-anteprima {
+  width: 56px;
+  height: 56px;
+  border: 1.5px solid var(--cemento);
+  border-radius: 8px;
+  background-color: var(--bianco);
+}
+
+.scelta-sfondo[aria-pressed="true"] .scelta-sfondo-anteprima {
+  border: 3px solid var(--nero);
+}
+
+.scelta-sfondo[aria-pressed="true"] {
+  font-weight: 700;
+}
+
+.account-esci {
+  width: 100%;
+  height: 44px;
+  border: 1.5px solid var(--nero);
+  border-radius: 8px;
+  background: var(--bianco);
+  color: var(--nero);
+  font-size: 16px;
+  cursor: pointer;
+}

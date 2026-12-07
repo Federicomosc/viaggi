@@ -57,7 +57,8 @@ export function applicaAspetto(a: Aspetto) {
   html.dataset.accento = a.accento;
   html.dataset.tema = a.tema;
   html.dataset.sfondo = a.sfondo;
-  localStorage.setItem(CHIAVE, JSON.stringify(a));
+  // Solo i tre campi: a volte arriva il profilo intero, e nome ed email non servono qui
+  localStorage.setItem(CHIAVE, JSON.stringify({ accento: a.accento, tema: a.tema, sfondo: a.sfondo }));
 
   // Il colore della barra in alto sul telefono segue lo sfondo del tema
   const fondo = getComputedStyle(html).getPropertyValue("--fondo").trim();

@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import type { Trip } from "../lib/types";
+import type { Profilo, Trip } from "../lib/types";
 import Logo from "../components/Logo";
 import Icona from "../components/Icona";
 import ProssimoViaggio from "../components/ProssimoViaggio";
 import CampiViaggio from "../components/CampiViaggio";
 import { oggi, periodo, durata, giorni } from "../lib/date";
 import { carica, invia, useModulo } from "../lib/api";
-import { esci } from "../lib/firebase";
+import Avatar from "../components/Avatar";
 import "./TripsPage.css";
 
-function TripsPage() {
+// profilo: null finché il server non ha risposto
+function TripsPage({ profilo }: { profilo: Profilo | null }) {
   // Stato: la lista dei viaggi, all'inizio vuota
   const [trips, setTrips] = useState<Trip[]>([]);
   // Il modulo "nuovo viaggio" è aperto o chiuso?
@@ -52,7 +53,6 @@ function TripsPage() {
       <header className="marchio">
         <Logo />
         <span className="marchio-nome">kippu</span>
-        <button className="esci" onClick={esci}>Esci</button>
         <button
           className="tondo"
           aria-label="Nuovo viaggio"
@@ -61,6 +61,9 @@ function TripsPage() {
         >
           <Icona nome="piu" size={22} />
         </button>
+        <Link to="/account" className="foto-account" aria-label="Il tuo account">
+          <Avatar nome={profilo?.nome ?? ""} size={36} />
+        </Link>
       </header>
 
       {showForm && (
@@ -70,6 +73,7 @@ function TripsPage() {
         </form>
       )}
 
+      {profilo && <p className="saluto">Ciao {profilo.nome}</p>}
       <h1>I miei viaggi</h1>
 
       {trips.length === 0 && (
