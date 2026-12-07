@@ -5,7 +5,7 @@ import { auth } from "./lib/firebase";
 import { carica } from "./lib/api";
 import { applicaAspetto } from "./lib/aspetto";
 import type { Profilo } from "./lib/types";
-import AccountPage from "./pages/AccountPage";
+import AccountPage, { ProfiloMancante } from "./pages/AccountPage";
 import LoginPage from "./pages/LoginPage";
 import TripsPage from "./pages/TripsPage";
 import TripDetailPage from "./pages/TripDetailPage";
@@ -22,18 +22,30 @@ function App() {
 
   // Il tuo profilo, chiesto al server appena entri. Vale più della copia
   // dell'aspetto nel browser (magari l'hai cambiato da un altro dispositivo).
-  const [profilo, setProfilo] = useState<Profilo | null>(null);
+  // La risposta di /api/me, con l'utente a cui appartiene.
+  // Se l'utente cambia (o esce), la risposta vecchia non vale più: nessuno vede il profilo di un altro.
+  const [risposta, setRisposta] = useState<{ uid: string; profilo: Profilo | null }>();
+  // undefined = in arrivo, null = il server non ha risposto bene
+  const profilo = utente && risposta?.uid === utente.uid ? risposta.profilo : undefined;
+
   useEffect(() => {
     if (!utente) return;
-    carica("/api/me").then((p: Profilo) => {
-      if (!p.email) return;              // il server ha detto di no: api.ts ti ha già fatto uscire
-      setProfilo(p);
-      applicaAspetto(p);
-    });
+    let vecchia = false;   // diventa true se nel frattempo l'utente è cambiato: la risposta non vale più
+    carica("/api/me")
+      .then((p: Profilo) => {
+        if (vecchia) return;
+        if (!p.email) return setRisposta({ uid: utente.uid, profilo: null });   // il server ha detto di no
+        setRisposta({ uid: utente.uid, profilo: p });
+        applicaAspetto(p);
+      })
+      .catch(() => !vecchia && setRisposta({ uid: utente.uid, profilo: null }));   // niente rete, o il server è caduto
+    return () => {
+      vecchia = true;
+    };
   }, [utente]);
 
   function cambiaProfilo(p: Profilo) {
-    setProfilo(p);
+    if (utente) setRisposta({ uid: utente.uid, profilo: p });
     applicaAspetto(p);
   }
 
@@ -42,8 +54,18 @@ function App() {
 
   return (
     <Routes>
-      <Route path="/" element={<TripsPage profilo={profilo} />} />
-      <Route path="/account" element={profilo && <AccountPage profilo={profilo} onCambia={cambiaProfilo} />} />
+      <Route path="/" element={<TripsPage profilo={profilo ?? null} />} />
+      <Route
+        path="/account"
+        element={
+          profilo ? (
+            // key: per un altro utente la pagina riparte da zero (anche i campi del modulo)
+            <AccountPage key={profilo.email} profilo={profilo} onCambia={cambiaProfilo} />
+          ) : (
+            <ProfiloMancante inArrivo={profilo === undefined} />
+          )
+        }
+      />
 
       {/* La pagina del viaggio è una cornice: le schede vanno al suo interno */}
       <Route path="/trips/:id" element={<TripDetailPage />}>
