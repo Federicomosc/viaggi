@@ -149,6 +149,26 @@ aggiungiColonna("activities", "transfer_after", "TEXT");       // dopo l'ultima 
 aggiungiColonna("checklist", "member_id", "INTEGER REFERENCES members(id) ON DELETE SET NULL");
 
 // -------------------------------------------------------------
+//  TABELLA: utenti (la pagina Account)
+//  Una riga per ogni account Google: uid è l'identificativo di Google.
+//  I valori ammessi sono gli stessi di profilo.ts.
+// -------------------------------------------------------------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS utenti (
+    uid      TEXT PRIMARY KEY,
+    email    TEXT NOT NULL,
+    nome     TEXT NOT NULL,
+    cognome  TEXT NOT NULL DEFAULT '',
+    parto_da TEXT NOT NULL DEFAULT '',   -- es. "Milano · MXP"
+    accento  TEXT NOT NULL DEFAULT 'rosso'
+             CHECK (accento IN ('rosso', 'blu', 'verde', 'viola', 'arancio', 'rosa')),
+    tema     TEXT NOT NULL DEFAULT 'auto' CHECK (tema IN ('chiaro', 'scuro', 'auto')),
+    sfondo   TEXT NOT NULL DEFAULT 'nessuno'
+             CHECK (sfondo IN ('nessuno', 'puntini', 'righe', 'onde', 'griglia'))
+  )
+`);
+
+// -------------------------------------------------------------
 //  AIUTI PER LE ROTTE
 // -------------------------------------------------------------
 

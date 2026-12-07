@@ -9,6 +9,7 @@
 //    routes/booking.ts     → le prenotazioni
 //    routes/stops.ts       → le tappe del percorso
 //    routes/members.ts     → chi viaggia con te
+//    routes/me.ts          → il tuo profilo (pagina Account)
 //  Il database e le tabelle stanno in db.ts.
 // =============================================================
 
@@ -19,6 +20,7 @@ import { checklistRouter } from "./routes/checklist";
 import { bookingsRouter } from "./routes/booking";
 import { stopsRouter } from "./routes/stops";
 import { membersRouter } from "./routes/members";
+import { meRouter } from "./routes/me";
 import { richiediLogin } from "./login";
 
 const PORT = 3001;
@@ -34,7 +36,7 @@ app.use(express.json());
 // Prima delle rotte: senza login il server non risponde (vedi login.ts)
 app.use("/api", richiediLogin);
 
-app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter);
+app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter, meRouter);
 
 // Avvia il server e lo mette in ascolto sulla porta
 app.listen(PORT, () => console.log(`Server su http://localhost:${PORT}`));

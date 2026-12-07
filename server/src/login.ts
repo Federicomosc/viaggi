@@ -53,5 +53,7 @@ export async function richiediLogin(req: Request, res: Response, next: NextFunct
     return;
   }
 
+  // Chi è entrato: le rotte lo leggono da res.locals.utente (es. routes/me.ts)
+  res.locals.utente = { uid: utente.uid, email, name: utente.name };
   next();
 }
