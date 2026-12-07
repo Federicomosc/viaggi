@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { Trip } from "../types";
 import Logo from "../components/Logo";
+import Icona from "../components/Icona";
 import ProssimoViaggio from "../components/ProssimoViaggio";
+import CampiViaggio from "../components/CampiViaggio";
 import { oggi, periodo, durata, giorni } from "../date";
+import { carica, invia, useModulo } from "../api";
 import "./TripsPage.css";
 
 function TripsPage() {
@@ -11,38 +14,21 @@ function TripsPage() {
   const [trips, setTrips] = useState<Trip[]>([]);
   // Il modulo "nuovo viaggio" è aperto o chiuso?
   const [showForm, setShowForm] = useState(false);
-  const [nome, setNome] = useState("");
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
+  // code: la sigla della città, come sulle etichette dei bagagli
+  const vuoto = { name: "", start: "", end: "", code: "" };
+  const modulo = useModulo(vuoto);
 
   // useEffect con [] = "esegui questo UNA volta, appena il componente appare"
   useEffect(() => {
-    fetch("/api/trips")
-      .then((res) => res.json())
-      .then((data: Trip[]) => setTrips(data));
+    carica("/api/trips").then(setTrips);
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-
-    const res = await fetch("/api/trips", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: nome, start, end }),
-    });
-
-    if (!res.ok) {
-      const err = await res.json();
-      alert(err.error);
-      return;
-    }
-
-    const nuovoViaggio: Trip = await res.json();
+    const nuovoViaggio = await invia<Trip>("/api/trips", "POST", modulo.valori);
+    if (!nuovoViaggio) return;
     setTrips([...trips, nuovoViaggio]);
-
-    setNome("");
-    setStart("");
-    setEnd("");
+    modulo.setValori(vuoto);
     setShowForm(false);                                 // chiudo il modulo
   }
 
@@ -71,26 +57,13 @@ function TripsPage() {
           aria-expanded={showForm}
           onClick={() => setShowForm(!showForm)}
         >
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-            <path d="M9 2 V16 M2 9 H16" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-          </svg>
+          <Icona nome="piu" size={22} />
         </button>
       </header>
 
       {showForm && (
-        <form className="trip-form nuovo" onSubmit={handleSubmit}>
-          <label>
-            Dove vai?
-            <input value={nome} onChange={(e) => setNome(e.target.value)} required />
-          </label>
-          <label>
-            Partenza
-            <input type="date" value={start} onChange={(e) => setStart(e.target.value)} required />
-          </label>
-          <label>
-            Ritorno
-            <input type="date" min={start} value={end} onChange={(e) => setEnd(e.target.value)} required />
-          </label>
+        <form className="trip-form modulo nuovo" onSubmit={handleSubmit}>
+          <CampiViaggio modulo={modulo} />
           <button type="submit">Crea viaggio</button>
         </form>
       )}
@@ -98,7 +71,7 @@ function TripsPage() {
       <h1>I miei viaggi</h1>
 
       {trips.length === 0 && (
-        <p className="vuoto">Nessun viaggio per ora. Tocca + per crearne uno.</p>
+        <p className="nota">Nessun viaggio per ora. Tocca + per crearne uno.</p>
       )}
 
       {prossimo && <ProssimoViaggio trip={prossimo} />}
@@ -135,9 +108,7 @@ function RigaViaggio({ trip, passato = false }: { trip: Trip; passato?: boolean 
             {periodo(trip.start, trip.end)}, {giorni(durata(trip.start, trip.end))}
           </span>
         </span>
-        <svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true">
-          <path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Icona nome="avanti" size={18} />
       </Link>
     </li>
   );

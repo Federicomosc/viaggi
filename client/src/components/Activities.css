@@ -7,22 +7,16 @@
   padding: 12px 0 16px;
 }
 
+/* nei viaggi lunghi scorre di lato */
 .giorni {
   display: flex;
-  gap: 4px;
+  gap: 2px;
   padding: 0 14px;
-  overflow-x: auto;              /* nei viaggi lunghi scorre di lato */
-  scrollbar-width: none;         /* niente barra di scorrimento */
-}
-
-.giorni::-webkit-scrollbar {
-  display: none;                 /* stessa cosa per Safari */
 }
 
 .giorno {
-  flex: 1 0 44px;                /* almeno 44px; se c'è posto, si allargano... */
-  max-width: 64px;               /* ...ma non troppo, nei viaggi corti */
-  height: 64px;
+  flex: 1 0 calc((100% - 12px) / 7);   /* una settimana per schermata; gli altri giorni scorrono */
+  height: 60px;
   margin: 0;
   padding: 0;
   border: none;
@@ -34,7 +28,6 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  font-family: inherit;
   cursor: pointer;
 }
 
@@ -60,14 +53,18 @@
   line-height: 1;
 }
 
-/* Il puntino rosso sotto i giorni che hanno qualcosa in programma */
-.puntino {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
+/* Il pallino sotto il numero: c'è sempre, ma si colora solo se il giorno ha attività */
+.giorno-punto {
+  width: 4px;
+  height: 4px;
+  border-radius: 2px;
 }
 
-.puntino-pieno {
+.giorno-punto.pieno {
+  background: var(--nero);
+}
+
+.giorno[aria-pressed="true"] .giorno-punto.pieno {
   background: var(--rosso);
 }
 
@@ -85,27 +82,12 @@
   font-size: 22px;
 }
 
-.giorno-titolo .conteggio {
-  margin-left: auto;
-}
-
 /* ---------- Le attività ---------- */
-
-.attivita {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-/* una riga sottile tra un'attività e l'altra */
-.attivita li + li {
-  border-top: 1px solid var(--linea);
-}
 
 .attivita-riga {
   width: 100%;
   margin: 0;
-  padding: 12px 0;
+  padding: 4px 0;
   border: none;
   border-radius: 0;
   background: none;
@@ -113,7 +95,6 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  font-family: inherit;
   font-size: 16px;
   text-align: left;
   cursor: pointer;
@@ -121,7 +102,7 @@
 
 /* L'ora d'inizio, e sotto "fino 10:30" */
 .ora-colonna {
-  width: 66px;                   /* ci sta anche "00:00", la più larga */
+  width: 58px;                   /* ci sta anche "00:00", la più larga */
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -129,8 +110,8 @@
 
 .ora {
   font-family: var(--titoli);
-  font-size: 16px;
-  line-height: 22px;
+  font-size: 17px;
+  line-height: 1.2;
 }
 
 /* La prossima attività di oggi: l'ora in rosso */
@@ -156,10 +137,10 @@
 }
 
 .attivita-testo {
+  flex-grow: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 
 .attivita-categoria {
@@ -185,6 +166,76 @@
 
 .attivita-luogo svg {
   flex-shrink: 0;
+}
+
+/* "Prenotato, 4 posti": l'etichetta nera a destra dell'attività */
+.prenotato {
+  align-self: center;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--nero);
+  color: var(--bianco);
+  font-family: var(--titoli);
+  font-size: 14px;
+}
+
+.prenotato-sopra {
+  font-family: var(--testo);
+  font-size: 11px;
+  color: var(--cemento);
+}
+
+/* Lo spostamento tra due attività: i puntini stanno sotto il quadratino dell'icona */
+.spostamento {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding-left: 70px;            /* 58 della colonna dell'ora + 12 di spazio */
+  font-size: 13px;
+  color: var(--grafite);
+}
+
+.spostamento-puntini {
+  width: 20px;                   /* metà del quadratino: i puntini al centro */
+  height: 38px;
+  flex-shrink: 0;
+  margin-right: 14px;
+  border-right: 2px dotted var(--grafite);
+  margin-left: -1px;
+}
+
+/* La notte in hotel, in fondo alla sera */
+.notte {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--linea);
+}
+
+.notte-etichetta {
+  width: 58px;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--grafite);
+}
+
+.notte-icona {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--nero);
+  color: var(--bianco);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* ---------- Il modulo: categoria e ore ---------- */
@@ -226,10 +277,3 @@
   font-weight: 700;
 }
 
-.trip-form .categoria[aria-pressed="true"] {
-  border-color: var(--nero);
-  background: var(--nero);
-  color: var(--bianco);
-}
-
-/* "Dalle" e "Alle" una accanto all'altra */

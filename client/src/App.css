@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 4px;
   font-weight: 600;
-  color: var(--text-h);
+  color: var(--nero);
 }
 
 /* Margine ai lati della pagina, così su telefono niente tocca i bordi */
@@ -27,17 +27,15 @@ main {
 .trip-form input {
   -webkit-appearance: none;  /* Safari: niente stile nativo di Apple */
   appearance: none;          /* stessa cosa per gli altri browser */
-  box-sizing: border-box;
   width: 100%;               /* larghi esattamente come il modulo */
   min-width: 0;              /* Safari: ignora la larghezza minima delle date */
   height: 40px;
   padding: 0 12px;
-  font-family: inherit;
   font-size: 16px;           /* almeno 16px: sotto, l'iPhone fa lo zoom quando tocchi */
   font-weight: normal;
-  color: var(--text-h);
-  background: var(--bg);     /* stesso sfondo per tutti, niente grigio */
-  border: 1px solid var(--border);
+  color: var(--nero);
+  background: var(--bianco); /* stesso sfondo per tutti, niente grigio */
+  border: 1px solid var(--cemento);
   border-radius: 8px;
 }
 
@@ -52,24 +50,9 @@ main {
   font-size: 16px;
   border: none;
   border-radius: 8px;
-  background: var(--accent);
+  background: var(--nero);
   color: white;
   cursor: pointer;      /* manina al passaggio del mouse */
-}
-
-/* Il menu a tendina: come gli input, ma con la sua freccina */
-.trip-form select {
-  box-sizing: border-box;
-  width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  font-family: inherit;
-  font-size: 16px;
-  font-weight: normal;
-  color: var(--text-h);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
 }
 
 /* Logo + nome in cima alla Home */
@@ -85,6 +68,7 @@ main {
   font-size: 22px;
   line-height: 1;
 }
+
 /* =============================================================
    PEZZI COMUNI DELLE SCHEDE (Programma, Prenotazioni, ...)
    Stanno qui perché App.css si carica sempre, qualunque scheda apri.
@@ -101,6 +85,16 @@ main {
 
 .conteggio {
   font-size: 13px;
+  color: var(--grafite);
+}
+
+/* Spinto tutto a destra, es. "1 di 4" accanto al titolo */
+.a-destra {
+  margin-left: auto;
+}
+
+/* Un testo grigio, es. "Tutto a posto: non manca niente." */
+.nota {
   color: var(--grafite);
 }
 
@@ -191,4 +185,27 @@ main {
 .modulo-coppia label {
   flex: 1;
   min-width: 0;
+}
+
+/* Le pillole e i bottoni da scegliere (filtri, gruppi, categorie): quello scelto è nero */
+.filtro[aria-pressed="true"],
+.scelta-gruppo[aria-pressed="true"],
+.trip-form .categoria[aria-pressed="true"] {
+  border-color: var(--nero);
+  background: var(--nero);
+  color: var(--bianco);
+}
+
+/* Le strisce che scorrono di lato (giorni, amici, percorso): senza barra di scorrimento */
+.giorni,
+.insieme,
+.linea-scorre {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.giorni::-webkit-scrollbar,
+.insieme::-webkit-scrollbar,
+.linea-scorre::-webkit-scrollbar {
+  display: none;                 /* stessa cosa per Safari */
 }

@@ -7,7 +7,7 @@
 // =============================================================
 
 import { Router } from "express";
-import { db } from "../db";
+import { db, rottaElimina, trovaViaggio } from "../db";
 
 export const stopsRouter = Router();
 
@@ -39,9 +39,7 @@ stopsRouter.post("/trips/:id/stops", (req, res) => {
     return;
   }
 
-  const trip = db.prepare("SELECT * FROM trips WHERE id = ?").get(tripId) as
-    { start: string; end: string } | undefined;
-
+  const trip = trovaViaggio(tripId);
   if (!trip) {
     res.status(404).json({ error: "Viaggio non trovato" });
     return;
@@ -60,16 +58,5 @@ stopsRouter.post("/trips/:id/stops", (req, res) => {
   res.status(201).json(stop);
 });
 
-// -------------------------------------------------------------
-//  ELIMINA: una tappa dato il suo id
-// -------------------------------------------------------------
-stopsRouter.delete("/stops/:id", (req, res) => {
-  const result = db.prepare("DELETE FROM stops WHERE id = ?").run(Number(req.params.id));
-
-  if (result.changes === 0) {
-    res.status(404).json({ error: "Tappa non trovata" });
-    return;
-  }
-
-  res.status(204).end();
-});
+// ELIMINA: una tappa dato il suo id
+stopsRouter.delete("/stops/:id", rottaElimina("stops", "Tappa non trovata"));

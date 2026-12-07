@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useOutletContext } from "react-router";
-import type { Activity, Categoria, Trip } from "../types";
+import type { Activity, Booking, Categoria, Trip } from "../types";
 import Icona, { type NomeIcona } from "./Icona";
-import { elencoGiorni, giornoLungo, giornoSettimana, oggi, oraAdesso } from "../date";
+import { elencoGiorni, giorniTra, giornoLungo, giornoSettimana, oggi, oraAdesso } from "../date";
+import { carica, elimina, invia, useModulo } from "../api";
 import "./Activities.css";
 
 // Le parti della giornata. Un'attività va nella parte in cui cade la sua ora:
@@ -26,6 +27,7 @@ function Activities() {
   const trip = useOutletContext<Trip>();
   const giorni = elencoGiorni(trip.start, trip.end);
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [hotels, setHotels] = useState<Booking[]>([]);   // per la riga "Notte" in fondo alla sera
   const location = useLocation();
   // Il giorno scelto: quello chiesto dalla Panoramica, se c'è;
   // altrimenti oggi se siamo in viaggio, altrimenti il primo
@@ -36,17 +38,15 @@ function Activities() {
   });
   const [aggiungo, setAggiungo] = useState<string | null>(null);   // in quale parte è aperto il modulo
   const [aperta, setAperta] = useState<number | null>(null);       // l'attività aperta (id)
-  const [title, setTitle] = useState("");
-  const [time, setTime] = useState("");
-  const [endTime, setEndTime] = useState("");
-  const [place, setPlace] = useState("");
+  // I campi del modulo, con gli stessi nomi che usa il server
+  const vuoto = { title: "", time: "", end_time: "", place: "", transfer: "", booked: "", transfer_after: "" };
+  const { valori, setValori, campo } = useModulo(vuoto);
   const [category, setCategory] = useState<Categoria | null>(null);
   const striscia = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetch(`/api/trips/${trip.id}/activities`)
-      .then((res) => res.json())
-      .then((data: Activity[]) => setActivities(data));
+    carica(`/api/trips/${trip.id}/activities`).then(setActivities);
+    carica(`/api/trips/${trip.id}/bookings`).then((data: Booking[]) => setHotels(data.filter((b) => b.type === "hotel")));
   }, [trip.id]);
 
   // Nei viaggi lunghi la striscia esce dallo schermo:
@@ -66,29 +66,14 @@ function Activities() {
   // Apro il modulo in una parte, con l'ora già messa (si può cambiare)
   function apriModulo(nome: string, ora: string) {
     setAggiungo(nome);
-    setTitle("");
-    setTime(ora);
-    setEndTime("");
-    setPlace("");
+    setValori({ ...vuoto, time: ora });
     setCategory(null);
   }
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
-
-    const res = await fetch(`/api/trips/${trip.id}/activities`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, date: giorno, time, end_time: endTime, place, category }),
-    });
-
-    if (!res.ok) {
-      const err = await res.json();
-      alert(err.error);
-      return;
-    }
-
-    const nuova: Activity = await res.json();
+    const nuova = await invia<Activity>(`/api/trips/${trip.id}/activities`, "POST", { ...valori, date: giorno, category });
+    if (!nuova) return;
     // aggiungo e riordino per giorno + ora
     // (prima) => ...: parto dalla lista più recente, come nella Valigia
     setActivities((prima) =>
@@ -99,11 +84,7 @@ function Activities() {
 
   async function handleDelete(a: Activity) {
     if (!confirm(`Eliminare "${a.title}"?`)) return;
-    const res = await fetch(`/api/activities/${a.id}`, { method: "DELETE" });
-    if (!res.ok) {
-      alert("Non sono riuscito a eliminarla. Riprova.");
-      return;
-    }
+    if (!(await elimina(`/api/activities/${a.id}`))) return;
     setActivities((prima) => prima.filter((x) => x.id !== a.id));
   }
 
@@ -113,9 +94,20 @@ function Activities() {
   const adesso = oraAdesso();
   const prossima = giorno === oggi() ? delGiorno.find((a) => a.time && a.time >= adesso) : undefined;
 
-  // La categoria di un'attività, con nome e icona (undefined se non ce l'ha)
+  // L'hotel dove dormi la notte del giorno scelto: entri prima o quel giorno,
+  // ed esci dopo. Senza check-out, conta solo la notte del check-in.
+  const hotel = hotels.find((h) => h.date <= giorno && (h.end_date ? giorno < h.end_date : giorno === h.date));
+  const notti = hotel?.end_date ? giorniTra(hotel.date, hotel.end_date) : 0;
+  const ritorno = delGiorno.at(-1)?.transfer_after;   // come torni in hotel dopo l'ultima attività
+
+  // La categoria di un'attività, con nome e icona (undefined se non ce l'ha).
+  // Per il cibo il nome dice che pasto è, dall'ora: Colazione, Pranzo o Cena.
   function categoriaDi(a: Activity) {
-    return CATEGORIE.find((c) => c.categoria === a.category);
+    const c = CATEGORIE.find((x) => x.categoria === a.category);
+    if (c?.categoria !== "cibo" || !a.time) return c;
+    if (a.time < "11:00") return { ...c, nome: "Colazione" };
+    if (a.time < "17:00") return { ...c, nome: "Pranzo" };
+    return { ...c, nome: "Cena", icona: "ciotola" as const };
   }
 
   // L'elenco delle attività di una sezione.
@@ -125,6 +117,8 @@ function Activities() {
       <ul className="attivita">
         {lista.map((a) => (
           <li key={a.id}>
+            {/* Come ci arrivi dall'attività prima: una linea a puntini e il mezzo */}
+            {a.transfer && <Spostamento testo={a.transfer} />}
             <button
               className="attivita-riga"
               aria-expanded={aperta === a.id}
@@ -149,6 +143,13 @@ function Activities() {
                   </span>
                 )}
               </span>
+              {/* L'etichetta nera a destra: cosa hai prenotato */}
+              {a.booked && (
+                <span className="prenotato">
+                  <span className="prenotato-sopra">Prenotato</span>
+                  {a.booked}
+                </span>
+              )}
             </button>
             {aperta === a.id && (
               <div className="azioni">
@@ -176,14 +177,15 @@ function Activities() {
               <span className="giorno-nome">{giornoSettimana(g)}</span>
               {/* gli ultimi due caratteri della data: "05" → 5 */}
               <span className="giorno-numero">{Number(g.slice(8))}</span>
-              <span className={activities.some((a) => a.date === g) ? "puntino puntino-pieno" : "puntino"} />
+              {/* il pallino: quel giorno c'è qualcosa in programma */}
+              <span className={activities.some((a) => a.date === g) ? "giorno-punto pieno" : "giorno-punto"} />
             </button>
           ))}
         </div>
 
         <div className="giorno-titolo">
           <h2>{giornoLungo(giorno)}</h2>
-          <span className="conteggio">
+          <span className="conteggio a-destra">
             {delGiorno.length === 0 ? "Giorno libero" : `${delGiorno.length} attività`}
           </span>
         </div>
@@ -215,7 +217,7 @@ function Activities() {
               <form className="trip-form modulo" onSubmit={handleAdd}>
                 <label>
                   Cosa fai?
-                  <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={esempio} required autoFocus />
+                  <input {...campo("title")} placeholder={esempio} required autoFocus />
                 </label>
                 <fieldset className="categorie">
                   <legend>Che cos'è?</legend>
@@ -237,17 +239,34 @@ function Activities() {
                 <div className="modulo-coppia">
                   <label>
                     Dalle
-                    <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+                    <input type="time" {...campo("time")} />
                   </label>
                   <label>
                     Alle (facoltativa)
-                    <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+                    <input type="time" {...campo("end_time")} />
                   </label>
                 </div>
                 <label>
                   Luogo (facoltativo)
-                  <input value={place} onChange={(e) => setPlace(e.target.value)} />
+                  <input {...campo("place")} />
                 </label>
+                <div className="modulo-coppia">
+                  <label>
+                    Come ci arrivi?
+                    <input {...campo("transfer")} placeholder="A piedi, 15 minuti" />
+                  </label>
+                  <label>
+                    Prenotato
+                    <input {...campo("booked")} placeholder="4 posti" />
+                  </label>
+                </div>
+                {/* La sera, dopo l'ultima cosa, si torna a dormire */}
+                {nome === "Sera" && hotel && (
+                  <label>
+                    Poi, come torni in hotel? (facoltativo)
+                    <input {...campo("transfer_after")} placeholder="A piedi, 5 minuti" />
+                  </label>
+                )}
                 <div className="modulo-bottoni">
                   <button type="submit">Salva</button>
                   <button type="button" className="secondario" onClick={() => setAggiungo(null)}>Annulla</button>
@@ -255,18 +274,41 @@ function Activities() {
               </form>
             )}
 
-            {lista.length === 0 && aggiungo !== nome && (
-              <button className="vuota" onClick={() => apriModulo(nome, ora)}>
-                <Icona nome="piu" size={18} />
-                Aggiungi qualcosa {quando}
-              </button>
-            )}
-
             {lista.length > 0 && elenco(lista)}
+
+            {/* In fondo alla sera: come torni in hotel, e dove dormi */}
+            {nome === "Sera" && hotel && ritorno && <Spostamento testo={ritorno} />}
+            {nome === "Sera" && hotel && (
+              <div className="notte">
+                <span className="notte-etichetta">Notte</span>
+                <span className="notte-icona">
+                  <Icona nome="hotel" />
+                </span>
+                <span className="attivita-testo">
+                  <span className="attivita-titolo">{hotel.title}</span>
+                  <span className="attivita-luogo">
+                    {[hotel.place, notti > 1 && `notte ${giorniTra(hotel.date, giorno) + 1} di ${notti}`]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </span>
+                </span>
+              </div>
+            )}
           </section>
         );
       })}
     </>
+  );
+}
+
+// Come ci arrivi: una linea a puntini e il mezzo (a piedi l'omino, altrimenti il treno)
+function Spostamento({ testo }: { testo: string }) {
+  return (
+    <span className="spostamento">
+      <span className="spostamento-puntini" />
+      <Icona nome={testo.toLowerCase().includes("piedi") ? "piedi" : "treno"} size={15} />
+      {testo}
+    </span>
   );
 }
 

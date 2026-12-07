@@ -1,11 +1,21 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import type { Trip } from "../types";
-import { oggi, giorniTra, periodo, durata, giorni } from "../date";
+import type { Booking, Trip } from "../types";
+import Icona from "./Icona";
+import { oggi, giorniTra, periodo, durata, giorni, giornoBreve } from "../date";
+import { carica } from "../api";
 
 // Il biglietto nero in cima alla Home: il viaggio più vicino.
+// In fondo, dopo i puntini, la sua prossima prenotazione.
 function ProssimoViaggio({ trip }: { trip: Trip }) {
+  const [prossima, setProssima] = useState<Booking | null>(null);
   const mancano = giorniTra(oggi(), trip.start);   // giorni da oggi alla partenza
   const totale = durata(trip.start, trip.end);
+
+  useEffect(() => {
+    // arrivano già in ordine: la prima da oggi in poi
+    carica(`/api/trips/${trip.id}/bookings`).then((data: Booking[]) => setProssima(data.find((b) => b.date >= oggi()) ?? null));
+  }, [trip.id]);
 
   // Il testo dell'etichetta rossa cambia in base a quanto manca
   let etichetta: string;
@@ -20,12 +30,22 @@ function ProssimoViaggio({ trip }: { trip: Trip }) {
       <svg className="prossimo-strappo" width="62" height="114" viewBox="0 0 62 114" aria-hidden="true">
         <polygon points="0,0 62,0 62,114" />
       </svg>
-      <span className="prossimo-sopra">{mancano < 0 ? "In viaggio adesso" : "Il prossimo"}</span>
-      <span className="prossimo-nome">{trip.name}</span>
-      <span className="prossimo-date">
-        {periodo(trip.start, trip.end)}, {giorni(totale)}
+      <span className="prossimo-corpo">
+        <span className="prossimo-sopra">{mancano < 0 ? "In viaggio adesso" : "Il prossimo"}</span>
+        <span className="prossimo-nome">{trip.name}</span>
+        <span className="prossimo-date">
+          {periodo(trip.start, trip.end)}, {giorni(totale)}
+        </span>
+        <span className="prossimo-tag">{etichetta}</span>
       </span>
-      <span className="prossimo-tag">{etichetta}</span>
+      {/* "Volo AZ 784, sab 11 aprile alle 11:05" */}
+      {prossima && (
+        <span className="prossimo-piede">
+          <Icona nome={prossima.type} size={18} />
+          {prossima.title}, {giornoBreve(prossima.date)}
+          {prossima.depart_time && ` alle ${prossima.depart_time}`}
+        </span>
+      )}
     </Link>
   );
 }

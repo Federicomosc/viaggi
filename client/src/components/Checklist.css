@@ -43,17 +43,7 @@
   }
 }
 
-.valigia-vuota {
-  color: var(--grafite);
-}
-
 /* ---------- La lista ---------- */
-
-.voci {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
 
 .voce {
   display: flex;
@@ -72,27 +62,43 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 52px;
-  padding: 10px 0;
+  min-height: 48px;
+  padding: 8px 0;
   cursor: pointer;
 }
 
 .voce-spunta input {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   margin: 0;
   flex-shrink: 0;
   accent-color: var(--nero);     /* la spunta nera invece che blu */
   cursor: pointer;
 }
 
+/* Le cose pronte restano scritte, in grigio */
+.voce-fatta {
+  color: var(--grafite);
+}
+
+/* "Ci pensa Giulia", a destra */
+.voce-chi {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--grafite);
+}
+
+/* "2 cose le portano Giulia e Marco", sotto la barra */
+.altri-portano {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--grafite);
+}
+
 .voce-testo {
   min-width: 0;
   overflow-wrap: break-word;
-}
-
-.voce-fatta {
-  color: var(--grafite);
 }
 
 .voce-elimina {
@@ -108,12 +114,6 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-}
-
-
-/* "2 su 3" a destra del nome del gruppo */
-.gruppo-conto {
-  margin-left: auto;
 }
 
 /* ---------- Il campo per aggiungere ---------- */
@@ -153,16 +153,9 @@
   border-radius: 20px;
   background: var(--bianco);
   color: var(--nero);
-  font-family: inherit;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-}
-
-.scelta-gruppo[aria-pressed="true"] {
-  border-color: var(--nero);
-  background: var(--nero);
-  color: var(--bianco);
 }
 
 /* Il campo e il bottone +, uno accanto all'altro */
@@ -182,7 +175,6 @@
   border-radius: 8px;
   background: var(--bianco);
   color: var(--nero);
-  font-family: inherit;
   font-size: 16px;               /* almeno 16px: sotto, l'iPhone fa lo zoom */
 }
 
@@ -198,4 +190,17 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+}
+
+/* Le misure del prototipo: "Modifica" non allunga la riga, i gruppi sono più stretti */
+.pronte .aggiungi {
+  margin-block: -12px;
+}
+
+.gruppo-valigia {
+  padding-bottom: 6px;
+}
+
+.gruppo-valigia .sezione-testa {
+  min-height: 24px;
 }

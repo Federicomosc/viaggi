@@ -1,20 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router";
-import type { Activity, Booking, BookingType, ChecklistItem, Stop, Trip } from "../types";
+import type { Activity, Booking, ChecklistItem, Stop, Trip } from "../types";
 import Icona from "../components/Icona";
 import Percorso from "../components/Percorso";
-import { durata, elencoGiorni, giorniTra, giornoLungo, oggi, periodo } from "../date";
+import Insieme from "../components/Insieme";
+import { durata, elencoGiorni, giorniTra, giornoBreve, giornoDopo, giornoENumero, giornoLungo, notti, oggi, periodo } from "../date";
+import { carica } from "../api";
 import { copiaCodice } from "../copia";
 import { hotelDi, viaggioVerso } from "../tappe";
 import "./Panoramica.css";
-
-// Il nome da scrivere sulla banda nera del biglietto
-const NOMI: Record<BookingType, string> = {
-  volo: "Volo",
-  hotel: "Hotel",
-  treno: "Treno",
-  altro: "Prenotazione",
-};
 
 // Tutto quello che serve alla Panoramica, preso dalle altre tre schede
 type Dati = { bookings: Booking[]; activities: Activity[]; items: ChecklistItem[] };
@@ -36,7 +30,7 @@ function Panoramica() {
 
   // Chiedo al server le quattro liste insieme, e aspetto che arrivino tutte
   useEffect(() => {
-    const chiedi = (cosa: string) => fetch(`/api/trips/${trip.id}/${cosa}`).then((res) => res.json());
+    const chiedi = (cosa: string) => carica(`/api/trips/${trip.id}/${cosa}`);
     Promise.all([chiedi("bookings"), chiedi("activities"), chiedi("checklist"), chiedi("stops")])
       .then(([bookings, activities, items, stops]) => {
         setDati({ bookings, activities, items });
@@ -73,12 +67,12 @@ function Panoramica() {
   if (!finito) {
     // 1a. Con il percorso: ogni città dove dormi, e che non hai ancora lasciato, ha il suo hotel?
     for (const s of stops) {
-      const notti = giorniTra(s.start, s.end);
-      if (notti > 0 && s.end > adesso && !hotelDi(s, dati.bookings)) {
+      const n = giorniTra(s.start, s.end);
+      if (n > 0 && s.end > adesso && !hotelDi(s, dati.bookings)) {
         problemi.push({
           icona: "hotel",
           titolo: `Manca l'hotel a ${s.city}`,
-          dettaglio: `${periodo(s.start, s.end)}, ${notti === 1 ? "1 notte" : `${notti} notti`}`,
+          dettaglio: `${periodo(s.start, s.end, false)}, ${notti(n)}`,
           scheda: "prenotazioni",
         });
       }
@@ -97,12 +91,12 @@ function Panoramica() {
     });
 
     // 1c. Senza percorso: si dorme almeno una notte, ma non c'è nessun hotel
-    const notti = durata(trip.start, trip.end) - 1;
-    if (stops.length === 0 && notti > 0 && !dati.bookings.some((b) => b.type === "hotel")) {
+    const n = durata(trip.start, trip.end) - 1;
+    if (stops.length === 0 && n > 0 && !dati.bookings.some((b) => b.type === "hotel")) {
       problemi.push({
         icona: "hotel",
         titolo: "Nessun hotel prenotato",
-        dettaglio: notti === 1 ? "Per 1 notte" : `Per ${notti} notti`,
+        dettaglio: `Per ${notti(n)}`,
         scheda: "prenotazioni",
       });
     }
@@ -111,20 +105,12 @@ function Panoramica() {
     const vuoti = elencoGiorni(trip.start, trip.end).filter(
       (g) => g >= adesso && !dati.activities.some((a) => a.date === g)
     );
-    if (vuoti.length === 1) {
+    if (vuoti.length > 0) {
+      const uno = vuoti.length === 1;
       problemi.push({
         icona: "calendario",
-        titolo: `${giornoLungo(vuoti[0])} è ancora vuoto`,
-        dettaglio: "Nessuna attività in programma",
-        scheda: "programma",
-        giorno: vuoti[0],
-      });
-    }
-    if (vuoti.length > 1) {
-      problemi.push({
-        icona: "calendario",
-        titolo: `${vuoti.length} giorni ancora vuoti`,
-        dettaglio: `Il primo è ${giornoLungo(vuoti[0]).toLowerCase()}`,
+        titolo: uno ? `${giornoENumero(vuoti[0])} è ancora vuoto` : `${vuoti.length} giorni ancora vuoti`,
+        dettaglio: uno ? "Nessuna attività in programma" : `Il primo è ${giornoLungo(vuoti[0]).toLowerCase()}`,
         scheda: "programma",
         giorno: vuoti[0],
       });
@@ -151,11 +137,8 @@ function Panoramica() {
         <section className="sezione">
           <div className="sezione-testa">
             <h2>Il prossimo</h2>
-            {altre > 0 && (
-              <Link to="../prenotazioni" className="sezione-link">
-                {altre === 1 ? "poi un'altra" : `poi altre ${altre}`}
-              </Link>
-            )}
+            {/* "1 di 4": è la prima delle prenotazioni che restano */}
+            {altre > 0 && <span className="conteggio a-destra">1 di {future.length}</span>}
           </div>
 
           {/* Il mazzo: dietro al biglietto spuntano i bordi dei prossimi */}
@@ -169,18 +152,55 @@ function Panoramica() {
               </svg>
               <div className="carta-banda">
                 <Icona nome={prossimo.type} size={18} />
-                <span className="carta-tipo">{NOMI[prossimo.type]}</span>
-                <span className="carta-data">{giornoLungo(prossimo.date)}</span>
+                <span className="carta-tipo">
+                  {/* "Volo AZ 784", "Treno Nozomi 21": per hotel e altro basta il nome */}
+                  {prossimo.type === "volo" ? `Volo ${prossimo.title}` : prossimo.type === "treno" ? `Treno ${prossimo.title}` : prossimo.title}
+                </span>
+                <span className="carta-data">{giornoLungo(prossimo.date).toLowerCase()}</span>
               </div>
-              <p className="carta-titolo">{prossimo.title}</p>
-              {/* Da dove a dove, in grande come su una carta d'imbarco */}
+
+              {/* Volo e treno: da dove a dove, in grande come su una carta d'imbarco */}
               {prossimo.origin && prossimo.destination && (
                 <div className="carta-tratta">
-                  <Tappa luogo={prossimo.origin} ora={prossimo.depart_time} />
-                  <span className="carta-linea">
-                    <Icona nome={prossimo.type} size={18} />
+                  <Campo
+                    etichetta={["Partenza", prossimo.origin_city].filter(Boolean).join(", ")}
+                    valore={prossimo.origin}
+                    ora={prossimo.depart_time}
+                    piccolo={Math.max(prossimo.origin.length, prossimo.destination.length) > 6}
+                  />
+                  <span className="carta-puntini">
+                    <Icona nome={prossimo.type} size={16} />
                   </span>
-                  <Tappa luogo={prossimo.destination} ora={prossimo.arrive_time} />
+                  <Campo
+                    etichetta={["Arrivo", prossimo.destination_city].filter(Boolean).join(", ")}
+                    valore={prossimo.destination}
+                    ora={prossimo.arrive_time}
+                    piccolo={Math.max(prossimo.origin.length, prossimo.destination.length) > 6}
+                    destra
+                  />
+                </div>
+              )}
+              {nota(prossimo) && <p className="carta-nota">{nota(prossimo)}</p>}
+
+              {/* Hotel: quando entri e quando esci */}
+              {prossimo.type === "hotel" && prossimo.end_date && (
+                <div className="carta-tratta">
+                  <Campo
+                    etichetta={["Check-in", prossimo.place].filter(Boolean).join(", ")}
+                    valore={giornoBreve(prossimo.date)}
+                    ora={prossimo.depart_time}
+                    piccolo
+                  />
+                  <span className="carta-puntini">
+                    <Icona nome="hotel" size={16} />
+                  </span>
+                  <Campo
+                    etichetta="Check-out"
+                    valore={giornoBreve(prossimo.end_date)}
+                    ora={prossimo.arrive_time}
+                    piccolo
+                    destra
+                  />
                 </div>
               )}
               {prossimo.code && (
@@ -190,6 +210,7 @@ function Panoramica() {
                     <span className="codice">{prossimo.code}</span>
                   </span>
                   <button className="copia" onClick={() => copia(prossimo.code ?? "")}>
+                    <Icona nome={copiato ? "fatto" : "copia"} size={16} />
                     {copiato ? "Copiato!" : "Copia"}
                   </button>
                 </div>
@@ -243,17 +264,33 @@ function Panoramica() {
           </ul>
         )}
       </section>
+      <Insieme />
     </>
   );
 }
 
-// Un capo della tratta: il luogo in grande e, sotto, l'ora.
-// Le sigle corte ("HND") stanno in grande; i nomi lunghi ("Kyoto") un po' più piccoli.
-function Tappa({ luogo, ora }: { luogo: string; ora: string | null }) {
+// La riga piccola sotto la tratta: "Arrivo domenica 12, bagaglio da 23 kg".
+// Si arriva prima di quando si parte? Allora è il giorno dopo (i voli lunghi).
+function nota(b: Booking) {
+  const domani = b.depart_time && b.arrive_time && b.arrive_time < b.depart_time;
+  const pezzi = [
+    domani && `Arrivo ${giornoENumero(giornoDopo(b.date)).toLowerCase()}`,
+    b.baggage && `bagaglio da ${b.baggage}`,
+  ].filter(Boolean).join(", ");
+  return pezzi && pezzi[0].toUpperCase() + pezzi.slice(1);
+}
+
+// Un capo del biglietto: l'etichetta piccola sopra, poi in grande il posto e, sotto, l'ora.
+// "piccolo" per i nomi lunghi ("Hiroshima") e le date, che in grande non ci stanno.
+type CampoProps = { etichetta: string; valore: string; ora?: string | null; piccolo?: boolean; destra?: boolean };
+
+function Campo({ etichetta, valore, ora, piccolo = false, destra = false }: CampoProps) {
+  const classe = piccolo ? "campo-valore campo-piccolo" : "campo-valore";
   return (
-    <span className="tappa">
-      <span className={luogo.length > 4 ? "tappa-luogo tappa-lungo" : "tappa-luogo"}>{luogo}</span>
-      {ora && <span className="tappa-ora">{ora}</span>}
+    <span className={destra ? "campo campo-destra" : "campo"}>
+      <span className="campo-etichetta">{etichetta}</span>
+      <span className={classe}>{valore}</span>
+      {ora && <span className={classe}>{ora}</span>}
     </span>
   );
 }

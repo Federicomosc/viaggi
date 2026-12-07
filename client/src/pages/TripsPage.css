@@ -27,17 +27,9 @@
   cursor: pointer;
 }
 
-/* Il modulo "nuovo viaggio", su un riquadro grigio */
+/* Il modulo "nuovo viaggio": come gli altri moduli, ma più vicino ai bordi */
 .home .nuovo {
-  max-width: none;
   margin: 4px 0 8px;
-  padding: 16px;
-  border-radius: 8px;
-  background: var(--fondo);
-}
-
-.vuoto {
-  color: var(--grafite);
 }
 
 /* ---------- Il biglietto nero ---------- */
@@ -47,8 +39,6 @@
   overflow: hidden;             /* niente esce dagli angoli arrotondati */
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  padding: 20px 20px 18px;
   border-radius: 6px;
   background: var(--nero);
   color: var(--bianco);
@@ -61,6 +51,14 @@
   fill: var(--rosso);
 }
 
+.prossimo-corpo {
+  position: relative;           /* sta sopra all'angolo rosso */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 20px 20px 18px;
+}
+
 .prossimo-sopra {
   font-size: 13px;
   color: var(--cemento);
@@ -68,11 +66,13 @@
 
 .prossimo-nome {
   margin-top: 4px;
-  padding-right: 40px;          /* il nome non finisce sotto l'angolo rosso */
+  max-width: 100%;
   font-family: var(--titoli);
-  font-size: 46px;
+  /* 46px come nel prototipo, ma più piccolo sugli schermi stretti:
+     così "Giappone" sta su una riga e non si spezza a metà */
+  font-size: clamp(32px, 11.5vw, 46px);
   line-height: 1.1;
-  overflow-wrap: anywhere;      /* un nome lunghissimo va a capo invece di uscire */
+  overflow-wrap: break-word;    /* si spezza solo una parola che da sola non ci sta */
 }
 
 .prossimo-date {
@@ -91,6 +91,17 @@
   font-weight: 700;
 }
 
+/* La prossima prenotazione, dopo la linea a puntini */
+.prossimo-piede {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px 14px;
+  border-top: 2px dotted var(--grafite);
+  font-size: 14px;
+}
+
 /* ---------- Le liste "Più avanti" e "Già fatti" ---------- */
 
 .gruppo {
@@ -99,12 +110,6 @@
   font-size: 15px;
   font-weight: 700;
   color: var(--grafite);
-}
-
-.lista {
-  list-style: none;             /* niente pallini */
-  margin: 0;
-  padding: 0;
 }
 
 .riga {

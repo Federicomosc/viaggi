@@ -5,6 +5,7 @@
 // =============================================================
 
 import { DatabaseSync } from "node:sqlite";
+import type { Request, Response } from "express";
 
 // Apre il file viaggi.db nella cartella da cui avvii il server
 // (lo crea se non esiste)
@@ -88,7 +89,6 @@ function aggiungiColonna(tabella: string, colonna: string, tipo: string) {
 aggiungiColonna("activities", "category", "TEXT CHECK (category IN ('visita', 'cibo', 'shopping', 'altro'))");
 aggiungiColonna("activities", "end_time", "TEXT");
 
-
 // Tappa 8b: il gruppo di ogni cosa da portare (facoltativo: quelle di prima vanno in "Altro")
 aggiungiColonna(
   "checklist",
@@ -100,9 +100,8 @@ aggiungiColonna(
 // Tappa 8c: la tratta e gli orari di voli e treni (tutti facoltativi)
 aggiungiColonna("bookings", "origin", "TEXT");        // da dove parte, es. "FCO"
 aggiungiColonna("bookings", "destination", "TEXT");   // dove arriva, es. "HND"
-aggiungiColonna("bookings", "depart_time", "TEXT");   // ora di partenza, es. "11:05"
-aggiungiColonna("bookings", "arrive_time", "TEXT");   // ora di arrivo, es. "07:30"
-
+aggiungiColonna("bookings", "depart_time", "TEXT");   // ora di partenza, es. "11:05" (hotel: check-in)
+aggiungiColonna("bookings", "arrive_time", "TEXT");   // ora di arrivo, es. "07:30" (hotel: check-out)
 
 // -------------------------------------------------------------
 //  TABELLA: stops (le tappe del percorso: Tokyo, poi Kyoto...)
@@ -118,3 +117,57 @@ db.exec(`
     end     TEXT NOT NULL    -- il giorno in cui riparti, AAAA-MM-GG
   )
 `);
+
+// Tappa 10: i dati in più che il prototipo mostra (tutti facoltativi)
+aggiungiColonna("trips", "code", "TEXT");                // la sigla grande nella testata, es. "TYO"
+aggiungiColonna("bookings", "end_date", "TEXT");         // hotel: il giorno del check-out
+aggiungiColonna("bookings", "place", "TEXT");            // hotel: la zona, es. "Shinjuku"
+aggiungiColonna("bookings", "origin_city", "TEXT");      // volo: la città di partenza, es. "Roma"
+aggiungiColonna("bookings", "destination_city", "TEXT"); // volo: la città di arrivo, es. "Tokyo"
+aggiungiColonna("activities", "transfer", "TEXT");       // come ci arrivi dall'attività prima, es. "A piedi, 15 minuti"
+aggiungiColonna("activities", "booked", "TEXT");         // cosa hai prenotato, es. "4 posti"
+
+// -------------------------------------------------------------
+//  TABELLA: members (chi viaggia con te: "In viaggio insieme")
+//  Tappa 11. Per ora solo un nome: gli account veri verranno dopo.
+//  is_me: 1 per te (si vede come "Tu"), 0 per gli altri.
+// -------------------------------------------------------------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS members (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    trip_id INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+    name    TEXT NOT NULL,
+    is_me   INTEGER NOT NULL DEFAULT 0
+  )
+`);
+
+// Tappa 11: gli ultimi dati che il prototipo mostra (tutti facoltativi)
+aggiungiColonna("bookings", "baggage", "TEXT");                // volo: il bagaglio, es. "23 kg"
+aggiungiColonna("bookings", "duration", "TEXT");               // volo: quanto dura, es. "13h 25m" (coi fusi orari non si può calcolare)
+aggiungiColonna("activities", "transfer_after", "TEXT");       // dopo l'ultima attività: come torni in hotel, es. "A piedi, 5 minuti"
+// chi ci pensa: se la persona viene tolta dal viaggio, la cosa resta ma senza nome
+aggiungiColonna("checklist", "member_id", "INTEGER REFERENCES members(id) ON DELETE SET NULL");
+
+// -------------------------------------------------------------
+//  AIUTI PER LE ROTTE
+// -------------------------------------------------------------
+
+// Il viaggio con quell'id, o undefined se non esiste.
+// "as" dice a TypeScript che forma hanno i dati (start ed end sono
+// TEXT NOT NULL nel database, quindi sempre testo).
+export function trovaViaggio(id: number) {
+  return db.prepare("SELECT * FROM trips WHERE id = ?").get(id) as { start: string; end: string } | undefined;
+}
+
+// La rotta DELETE di una tabella: elimina la riga con l'id dell'indirizzo.
+// Nessuna riga eliminata = non esisteva: risponde 404 con il messaggio.
+export function rottaElimina(tabella: string, nonTrovato: string) {
+  return (req: Request, res: Response) => {
+    const result = db.prepare(`DELETE FROM ${tabella} WHERE id = ?`).run(Number(req.params.id));
+    if (result.changes === 0) {
+      res.status(404).json({ error: nonTrovato });
+      return;
+    }
+    res.status(204).end();   // 204 = fatto, nessun contenuto da rimandare
+  };
+}

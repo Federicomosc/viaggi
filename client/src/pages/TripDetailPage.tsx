@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router";
 import type { Trip } from "../types";
 import { periodo, durata, giorni, contoAllaRovescia } from "../date";
+import { carica, elimina, invia, useModulo } from "../api";
+import Icona from "../components/Icona";
+import CampiViaggio from "../components/CampiViaggio";
 import "./TripDetailPage.css";
 
 // Le quattro schede: l'indirizzo e il nome da mostrare
@@ -20,22 +23,16 @@ function TripDetailPage() {
 
   // Modalità modifica: false = guardo, true = modifico
   const [editing, setEditing] = useState(false);
-  const [name, setName] = useState("");
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
+  const modulo = useModulo({ name: "", start: "", end: "", code: "" });
 
   useEffect(() => {
-    fetch(`/api/trips/${id}`)
-      .then((res) => res.json())
-      .then((data: Trip) => setTrip(data));
+    carica(`/api/trips/${id}`).then(setTrip);
   }, [id]);
 
   // Entro in modifica: riempio il modulo con i dati attuali
   function startEditing() {
     if (!trip) return;
-    setName(trip.name);
-    setStart(trip.start);
-    setEnd(trip.end);
+    modulo.setValori({ name: trip.name, start: trip.start, end: trip.end, code: trip.code ?? "" });
     setEditing(true);
     setMenuAperto(false);                 // chiudo il menu
   }
@@ -43,19 +40,8 @@ function TripDetailPage() {
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
 
-    const res = await fetch(`/api/trips/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, start, end }),
-    });
-
-    if (!res.ok) {                        // il server ha detto di no
-      const err = await res.json();
-      alert(err.error);
-      return;
-    }
-
-    const updated: Trip = await res.json();
+    const updated = await invia<Trip>(`/api/trips/${id}`, "PUT", modulo.valori);
+    if (!updated) return;                 // il server ha detto di no
     setTrip(updated);                     // mostro i dati nuovi
     setEditing(false);                    // torno in modalità "guardo"
   }
@@ -64,11 +50,7 @@ function TripDetailPage() {
     const ok = confirm(`Eliminare "${trip?.name}"? Si perdono anche prenotazioni, programma e valigia.`);
     if (!ok) return;
 
-    const res = await fetch(`/api/trips/${id}`, { method: "DELETE" });
-    if (!res.ok) {
-      alert("Non sono riuscito a eliminare il viaggio. Riprova.");
-      return;
-    }
+    if (!(await elimina(`/api/trips/${id}`, "Non sono riuscito a eliminare il viaggio. Riprova."))) return;
     navigate("/");                        // torno alla Home
   }
 
@@ -80,12 +62,19 @@ function TripDetailPage() {
     <main className="viaggio">
       {/* ---------- La parte nera ---------- */}
       <header className="testata">
+        {/* La sigla gigante sullo sfondo, come sulle etichette dei bagagli.
+            Senza sigla, le prime tre lettere del nome. */}
+        <div className="testata-sfondo" aria-hidden="true">
+          <span className="testata-sigla">{trip.code ?? trip.name.slice(0, 3).toUpperCase()}</span>
+        </div>
         <div className="testata-barra">
           <Link to="/" className="indietro">
-            <svg width="10" height="16" viewBox="0 0 11 18" aria-hidden="true">
-              <path d="M9 2 L2 9 L9 16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <Icona nome="indietro" size={22} />
             Viaggi
+          </Link>
+          {/* Invitare porta alla Panoramica, alla sezione "In viaggio insieme" */}
+          <Link to="panoramica" state={{ invita: true }} className="icona a-destra" aria-label="Invita amici">
+            <Icona nome="invita" size={22} />
           </Link>
           <button
             className="icona"
@@ -93,9 +82,7 @@ function TripDetailPage() {
             aria-expanded={menuAperto}
             onClick={() => setMenuAperto(!menuAperto)}
           >
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 12 H5.01 M12 12 H12.01 M19 12 H19.01" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-            </svg>
+            <Icona nome="menu" size={22} />
           </button>
         </div>
 
@@ -109,7 +96,7 @@ function TripDetailPage() {
         <div className="testata-corpo">
           <div className="testata-titolo">
             <h1>{trip.name}</h1>
-            <p>{periodo(trip.start, trip.end)}, {giorni(durata(trip.start, trip.end))}</p>
+            <p>{periodo(trip.start, trip.end, false)}, {giorni(durata(trip.start, trip.end))}</p>
           </div>
           {/* il tagliando: dopo i puntini, il conto alla rovescia */}
           <div className="tagliando">
@@ -130,18 +117,7 @@ function TripDetailPage() {
       {editing && (
         <section className="sezione">
           <form className="trip-form" onSubmit={handleSave}>
-            <label>
-              Dove vai?
-              <input value={name} onChange={(e) => setName(e.target.value)} required />
-            </label>
-            <label>
-              Partenza
-              <input type="date" value={start} onChange={(e) => setStart(e.target.value)} required />
-            </label>
-            <label>
-              Ritorno
-              <input type="date" min={start} value={end} onChange={(e) => setEnd(e.target.value)} required />
-            </label>
+            <CampiViaggio modulo={modulo} />
             <button type="submit">Salva</button>
             <button type="button" onClick={() => setEditing(false)}>Annulla</button>
           </form>

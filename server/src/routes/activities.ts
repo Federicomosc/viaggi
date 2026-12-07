@@ -7,7 +7,7 @@
 // =============================================================
 
 import { Router } from "express";
-import { db } from "../db";
+import { db, rottaElimina, trovaViaggio } from "../db";
 
 export const activitiesRouter = Router();
 
@@ -29,13 +29,13 @@ activitiesRouter.get("/trips/:id/activities", (req, res) => {
 // -------------------------------------------------------------
 activitiesRouter.post("/trips/:id/activities", (req, res) => {
   const tripId = Number(req.params.id);
-  const { date, time, end_time, title, place, category } = req.body;
+  const { date, time, end_time, title, place, category, transfer, booked, transfer_after } = req.body;
 
   if (!title || !date) {
     res.status(400).json({ error: "Titolo e giorno sono obbligatori" });
     return;
   }
-  
+
   if (category && !CATEGORIES.includes(category)) {
     res.status(400).json({ error: "Categoria non valida" });
     return;
@@ -47,12 +47,8 @@ activitiesRouter.post("/trips/:id/activities", (req, res) => {
     return;
   }
 
-  // Leggo il viaggio: mi servono le sue date per il controllo sotto.
-  // "as" dice a TypeScript che forma hanno i dati (start ed end sono
-  // TEXT NOT NULL nel database, quindi sempre testo).
-  const trip = db.prepare("SELECT * FROM trips WHERE id = ?").get(tripId) as
-    { start: string; end: string } | undefined;
-
+  // Leggo il viaggio: mi servono le sue date per il controllo sotto
+  const trip = trovaViaggio(tripId);
   if (!trip) {
     res.status(404).json({ error: "Viaggio non trovato" });
     return;
@@ -64,28 +60,20 @@ activitiesRouter.post("/trips/:id/activities", (req, res) => {
     return;
   }
 
-  // time e place sono facoltativi: se sono vuoti ("") salvo null
-  // time, end_time, place e category sono facoltativi: se sono vuoti salvo null
+  // tutto tranne giorno e titolo è facoltativo: se è vuoto salvo null
   const result = db
     .prepare(
-      "INSERT INTO activities (trip_id, date, time, end_time, title, place, category) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      `INSERT INTO activities (trip_id, date, time, end_time, title, place, category, transfer, booked, transfer_after)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(tripId, date, time || null, end_time || null, title, place || null, category || null);
+    .run(
+      tripId, date, time || null, end_time || null, title, place || null, category || null,
+      transfer || null, booked || null, transfer_after || null
+    );
 
   const activity = db.prepare("SELECT * FROM activities WHERE id = ?").get(result.lastInsertRowid);
   res.status(201).json(activity);
 });
 
-// -------------------------------------------------------------
-//  ELIMINA: un'attività dato il suo id
-// -------------------------------------------------------------
-activitiesRouter.delete("/activities/:id", (req, res) => {
-  const result = db.prepare("DELETE FROM activities WHERE id = ?").run(Number(req.params.id));
-
-  if (result.changes === 0) {
-    res.status(404).json({ error: "Attività non trovata" });
-    return;
-  }
-
-  res.status(204).end();
-});
+// ELIMINA: un'attività dato il suo id
+activitiesRouter.delete("/activities/:id", rottaElimina("activities", "Attività non trovata"));

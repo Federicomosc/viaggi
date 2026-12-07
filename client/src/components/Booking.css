@@ -1,155 +1,210 @@
 /* =============================================================
-   PRENOTAZIONI: una sezione per tipo, e i biglietti
+   PRENOTAZIONI: un'agenda giorno per giorno, con i filtri in alto
    ============================================================= */
 
+/* ---------- I filtri: Tutte, Voli 2, Hotel 1… ---------- */
 
-.quadratino {
-  width: 34px;
-  height: 34px;
+.filtri-sezione {
+  padding: 12px 20px;
+}
+
+.filtri {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;              /* con tanti tipi si scorre di lato */
+}
+
+.filtro,
+.trip-form .filtro {             /* nel modulo vince sui bottoni neri del form */
+  height: 44px;
+  padding: 0 14px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border: 1.5px solid var(--cemento);
+  border-radius: 22px;
+  background: var(--bianco);
+  color: var(--nero);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- Un giorno ---------- */
+
+.giorno-agenda {
+  padding: 16px 20px 8px;
+}
+
+.agenda-giorno-titolo {
+  min-height: 24px;
+  margin-bottom: 14px;
   display: flex;
   align-items: center;
-  justify-content: center;
 }
 
-/* I colori dei tipi: sfondo e colore del testo (e delle icone) */
-.colore-nero {
-  background: var(--nero);
-  color: var(--bianco);
+/* una riga sottile tra una prenotazione e l'altra dello stesso giorno */
+.riga-voce + .riga-voce {
+  border-top: 1px solid var(--linea);
 }
 
-.colore-rosso {
-  background: var(--rosso);
-  color: var(--nero);
-}
+/* ---------- Una prenotazione ---------- */
 
-.colore-cemento {
-  background: var(--cemento);
-  color: var(--nero);
-}
-
-.colore-grafite {
-  background: var(--grafite);
-  color: var(--bianco);
-}
-
-/* ---------- I biglietti ---------- */
-
-.biglietti {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.prenotazione {
   display: flex;
-  flex-direction: column;
+  align-items: stretch;
   gap: 12px;
+  padding: 12px 0;
 }
 
-.biglietto {
-  position: relative;            /* le tacche si posizionano rispetto a questo */
-  display: flex;
-  border: 1.5px solid var(--nero);
-  border-radius: 10px;
-  background: var(--bianco);
-}
-
-.biglietto-corpo {
+.prenotazione-corpo {
   flex-grow: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 12px 14px 14px 16px;
+  padding: 0;
   border: none;
   background: none;
   color: var(--nero);
+  display: flex;
+  gap: 12px;
   text-align: left;
   cursor: pointer;
 }
 
-.biglietto-quando {
+.prenotazione-ora {
+  width: 52px;
+  flex-shrink: 0;
+  font-family: var(--titoli);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+/* La prossima prenotazione: l'ora in rosso */
+.prenotazione-ora-rossa {
+  color: var(--rosso-testo);
+}
+
+.prenotazione-testo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* "Volo", "Hotel, check-in": piccolo, con l'icona davanti */
+.prenotazione-tipo {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.il-prossimo {
+  font-size: 12px;
+  color: var(--rosso-testo);
+}
+
+.prenotazione-titolo {
+  margin-top: 3px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.prenotazione-dettaglio {
   font-size: 13px;
   color: var(--grafite);
 }
 
-.etichetta {
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: var(--fondo);
-  color: var(--rosso-testo);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-/* "MXP 11:05 → HND 07:30" sotto il titolo */
-.biglietto-tratta {
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.biglietto-titolo {
-  max-width: 100%;
-  font-family: var(--titoli);
-  font-size: 19px;
-  line-height: 1.2;
-  overflow-wrap: break-word;
-}
-
-/* Il tagliando col codice: toccalo e il codice si copia */
-.tagliando-codice {
-  width: 108px;
+/* Il codice, dietro ai puntini come il tagliando di un biglietto: si tocca per copiarlo */
+.prenotazione-codice {
   flex-shrink: 0;
+  width: 92px;                    /* fissa: "Copia" e "Copiato!" non la fanno ballare */
+  padding: 0 0 0 12px;
+  border: none;
+  border-left: 2px dotted var(--nero);
+  background: none;
+  color: var(--nero);
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  gap: 2px;
-  padding: 0 12px;
-  border: none;
-  border-left: 2px dotted var(--nero);
-  border-radius: 0 8.5px 8.5px 0;  /* segue gli angoli tondi del biglietto */
   text-align: left;
   cursor: pointer;
 }
 
-.tagliando-codice:disabled {
-  cursor: default;
-}
-
-.tagliando-codice .piccolo {
+.prenotazione-codice .piccolo {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12px;
+  color: var(--grafite);
 }
 
-.tagliando-codice .codice {
+.prenotazione-codice .codice {
   font-family: var(--titoli);
   font-size: 13px;
   line-height: 1.3;
-  overflow-wrap: anywhere;      /* va a capo solo se il codice è lunghissimo */
+  overflow-wrap: anywhere;
 }
 
-/* Le tacche: due mezzi cerchi bianchi che "mordono" il bordo,
-   sopra e sotto la linea a puntini, come i buchi di un biglietto vero */
-.tacca {
-  position: absolute;
-  right: 99px;                   /* centrata sui puntini: 108 − 1 − metà tacca (8) */
-  width: 16px;
-  height: 9.5px;                 /* 1.5 per coprire il bordo + 8 di morso */
-  background: var(--bianco);
-  border: 1.5px solid var(--nero);
+/* ---------- Manca l'hotel ---------- */
+
+.manca {
+  width: 100%;
+  min-height: 60px;
+  margin: 4px 0 12px;
+  padding: 0 14px;
+  border: 1.5px dashed var(--grafite);
+  border-radius: 8px;
+  background: none;
+  color: var(--nero);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
 }
 
-.tacca-sopra {
-  top: -1.5px;                   /* sale sopra il bordo e lo copre */
-  border-top: none;
-  border-radius: 0 0 8px 8px;
+.manca-testo {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
 }
 
-.tacca-sotto {
-  bottom: -1.5px;
-  border-bottom: none;
-  border-radius: 8px 8px 0 0;
+.manca-titolo {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.manca-sotto {
+  font-size: 13px;
+  color: var(--grafite);
+}
+
+.manca-aggiungi {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ---------- Il check-out: una riga grigia, più bassa ---------- */
+
+.prenotazione-uscita {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--grafite);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.prenotazione-uscita .prenotazione-ora {
+  margin-right: 6px;
+  font-size: 14px;
 }

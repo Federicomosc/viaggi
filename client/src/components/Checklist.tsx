@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router";
-import type { ChecklistItem, Gruppo, Trip } from "../types";
+import type { ChecklistItem, Gruppo, Member, Trip } from "../types";
 import Icona from "./Icona";
+import { carica, elimina, invia } from "../api";
 import "./Checklist.css";
 
 // I gruppi della valigia, nell'ordine in cui compaiono
@@ -18,11 +19,13 @@ function Checklist() {
   const [items, setItems] = useState<ChecklistItem[]>([]);
   const [text, setText] = useState("");
   const [gruppo, setGruppo] = useState<Gruppo>("altro");   // resta scelto tra un'aggiunta e l'altra
+  const [modifico, setModifico] = useState(false);          // le X per eliminare si vedono solo qui
+  const [members, setMembers] = useState<Member[]>([]);      // chi viaggia: per "Ci pensa Giulia"
+  const [chi, setChi] = useState<number | null>(null);      // chi ci pensa alla cosa nuova (null = tu)
 
   useEffect(() => {
-    fetch(`/api/trips/${trip.id}/checklist`)
-      .then((res) => res.json())
-      .then((data: ChecklistItem[]) => setItems(data));
+    carica(`/api/trips/${trip.id}/checklist`).then(setItems);
+    carica(`/api/trips/${trip.id}/members`).then(setMembers);
   }, [trip.id]);
 
   async function handleAdd(e: React.FormEvent) {
@@ -33,66 +36,57 @@ function Checklist() {
     const testo = text;
     setText("");
 
-    const res = await fetch(`/api/trips/${trip.id}/checklist`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: testo, category: gruppo }),
-    });
-
-    if (!res.ok) {
-      const err = await res.json();
+    const nuova = await invia<ChecklistItem>(`/api/trips/${trip.id}/checklist`, "POST", { text: testo, category: gruppo, member_id: chi });
+    if (!nuova) {
       setText(testo);   // non è stata salvata: rimetto il testo, così non lo perdi
-      alert(err.error);
       return;
     }
-
-    const nuova: ChecklistItem = await res.json();
     // (prima) => ...: parto dalla lista più recente, non da quella di quando ho toccato
     setItems((prima) => [...prima, nuova]);
   }
 
   // Inverte la spunta di una voce
   async function handleToggle(item: ChecklistItem) {
-    const res = await fetch(`/api/checklist/${item.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ done: item.done ? 0 : 1 }),   // se era fatta → 0, altrimenti → 1
-    });
-
-    if (!res.ok) {
-      const err = await res.json();
-      alert(err.error);
-      return;
-    }
-
-    const aggiornata: ChecklistItem = await res.json();
+    // se era fatta → 0, altrimenti → 1
+    const aggiornata = await invia<ChecklistItem>(`/api/checklist/${item.id}`, "PATCH", { done: item.done ? 0 : 1 });
+    if (!aggiornata) return;
     // sostituisco solo la voce cambiata, le altre restano uguali
     setItems((prima) => prima.map((i) => (i.id === aggiornata.id ? aggiornata : i)));
   }
 
   async function handleDelete(item: ChecklistItem) {
-    const res = await fetch(`/api/checklist/${item.id}`, { method: "DELETE" });
-    if (!res.ok) {
-      alert("Non sono riuscito a eliminarla. Riprova.");
-      return;
-    }
+    if (!(await elimina(`/api/checklist/${item.id}`))) return;
     setItems((prima) => prima.filter((i) => i.id !== item.id));
   }
 
-  // Una riga della lista: tocchi il testo e si spunta, la X la elimina
+  // Una riga della lista: tocchi il testo e si spunta; in "Modifica" compare la X per eliminarla
   function voce(item: ChecklistItem) {
     return (
       <li key={item.id} className="voce">
         <label className="voce-spunta">
           <input type="checkbox" checked={item.done === 1} onChange={() => handleToggle(item)} />
           <span className={item.done ? "voce-testo voce-fatta" : "voce-testo"}>{item.text}</span>
+          {nomeDi(item.member_id) && <span className="voce-chi">Ci pensa {nomeDi(item.member_id)}</span>}
         </label>
-        <button className="voce-elimina" aria-label={`Elimina ${item.text}`} onClick={() => handleDelete(item)}>
-          <Icona nome="chiudi" size={18} />
-        </button>
+        {modifico && (
+          <button className="voce-elimina" aria-label={`Elimina ${item.text}`} onClick={() => handleDelete(item)}>
+            <Icona nome="chiudi" size={18} />
+          </button>
+        )}
       </li>
     );
   }
+
+  // Il nome di chi ci pensa (non tu: le tue cose non hanno scritte)
+  function nomeDi(id: number | null) {
+    const m = members.find((x) => x.id === id);
+    return m && !m.is_me ? m.name : undefined;
+  }
+
+  // Le cose di cui si occupano gli altri: "2 cose le portano Giulia e Marco"
+  const degliAltri = items.filter((i) => nomeDi(i.member_id));
+  const nomi = [...new Set(degliAltri.map((i) => nomeDi(i.member_id)))];
+  const chiLePorta = nomi.length > 1 ? `${nomi.slice(0, -1).join(", ")} e ${nomi.at(-1)}` : nomi[0];
 
   // Quante voci sono pronte, e che percentuale fanno (per la barra)
   const pronte = items.filter((i) => i.done).length;
@@ -102,12 +96,15 @@ function Checklist() {
     <>
       <section className="sezione">
         {items.length === 0 ? (
-          <p className="valigia-vuota">La valigia è vuota. Scrivi qui sotto la prima cosa da portare.</p>
+          <p className="nota">La valigia è vuota. Scrivi qui sotto la prima cosa da portare.</p>
         ) : (
           <>
             <p className="pronte">
               <span className="pronte-numero">{pronte} su {items.length}</span>
               <span className="pronte-testo">{pronte === items.length ? "tutto pronto!" : "cose pronte"}</span>
+              <button className="aggiungi" aria-pressed={modifico} onClick={() => setModifico(!modifico)}>
+                {modifico ? "Fatto" : "Modifica"}
+              </button>
             </p>
             <div
               className="barra"
@@ -119,6 +116,13 @@ function Checklist() {
             >
               <div className="barra-piena" style={{ width: `${percentuale}%` }} />
             </div>
+            {degliAltri.length > 0 && (
+              <p className="altri-portano">
+                {degliAltri.length === 1
+                  ? `1 cosa la porta ${chiLePorta}`
+                  : `${degliAltri.length} cose le ${nomi.length > 1 ? "portano" : "porta"} ${chiLePorta}`}
+              </p>
+            )}
           </>
         )}
       </section>
@@ -130,10 +134,10 @@ function Checklist() {
         const fatte = voci.filter((i) => i.done).length;
 
         return (
-          <section key={g} className="sezione">
+          <section key={g} className="sezione gruppo-valigia">
             <div className="sezione-testa">
               <h2>{nome}</h2>
-              <span className="conteggio gruppo-conto">{fatte} su {voci.length}</span>
+              <span className="conteggio a-destra">{fatte} su {voci.length}</span>
             </div>
             <ul className="voci">{voci.map(voce)}</ul>
           </section>
@@ -142,22 +146,6 @@ function Checklist() {
 
       <section className="sezione">
         <form className="aggiungi-voce" onSubmit={handleAdd}>
-          <fieldset className="gruppi">
-            <legend>In che gruppo?</legend>
-            <div className="gruppi-scelte">
-              {GRUPPI.map((x) => (
-                <button
-                  key={x.gruppo}
-                  type="button"
-                  className="scelta-gruppo"
-                  aria-pressed={gruppo === x.gruppo}
-                  onClick={() => setGruppo(x.gruppo)}
-                >
-                  {x.nome}
-                </button>
-              ))}
-            </div>
-          </fieldset>
           <div className="aggiungi-riga">
             <input
               value={text}
@@ -170,6 +158,41 @@ function Checklist() {
               <Icona nome="piu" size={20} />
             </button>
           </div>
+          {/* Il gruppo lo scegli solo mentre scrivi: a campo vuoto non serve */}
+          {text && (
+            <fieldset className="gruppi">
+              <legend>In che gruppo?</legend>
+              <div className="gruppi-scelte">
+                {GRUPPI.map((x) => (
+                  <button
+                    key={x.gruppo}
+                    type="button"
+                    className="scelta-gruppo"
+                    aria-pressed={gruppo === x.gruppo}
+                    onClick={() => setGruppo(x.gruppo)}
+                  >
+                    {x.nome}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {/* Chi ci pensa: solo se viaggi con qualcuno */}
+          {text && members.some((m) => !m.is_me) && (
+            <fieldset className="gruppi">
+              <legend>Chi ci pensa?</legend>
+              <div className="gruppi-scelte">
+                <button type="button" className="scelta-gruppo" aria-pressed={chi === null} onClick={() => setChi(null)}>
+                  Tu
+                </button>
+                {members.filter((m) => !m.is_me).map((m) => (
+                  <button key={m.id} type="button" className="scelta-gruppo" aria-pressed={chi === m.id} onClick={() => setChi(m.id)}>
+                    {m.name}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
         </form>
       </section>
     </>

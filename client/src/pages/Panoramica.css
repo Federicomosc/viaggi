@@ -2,20 +2,6 @@
    PANORAMICA: il prossimo biglietto e le cose da sistemare
    ============================================================= */
 
-.nota {
-  color: var(--grafite);
-}
-
-/* "poi altre 2": porta alle Prenotazioni */
-.sezione-link {
-  margin: -10px 0 -10px auto;    /* auto a sinistra: tutto a destra */
-  padding: 10px 0;               /* il tocco è più alto del testo */
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 /* ---------- Il mazzo di biglietti ---------- */
 
 .mazzo {
@@ -34,7 +20,7 @@
 .dietro {
   position: absolute;
   border: 1.5px solid var(--nero);
-  border-radius: 10px;
+  border-radius: 8px;
 }
 
 .dietro-1 {
@@ -44,7 +30,7 @@
 
 .dietro-2 {
   inset: 14px 18px -14px;
-  background: var(--cemento);
+  background: var(--linea);
 }
 
 /* ---------- Il biglietto ---------- */
@@ -53,7 +39,7 @@
   position: relative;            /* sta sopra ai biglietti dietro */
   overflow: hidden;
   border: 1.5px solid var(--nero);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--bianco);
 }
 
@@ -69,77 +55,79 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 11px 36px 11px 16px;  /* a destra lascia posto all'angolo rosso */
+  padding: 11px 16px;
   background: var(--nero);
   color: var(--bianco);
 }
 
 .carta-tipo {
+  min-width: 0;
   font-size: 15px;
   font-weight: 700;
+  overflow-wrap: break-word;
 }
 
 .carta-data {
   margin-left: auto;
+  flex-shrink: 0;
   font-size: 13px;
   color: var(--cemento);
 }
 
-.carta-titolo {
-  padding: 14px 16px 16px;
+/* Partenza a sinistra, arrivo a destra, i puntini in mezzo */
+.carta-tratta {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 14px 16px;
+}
+
+.carta-nota {
+  margin: -2px 0 0;
+  padding: 0 16px 12px;
+  font-size: 13px;
+  color: var(--grafite);
+}
+
+.campo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.campo-destra {
+  text-align: right;
+}
+
+.campo-etichetta {
+  margin-bottom: 2px;
+  font-size: 12px;
+  color: var(--grafite);
+}
+
+.campo-valore {
   font-family: var(--titoli);
   font-size: 24px;
   line-height: 1.15;
   overflow-wrap: break-word;
 }
 
-/* La tratta: partenza a sinistra, arrivo a destra, una linea a puntini in mezzo */
-.carta-tratta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 16px 16px;
+.campo-piccolo {
+  font-size: 16px;
 }
 
-.tappa {
-  max-width: 40%;
-  display: flex;
-  flex-direction: column;
-}
-
-/* L'arrivo si allinea a destra */
-.tappa:last-child {
-  align-items: flex-end;
-  text-align: right;
-}
-
-.tappa-luogo {
-  font-family: var(--titoli);
-  font-size: 32px;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-
-.tappa-lungo {
-  font-size: 18px;
-  overflow-wrap: break-word;
-}
-
-.tappa-ora {
-  font-size: 15px;
-  font-weight: 700;
-}
-
-/* L'icona in mezzo, con i puntini a destra e a sinistra */
-.carta-linea {
+/* I puntini con l'icona in mezzo: le due linee sono ::before e ::after */
+.carta-puntini {
   flex-grow: 1;
+  min-width: 40px;
+  margin-bottom: 12px;
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.carta-linea::before,
-.carta-linea::after {
+.carta-puntini::before,
+.carta-puntini::after {
   content: "";
   flex-grow: 1;
   border-top: 2px dotted var(--nero);
@@ -173,15 +161,16 @@
 }
 
 .copia {
-  min-width: 96px;               /* non cambia larghezza quando diventa "Copiato!" */
   height: 44px;
   flex-shrink: 0;
-  padding: 0 18px;
+  padding: 0 16px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   border: none;
   border-radius: 6px;
   background: var(--nero);
   color: var(--bianco);
-  font-family: inherit;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -202,12 +191,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.problemi {
-  list-style: none;
-  margin: 0;
-  padding: 0;
 }
 
 .problemi li + li {

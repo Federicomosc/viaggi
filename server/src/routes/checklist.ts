@@ -8,7 +8,7 @@
 // =============================================================
 
 import { Router } from "express";
-import { db } from "../db";
+import { db, rottaElimina, trovaViaggio } from "../db";
 
 export const checklistRouter = Router();
 
@@ -30,29 +30,33 @@ checklistRouter.get("/trips/:id/checklist", (req, res) => {
 // -------------------------------------------------------------
 checklistRouter.post("/trips/:id/checklist", (req, res) => {
   const tripId = Number(req.params.id);
-  const { text, category } = req.body;
+  const { text, category, member_id } = req.body;
 
   if (!text) {
     res.status(400).json({ error: "Scrivi cosa portare" });
     return;
   }
 
-  // Basta sapere se il viaggio esiste: leggo solo l'id
-  const trip = db.prepare("SELECT id FROM trips WHERE id = ?").get(tripId);
-  if (!trip) {
+  if (!trovaViaggio(tripId)) {
     res.status(404).json({ error: "Viaggio non trovato" });
     return;
   }
-  
+
   if (category && !CATEGORIES.includes(category)) {
     res.status(400).json({ error: "Gruppo non valido" });
     return;
   }
 
-  // id e done li riempie il database (automatico e DEFAULT 0); il gruppo è facoltativo
+  // Chi ci pensa (facoltativo): deve viaggiare in questo viaggio
+  if (member_id && !db.prepare("SELECT id FROM members WHERE id = ? AND trip_id = ?").get(member_id, tripId)) {
+    res.status(400).json({ error: "Questa persona non è nel viaggio" });
+    return;
+  }
+
+  // id e done li riempie il database (automatico e DEFAULT 0); gruppo e persona sono facoltativi
   const result = db
-    .prepare("INSERT INTO checklist (trip_id, text, category) VALUES (?, ?, ?)")
-    .run(tripId, text, category || null);
+    .prepare("INSERT INTO checklist (trip_id, text, category, member_id) VALUES (?, ?, ?, ?)")
+    .run(tripId, text, category || null, member_id || null);
 
   const item = db.prepare("SELECT * FROM checklist WHERE id = ?").get(result.lastInsertRowid);
   res.status(201).json(item);
@@ -77,16 +81,5 @@ checklistRouter.patch("/checklist/:id", (req, res) => {
   res.json(item);
 });
 
-// -------------------------------------------------------------
-//  ELIMINA: una voce dato il suo id
-// -------------------------------------------------------------
-checklistRouter.delete("/checklist/:id", (req, res) => {
-  const result = db.prepare("DELETE FROM checklist WHERE id = ?").run(Number(req.params.id));
-
-  if (result.changes === 0) {
-    res.status(404).json({ error: "Voce non trovata" });
-    return;
-  }
-
-  res.status(204).end();
-});
+// ELIMINA: una voce dato il suo id
+checklistRouter.delete("/checklist/:id", rottaElimina("checklist", "Voce non trovata"));

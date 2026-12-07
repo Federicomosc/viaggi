@@ -19,14 +19,6 @@
   --titoli: 'Dela Gothic One', system-ui, sans-serif;
   --testo: 'Zen Kaku Gothic New', system-ui, sans-serif;
 
-  /* Nomi vecchi, ancora usati in App.css: li facciamo puntare
-     ai colori nuovi, così per ora non dobbiamo toccare App.css */
-  --text: var(--grafite);
-  --text-h: var(--nero);
-  --bg: var(--bianco);
-  --border: var(--cemento);
-  --accent: var(--nero);
-
   font: 16px/1.5 var(--testo);
   color: var(--nero);
   background: var(--fondo);
@@ -72,6 +64,14 @@ h2 {
 
 p {
   margin: 0;
+}
+
+/* Le liste non hanno pallini né rientri: ognuna ha il suo stile */
+ul,
+ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 /* I link non sono blu né sottolineati: prendono il colore di dove stanno */

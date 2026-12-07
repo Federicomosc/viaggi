@@ -45,12 +45,18 @@ export function giorni(n: number): string {
   return n === 1 ? "1 giorno" : `${n} giorni`;
 }
 
+// 1 → "1 notte", 4 → "4 notti"
+export function notti(n: number): string {
+  return n === 1 ? "1 notte" : `${n} notti`;
+}
+
 // "12–20 aprile", oppure "28 aprile – 3 maggio".
 // L'anno compare solo se non è quello in corso.
-export function periodo(start: string, end: string): string {
+// Con conAnno = false l'anno non c'è mai: dentro un viaggio è già scritto in testata.
+export function periodo(start: string, end: string, conAnno = true): string {
   const s = parti(start);
   const e = parti(end);
-  const anno = e.anno !== new Date().getFullYear() ? ` ${e.anno}` : "";
+  const anno = conAnno && e.anno !== new Date().getFullYear() ? ` ${e.anno}` : "";
   if (s.mese === e.mese && s.anno === e.anno) {
     return `${s.giorno}–${e.giorno} ${MESI[s.mese - 1]}${anno}`;
   }
@@ -70,6 +76,7 @@ export function contoAllaRovescia(start: string, end: string): { numero: string;
   if (adesso <= end) return { numero: String(-mancano + 1), testo: `giorno di ${totale}` };
   return { numero: String(totale), testo: "giorni di viaggio, finito" };
 }
+
 const GIORNI = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
 const GIORNI_LUNGHI = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"];
 
@@ -99,17 +106,36 @@ export function giornoLungo(data: string): string {
 // Tutti i giorni del viaggio, dal primo all'ultimo:
 // ("2027-03-30", "2027-04-01") → ["2027-03-30", "2027-03-31", "2027-04-01"]
 export function elencoGiorni(start: string, end: string): string[] {
-  const { anno, mese, giorno } = parti(start);
-  return Array.from({ length: durata(start, end) }, (_, i) =>
-    // Date.UTC sa che il "32 marzo" è il 1° aprile: passa da solo al mese dopo
-    new Date(Date.UTC(anno, mese - 1, giorno + i)).toISOString().slice(0, 10)
-  );
+  return Array.from({ length: durata(start, end) }, (_, i) => giornoDopo(start, i));
+}
+
+// "2027-04-19" → "Lunedì 19": giorno della settimana e numero, senza mese
+export function giornoENumero(data: string): string {
+  return `${GIORNI_LUNGHI[settimana(data)]} ${parti(data).giorno}`;
+}
+
+// Il giorno dopo: "2027-04-30" → "2027-05-01" (o `n` giorni dopo).
+// Date.UTC sa che il "32 marzo" è il 1° aprile: passa da solo al mese dopo
+export function giornoDopo(data: string, n = 1): string {
+  const { anno, mese, giorno } = parti(data);
+  return new Date(Date.UTC(anno, mese - 1, giorno + n)).toISOString().slice(0, 10);
 }
 
 // L'ora di adesso, "HH:MM", nello stesso formato delle attività
 export function oraAdesso(): string {
-  const d = new Date();
-  const ore = String(d.getHours()).padStart(2, "0");
-  const minuti = String(d.getMinutes()).padStart(2, "0");
-  return `${ore}:${minuti}`;
+  return new Date().toTimeString().slice(0, 5);   // "15:04:05 GMT+0100 …" → "15:04"
+}
+
+// Quanto dura uno spostamento: ("08:30", "10:45") → "2h15", ("09:00", "09:40") → "40 min".
+// Se l'arrivo è "prima" della partenza, si arriva il giorno dopo.
+// (Va bene per i treni; per i voli no: partenza e arrivo hanno fusi orari diversi.)
+// Con lungo = true scrive "2h 15m" (sui biglietti) invece di "2h15" (sul percorso).
+export function tempoDiViaggio(da: string, a: string, lungo = false): string {
+  const minuti = (ora: string) => Number(ora.slice(0, 2)) * 60 + Number(ora.slice(3, 5));
+  const totale = (minuti(a) - minuti(da) + 24 * 60) % (24 * 60);
+  const ore = Math.floor(totale / 60);
+  const resto = totale % 60;
+  if (ore === 0) return `${resto} min`;
+  if (resto === 0) return `${ore}h`;
+  return lungo ? `${ore}h ${resto}m` : `${ore}h${String(resto).padStart(2, "0")}`;
 }

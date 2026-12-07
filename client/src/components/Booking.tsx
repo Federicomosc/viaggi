@@ -1,88 +1,65 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router";
-import type { Booking, BookingType, Trip } from "../types";
+import type { Booking, BookingType, Stop, Trip } from "../types";
 import Icona from "./Icona";
-import { giornoBreve, oggi } from "../date";
+import { giorniTra, giornoDopo, giornoLungo, notti, oggi, periodo } from "../date";
+import { carica, elimina, invia, useModulo } from "../api";
 import { copiaCodice } from "../copia";
+import { hotelDi } from "../tappe";
 import "./Booking.css";
 
-// Le sezioni della pagina, nell'ordine in cui compaiono.
-// Ogni tipo ha il suo colore del marchio, per il quadratino e il tagliando.
-const TIPI: { tipo: BookingType; nome: string; uno: string; esempio: string; colore: string }[] = [
-  { tipo: "volo", nome: "Voli", uno: "un volo", esempio: "ITA Airways AZ 784", colore: "nero" },
-  { tipo: "hotel", nome: "Hotel", uno: "un hotel", esempio: "Hotel Gracery, Shinjuku", colore: "rosso" },
-  { tipo: "treno", nome: "Treni", uno: "un treno", esempio: "Shinkansen Nozomi 21", colore: "cemento" },
-  { tipo: "altro", nome: "Altro", uno: "un'altra prenotazione", esempio: "Museo Ghibli", colore: "grafite" },
+// I tipi di prenotazione: il nome del filtro, quello del modulo e un esempio
+const TIPI: { tipo: BookingType; nome: string; uno: string; esempio: string }[] = [
+  { tipo: "volo", nome: "Voli", uno: "Volo", esempio: "AZ 784" },
+  { tipo: "hotel", nome: "Hotel", uno: "Hotel", esempio: "Gracery" },
+  { tipo: "treno", nome: "Treni", uno: "Treno", esempio: "Nozomi 21, carrozza 7" },
+  { tipo: "altro", nome: "Altro", uno: "Altro", esempio: "Museo Ghibli" },
 ];
+
+// Una riga dell'agenda. Quasi sempre è una prenotazione;
+// l'hotel invece fa due righe: il giorno del check-in e quello del check-out.
+type Riga = { b: Booking; data: string; ora: string | null; fase?: "check-in" | "check-out" };
 
 function Bookings() {
   const trip = useOutletContext<Trip>();
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [aggiungo, setAggiungo] = useState<BookingType | null>(null);   // in quale sezione è aperto il modulo
-  const [aperta, setAperta] = useState<number | null>(null);            // il biglietto aperto (id)
-  const [copiato, setCopiato] = useState<number | null>(null);          // il codice appena copiato (id)
-  const [title, setTitle] = useState("");
-  const [date, setDate] = useState(trip.start);
-  const [code, setCode] = useState("");
-  const [origin, setOrigin] = useState("");
-  const [destination, setDestination] = useState("");
-  const [departTime, setDepartTime] = useState("");
-  const [arriveTime, setArriveTime] = useState("");
+  const [stops, setStops] = useState<Stop[]>([]);   // per sapere dove manca l'hotel
+  const [filtro, setFiltro] = useState<BookingType | null>(null);    // null = Tutte
+  const [aggiungo, setAggiungo] = useState<BookingType | null>(null); // il tipo nel modulo aperto
+  const [aperta, setAperta] = useState<string | null>(null);         // la riga aperta
+  const [copiato, setCopiato] = useState<number | null>(null);       // il codice appena copiato (id)
+  // I campi del modulo: hanno gli stessi nomi che usa il server
+  const vuoto = {
+    title: "", date: trip.start, end_date: "", code: "", origin: "", destination: "", depart_time: "",
+    arrive_time: "", place: "", origin_city: "", destination_city: "", duration: "", baggage: "",
+  };
+  const { valori, setValori, campo } = useModulo(vuoto);
 
   useEffect(() => {
-    fetch(`/api/trips/${trip.id}/bookings`)
-      .then((res) => res.json())
-      .then((data: Booking[]) => setBookings(data));
+    carica(`/api/trips/${trip.id}/bookings`).then(setBookings);
+    carica(`/api/trips/${trip.id}/stops`).then(setStops);
   }, [trip.id]);
 
-  // Apro il modulo nella sezione di quel tipo, vuoto
-  function apriModulo(tipo: BookingType) {
+  // Apro il modulo vuoto, per quel tipo
+  // (per l'hotel che manca in una città, con le date di quella città già messe)
+  function apriModulo(tipo: BookingType, da = trip.start, a = "") {
     setAggiungo(tipo);
-    setTitle("");
-    setDate(trip.start);
-    setCode("");
-    setOrigin("");
-    setDestination("");
-    setDepartTime("");
-    setArriveTime("");
+    setValori({ ...vuoto, date: da, end_date: a });
   }
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
-
-    const res = await fetch(`/api/trips/${trip.id}/bookings`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: aggiungo, title, date, code,
-        origin, destination, depart_time: departTime, arrive_time: arriveTime,
-      }),
-    });
-
-    if (!res.ok) {
-      const err = await res.json();
-      alert(err.error);
-      return;
-    }
-
-    const nuova: Booking = await res.json();
-    // aggiungo e riordino per data (e, nello stesso giorno, per ora di partenza)
-    setBookings((prima) =>
-      [...prima, nuova].sort((a, b) =>
-        (a.date + (a.depart_time ?? "")).localeCompare(b.date + (b.depart_time ?? ""))
-      )
-    );
-    setAggiungo(null);                    // chiudo il modulo
+    const nuova = await invia<Booking>(`/api/trips/${trip.id}/bookings`, "POST", { type: aggiungo, ...valori });
+    if (!nuova) return;
+    setBookings((prima) => [...prima, nuova]);   // l'ordine lo fa l'agenda
+    setAggiungo(null);                           // chiudo il modulo
   }
 
   async function handleDelete(b: Booking) {
     if (!confirm(`Eliminare "${b.title}"?`)) return;
-    const res = await fetch(`/api/bookings/${b.id}`, { method: "DELETE" });
-    if (!res.ok) {
-      alert("Non sono riuscito a eliminarla. Riprova.");
-      return;
-    }
+    if (!(await elimina(`/api/bookings/${b.id}`))) return;
     setBookings((prima) => prima.filter((x) => x.id !== b.id));
+    setAperta(null);
   }
 
   async function copia(b: Booking) {
@@ -92,158 +69,307 @@ function Bookings() {
     }
   }
 
-  // La prima prenotazione da oggi in poi è "il prossimo"
-  // (arrivano dal server già in ordine di data)
-  const prossimo = bookings.find((b) => b.date >= oggi());
+  // Tutte le righe, in ordine di giorno e di ora
+  const righe: Riga[] = bookings
+    .flatMap((b): Riga[] =>
+      b.type === "hotel" && b.end_date
+        ? [
+            { b, data: b.date, ora: b.depart_time, fase: "check-in" },
+            { b, data: b.end_date, ora: b.arrive_time, fase: "check-out" },
+          ]
+        : [{ b, data: b.date, ora: b.depart_time }]
+    )
+    .sort((x, y) => (x.data + (x.ora ?? "")).localeCompare(y.data + (y.ora ?? "")));
+
+  // Il prossimo: la prima riga da oggi in poi. La sua ora è rossa.
+  const prossima = righe.find((r) => r.data >= oggi());
+
+  // Le città dove dormi almeno una notte ma non hai ancora un hotel
+  const senzaHotel = stops.filter((s) => s.start < s.end && !hotelDi(s, bookings));
+
+  // Quello che si vede col filtro scelto, diviso per giorno
+  const visibili = righe.filter((r) => !filtro || r.b.type === filtro);
+  const mancano = !filtro || filtro === "hotel" ? senzaHotel : [];
+  const giorni = [...new Set([...visibili.map((r) => r.data), ...mancano.map((s) => s.start)])].sort();
+
+  const chiave = (r: Riga) => `${r.b.id}-${r.fase ?? ""}`;
+  const tipiPresenti = TIPI.filter(({ tipo }) => bookings.some((b) => b.type === tipo));
 
   return (
     <>
-      {TIPI.map(({ tipo, nome, uno, esempio, colore }) => {
-        const lista = bookings.filter((b) => b.type === tipo);
-
-        return (
-          <section key={tipo} className="sezione">
-            <div className="sezione-testa">
-              <span className={`quadratino colore-${colore}`}>
-                <Icona nome={tipo} size={18} />
-              </span>
-              <h2>{nome}</h2>
-              {lista.length > 0 && <span className="conteggio">{lista.length}</span>}
-              <button className="aggiungi" aria-label={`Aggiungi ${uno}`} onClick={() => apriModulo(tipo)}>
-                <Icona nome="piu" size={18} />
-                Aggiungi
+      {/* I filtri: Tutte, poi un tipo alla volta, col numero di prenotazioni */}
+      {tipiPresenti.length > 0 && (
+        <section className="sezione filtri-sezione">
+          <div className="filtri">
+            <button className="filtro" aria-pressed={filtro === null} onClick={() => setFiltro(null)}>
+              Tutte
+            </button>
+            {tipiPresenti.map(({ tipo, nome }) => (
+              <button key={tipo} className="filtro" aria-pressed={filtro === tipo} onClick={() => setFiltro(tipo)}>
+                {nome} {bookings.filter((b) => b.type === tipo).length}
               </button>
-            </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-            {aggiungo === tipo && (
-              <form className="trip-form modulo" onSubmit={handleAdd}>
-                <label>
-                  Cosa hai prenotato?
-                  <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={esempio} required autoFocus />
-                </label>
-                <label>
-                  Data
-                  <input type="date" min={trip.start} max={trip.end}
-                    value={date} onChange={(e) => setDate(e.target.value)} required />
-                </label>
-                {/* Tratta e orari: solo per voli e treni */}
-                {(tipo === "volo" || tipo === "treno") && (
-                  <>
-                    <div className="modulo-coppia">
-                      <label>
-                        Da
-                        <input value={origin} onChange={(e) => setOrigin(e.target.value)}
-                          placeholder={tipo === "volo" ? "FCO" : "Tokyo"} />
-                      </label>
-                      <label>
-                        A
-                        <input value={destination} onChange={(e) => setDestination(e.target.value)}
-                          placeholder={tipo === "volo" ? "HND" : "Kyoto"} />
-                      </label>
-                    </div>
-                    <div className="modulo-coppia">
-                      <label>
-                        Partenza
-                        <input type="time" value={departTime} onChange={(e) => setDepartTime(e.target.value)} />
-                      </label>
-                      <label>
-                        Arrivo
-                        <input type="time" value={arriveTime} onChange={(e) => setArriveTime(e.target.value)} />
-                      </label>
-                    </div>
-                  </>
+      {giorni.map((g) => (
+        <section key={g} className="sezione giorno-agenda">
+          <h2 className="agenda-giorno-titolo">{giornoLungo(g)}</h2>
+
+          <ul className="righe">
+            {visibili.filter((r) => r.data === g).map((r) => (
+              <li key={chiave(r)} className="riga-voce">
+                <Prenotazione
+                  r={r}
+                  prossima={r === prossima}
+                  aperta={aperta === chiave(r)}
+                  copiato={copiato === r.b.id}
+                  onApri={() => setAperta(aperta === chiave(r) ? null : chiave(r))}
+                  onCopia={() => copia(r.b)}
+                />
+                {aperta === chiave(r) && (
+                  <div className="azioni">
+                    <button onClick={() => handleDelete(r.b)}>Elimina prenotazione</button>
+                  </div>
                 )}
-                <label>
-                  Codice (facoltativo)
-                  <input value={code} onChange={(e) => setCode(e.target.value)} />
-                </label>
-                <div className="modulo-bottoni">
-                  <button type="submit">Salva</button>
-                  <button type="button" className="secondario" onClick={() => setAggiungo(null)}>Annulla</button>
-                </div>
-              </form>
-            )}
+              </li>
+            ))}
+          </ul>
 
-            {lista.length === 0 && aggiungo !== tipo && (
-              <button className="vuota" onClick={() => apriModulo(tipo)}>
-                <Icona nome="piu" size={18} />
-                Aggiungi {uno}
-              </button>
-            )}
+          {/* Le città senza hotel: una riga tratteggiata nel giorno in cui ci arrivi */}
+          {mancano.filter((s) => s.start === g).map((s) => (
+            <button key={s.id} className="manca" onClick={() => apriModulo("hotel", s.start, s.end)}>
+              <Icona nome="hotel" size={20} />
+              <span className="manca-testo">
+                <span className="manca-titolo">Manca l'hotel a {s.city}</span>
+                <span className="manca-sotto">
+                  {periodo(s.start, s.end, false)}, {notti(giorniTra(s.start, s.end))}
+                </span>
+              </span>
+              <span className="manca-aggiungi">
+                <Icona nome="piu" size={16} />
+                Aggiungi
+              </span>
+            </button>
+          ))}
+        </section>
+      ))}
 
-            {lista.length > 0 && (
-              <ul className="biglietti">
-                {lista.map((b) => (
-                  <li key={b.id}>
-                    <Biglietto
-                      b={b}
-                      colore={colore}
-                      prossimo={b.id === prossimo?.id}
-                      aperto={aperta === b.id}
-                      copiato={copiato === b.id}
-                      onApri={() => setAperta(aperta === b.id ? null : b.id)}
-                      onCopia={() => copia(b)}
-                    />
-                    {aperta === b.id && (
-                      <div className="azioni">
-                        <button onClick={() => handleDelete(b)}>Elimina prenotazione</button>
-                      </div>
-                    )}
-                  </li>
+      <section className="sezione">
+        {aggiungo ? (
+          <form className="trip-form modulo" onSubmit={handleAdd}>
+            {/* Che cosa aggiungi: cambia i campi qui sotto */}
+            <fieldset className="gruppi">
+              <legend>Cosa hai prenotato?</legend>
+              <div className="gruppi-scelte">
+                {TIPI.map(({ tipo, uno }) => (
+                  <button key={tipo} type="button" className="filtro"
+                    aria-pressed={aggiungo === tipo} onClick={() => setAggiungo(tipo)}>
+                    {uno}
+                  </button>
                 ))}
-              </ul>
+              </div>
+            </fieldset>
+            <label>
+              {aggiungo === "volo" ? "Numero del volo" : aggiungo === "hotel" ? "Nome dell'hotel" : "Nome"}
+              <input {...campo("title")}
+                placeholder={TIPI.find((t) => t.tipo === aggiungo)?.esempio} required autoFocus />
+            </label>
+            {aggiungo === "hotel" ? (
+              <>
+                <div className="modulo-coppia">
+                  <label>
+                    Check-in
+                    <input type="date" min={trip.start} max={trip.end}
+                      {...campo("date")} required />
+                  </label>
+                  <label>
+                    Check-out
+                    <input type="date" min={valori.date} max={trip.end}
+                      {...campo("end_date")} />
+                  </label>
+                </div>
+                <div className="modulo-coppia">
+                  <label>
+                    Ora del check-in
+                    <input type="time" {...campo("depart_time")} />
+                  </label>
+                  <label>
+                    Ora del check-out
+                    <input type="time" {...campo("arrive_time")} />
+                  </label>
+                </div>
+                <label>
+                  Zona (facoltativa)
+                  <input {...campo("place")} placeholder="Shinjuku" />
+                </label>
+              </>
+            ) : (
+              <label>
+                Data
+                <input type="date" min={trip.start} max={trip.end}
+                  {...campo("date")} required />
+              </label>
             )}
-          </section>
-        );
-      })}
+            {/* Tratta e orari: solo per voli e treni */}
+            {(aggiungo === "volo" || aggiungo === "treno") && (
+              <>
+                <div className="modulo-coppia">
+                  <label>
+                    Da
+                    <input {...campo("origin")}
+                      placeholder={aggiungo === "volo" ? "FCO" : "Tokyo"} />
+                  </label>
+                  <label>
+                    A
+                    <input {...campo("destination")}
+                      placeholder={aggiungo === "volo" ? "HND" : "Kyoto"} />
+                  </label>
+                </div>
+                {/* Per i voli i codici degli aeroporti non dicono la città: la chiedo */}
+                {aggiungo === "volo" && (
+                  <div className="modulo-coppia">
+                    <label>
+                      Città di partenza
+                      <input {...campo("origin_city")} placeholder="Roma" />
+                    </label>
+                    <label>
+                      Città di arrivo
+                      <input {...campo("destination_city")} placeholder="Tokyo" />
+                    </label>
+                  </div>
+                )}
+                <div className="modulo-coppia">
+                  <label>
+                    Partenza
+                    <input type="time" {...campo("depart_time")} />
+                  </label>
+                  <label>
+                    Arrivo
+                    <input type="time" {...campo("arrive_time")} />
+                  </label>
+                </div>
+                {/* Per i voli la durata la scrivi tu: coi fusi orari non si può calcolare */}
+                {aggiungo === "volo" && (
+                  <div className="modulo-coppia">
+                    <label>
+                      Durata
+                      <input {...campo("duration")} placeholder="13h 25m" />
+                    </label>
+                    <label>
+                      Bagaglio
+                      <input {...campo("baggage")} placeholder="23 kg" />
+                    </label>
+                  </div>
+                )}
+              </>
+            )}
+            {aggiungo === "altro" && (
+              <label>
+                Ora (facoltativa)
+                <input type="time" {...campo("depart_time")} />
+              </label>
+            )}
+            <label>
+              Codice (facoltativo)
+              <input {...campo("code")} />
+            </label>
+            <div className="modulo-bottoni">
+              <button type="submit">Salva</button>
+              <button type="button" className="secondario" onClick={() => setAggiungo(null)}>Annulla</button>
+            </div>
+          </form>
+        ) : (
+          <button className="vuota" onClick={() => apriModulo(filtro ?? "volo")}>
+            <Icona nome="piu" size={18} />
+            {bookings.length === 0 ? "Aggiungi un volo, un hotel o un treno" : "Aggiungi una prenotazione"}
+          </button>
+        )}
+      </section>
     </>
   );
 }
 
-// La tratta in una riga: "MXP 11:05 → HND 07:30".
-// Unisce solo i pezzi che ci sono; se non c'è niente, restituisce "".
-function tratta(b: Booking) {
-  const partenza = [b.origin, b.depart_time].filter(Boolean).join(" ");
-  const arrivo = [b.destination, b.arrive_time].filter(Boolean).join(" ");
-  return [partenza, arrivo].filter(Boolean).join(" → ");
+// "Volo", "Hotel, check-in", "Treno"…
+function tipoDi(r: Riga) {
+  const nome = TIPI.find((t) => t.tipo === r.b.type)?.uno;
+  return r.fase ? `${nome}, ${r.fase}` : nome;
 }
 
-// Un biglietto: a sinistra cosa e quando, a destra il tagliando col codice
-type BigliettoProps = {
-  b: Booking;
-  colore: string;
-  prossimo: boolean;
-  aperto: boolean;
+// La riga grande: per voli e treni da dove a dove, per il resto il nome
+function titoloDi({ b }: Riga) {
+  const da = b.origin_city || b.origin;
+  const a = b.destination_city || b.destination;
+  if ((b.type === "volo" || b.type === "treno") && da && a) return `${da} – ${a}`;
+  return b.type === "treno" ? b.title.split(",")[0] : b.title;
+}
+
+// La riga piccola: "AZ 784, arriva domenica alle 07:30", "Shinjuku, 4 notti"
+function dettaglioDi({ b, fase }: Riga) {
+  if (b.type === "hotel") {
+    const n = fase === "check-in" && b.end_date ? notti(giorniTra(b.date, b.end_date)) : "";
+    return [b.place, n].filter(Boolean).join(", ");
+  }
+  if (b.type === "altro") return b.place ?? "";
+  // Si arriva prima dell'ora in cui si parte? Allora è il giorno dopo (i voli lunghi)
+  const domani = b.depart_time && b.arrive_time && b.arrive_time < b.depart_time;
+  const arrivo = b.arrive_time &&
+    (domani ? `arriva ${giornoLungo(giornoDopo(b.date)).split(" ")[0].toLowerCase()} alle ${b.arrive_time}` : `arriva alle ${b.arrive_time}`);
+  // Il nome ("AZ 784", "Nozomi 21, carrozza 7"), se non è già nella riga grande
+  const nome = titoloDi({ b, data: b.date, ora: null }) === b.title ? "" : b.title;
+  return [nome, arrivo].filter(Boolean).join(", ");
+}
+
+type PrenotazioneProps = {
+  r: Riga;
+  prossima: boolean;
+  aperta: boolean;
   copiato: boolean;
   onApri: () => void;
   onCopia: () => void;
 };
 
-function Biglietto({ b, colore, prossimo, aperto, copiato, onApri, onCopia }: BigliettoProps) {
+// Una riga: l'ora a sinistra, cosa al centro, il codice a destra dietro ai puntini
+function Prenotazione({ r, prossima, aperta, copiato, onApri, onCopia }: PrenotazioneProps) {
+  const dettaglio = dettaglioDi(r);
+  const ora = <span className={prossima ? "prenotazione-ora prenotazione-ora-rossa" : "prenotazione-ora"}>{r.ora}</span>;
+
+  // Il check-out è solo un promemoria: una riga grigia, piccola, senza codice
+  if (r.fase === "check-out") {
+    return (
+      <button className="prenotazione-uscita" aria-expanded={aperta} onClick={onApri}>
+        {ora}
+        <Icona nome="hotel" size={15} />
+        Check-out, {r.b.title}
+      </button>
+    );
+  }
+
   return (
-    <div className="biglietto">
-      <button className="biglietto-corpo" aria-expanded={aperto} onClick={onApri}>
-        <span className="biglietto-quando">
-          {prossimo && <span className="etichetta">Il prossimo</span>}
-          {giornoBreve(b.date)}
+    <div className="prenotazione">
+      <button className="prenotazione-corpo" aria-expanded={aperta} onClick={onApri}>
+        {ora}
+        <span className="prenotazione-testo">
+          <span className="prenotazione-tipo">
+            <Icona nome={r.b.type} size={15} />
+            {tipoDi(r)}
+            {prossima && <span className="il-prossimo">Il prossimo</span>}
+          </span>
+          <span className="prenotazione-titolo">{titoloDi(r)}</span>
+          {dettaglio && <span className="prenotazione-dettaglio">{dettaglio}</span>}
         </span>
-        <span className="biglietto-titolo">{b.title}</span>
-        {tratta(b) && <span className="biglietto-tratta">{tratta(b)}</span>}
       </button>
 
-      <button
-        className={`tagliando-codice colore-${colore}`}
-        onClick={onCopia}
-        disabled={!b.code}
-        aria-label={b.code ? `Copia il codice ${b.code}` : "Nessun codice"}
-      >
-        <span className="piccolo">{copiato ? "Copiato!" : b.code ? "Codice" : "Nessun codice"}</span>
-        {b.code && <span className="codice">{b.code}</span>}
-      </button>
-
-      {/* le due tacche dove il biglietto si strappa */}
-      <span className="tacca tacca-sopra" aria-hidden="true" />
-      <span className="tacca tacca-sotto" aria-hidden="true" />
+      {r.b.code && (
+        <button className="prenotazione-codice" onClick={onCopia} aria-label={`Copia il codice ${r.b.code}`}>
+          <span className="codice">{r.b.code}</span>
+          <span className="piccolo">
+            <Icona nome={copiato ? "fatto" : "copia"} size={13} />
+            {copiato ? "Copiato!" : "Copia"}
+          </span>
+        </button>
+      )}
     </div>
   );
 }

@@ -19,19 +19,46 @@
   color: var(--bianco);
 }
 
+/* Lo sfondo della parte nera: taglia la sigla che esce dai bordi
+   (il menu ··· invece può uscire, perché non sta qui dentro) */
+.testata-sfondo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* "TYO" in grande, quasi nero sul nero: si vede appena, dietro a tutto */
+.testata-sigla {
+  position: absolute;
+  left: -8px;
+  bottom: -34px;
+  font-family: var(--titoli);
+  font-size: 140px;
+  line-height: 1;
+  color: var(--bianco);
+  opacity: 0.11;                  /* il bianco all'11% sul nero fa un grigio scurissimo */
+  white-space: nowrap;
+}
+
+/* Tutto il resto sta sopra alla sigla */
+.testata-barra,
+.testata-corpo {
+  position: relative;
+}
+
 .testata-barra {
   display: flex;
   align-items: center;
-  justify-content: space-between; /* "Viaggi" a sinistra, ··· a destra */
+  /* "Viaggi" a sinistra; invita e ··· a destra (il primo ha margin-left: auto) */
   padding: 6px 8px 0 6px;
 }
 
 .indietro {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   height: 44px;
-  padding: 0 8px;
+  padding: 0 8px 0 4px;
   font-size: 15px;
 }
 
@@ -103,7 +130,7 @@
 
 /* Il tagliando a destra, staccato dai puntini */
 .tagliando {
-  width: 112px;
+  width: 118px;
   flex-shrink: 0;                 /* non si stringe mai */
   display: flex;
   flex-direction: column;
@@ -114,7 +141,7 @@
 
 .tagliando-numero {
   font-family: var(--titoli);
-  font-size: 40px;
+  font-size: 34px;
   line-height: 1;
   color: var(--rosso);
 }

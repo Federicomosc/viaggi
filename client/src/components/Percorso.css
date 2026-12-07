@@ -3,12 +3,6 @@
    come quella della metro
    ============================================================= */
 
-.percorso {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
 /* Ogni tappa lascia a sinistra lo spazio per la linea e il pallino */
 .percorso-tappa {
   position: relative;
@@ -46,7 +40,6 @@
   border: none;
   background: none;
   color: var(--nero);
-  font-family: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -107,4 +100,96 @@
   margin-top: 8px;
   font-size: 13px;
   font-weight: 700;
+}
+
+/* ---------- La linea orizzontale (fino a 4 città) ---------- */
+
+/* Se le città non ci stanno, la linea scorre di lato, da bordo a bordo */
+.linea-scorre {
+  margin: 0 -20px;
+  padding: 0 20px 4px;
+}
+
+.linea {
+  position: relative;
+  padding-top: 24px;             /* sopra, lo spazio per "2h15" */
+}
+
+/* Il binario nero, dal primo pallino all'ultimo */
+.linea-binario {
+  position: absolute;
+  left: 11px;
+  top: 32px;
+  height: 6px;
+  background: var(--nero);
+}
+
+/* "2h15" sopra il binario, a metà tra due città */
+.linea-viaggio {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);   /* centrato sul punto "left" */
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--grafite);
+  white-space: nowrap;
+}
+
+.linea-fermate {
+  position: relative;            /* sta sopra al binario */
+  display: flex;
+}
+
+/* Una fermata: pallino, città e date, una colonna larga 112px */
+.linea-fermata {
+  width: 112px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 8px 0 0;
+  border: none;
+  background: none;
+  color: var(--nero);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Nella linea il pallino è un po' più grande e sta nel flusso */
+.linea-fermata .fermata {
+  position: static;
+  width: 22px;
+  height: 22px;
+  border-width: 5px;
+}
+
+.linea-citta {
+  font-family: var(--titoli);
+  font-size: 15px;
+  line-height: 1;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+.linea-date {
+  margin-top: -4px;
+  font-size: 12px;
+  color: var(--grafite);
+}
+
+.percorso-aggiungi {
+  margin-top: 12px;
+}
+
+/* Sotto la linea, quando tocchi una città: due bottoni, quello per aggiungere è nero */
+.percorso-azioni {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.percorso-azioni .azione-neutra {
+  color: var(--nero);
 }

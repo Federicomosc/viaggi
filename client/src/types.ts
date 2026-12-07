@@ -1,4 +1,10 @@
-export type Trip = { id: number; name: string; start: string; end: string };
+export type Trip = {
+  id: number;
+  name: string;
+  start: string;
+  end: string;
+  code: string | null;   // la sigla grande nella testata, es. "TYO"
+};
 
 // Le sole 4 categorie di attività ammesse
 export type Categoria = "visita" | "cibo" | "shopping" | "altro";
@@ -12,6 +18,9 @@ export type Activity = {
   title: string;
   place: string | null;           // può mancare
   category: Categoria | null;     // le attività vecchie non ce l'hanno
+  transfer: string | null;        // come ci arrivi dall'attività prima, es. "A piedi, 15 minuti"
+  booked: string | null;          // cosa hai prenotato, es. "4 posti"
+  transfer_after: string | null;  // dopo l'ultima attività: come torni in hotel
 };
 
 // I soli 5 gruppi della valigia ammessi
@@ -23,6 +32,7 @@ export type ChecklistItem = {
   text: string;
   done: number;              // 0 = da fare, 1 = fatto
   category: Gruppo | null;   // le voci di prima non ce l'hanno
+  member_id: number | null;  // chi ci pensa (null = tu)
 };
 
 // I soli 4 tipi di prenotazione ammessi
@@ -37,8 +47,14 @@ export type Booking = {
   code: string | null;   // codice di prenotazione, può mancare
   origin: string | null;        // da dove parte, es. "MXP"
   destination: string | null;   // dove arriva, es. "HND"
-  depart_time: string | null;   // "11:05"
-  arrive_time: string | null;   // "07:30"
+  depart_time: string | null;   // "11:05" (hotel: ora del check-in)
+  arrive_time: string | null;   // "07:30" (hotel: ora del check-out)
+  origin_city: string | null;       // volo: la città di partenza, es. "Roma"
+  destination_city: string | null;  // volo: la città di arrivo, es. "Tokyo"
+  end_date: string | null;      // hotel: il giorno del check-out
+  place: string | null;         // hotel: la zona, es. "Shinjuku"
+  baggage: string | null;       // volo: il bagaglio, es. "23 kg"
+  duration: string | null;      // volo: quanto dura, es. "13h 25m"
 };
 
 // Una tappa del percorso: una città, dal giorno in cui arrivi a quello in cui riparti
@@ -48,4 +64,12 @@ export type Stop = {
   city: string;
   start: string;
   end: string;
+};
+
+// Chi viaggia con te. Per ora solo un nome (gli account verranno dopo).
+export type Member = {
+  id: number;
+  trip_id: number;
+  name: string;
+  is_me: number;   // 1 = sei tu ("Tu"), 0 = un'altra persona
 };
