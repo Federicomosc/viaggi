@@ -1,0 +1,22 @@
+.login {
+  min-height: 100svh;
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  background: var(--bianco);
+}
+
+.login-bottone {
+  height: 48px;
+  border: none;
+  background: var(--nero);
+  color: var(--bianco);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.login-errore {
+  color: var(--rosso-testo);
+}

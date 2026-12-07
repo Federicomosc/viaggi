@@ -1,4 +1,8 @@
+import { useEffect, useState } from "react";
 import { Routes, Route, Navigate } from "react-router";
+import { onAuthStateChanged, type User } from "firebase/auth";
+import { auth } from "./lib/firebase";
+import LoginPage from "./pages/LoginPage";
 import TripsPage from "./pages/TripsPage";
 import TripDetailPage from "./pages/TripDetailPage";
 import Panoramica from "./schede/Panoramica";
@@ -8,6 +12,13 @@ import Checklist from "./schede/Checklist";
 import "./App.css";
 
 function App() {
+  // undefined = Firebase sta ancora controllando, null = non sei entrato
+  const [utente, setUtente] = useState<User | null | undefined>(undefined);
+  useEffect(() => onAuthStateChanged(auth, setUtente), []);   // restituisce la funzione per smettere di ascoltare
+
+  if (utente === undefined) return null;
+  if (utente === null) return <LoginPage />;
+
   return (
     <Routes>
       <Route path="/" element={<TripsPage />} />

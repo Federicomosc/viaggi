@@ -19,6 +19,7 @@ import { checklistRouter } from "./routes/checklist";
 import { bookingsRouter } from "./routes/booking";
 import { stopsRouter } from "./routes/stops";
 import { membersRouter } from "./routes/members";
+import { richiediLogin } from "./login";
 
 const PORT = 3001;
 
@@ -30,6 +31,9 @@ app.use(express.json());
 
 // Aggancia i gruppi di rotte sotto "/api".
 // Esempio: tripsRouter.get("/trips") risponde a GET /api/trips
+// Prima delle rotte: senza login il server non risponde (vedi login.ts)
+app.use("/api", richiediLogin);
+
 app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter);
 
 // Avvia il server e lo mette in ascolto sulla porta

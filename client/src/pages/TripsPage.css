@@ -12,6 +12,20 @@
   padding: 14px 0 18px;
 }
 
+/* "Esci", piccolo, accanto al + */
+.esci {
+  margin-left: auto;
+  height: 44px;
+  border: none;
+  background: none;
+  color: var(--grafite);
+  cursor: pointer;
+}
+
+.esci + .tondo {
+  margin-left: 8px;
+}
+
 /* Il bottone tondo + in alto a destra */
 .tondo {
   margin-left: auto;            /* lo spinge tutto a destra */

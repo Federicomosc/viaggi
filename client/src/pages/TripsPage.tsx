@@ -7,6 +7,7 @@ import ProssimoViaggio from "../components/ProssimoViaggio";
 import CampiViaggio from "../components/CampiViaggio";
 import { oggi, periodo, durata, giorni } from "../lib/date";
 import { carica, invia, useModulo } from "../lib/api";
+import { esci } from "../lib/firebase";
 import "./TripsPage.css";
 
 function TripsPage() {
@@ -51,6 +52,7 @@ function TripsPage() {
       <header className="marchio">
         <Logo />
         <span className="marchio-nome">kippu</span>
+        <button className="esci" onClick={esci}>Esci</button>
         <button
           className="tondo"
           aria-label="Nuovo viaggio"

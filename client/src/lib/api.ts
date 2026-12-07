@@ -1,15 +1,28 @@
 // Le richieste al server, scritte una volta sola.
 import { useState } from "react";
+import { auth, esci } from "./firebase";
+
+// fetch con il "pass" del login. Se il server dice che il pass non va
+// (401 scaduto, 403 account non ammesso), mostra il motivo e ti fa uscire.
+async function chiedi(url: string, init: RequestInit = {}) {
+  const token = await auth.currentUser?.getIdToken();   // si rinnova da solo quando scade
+  const res = await fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+  if (res.status === 401 || res.status === 403) {
+    alert((await res.clone().json()).error);
+    await esci();
+  }
+  return res;
+}
 
 // Chiede dei dati al server: carica(`/api/trips/5/bookings`).then(setBookings)
 export function carica(url: string) {
-  return fetch(url).then((res) => res.json());
+  return chiedi(url).then((res) => res.json());
 }
 
 // Manda dei dati al server (POST, PUT, PATCH) e restituisce la sua risposta.
 // Se il server dice di no, mostra il suo messaggio e restituisce null.
 export async function invia<T>(url: string, method: string, dati: object): Promise<T | null> {
-  const res = await fetch(url, {
+  const res = await chiedi(url, {
     method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(dati),
@@ -24,7 +37,7 @@ export async function invia<T>(url: string, method: string, dati: object): Promi
 
 // Elimina qualcosa sul server. Se non ci riesce mostra `errore` e restituisce false.
 export async function elimina(url: string, errore = "Non sono riuscito a eliminarla. Riprova.") {
-  const res = await fetch(url, { method: "DELETE" });
+  const res = await chiedi(url, { method: "DELETE" });
   if (!res.ok) alert(errore);
   return res.ok;
 }
