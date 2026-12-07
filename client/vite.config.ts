@@ -5,7 +5,6 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
-    host: true,   // raggiungibile anche dal telefono, nella stessa rete Wi-Fi
     proxy: { "/api": "http://localhost:3001" },
   },
 });
