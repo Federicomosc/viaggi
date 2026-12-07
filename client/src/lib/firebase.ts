@@ -2,6 +2,7 @@
 // I valori stanno in client/.env.local (vedi .env.example).
 import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
+import { dimenticaAspetto } from "./aspetto";
 
 const app = initializeApp({
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -13,4 +14,8 @@ const app = initializeApp({
 export const auth = getAuth(app);
 
 export const entra = () => signInWithPopup(auth, new GoogleAuthProvider());
-export const esci = () => signOut(auth);
+// All'uscita torna anche l'aspetto predefinito: chi entra dopo non vede i tuoi colori
+export const esci = () => {
+  dimenticaAspetto();
+  return signOut(auth);
+};

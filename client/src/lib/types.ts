@@ -73,3 +73,14 @@ export type Member = {
   name: string;
   is_me: number;   // 1 = sei tu ("Tu"), 0 = un'altra persona
 };
+
+// Il tuo profilo (pagina Account): come lo manda GET /api/me
+export type Profilo = {
+  email: string;
+  nome: string;
+  cognome: string;
+  parto_da: string;   // es. "Milano · MXP"
+  accento: "rosso" | "blu" | "verde" | "viola" | "arancio" | "rosa";
+  tema: "chiaro" | "scuro" | "auto";
+  sfondo: "nessuno" | "puntini" | "righe" | "onde" | "griglia";
+};

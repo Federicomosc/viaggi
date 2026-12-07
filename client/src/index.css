@@ -8,8 +8,10 @@
   /* I colori di Kippu */
   --nero: #000000;
   --bianco: #ffffff;
+  /* "rosso" è il colore d'accento: si può cambiare nella pagina Account (vedi sotto) */
   --rosso: #ff1e3c;        /* solo per riempire: barre, angoli, tagliandi */
   --rosso-testo: #d0102c;  /* il rosso per le scritte su bianco (si legge meglio) */
+  --rosso-notte: #ff4d64;  /* il rosso per le scritte nel tema scuro */
   --grafite: #4a4a4a;      /* testi secondari, come le date */
   --cemento: #d4d4d4;      /* grigio chiaro: bordi, tagliandi dei treni */
   --fondo: #f2f2f2;        /* lo sfondo grigio dietro le sezioni bianche */
@@ -23,6 +25,66 @@
   color: var(--nero);
   background: var(--fondo);
   -webkit-font-smoothing: antialiased;
+}
+
+/* =============================================================
+   L'ASPETTO SCELTO NELLA PAGINA ACCOUNT
+   lib/aspetto.ts mette su <html> data-accento, data-tema e data-sfondo:
+   qui cambiano solo le variabili, le pagine restano uguali.
+   ============================================================= */
+
+/* Il colore d'accento: riempimento, scritte su chiaro, scritte su scuro.
+   Le scritte hanno almeno 4,5:1 di contrasto sul loro sfondo. */
+:root[data-accento="blu"]     { --rosso: #1a73e8; --rosso-testo: #1558b0; --rosso-notte: #5b9bf0; }
+:root[data-accento="verde"]   { --rosso: #1e9e5a; --rosso-testo: #12723f; --rosso-notte: #3cc47f; }
+:root[data-accento="viola"]   { --rosso: #7c3aed; --rosso-testo: #6025c9; --rosso-notte: #a97bf5; }
+:root[data-accento="arancio"] { --rosso: #ff7a1a; --rosso-testo: #a64c08; --rosso-notte: #ff8a33; }
+:root[data-accento="rosa"]    { --rosso: #e8368f; --rosso-testo: #b81f6c; --rosso-notte: #f06aae; }
+
+/* Il tema scuro: chiaro e scuro si scambiano. Anche i "biglietti" neri
+   diventano chiari con il testo scuro, così il contrasto resta lo stesso.
+   (Le due regole sono uguali: una per "Scuro", una per "Automatico" col telefono in scuro.) */
+:root[data-tema="scuro"] {
+  --nero: #f2f2f2; --bianco: #161616; --fondo: #0b0b0b;
+  --grafite: #a8a8a8; --cemento: #3a3a3a; --linea: #2a2a2a;
+  --rosso-testo: var(--rosso-notte);
+  color-scheme: dark;   /* anche i campi dei moduli e le barre di scorrimento diventano scuri */
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-tema="auto"] {
+    --nero: #f2f2f2; --bianco: #161616; --fondo: #0b0b0b;
+    --grafite: #a8a8a8; --cemento: #3a3a3a; --linea: #2a2a2a;
+    --rosso-testo: var(--rosso-notte);
+    color-scheme: dark;
+  }
+}
+
+/* Gli sfondi, solo nella Home. Solo gradienti CSS (niente immagini) e i colori
+   del tema, così funzionano anche in scuro. */
+:root[data-sfondo="puntini"] .home {
+  background-image: radial-gradient(var(--cemento) 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+:root[data-sfondo="righe"] .home {
+  /* righe tratteggiate, come il bordo da strappare di un biglietto */
+  background-image:
+    linear-gradient(90deg, var(--bianco) 50%, transparent 50%),
+    linear-gradient(var(--cemento) 1px, transparent 1px);
+  background-size: 12px 28px, 100% 28px;
+}
+:root[data-sfondo="onde"] .home {
+  background-image:
+    radial-gradient(circle at 50% 100%, transparent 14px, var(--linea) 15px, var(--linea) 16px, transparent 17px),
+    radial-gradient(circle at 50% 0%, transparent 14px, var(--linea) 15px, var(--linea) 16px, transparent 17px);
+  background-size: 40px 20px;
+  background-position: 0 0, 20px 10px;
+}
+:root[data-sfondo="griglia"] .home {
+  /* come una cartina: linee sottili ogni 24px */
+  background-image:
+    linear-gradient(var(--linea) 1px, transparent 1px),
+    linear-gradient(90deg, var(--linea) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 /* Larghezze e altezze contano anche bordo e spazio interno
