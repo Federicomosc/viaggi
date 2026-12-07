@@ -5,17 +5,17 @@
    ============================================================= */
 
 :root {
-  /* I colori di Kippu */
-  --nero: #000000;
-  --bianco: #ffffff;
+  /* I colori di Kippu: di giorno carta calda e inchiostro */
+  --nero: #1c1a17;         /* inchiostro: testi e biglietti */
+  --bianco: #fffdf9;       /* carta: le sezioni */
   /* "rosso" è il colore d'accento: si può cambiare nella pagina Account.
      I suoi toni stanno più sotto, in [data-accento="…"]. */
   --rosso-testo: var(--rosso-scuro);     /* le scritte colorate: scure sul chiaro */
-  --rosso-biglietto: var(--rosso);       /* il numero grande sul biglietto nero */
-  --grafite: #4a4a4a;      /* testi secondari, come le date */
-  --cemento: #d4d4d4;      /* grigio chiaro: bordi, tagliandi dei treni */
-  --fondo: #f2f2f2;        /* lo sfondo grigio dietro le sezioni bianche */
-  --linea: #e3e3e3;        /* le righe sottili tra un elemento e l'altro */
+  --rosso-biglietto: var(--rosso-notte); /* il numero grande sul biglietto scuro: tono chiaro */
+  --grafite: #5c574f;      /* testi secondari, come le date */
+  --cemento: #d9d2c5;      /* grigio caldo chiaro: bordi, tagliandi dei treni */
+  --fondo: #f3efe8;        /* lo sfondo color carta dietro le sezioni */
+  --linea: #ebe5da;        /* le righe sottili tra un elemento e l'altro */
 
   /* I caratteri */
   --titoli: 'Dela Gothic One', system-ui, sans-serif;
@@ -42,27 +42,29 @@
    mostrano ognuno il suo colore con lo stesso var(--rosso).
    I contrasti li controlla src/lib/colori.test.ts (npm test). */
 :root,
-[data-accento="rosso"]   { --rosso: #ff1e3c; --rosso-scuro: #d0102c; --rosso-notte: #ff4d64; --su-rosso: #000000; }
-[data-accento="blu"]     { --rosso: #1a73e8; --rosso-scuro: #1558b0; --rosso-notte: #5b9bf0; --su-rosso: #000000; }
-[data-accento="verde"]   { --rosso: #1e9e5a; --rosso-scuro: #12723f; --rosso-notte: #3cc47f; --su-rosso: #000000; }
-[data-accento="viola"]   { --rosso: #7c3aed; --rosso-scuro: #6025c9; --rosso-notte: #a97bf5; --su-rosso: #ffffff; }
-[data-accento="arancio"] { --rosso: #ff7a1a; --rosso-scuro: #a64c08; --rosso-notte: #ff8a33; --su-rosso: #000000; }
-[data-accento="rosa"]    { --rosso: #e8368f; --rosso-scuro: #b81f6c; --rosso-notte: #f06aae; --su-rosso: #000000; }
+/* Rosso Kippu (il marchio), poi colori tradizionali giapponesi della stessa intensità:
+   indaco 藍, muschio 苔, glicine 藤, cachi 柿, ciliegio 桜 */
+[data-accento="rosso"]   { --rosso: #ff1e3c; --rosso-scuro: #c8102e; --rosso-notte: #ff5a6e; --su-rosso: #000000; }
+[data-accento="blu"]     { --rosso: #2f5d9e; --rosso-scuro: #284f87; --rosso-notte: #86aee3; --su-rosso: #ffffff; }
+[data-accento="verde"]   { --rosso: #4f7a32; --rosso-scuro: #45692b; --rosso-notte: #a3c77a; --su-rosso: #ffffff; }
+[data-accento="viola"]   { --rosso: #7a5aa8; --rosso-scuro: #674b91; --rosso-notte: #bba6e0; --su-rosso: #ffffff; }
+[data-accento="arancio"] { --rosso: #c2531d; --rosso-scuro: #a64a1c; --rosso-notte: #f0a06e; --su-rosso: #ffffff; }
+[data-accento="rosa"]    { --rosso: #b8456f; --rosso-scuro: #a83a63; --rosso-notte: #f0a3c0; --su-rosso: #ffffff; }
 
-/* Il tema scuro: chiaro e scuro si scambiano. Anche i "biglietti" neri
+/* Il tema scuro: chiaro e scuro si scambiano. Anche i "biglietti" scuri
    diventano chiari con il testo scuro, così il contrasto resta lo stesso.
    (Le due regole sono uguali: una per "Scuro", una per "Automatico" col telefono in scuro.) */
 :root[data-tema="scuro"] {
-  --nero: #f2f2f2; --bianco: #161616; --fondo: #0b0b0b;
-  --grafite: #a8a8a8; --cemento: #3a3a3a; --linea: #2a2a2a;
+  --nero: #f1ece3; --bianco: #1f1d1a; --fondo: #141311;   /* inchiostro caldo, non grigio */
+  --grafite: #a59e92; --cemento: #46413a; --linea: #2e2b27;
   --rosso-testo: var(--rosso-notte);
   --rosso-biglietto: var(--rosso-scuro);   /* il biglietto diventa chiaro */
   color-scheme: dark;   /* anche i campi dei moduli e le barre di scorrimento diventano scuri */
 }
 @media (prefers-color-scheme: dark) {
   :root[data-tema="auto"] {
-    --nero: #f2f2f2; --bianco: #161616; --fondo: #0b0b0b;
-    --grafite: #a8a8a8; --cemento: #3a3a3a; --linea: #2a2a2a;
+    --nero: #f1ece3; --bianco: #1f1d1a; --fondo: #141311;
+    --grafite: #a59e92; --cemento: #46413a; --linea: #2e2b27;
     --rosso-testo: var(--rosso-notte);
     --rosso-biglietto: var(--rosso-scuro);
     color-scheme: dark;

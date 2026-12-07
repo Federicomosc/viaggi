@@ -11,7 +11,7 @@ Due motivi, tutti e due tuoi:
 - **Profilo:** foto di Google (non caricabile: nessuno spazio extra), email, **nome**, **cognome**, **Parto da** (città/aeroporto di casa, es. "Milano · MXP").
   Al primo accesso nome e cognome partono da quelli di Google.
 - **Aspetto:**
-  - **Colore d'accento** tra 6 provati: rosso Kippu (attuale), blu, verde, viola, arancio, rosa. Ognuno ha due toni, come oggi `--rosso` / `--rosso-testo`, così le scritte restano leggibili.
+  - **Colore d'accento** tra 6 provati: rosso Kippu (attuale), indaco, muschio, glicine, cachi, ciliegio (colori tradizionali giapponesi; scelti dall'anteprima del 2026-12-07). Ognuno ha due toni, come oggi `--rosso` / `--rosso-testo`, così le scritte restano leggibili.
   - **Tema** chiaro / scuro / come il telefono.
   - **Sfondo della Home** tra: nessuno, puntini, righe da biglietto, onde, griglia da mappa. Disegnati in CSS, niente immagini.
 - **Cose carine:** "Ciao Federico" in cima alla Home; nella pagina Account "4 viaggi · 23 giorni in giro".
