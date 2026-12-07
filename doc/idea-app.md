@@ -419,7 +419,6 @@ Ogni riga è una "porta" del server: il client ci bussa con un metodo e un indir
 
 | Problema | Dove | Come si risolve |
 |---|---|---|
-| Nel programma, le attività senza ora compaiono **prima** di quelle con l'ora dello stesso giorno, perché SQLite mette i valori vuoti (`NULL`) per primi | `server/src/routes/activities.ts` | Ordinare con `ORDER BY date, time IS NULL, time`, e fare lo stesso nell'ordinamento del client in `Activities.tsx` |
 
 ---
 

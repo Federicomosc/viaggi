@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import type { Trip } from "../types";
+import type { Trip } from "../lib/types";
 import Logo from "../components/Logo";
 import Icona from "../components/Icona";
 import ProssimoViaggio from "../components/ProssimoViaggio";
 import CampiViaggio from "../components/CampiViaggio";
-import { oggi, periodo, durata, giorni } from "../date";
-import { carica, invia, useModulo } from "../api";
+import { oggi, periodo, durata, giorni } from "../lib/date";
+import { carica, invia, useModulo } from "../lib/api";
 import "./TripsPage.css";
 
 function TripsPage() {

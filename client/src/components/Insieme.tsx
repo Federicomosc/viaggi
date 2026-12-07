@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useOutletContext } from "react-router";
-import type { Member, Trip } from "../types";
-import { carica, elimina, invia } from "../api";
+import type { Member, Trip } from "../lib/types";
+import { carica, elimina, invia } from "../lib/api";
 import Icona from "./Icona";
 import "./Insieme.css";
 

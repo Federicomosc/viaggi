@@ -1,4 +1,4 @@
-import type { useModulo } from "../api";
+import type { useModulo } from "../lib/api";
 
 type Campi = { name: string; start: string; end: string; code: string };
 

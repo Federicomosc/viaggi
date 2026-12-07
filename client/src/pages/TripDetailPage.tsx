@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router";
-import type { Trip } from "../types";
-import { periodo, durata, giorni, contoAllaRovescia } from "../date";
-import { carica, elimina, invia, useModulo } from "../api";
+import type { Trip } from "../lib/types";
+import { periodo, durata, giorni, contoAllaRovescia } from "../lib/date";
+import { carica, elimina, invia, useModulo } from "../lib/api";
 import Icona from "../components/Icona";
 import CampiViaggio from "../components/CampiViaggio";
 import "./TripDetailPage.css";

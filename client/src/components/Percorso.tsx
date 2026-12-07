@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router";
-import type { Booking, Stop, Trip } from "../types";
+import type { Booking, Stop, Trip } from "../lib/types";
 import Icona from "./Icona";
-import { giorniTra, giornoLungo, notti, oggi, periodo, tempoDiViaggio } from "../date";
-import { elimina, invia, useModulo } from "../api";
-import { viaggioVerso } from "../tappe";
+import { giorniTra, giornoLungo, notti, oggi, periodo, tempoDiViaggio } from "../lib/date";
+import { elimina, invia, useModulo } from "../lib/api";
+import { viaggioVerso } from "../lib/tappe";
 import "./Percorso.css";
 
 // Il percorso del viaggio, come una linea della metro.

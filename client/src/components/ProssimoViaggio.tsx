@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import type { Booking, Trip } from "../types";
+import type { Booking, Trip } from "../lib/types";
 import Icona from "./Icona";
-import { oggi, giorniTra, periodo, durata, giorni, giornoBreve } from "../date";
-import { carica } from "../api";
+import { oggi, giorniTra, periodo, durata, giorni, giornoBreve } from "../lib/date";
+import { carica } from "../lib/api";
 
 // Il biglietto nero in cima alla Home: il viaggio più vicino.
 // In fondo, dopo i puntini, la sua prossima prenotazione.

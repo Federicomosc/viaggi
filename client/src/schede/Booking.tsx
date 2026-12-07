@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router";
-import type { Booking, BookingType, Stop, Trip } from "../types";
-import Icona from "./Icona";
-import { giorniTra, giornoDopo, giornoLungo, notti, oggi, periodo } from "../date";
-import { carica, elimina, invia, useModulo } from "../api";
-import { copiaCodice } from "../copia";
-import { hotelDi } from "../tappe";
+import type { Booking, BookingType, Stop, Trip } from "../lib/types";
+import Icona from "../components/Icona";
+import { giorniTra, giornoDopo, giornoLungo, notti, oggi, periodo } from "../lib/date";
+import { carica, elimina, invia, useModulo } from "../lib/api";
+import { copiaCodice } from "../lib/copia";
+import { hotelDi } from "../lib/tappe";
 import "./Booking.css";
 
 // I tipi di prenotazione: il nome del filtro, quello del modulo e un esempio

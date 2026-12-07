@@ -1,10 +1,10 @@
 import { Routes, Route, Navigate } from "react-router";
 import TripsPage from "./pages/TripsPage";
 import TripDetailPage from "./pages/TripDetailPage";
-import Panoramica from "./pages/Panoramica";
-import Activities from "./components/Activities";
-import Bookings from "./components/Booking";
-import Checklist from "./components/Checklist";
+import Panoramica from "./schede/Panoramica";
+import Activities from "./schede/Activities";
+import Bookings from "./schede/Booking";
+import Checklist from "./schede/Checklist";
 import "./App.css";
 
 function App() {

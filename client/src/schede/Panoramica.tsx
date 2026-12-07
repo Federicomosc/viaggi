@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router";
-import type { Activity, Booking, ChecklistItem, Stop, Trip } from "../types";
+import type { Activity, Booking, ChecklistItem, Stop, Trip } from "../lib/types";
 import Icona from "../components/Icona";
 import Percorso from "../components/Percorso";
 import Insieme from "../components/Insieme";
-import { durata, elencoGiorni, giorniTra, giornoBreve, giornoDopo, giornoENumero, giornoLungo, notti, oggi, periodo } from "../date";
-import { carica } from "../api";
-import { copiaCodice } from "../copia";
-import { hotelDi, viaggioVerso } from "../tappe";
+import { durata, elencoGiorni, giorniTra, giornoBreve, giornoDopo, giornoENumero, giornoLungo, notti, oggi, periodo } from "../lib/date";
+import { carica } from "../lib/api";
+import { copiaCodice } from "../lib/copia";
+import { hotelDi, viaggioVerso } from "../lib/tappe";
 import "./Panoramica.css";
 
 // Tutto quello che serve alla Panoramica, preso dalle altre tre schede

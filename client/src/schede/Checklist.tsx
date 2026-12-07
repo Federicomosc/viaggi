@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router";
-import type { ChecklistItem, Gruppo, Member, Trip } from "../types";
-import Icona from "./Icona";
-import { carica, elimina, invia } from "../api";
+import type { ChecklistItem, Gruppo, Member, Trip } from "../lib/types";
+import Icona from "../components/Icona";
+import { carica, elimina, invia } from "../lib/api";
 import "./Checklist.css";
 
 // I gruppi della valigia, nell'ordine in cui compaiono

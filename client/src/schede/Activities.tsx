@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useOutletContext } from "react-router";
-import type { Activity, Booking, Categoria, Trip } from "../types";
-import Icona, { type NomeIcona } from "./Icona";
-import { elencoGiorni, giorniTra, giornoLungo, giornoSettimana, oggi, oraAdesso } from "../date";
-import { carica, elimina, invia, useModulo } from "../api";
+import type { Activity, Booking, Categoria, Trip } from "../lib/types";
+import Icona, { type NomeIcona } from "../components/Icona";
+import { elencoGiorni, giorniTra, giornoLungo, giornoSettimana, oggi, oraAdesso } from "../lib/date";
+import { carica, elimina, invia, useModulo } from "../lib/api";
 import "./Activities.css";
 
 // Le parti della giornata. Un'attività va nella parte in cui cade la sua ora:
@@ -38,6 +38,7 @@ function Activities() {
   });
   const [aggiungo, setAggiungo] = useState<string | null>(null);   // in quale parte è aperto il modulo
   const [aperta, setAperta] = useState<number | null>(null);       // l'attività aperta (id)
+  const [modifico, setModifico] = useState<number | null>(null);   // l'attività che sto modificando (id)
   // I campi del modulo, con gli stessi nomi che usa il server
   const vuoto = { title: "", time: "", end_time: "", place: "", transfer: "", booked: "", transfer_after: "" };
   const { valori, setValori, campo } = useModulo(vuoto);
@@ -66,20 +67,45 @@ function Activities() {
   // Apro il modulo in una parte, con l'ora già messa (si può cambiare)
   function apriModulo(nome: string, ora: string) {
     setAggiungo(nome);
+    setModifico(null);
     setValori({ ...vuoto, time: ora });
     setCategory(null);
   }
 
-  async function handleAdd(e: React.FormEvent) {
+  // Apro il modulo su un'attività che c'è già, con dentro i suoi valori.
+  // ?? "": dove il valore manca (null) metto un campo vuoto
+  function apriModifica(a: Activity) {
+    setModifico(a.id);
+    setAggiungo(null);
+    setValori({
+      title: a.title,
+      time: a.time ?? "",
+      end_time: a.end_time ?? "",
+      place: a.place ?? "",
+      transfer: a.transfer ?? "",
+      booked: a.booked ?? "",
+      transfer_after: a.transfer_after ?? "",
+    });
+    setCategory(a.category);
+  }
+
+  // Salva il modulo: se sto modificando un'attività uso PUT, altrimenti POST per crearne una nuova
+  async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    const nuova = await invia<Activity>(`/api/trips/${trip.id}/activities`, "POST", { ...valori, date: giorno, category });
-    if (!nuova) return;
-    // aggiungo e riordino per giorno + ora
-    // (prima) => ...: parto dalla lista più recente, come nella Valigia
+    const dati = { ...valori, date: giorno, category };
+    const salvata = modifico
+      ? await invia<Activity>(`/api/activities/${modifico}`, "PUT", dati)
+      : await invia<Activity>(`/api/trips/${trip.id}/activities`, "POST", dati);
+    if (!salvata) return;
+    // tolgo la versione vecchia (se c'era), metto quella salvata e riordino per giorno + ora
     setActivities((prima) =>
-      [...prima, nuova].sort((a, b) => (a.date + (a.time ?? "")).localeCompare(b.date + (b.time ?? "")))
+      [...prima.filter((x) => x.id !== salvata.id), salvata].sort((a, b) =>
+        (a.date + (a.time ?? "99:99")).localeCompare(b.date + (b.time ?? "99:99"))
+      )
     );
     setAggiungo(null);   // chiudo il modulo
+    setModifico(null);
+    setAperta(null);
   }
 
   async function handleDelete(a: Activity) {
@@ -151,17 +177,85 @@ function Activities() {
                 </span>
               )}
             </button>
-            {aperta === a.id && (
-              <div className="azioni">
-                <button onClick={() => handleDelete(a)}>Elimina attività</button>
-              </div>
-            )}
+            {modifico === a.id
+              ? modulo(a.title, (a.time ?? "") >= "18:00")
+              : aperta === a.id && (
+                  <div className="azioni">
+                    <button className="modifica" onClick={() => apriModifica(a)}>Modifica</button>
+                    <button onClick={() => handleDelete(a)}>Elimina attività</button>
+                  </div>
+                )}
           </li>
         ))}
       </ul>
     );
   }
-
+  // Il modulo di un'attività, uguale per aggiungerne una nuova e per modificarla.
+  // esempio: il testo grigio nel titolo; sera: se mostrare "come torni in hotel"
+  function modulo(esempio: string, sera: boolean) {
+    return (
+      <form className="trip-form modulo" onSubmit={handleSave}>
+        <label>
+          Cosa fai?
+          <input {...campo("title")} placeholder={esempio} required autoFocus />
+        </label>
+        <fieldset className="categorie">
+          <legend>Che cos'è?</legend>
+          <div className="categorie-scelte">
+            {CATEGORIE.map((c) => (
+              <button
+                key={c.categoria}
+                type="button"
+                className="categoria"
+                aria-pressed={category === c.categoria}
+                onClick={() => setCategory(category === c.categoria ? null : c.categoria)}
+              >
+                <Icona nome={c.icona} />
+                {c.nome}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <div className="modulo-coppia">
+          <label>
+            Dalle
+            <input type="time" {...campo("time")} />
+          </label>
+          <label>
+            Alle (facoltativa)
+            <input type="time" {...campo("end_time")} />
+          </label>
+        </div>
+        <label>
+          Luogo (facoltativo)
+          <input {...campo("place")} />
+        </label>
+        <div className="modulo-coppia">
+          <label>
+            Come ci arrivi?
+            <input {...campo("transfer")} placeholder="A piedi, 15 minuti" />
+          </label>
+          <label>
+            Prenotato
+            <input {...campo("booked")} placeholder="4 posti" />
+          </label>
+        </div>
+        {/* La sera, dopo l'ultima cosa, si torna a dormire */}
+        {sera && hotel && (
+          <label>
+            Poi, come torni in hotel? (facoltativo)
+            <input {...campo("transfer_after")} placeholder="A piedi, 5 minuti" />
+          </label>
+        )}
+        <div className="modulo-bottoni">
+          <button type="submit">Salva</button>
+          <button type="button" className="secondario" onClick={() => { setAggiungo(null); setModifico(null); }}>
+            Annulla
+          </button>
+        </div>
+      </form>
+    );
+  }
   return (
     <>
       <section className="sezione sezione-giorni">
@@ -212,67 +306,7 @@ function Activities() {
                 Aggiungi
               </button>
             </div>
-
-            {aggiungo === nome && (
-              <form className="trip-form modulo" onSubmit={handleAdd}>
-                <label>
-                  Cosa fai?
-                  <input {...campo("title")} placeholder={esempio} required autoFocus />
-                </label>
-                <fieldset className="categorie">
-                  <legend>Che cos'è?</legend>
-                  <div className="categorie-scelte">
-                    {CATEGORIE.map((c) => (
-                      <button
-                        key={c.categoria}
-                        type="button"
-                        className="categoria"
-                        aria-pressed={category === c.categoria}
-                        onClick={() => setCategory(category === c.categoria ? null : c.categoria)}
-                      >
-                        <Icona nome={c.icona} />
-                        {c.nome}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-                <div className="modulo-coppia">
-                  <label>
-                    Dalle
-                    <input type="time" {...campo("time")} />
-                  </label>
-                  <label>
-                    Alle (facoltativa)
-                    <input type="time" {...campo("end_time")} />
-                  </label>
-                </div>
-                <label>
-                  Luogo (facoltativo)
-                  <input {...campo("place")} />
-                </label>
-                <div className="modulo-coppia">
-                  <label>
-                    Come ci arrivi?
-                    <input {...campo("transfer")} placeholder="A piedi, 15 minuti" />
-                  </label>
-                  <label>
-                    Prenotato
-                    <input {...campo("booked")} placeholder="4 posti" />
-                  </label>
-                </div>
-                {/* La sera, dopo l'ultima cosa, si torna a dormire */}
-                {nome === "Sera" && hotel && (
-                  <label>
-                    Poi, come torni in hotel? (facoltativo)
-                    <input {...campo("transfer_after")} placeholder="A piedi, 5 minuti" />
-                  </label>
-                )}
-                <div className="modulo-bottoni">
-                  <button type="submit">Salva</button>
-                  <button type="button" className="secondario" onClick={() => setAggiungo(null)}>Annulla</button>
-                </div>
-              </form>
-            )}
+            {aggiungo === nome && modulo(esempio, nome === "Sera")}
 
             {lista.length > 0 && elenco(lista)}
 
