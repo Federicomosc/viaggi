@@ -276,12 +276,3 @@
   font-size: 12px;
   font-weight: 700;
 }
-
-/* I due bottoni sotto un'attività aperta: Modifica (nero) ed Elimina (rosso) */
-.azioni {
-  gap: 8px;
-}
-
-.azioni .modifica {
-  color: var(--nero);
-}

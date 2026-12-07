@@ -27,6 +27,7 @@ function Bookings() {
   const [filtro, setFiltro] = useState<BookingType | null>(null);    // null = Tutte
   const [aggiungo, setAggiungo] = useState<BookingType | null>(null); // il tipo nel modulo aperto
   const [aperta, setAperta] = useState<string | null>(null);         // la riga aperta
+  const [modifico, setModifico] = useState<number | null>(null);     // la prenotazione che sto modificando (id)
   const [copiato, setCopiato] = useState<number | null>(null);       // il codice appena copiato (id)
   // I campi del modulo: hanno gli stessi nomi che usa il server
   const vuoto = {
@@ -44,15 +45,49 @@ function Bookings() {
   // (per l'hotel che manca in una città, con le date di quella città già messe)
   function apriModulo(tipo: BookingType, da = trip.start, a = "") {
     setAggiungo(tipo);
+    setModifico(null);
     setValori({ ...vuoto, date: da, end_date: a });
   }
 
-  async function handleAdd(e: React.FormEvent) {
+  // Apro il modulo su una prenotazione che c'è già, con dentro i suoi valori.
+  // ?? "": dove il valore manca (null) metto un campo vuoto
+  function apriModifica(b: Booking) {
+    setModifico(b.id);
+    setAggiungo(b.type);
+    setValori({
+      title: b.title,
+      date: b.date,
+      end_date: b.end_date ?? "",
+      code: b.code ?? "",
+      origin: b.origin ?? "",
+      destination: b.destination ?? "",
+      depart_time: b.depart_time ?? "",
+      arrive_time: b.arrive_time ?? "",
+      place: b.place ?? "",
+      origin_city: b.origin_city ?? "",
+      destination_city: b.destination_city ?? "",
+      duration: b.duration ?? "",
+      baggage: b.baggage ?? "",
+    });
+  }
+
+  function chiudiModulo() {
+    setAggiungo(null);
+    setModifico(null);
+  }
+
+  // Salva il modulo: se sto modificando una prenotazione uso PUT, altrimenti POST per crearne una nuova
+  async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    const nuova = await invia<Booking>(`/api/trips/${trip.id}/bookings`, "POST", { type: aggiungo, ...valori });
-    if (!nuova) return;
-    setBookings((prima) => [...prima, nuova]);   // l'ordine lo fa l'agenda
-    setAggiungo(null);                           // chiudo il modulo
+    const dati = { type: aggiungo, ...valori };
+    const salvata = modifico
+      ? await invia<Booking>(`/api/bookings/${modifico}`, "PUT", dati)
+      : await invia<Booking>(`/api/trips/${trip.id}/bookings`, "POST", dati);
+    if (!salvata) return;
+    // tolgo la versione vecchia (se c'era) e metto quella salvata; l'ordine lo fa l'agenda
+    setBookings((prima) => [...prima.filter((x) => x.id !== salvata.id), salvata]);
+    chiudiModulo();
+    setAperta(null);
   }
 
   async function handleDelete(b: Booking) {
@@ -95,6 +130,135 @@ function Bookings() {
   const chiave = (r: Riga) => `${r.b.id}-${r.fase ?? ""}`;
   const tipiPresenti = TIPI.filter(({ tipo }) => bookings.some((b) => b.type === tipo));
 
+  // Il modulo di una prenotazione, uguale per aggiungerne una nuova e per modificarla.
+  // Sta in fondo alla pagina quando aggiungi, sotto la riga quando modifichi.
+  function modulo() {
+    return (
+      <form className="trip-form modulo" onSubmit={handleSave}>
+        {/* Che cosa aggiungi: cambia i campi qui sotto */}
+        <fieldset className="gruppi">
+          <legend>Cosa hai prenotato?</legend>
+          <div className="gruppi-scelte">
+            {TIPI.map(({ tipo, uno }) => (
+              <button key={tipo} type="button" className="filtro"
+                aria-pressed={aggiungo === tipo} onClick={() => setAggiungo(tipo)}>
+                {uno}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <label>
+          {aggiungo === "volo" ? "Numero del volo" : aggiungo === "hotel" ? "Nome dell'hotel" : "Nome"}
+          <input {...campo("title")}
+            placeholder={TIPI.find((t) => t.tipo === aggiungo)?.esempio} required autoFocus />
+        </label>
+        {aggiungo === "hotel" ? (
+          <>
+            <div className="modulo-coppia">
+              <label>
+                Check-in
+                <input type="date" min={trip.start} max={trip.end}
+                  {...campo("date")} required />
+              </label>
+              <label>
+                Check-out
+                <input type="date" min={valori.date} max={trip.end}
+                  {...campo("end_date")} />
+              </label>
+            </div>
+            <div className="modulo-coppia">
+              <label>
+                Ora del check-in
+                <input type="time" {...campo("depart_time")} />
+              </label>
+              <label>
+                Ora del check-out
+                <input type="time" {...campo("arrive_time")} />
+              </label>
+            </div>
+            <label>
+              Zona (facoltativa)
+              <input {...campo("place")} placeholder="Shinjuku" />
+            </label>
+          </>
+        ) : (
+          <label>
+            Data
+            <input type="date" min={trip.start} max={trip.end}
+              {...campo("date")} required />
+          </label>
+        )}
+        {/* Tratta e orari: solo per voli e treni */}
+        {(aggiungo === "volo" || aggiungo === "treno") && (
+          <>
+            <div className="modulo-coppia">
+              <label>
+                Da
+                <input {...campo("origin")}
+                  placeholder={aggiungo === "volo" ? "FCO" : "Tokyo"} />
+              </label>
+              <label>
+                A
+                <input {...campo("destination")}
+                  placeholder={aggiungo === "volo" ? "HND" : "Kyoto"} />
+              </label>
+            </div>
+            {/* Per i voli i codici degli aeroporti non dicono la città: la chiedo */}
+            {aggiungo === "volo" && (
+              <div className="modulo-coppia">
+                <label>
+                  Città di partenza
+                  <input {...campo("origin_city")} placeholder="Roma" />
+                </label>
+                <label>
+                  Città di arrivo
+                  <input {...campo("destination_city")} placeholder="Tokyo" />
+                </label>
+              </div>
+            )}
+            <div className="modulo-coppia">
+              <label>
+                Partenza
+                <input type="time" {...campo("depart_time")} />
+              </label>
+              <label>
+                Arrivo
+                <input type="time" {...campo("arrive_time")} />
+              </label>
+            </div>
+            {/* Per i voli la durata la scrivi tu: coi fusi orari non si può calcolare */}
+            {aggiungo === "volo" && (
+              <div className="modulo-coppia">
+                <label>
+                  Durata
+                  <input {...campo("duration")} placeholder="13h 25m" />
+                </label>
+                <label>
+                  Bagaglio
+                  <input {...campo("baggage")} placeholder="23 kg" />
+                </label>
+              </div>
+            )}
+          </>
+        )}
+        {aggiungo === "altro" && (
+          <label>
+            Ora (facoltativa)
+            <input type="time" {...campo("depart_time")} />
+          </label>
+        )}
+        <label>
+          Codice (facoltativo)
+          <input {...campo("code")} />
+        </label>
+        <div className="modulo-bottoni">
+          <button type="submit">Salva</button>
+          <button type="button" className="secondario" onClick={chiudiModulo}>Annulla</button>
+        </div>
+      </form>
+    );
+  }
+
   return (
     <>
       {/* I filtri: Tutte, poi un tipo alla volta, col numero di prenotazioni */}
@@ -128,11 +292,16 @@ function Bookings() {
                   onApri={() => setAperta(aperta === chiave(r) ? null : chiave(r))}
                   onCopia={() => copia(r.b)}
                 />
-                {aperta === chiave(r) && (
-                  <div className="azioni">
-                    <button onClick={() => handleDelete(r.b)}>Elimina prenotazione</button>
-                  </div>
-                )}
+                {/* Sotto la riga aperta: il modulo se la sto modificando, altrimenti i bottoni */}
+                {aperta === chiave(r) &&
+                  (modifico === r.b.id ? (
+                    modulo()
+                  ) : (
+                    <div className="azioni">
+                      <button className="modifica" onClick={() => apriModifica(r.b)}>Modifica</button>
+                      <button onClick={() => handleDelete(r.b)}>Elimina prenotazione</button>
+                    </div>
+                  ))}
               </li>
             ))}
           </ul>
@@ -157,129 +326,8 @@ function Bookings() {
       ))}
 
       <section className="sezione">
-        {aggiungo ? (
-          <form className="trip-form modulo" onSubmit={handleAdd}>
-            {/* Che cosa aggiungi: cambia i campi qui sotto */}
-            <fieldset className="gruppi">
-              <legend>Cosa hai prenotato?</legend>
-              <div className="gruppi-scelte">
-                {TIPI.map(({ tipo, uno }) => (
-                  <button key={tipo} type="button" className="filtro"
-                    aria-pressed={aggiungo === tipo} onClick={() => setAggiungo(tipo)}>
-                    {uno}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <label>
-              {aggiungo === "volo" ? "Numero del volo" : aggiungo === "hotel" ? "Nome dell'hotel" : "Nome"}
-              <input {...campo("title")}
-                placeholder={TIPI.find((t) => t.tipo === aggiungo)?.esempio} required autoFocus />
-            </label>
-            {aggiungo === "hotel" ? (
-              <>
-                <div className="modulo-coppia">
-                  <label>
-                    Check-in
-                    <input type="date" min={trip.start} max={trip.end}
-                      {...campo("date")} required />
-                  </label>
-                  <label>
-                    Check-out
-                    <input type="date" min={valori.date} max={trip.end}
-                      {...campo("end_date")} />
-                  </label>
-                </div>
-                <div className="modulo-coppia">
-                  <label>
-                    Ora del check-in
-                    <input type="time" {...campo("depart_time")} />
-                  </label>
-                  <label>
-                    Ora del check-out
-                    <input type="time" {...campo("arrive_time")} />
-                  </label>
-                </div>
-                <label>
-                  Zona (facoltativa)
-                  <input {...campo("place")} placeholder="Shinjuku" />
-                </label>
-              </>
-            ) : (
-              <label>
-                Data
-                <input type="date" min={trip.start} max={trip.end}
-                  {...campo("date")} required />
-              </label>
-            )}
-            {/* Tratta e orari: solo per voli e treni */}
-            {(aggiungo === "volo" || aggiungo === "treno") && (
-              <>
-                <div className="modulo-coppia">
-                  <label>
-                    Da
-                    <input {...campo("origin")}
-                      placeholder={aggiungo === "volo" ? "FCO" : "Tokyo"} />
-                  </label>
-                  <label>
-                    A
-                    <input {...campo("destination")}
-                      placeholder={aggiungo === "volo" ? "HND" : "Kyoto"} />
-                  </label>
-                </div>
-                {/* Per i voli i codici degli aeroporti non dicono la città: la chiedo */}
-                {aggiungo === "volo" && (
-                  <div className="modulo-coppia">
-                    <label>
-                      Città di partenza
-                      <input {...campo("origin_city")} placeholder="Roma" />
-                    </label>
-                    <label>
-                      Città di arrivo
-                      <input {...campo("destination_city")} placeholder="Tokyo" />
-                    </label>
-                  </div>
-                )}
-                <div className="modulo-coppia">
-                  <label>
-                    Partenza
-                    <input type="time" {...campo("depart_time")} />
-                  </label>
-                  <label>
-                    Arrivo
-                    <input type="time" {...campo("arrive_time")} />
-                  </label>
-                </div>
-                {/* Per i voli la durata la scrivi tu: coi fusi orari non si può calcolare */}
-                {aggiungo === "volo" && (
-                  <div className="modulo-coppia">
-                    <label>
-                      Durata
-                      <input {...campo("duration")} placeholder="13h 25m" />
-                    </label>
-                    <label>
-                      Bagaglio
-                      <input {...campo("baggage")} placeholder="23 kg" />
-                    </label>
-                  </div>
-                )}
-              </>
-            )}
-            {aggiungo === "altro" && (
-              <label>
-                Ora (facoltativa)
-                <input type="time" {...campo("depart_time")} />
-              </label>
-            )}
-            <label>
-              Codice (facoltativo)
-              <input {...campo("code")} />
-            </label>
-            <div className="modulo-bottoni">
-              <button type="submit">Salva</button>
-              <button type="button" className="secondario" onClick={() => setAggiungo(null)}>Annulla</button>
-            </div>
-          </form>
+        {aggiungo && !modifico ? (
+          modulo()
         ) : (
           <button className="vuota" onClick={() => apriModulo(filtro ?? "volo")}>
             <Icona nome="piu" size={18} />
