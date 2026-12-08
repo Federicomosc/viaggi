@@ -86,6 +86,7 @@ CREATE TABLE IF NOT EXISTS utenti (
   accento  TEXT NOT NULL DEFAULT 'rosso'
            CHECK (accento IN ('rosso', 'blu', 'verde', 'viola', 'arancio', 'rosa')),
   tema     TEXT NOT NULL DEFAULT 'auto' CHECK (tema IN ('chiaro', 'scuro', 'auto')),
+  -- sfondo: non più usato dall'app (la scelta è stata tolta), resta solo nel database
   sfondo   TEXT NOT NULL DEFAULT 'nessuno'
            CHECK (sfondo IN ('nessuno', 'puntini', 'righe', 'onde', 'griglia'))
 );

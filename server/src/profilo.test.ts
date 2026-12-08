@@ -15,7 +15,7 @@ test("senza nome Google usa la parte dell'email prima della @", () => {
   assert.deepEqual(nomeDaGoogle(undefined, "mario.rossi@gmail.com"), { nome: "mario.rossi", cognome: "" });
 });
 
-const valido = { nome: "Federico", cognome: "Mosca", parto_da: "Milano · MXP", accento: "blu", tema: "scuro", sfondo: "onde" };
+const valido = { nome: "Federico", cognome: "Mosca", parto_da: "Milano · MXP", accento: "blu", tema: "scuro" };
 
 test("un profilo valido passa", () => {
   assert.equal(controllaProfilo(valido), null);
@@ -32,8 +32,7 @@ test("nome, cognome e città al massimo 40 caratteri", () => {
   assert.equal(controllaProfilo({ ...valido, parto_da: "x".repeat(41) }), errore);
 });
 
-test("accento, tema e sfondo solo tra quelli ammessi", () => {
+test("accento e tema solo tra quelli ammessi", () => {
   assert.equal(controllaProfilo({ ...valido, accento: "giallo" }), "Colore non valido");
   assert.equal(controllaProfilo({ ...valido, tema: "seppia" }), "Tema non valido");
-  assert.equal(controllaProfilo({ ...valido, sfondo: "stelle" }), "Sfondo non valido");
 });

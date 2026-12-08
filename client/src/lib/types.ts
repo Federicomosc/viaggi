@@ -82,5 +82,4 @@ export type Profilo = {
   parto_da: string;   // es. "Milano · MXP"
   accento: "rosso" | "blu" | "verde" | "viola" | "arancio" | "rosa";
   tema: "chiaro" | "scuro" | "auto";
-  sfondo: "nessuno" | "puntini" | "righe" | "onde" | "griglia";
 };

@@ -7,7 +7,7 @@ import Icona from "../components/Icona";
 import { carica, invia, useModulo } from "../lib/api";
 import { oggi } from "../lib/date";
 import { statistiche, testoStatistiche } from "../lib/statistiche";
-import { ACCENTI, SFONDI, TEMI, applicaAspetto, type Aspetto } from "../lib/aspetto";
+import { ACCENTI, TEMI, applicaAspetto, type Aspetto } from "../lib/aspetto";
 import { esci } from "../lib/firebase";
 import "./AccountPage.css";
 
@@ -53,7 +53,7 @@ function AccountPage({ profilo, onCambia }: Props) {
     if (await salva(modulo.valori)) setSalvato(true);
   }
 
-  // Un tocco su colore, tema o sfondo: si vede subito, poi si salva
+  // Un tocco su colore o tema: si vede subito, poi si salva
   function scegli(cambio: Partial<Aspetto>) {
     applicaAspetto({ ...ultimo.current, ...cambio });
     salva(cambio);
@@ -116,16 +116,6 @@ function AccountPage({ profilo, onCambia }: Props) {
           ))}
         </div>
 
-        <h3 className="account-titoletto">Sfondo della Home</h3>
-        <div className="scelte">
-          {SFONDI.map((s) => (
-            <button key={s.valore} type="button" className="scelta-sfondo" aria-pressed={profilo.sfondo === s.valore}
-              onClick={() => scegli({ sfondo: s.valore })}>
-              <span className={`scelta-sfondo-anteprima sfondo-${s.valore}`} aria-hidden="true" />
-              {s.etichetta}
-            </button>
-          ))}
-        </div>
       </section>
 
       <section className="sezione">

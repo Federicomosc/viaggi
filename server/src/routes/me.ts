@@ -15,7 +15,7 @@ import { controllaProfilo, nomeDaGoogle } from "../profilo";
 export const meRouter = Router();
 
 // Tutte le colonne tranne uid (al client non serve)
-const COLONNE = "email, nome, cognome, parto_da, accento, tema, sfondo";
+const COLONNE = "email, nome, cognome, parto_da, accento, tema";
 
 meRouter.get("/me", async (_req, res) => {
   const { uid, email, name } = res.locals.utente;
@@ -39,10 +39,10 @@ meRouter.put("/me", async (req, res) => {
     return;
   }
 
-  const { nome, cognome = "", parto_da = "", accento, tema, sfondo } = req.body;
+  const { nome, cognome = "", parto_da = "", accento, tema } = req.body;
   const profilo = await una(
-    `UPDATE utenti SET nome = ?, cognome = ?, parto_da = ?, accento = ?, tema = ?, sfondo = ? WHERE uid = ? RETURNING ${COLONNE}`,
-    String(nome).trim(), String(cognome).trim(), String(parto_da).trim(), accento, tema, sfondo, uid
+    `UPDATE utenti SET nome = ?, cognome = ?, parto_da = ?, accento = ?, tema = ? WHERE uid = ? RETURNING ${COLONNE}`,
+    String(nome).trim(), String(cognome).trim(), String(parto_da).trim(), accento, tema, uid
   );
 
   // Nessuna riga = il profilo non è mai stato creato (il client chiama prima GET)

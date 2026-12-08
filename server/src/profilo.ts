@@ -6,7 +6,6 @@
 // I soli valori ammessi: gli stessi dei CHECK della tabella utenti in schema.sql
 export const ACCENTI = ["rosso", "blu", "verde", "viola", "arancio", "rosa"];
 export const TEMI = ["chiaro", "scuro", "auto"];
-export const SFONDI = ["nessuno", "puntini", "righe", "onde", "griglia"];
 
 // "Federico Mosca" → nome "Federico", cognome "Mosca".
 // Senza nome Google uso la parte dell'email prima della @, così il nome non è mai vuoto.
@@ -26,6 +25,5 @@ export function controllaProfilo(dati: Record<string, unknown>): string | null {
   }
   if (!ACCENTI.includes(String(dati.accento))) return "Colore non valido";
   if (!TEMI.includes(String(dati.tema))) return "Tema non valido";
-  if (!SFONDI.includes(String(dati.sfondo))) return "Sfondo non valido";
   return null;
 }
