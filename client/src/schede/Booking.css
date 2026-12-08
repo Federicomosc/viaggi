@@ -208,3 +208,13 @@
   margin-right: 6px;
   font-size: 14px;
 }
+
+/* I biglietti sotto la prenotazione, allineati al testo (dopo la colonna dell'ora) */
+.riga-allegati {
+  margin-top: -4px;
+  padding: 0 0 12px 64px;
+}
+
+.riga-allegati:empty {
+  display: none;
+}

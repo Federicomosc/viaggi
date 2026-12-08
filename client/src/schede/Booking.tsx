@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router";
-import type { Booking, BookingType, Stop, Trip } from "../lib/types";
+import type { Allegato, Booking, BookingType, Stop, Trip } from "../lib/types";
 import Icona from "../components/Icona";
+import Allegati from "../components/Allegati";
 import { giorniTra, giornoDopo, giornoLungo, notti, oggi, periodo } from "../lib/date";
 import { carica, elimina, invia, useModulo } from "../lib/api";
 import { copiaCodice } from "../lib/copia";
@@ -24,6 +25,7 @@ function Bookings() {
   const trip = useOutletContext<Trip>();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [stops, setStops] = useState<Stop[]>([]);   // per sapere dove manca l'hotel
+  const [allegati, setAllegati] = useState<Allegato[]>([]);   // i biglietti di tutte le prenotazioni
   const [filtro, setFiltro] = useState<BookingType | null>(null);    // null = Tutte
   const [aggiungo, setAggiungo] = useState<BookingType | null>(null); // il tipo nel modulo aperto
   const [aperta, setAperta] = useState<string | null>(null);         // la riga aperta
@@ -39,7 +41,9 @@ function Bookings() {
   useEffect(() => {
     carica(`/api/trips/${trip.id}/bookings`).then(setBookings);
     carica(`/api/trips/${trip.id}/stops`).then(setStops);
+    carica(`/api/trips/${trip.id}/allegati`).then(setAllegati);
   }, [trip.id]);
+  const ricaricaAllegati = () => carica(`/api/trips/${trip.id}/allegati`).then(setAllegati);
 
   // Apro il modulo vuoto, per quel tipo
   // (per l'hotel che manca in una città, con le date di quella città già messe)
@@ -292,6 +296,13 @@ function Bookings() {
                   onApri={() => setAperta(aperta === chiave(r) ? null : chiave(r))}
                   onCopia={() => copia(r.b)}
                 />
+                {/* I biglietti: si vedono sempre (l'hotel solo il giorno del check-in); "Allega" a riga aperta */}
+                {r.fase !== "check-out" && modifico !== r.b.id && (
+                  <div className="riga-allegati">
+                    <Allegati tripId={trip.id} bookingId={r.b.id} allegati={allegati.filter((a) => a.booking_id === r.b.id)}
+                      aggiungi={aperta === chiave(r)} cambiati={ricaricaAllegati} />
+                  </div>
+                )}
                 {/* Sotto la riga aperta: il modulo se la sto modificando, altrimenti i bottoni */}
                 {aperta === chiave(r) &&
                   (modifico === r.b.id ? (
