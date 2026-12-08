@@ -10,6 +10,8 @@
 //    routes/stops.ts       → le tappe del percorso
 //    routes/members.ts     → chi viaggia con te
 //    routes/me.ts          → il tuo profilo (pagina Account)
+//    routes/spese.ts       → le spese e i pagamenti
+//    routes/allegati.ts    → biglietti e documenti (PDF e foto)
 //  Il collegamento al database sta in db.ts, le tabelle in schema.sql.
 // =============================================================
 
@@ -23,6 +25,7 @@ import { membersRouter } from "./routes/members";
 import { meRouter } from "./routes/me";
 import { invitiRouter } from "./routes/inviti";
 import { speseRouter } from "./routes/spese";
+import { allegatiRouter } from "./routes/allegati";
 import { richiediLogin } from "./login";
 import { controllaViaggio } from "./viaggio";
 
@@ -40,7 +43,7 @@ app.use(express.json());
 // e chi non è in un viaggio non ne vede niente (vedi viaggio.ts)
 app.use("/api", richiediLogin, controllaViaggio);
 
-app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter, meRouter, invitiRouter, speseRouter);
+app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter, meRouter, invitiRouter, speseRouter, allegatiRouter);
 
 // Avvia il server e lo mette in ascolto sulla porta
 app.listen(PORT, () => console.log(`Server su http://localhost:${PORT}`));
