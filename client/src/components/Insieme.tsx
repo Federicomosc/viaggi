@@ -2,45 +2,55 @@ import { useEffect, useState } from "react";
 import { useLocation, useOutletContext } from "react-router";
 import type { Member, Trip } from "../lib/types";
 import { carica, elimina, invia } from "../lib/api";
+import { copiaCodice } from "../lib/copia";
+import Avatar from "./Avatar";
 import Icona from "./Icona";
 import "./Insieme.css";
 
-// "In viaggio insieme": i cerchietti di chi viaggia, e il bottone per invitare.
-// Per ora "invitare" vuol dire scrivere il nome: con gli account (più avanti)
-// la persona riceverà un invito vero e vedrà il viaggio dal suo telefono.
+// "In viaggio insieme": chi viaggia (ognuno col suo account), e il link per invitare.
+// Chi apre il link ed entra vede il viaggio dal suo telefono e può modificarlo.
 function Insieme() {
   const trip = useOutletContext<Trip>();
   const location = useLocation();
   const [members, setMembers] = useState<Member[]>([]);
-  // Si apre già aperto se arrivi dal bottone "invita" in testata
-  const [invito, setInvito] = useState(Boolean(location.state?.invita));
+  // Il pannello del link si apre già aperto se arrivi dal bottone "invita" in testata
+  const [pannello, setPannello] = useState(Boolean(location.state?.invita));
+  const [invito, setInvito] = useState(trip.invito);   // cambia con "Nuovo link"
+  const [copiato, setCopiato] = useState(false);
   const [aperto, setAperto] = useState<number | null>(null);   // la persona toccata (id)
-  const [name, setName] = useState("");
 
   useEffect(() => {
     carica(`/api/trips/${trip.id}/members`).then(setMembers);
   }, [trip.id]);
 
-  async function handleAdd(e: React.FormEvent) {
-    e.preventDefault();
-    const nuovo = await invia<Member>(`/api/trips/${trip.id}/members`, "POST", { name });
-    if (!nuovo) return;
-    setMembers((prima) => [...prima, nuovo]);
-    setName("");
-    setInvito(false);
+  const link = `${window.location.origin}/invito/${invito}`;   // window: useLocation() non ha il dominio
+
+  async function condividi() {
+    if (navigator.share) {
+      // Il foglio di condivisione del telefono: WhatsApp, Messaggi, ...
+      await navigator.share({ title: `Vieni a ${trip.name} con me su Kippu`, url: link }).catch(() => {});
+    } else if (await copiaCodice(link)) {
+      setCopiato(true);
+    }
   }
 
-  async function handleDelete(m: Member) {
+  async function nuovoLink() {
+    if (!confirm("Il link di prima smetterà di funzionare. Chi è già nel viaggio resta.")) return;
+    const risposta = await invia<{ invito: string }>(`/api/trips/${trip.id}/nuovo-link`, "POST", {});
+    if (!risposta) return;
+    setInvito(risposta.invito);
+    setCopiato(false);
+  }
+
+  async function togli(m: Member) {
     if (!confirm(`Togliere ${m.name} dal viaggio?`)) return;
     if (!(await elimina(`/api/members/${m.id}`, "Non sono riuscito a toglierla. Riprova."))) return;
     setMembers((prima) => prima.filter((x) => x.id !== m.id));
     setAperto(null);
   }
 
-  // Tu ci sei sempre, anche se il tuo nome non è ancora scritto
-  const io = members.find((m) => m.is_me);
-  const altri = members.filter((m) => !m.is_me);
-  const toccato = altri.find((m) => m.id === aperto);
+  // Il server ti manda per primo
+  const toccato = members.find((m) => m.id === aperto);
 
   return (
     <section className="sezione">
@@ -49,47 +59,53 @@ function Insieme() {
       </div>
 
       <div className="insieme">
-        <span className="persona">
-          <span className="cerchio cerchio-tu">{io ? io.name[0].toUpperCase() : "?"}</span>
-          Tu
-        </span>
-        {altri.map((m, i) => (
-          <button
-            key={m.id}
-            className="persona"
-            aria-expanded={aperto === m.id}
-            onClick={() => setAperto(aperto === m.id ? null : m.id)}
-          >
-            {/* un cerchio bianco e uno grigio, alternati, per distinguerli */}
-            <span className={i % 2 === 1 ? "cerchio cerchio-grigio" : "cerchio"}>{m.name[0].toUpperCase()}</span>
-            {m.name}
-          </button>
-        ))}
-        {!invito && (
-          <button className="invita" onClick={() => setInvito(true)}>
+        {members.map((m) =>
+          m.is_me ? (
+            <span key={m.id} className="persona">
+              <Avatar nome={m.name || "?"} size={44} foto={m.foto} />
+              Tu
+            </span>
+          ) : (
+            <button
+              key={m.id}
+              className="persona"
+              aria-expanded={aperto === m.id}
+              onClick={() => setAperto(aperto === m.id ? null : m.id)}
+            >
+              <Avatar nome={m.name || "?"} size={44} foto={m.foto} />
+              {m.name}
+            </button>
+          )
+        )}
+        {!pannello && (
+          <button className="invita" onClick={() => setPannello(true)}>
             <Icona nome="invita" size={18} />
             Invita
           </button>
         )}
       </div>
 
+      {/* Toccando una persona: chi ha creato il viaggio può toglierla; gli altri vedono solo il nome */}
       {toccato && (
         <div className="azioni">
-          <button onClick={() => handleDelete(toccato)}>Togli {toccato.name} dal viaggio</button>
+          {trip.sei_creatore ? (
+            <button onClick={() => togli(toccato)}>Togli {toccato.name} dal viaggio</button>
+          ) : (
+            <p className="nota">{toccato.creatore ? `${toccato.name} ha creato il viaggio` : toccato.name}</p>
+          )}
         </div>
       )}
 
-      {invito && (
-        <form className="trip-form modulo" onSubmit={handleAdd}>
-          <label>
-            Chi viene con te?
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Giulia" required autoFocus />
-          </label>
+      {pannello && (
+        <div className="trip-form modulo">
+          <p className="nota">Manda questo link a chi viene con te: entrando vedrà il viaggio e potrà modificarlo.</p>
+          <p className="invito-link">{link}</p>
           <div className="modulo-bottoni">
-            <button type="submit">Aggiungi</button>
-            <button type="button" className="secondario" onClick={() => setInvito(false)}>Annulla</button>
+            <button onClick={condividi}>{copiato ? "Link copiato ✓" : "Condividi"}</button>
+            <button className="secondario" onClick={nuovoLink}>Nuovo link</button>
+            <button className="secondario" onClick={() => setPannello(false)}>Chiudi</button>
           </div>
-        </form>
+        </div>
       )}
     </section>
   );

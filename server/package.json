@@ -3,8 +3,9 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "tsx watch --env-file=.env src/index.ts",
-    "test": "tsx --test src/*.test.ts",
-    "copia-su-neon": "tsx --env-file=.env src/copia-su-neon.ts"
+    "test": "tsx --env-file-if-exists=.env --test src/*.test.ts",
+    "test:db": "tsx --env-file=.env --test src/*.dbtest.ts",
+    "passa-a-condivisione": "tsx --env-file=.env src/passa-a-condivisione.ts"
   },
   "license": "ISC",
   "type": "commonjs",

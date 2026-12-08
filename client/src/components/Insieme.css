@@ -1,5 +1,5 @@
 /* =============================================================
-   IN VIAGGIO INSIEME: i cerchietti con le iniziali, e "Invita"
+   IN VIAGGIO INSIEME: le foto di chi viaggia, e "Invita"
    ============================================================= */
 
 /* tanti amici: scorrono di lato */
@@ -31,29 +31,6 @@ span.persona {
   cursor: default;
 }
 
-.cerchio {
-  width: 44px;
-  height: 44px;
-  border: 2px solid var(--nero);
-  border-radius: 50%;
-  background: var(--bianco);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-/* Tu: il cerchio nero */
-.cerchio-tu {
-  background: var(--nero);
-  color: var(--bianco);
-}
-
-.cerchio-grigio {
-  background: var(--cemento);
-}
-
 /* "Invita": una pillola bianca bordata, in fondo a destra */
 .invita {
   align-self: center;
@@ -76,4 +53,15 @@ span.persona {
 .insieme + .modulo,
 .azioni + .modulo {
   margin-top: 14px;
+}
+
+/* Il link d'invito: lungo, va a capo dove capita */
+.invito-link {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--linea);
+  background: var(--bianco);   /* il pannello è già su --fondo */
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: all;   /* un tocco lo seleziona tutto, per copiarlo a mano */
 }

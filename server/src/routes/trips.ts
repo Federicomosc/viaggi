@@ -1,16 +1,21 @@
 // =============================================================
 //  ROTTE: VIAGGI
 //
-//  GET    /api/trips       → tutti i viaggi
-//  GET    /api/trips/:id   → un viaggio
-//  POST   /api/trips       → crea un viaggio
-//  PUT    /api/trips/:id   → modifica un viaggio
-//  DELETE /api/trips/:id   → elimina un viaggio (e, a cascata,
-//                            tutto quello che gli appartiene)
+//  GET    /api/trips                → i viaggi in cui sei
+//  GET    /api/trips/:id            → un viaggio (+ sei_creatore)
+//  POST   /api/trips                → crea un viaggio: sei il creatore e ci sei dentro
+//  PUT    /api/trips/:id            → modifica un viaggio (chiunque ci sia dentro)
+//  DELETE /api/trips/:id            → elimina un viaggio (solo il creatore; a cascata
+//                                     se ne va tutto quello che gli appartiene)
+//  POST   /api/trips/:id/nuovo-link → nuovo codice d'invito: il link vecchio non vale più
+//
+//  Che tu sia nel viaggio :id l'ha già controllato viaggio.ts (res.locals.viaggio).
 // =============================================================
 
 import { Router } from "express";
-import { tutte, una, rottaElimina, trovaViaggio } from "../db";
+import { tutte, una, esegui, trovaViaggio } from "../db";
+import { nuovoCodice } from "../invito";
+import { assicuraProfilo } from "./me";
 
 // Un Router è un "mini-app": raccoglie un gruppo di rotte,
 // che poi index.ts aggancia al server con app.use(...)
@@ -43,7 +48,10 @@ function checkTripData(name: string, start: string, end: string, code?: string):
 //  LEGGI TUTTI: ordinati per data di inizio
 // -------------------------------------------------------------
 tripsRouter.get("/trips", async (_req, res) => {
-  res.json(await tutte("SELECT * FROM trips ORDER BY start"));
+  res.json(await tutte(
+    "SELECT t.* FROM trips t JOIN members m ON m.trip_id = t.id WHERE m.uid = ? ORDER BY t.start",
+    res.locals.utente.uid
+  ));
 });
 
 // -------------------------------------------------------------
@@ -51,18 +59,25 @@ tripsRouter.get("/trips", async (_req, res) => {
 // -------------------------------------------------------------
 tripsRouter.get("/trips/:id", async (req, res) => {
   const trip = await trovaViaggio(Number(req.params.id));
-
-  if (!trip) {
-    res.status(404).json({ error: "Viaggio non trovato" });
-    return;
-  }
-
-  res.json(trip);
+  res.json({ ...trip, sei_creatore: res.locals.viaggio.seiCreatore });
 });
 
 // -------------------------------------------------------------
-//  CREA: un nuovo viaggio
+//  CREA: un nuovo viaggio. Chi lo crea ne è il creatore e ci entra subito:
+//  viaggio e riga in members nascono nella stessa query (o tutte e due o nessuna).
 // -------------------------------------------------------------
+export function creaViaggio(uid: string, dati: { name: string; start: string; end: string; code: string | null }) {
+  return una(
+    `WITH t AS (
+       INSERT INTO trips (name, start, "end", code, creato_da, invito) VALUES (?, ?, ?, ?, ?, ?) RETURNING *
+     ), m AS (
+       INSERT INTO members (trip_id, uid) SELECT id, ? FROM t
+     )
+     SELECT * FROM t`,
+    dati.name, dati.start, dati.end, dati.code, uid, nuovoCodice(), uid
+  );
+}
+
 tripsRouter.post("/trips", async (req, res) => {
   const { name, start, end, code } = req.body;
 
@@ -73,11 +88,9 @@ tripsRouter.post("/trips", async (req, res) => {
     return;
   }
 
-  // RETURNING *: il database rimanda il viaggio appena creato, con l'id assegnato
-  const trip = await una(
-    `INSERT INTO trips (name, start, "end", code) VALUES (?, ?, ?, ?) RETURNING *`,
-    name, start, end, code ? code.toUpperCase() : null
-  );
+  // Il creatore deve esistere in utenti (creato_da e members.uid puntano lì)
+  await assicuraProfilo(res.locals.utente);
+  const trip = await creaViaggio(res.locals.utente.uid, { name, start, end, code: code ? code.toUpperCase() : null });
   res.status(201).json(trip);   // 201 = creato
 });
 
@@ -105,8 +118,23 @@ tripsRouter.put("/trips/:id", async (req, res) => {
     return;
   }
 
-  res.json(trip);
+  // sei_creatore come GET /trips/:id: il client rimpiazza il viaggio con questa risposta
+  res.json({ ...trip, sei_creatore: res.locals.viaggio.seiCreatore });
 });
 
-// ELIMINA: un viaggio dato il suo id
-tripsRouter.delete("/trips/:id", rottaElimina("trips", "Viaggio non trovato"));
+// ELIMINA: un viaggio dato il suo id, solo da chi l'ha creato
+tripsRouter.delete("/trips/:id", async (req, res) => {
+  if (!res.locals.viaggio.seiCreatore) {
+    res.status(403).json({ error: "Solo chi ha creato il viaggio può eliminarlo" });
+    return;
+  }
+  await esegui("DELETE FROM trips WHERE id = ?", res.locals.viaggio.id);
+  res.status(204).end();
+});
+
+// NUOVO LINK: cambia il codice d'invito, così il link vecchio smette di funzionare
+tripsRouter.post("/trips/:id/nuovo-link", async (_req, res) => {
+  const invito = nuovoCodice();
+  await esegui("UPDATE trips SET invito = ? WHERE id = ?", invito, res.locals.viaggio.id);
+  res.json({ invito });
+});

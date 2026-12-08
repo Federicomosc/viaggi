@@ -9,6 +9,7 @@ import AccountPage, { ProfiloMancante } from "./pages/AccountPage";
 import LoginPage from "./pages/LoginPage";
 import TripsPage from "./pages/TripsPage";
 import TripDetailPage from "./pages/TripDetailPage";
+import InvitoPage from "./pages/InvitoPage";
 import Panoramica from "./schede/Panoramica";
 import Activities from "./schede/Activities";
 import Bookings from "./schede/Booking";
@@ -66,6 +67,9 @@ function App() {
           )
         }
       />
+
+      {/* Il link d'invito. Se non sei entrato vedi il login, e dopo sei ancora qui */}
+      <Route path="/invito/:codice" element={<InvitoPage />} />
 
       {/* La pagina del viaggio è una cornice: le schede vanno al suo interno */}
       <Route path="/trips/:id" element={<TripDetailPage />}>

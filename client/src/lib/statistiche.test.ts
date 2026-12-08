@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { statistiche, testoStatistiche } from "./statistiche.ts";
 import type { Trip } from "./types.ts";
 
-const viaggio = (start: string, end: string): Trip => ({ id: 1, name: "x", start, end, code: null });
+const viaggio = (start: string, end: string): Trip => ({ id: 1, name: "x", start, end, code: null, invito: "", creato_da: "" });
 
 test("conta solo i viaggi finiti e somma i loro giorni", () => {
   const trips = [viaggio("2026-05-01", "2026-05-03"), viaggio("2026-08-10", "2026-08-14"), viaggio("2027-05-14", "2027-05-20")];

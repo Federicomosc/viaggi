@@ -179,4 +179,4 @@
   - A fa "Nuovo link"; il link vecchio mostra "Questo invito non è più valido".
   - A toglie B; B non vede più il viaggio. B esce da un altro viaggio da solo.
 - [ ] **Step 2 (con l'ok dell'utente): database vero.** In `server/.env` torna `DATABASE_URL` vero; `npm run passa-a-condivisione -- <email>`; controllo come nel Task 1, Step 9.
-- [ ] **Step 3 (utente):** push; su Vercel si può togliere `ALLOWED_EMAILS`. Prova online con un amico.
+- [ ] **Step 3 (utente), subito dopo lo Step 2:** push (finché Vercel non pubblica il codice nuovo, quello vecchio non funziona col database già passato: pochi minuti di app ferma, nessun dato perso); su Vercel si può togliere `ALLOWED_EMAILS`. Prova online con un amico.

@@ -1,10 +1,11 @@
-// La tua foto di Google, tonda. Se non c'è (o non si carica), un cerchio con l'iniziale.
+// Una foto tonda: la tua di Google, o quella passata in `foto` (anche null = nessuna).
+// Se non c'è (o non si carica), un cerchio con l'iniziale.
 import { useState } from "react";
 import { auth } from "../lib/firebase";
 import "./Avatar.css";
 
-function Avatar({ nome, size }: { nome: string; size: number }) {
-  const foto = auth.currentUser?.photoURL;
+function Avatar({ nome, size, foto: daMostrare }: { nome: string; size: number; foto?: string | null }) {
+  const foto = daMostrare === undefined ? auth.currentUser?.photoURL : daMostrare;
   const [rotta, setRotta] = useState(false);   // true se la foto non si è caricata
 
   if (foto && !rotta) {
