@@ -96,3 +96,34 @@ export type Profilo = {
   accento: "rosso" | "blu" | "verde" | "viola" | "arancio" | "rosa";
   tema: "chiaro" | "scuro" | "auto";
 };
+
+// ---------- Spese (GET /api/trips/:id/spese) ----------
+export type CategoriaSpesa = "cibo" | "alloggio" | "trasporti" | "attivita" | "shopping" | "altro";
+export type Divisione = "uguale" | "importi" | "percentuali" | "quote";
+
+export type Spesa = {
+  id: number;
+  trip_id: number;
+  titolo: string;
+  categoria: CategoriaSpesa;
+  data: string;
+  importo: number;
+  valuta: string;
+  divisione: Divisione;
+  cambio_del: string;   // il giorno dei cambi usati per convertirla
+  creata_da: string;
+  pagatori: { uid: string; importo: number }[];
+  quote: { uid: string; valore: number; importo: number }[];   // importo = quanto gli spetta
+};
+
+// "Salda": da ha dato a ad a, nella valuta del debito
+export type Rimborso = { id: number; trip_id: number; da: string; a: string; importo: number; valuta: string; data: string; creato_da: string };
+
+export type PersonaSpese = { uid: string; name: string; foto: string | null; nel_viaggio: boolean };
+
+export type SpeseViaggio = {
+  spese: Spesa[];
+  rimborsi: Rimborso[];
+  cambi: Record<string, Record<string, number>>;   // giorno (o "oggi") → quanto vale 1 € in ogni valuta
+  persone: PersonaSpese[];
+};
