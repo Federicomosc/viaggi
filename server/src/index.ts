@@ -22,6 +22,7 @@ import { stopsRouter } from "./routes/stops";
 import { membersRouter } from "./routes/members";
 import { meRouter } from "./routes/me";
 import { richiediLogin } from "./login";
+import { controllaViaggio } from "./viaggio";
 
 const PORT = 3001;
 
@@ -33,8 +34,9 @@ app.use(express.json());
 
 // Aggancia i gruppi di rotte sotto "/api".
 // Esempio: tripsRouter.get("/trips") risponde a GET /api/trips
-// Prima delle rotte: senza login il server non risponde (vedi login.ts)
-app.use("/api", richiediLogin);
+// Prima delle rotte: senza login il server non risponde (vedi login.ts),
+// e chi non è in un viaggio non ne vede niente (vedi viaggio.ts)
+app.use("/api", richiediLogin, controllaViaggio);
 
 app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter, meRouter);
 

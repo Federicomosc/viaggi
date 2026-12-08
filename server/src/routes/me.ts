@@ -9,7 +9,7 @@
 // =============================================================
 
 import { Router } from "express";
-import { una } from "../db";
+import { una, esegui } from "../db";
 import { controllaProfilo, nomeDaGoogle } from "../profilo";
 
 export const meRouter = Router();
@@ -17,17 +17,22 @@ export const meRouter = Router();
 // Tutte le colonne tranne uid (al client non serve)
 const COLONNE = "email, nome, cognome, parto_da, accento, tema";
 
-meRouter.get("/me", async (_req, res) => {
-  const { uid, email, name } = res.locals.utente;
-  const { nome, cognome } = nomeDaGoogle(name, email);
-
-  // ON CONFLICT DO NOTHING: se la riga c'è già non fa niente (i tuoi cambiamenti restano)
-  await una(
-    "INSERT INTO utenti (uid, email, nome, cognome) VALUES (?, ?, ?, ?) ON CONFLICT (uid) DO NOTHING",
-    uid, email, nome, cognome
+// Il tuo profilo esiste sempre: al primo accesso lo crea dai dati Google.
+// Lo usano anche la creazione di un viaggio e l'accettazione di un invito
+// (members punta a utenti: un amico nuovo potrebbe accettare prima di aprire il profilo).
+// Se c'è già, aggiorna solo la foto: nome e cognome li hai magari cambiati tu.
+export async function assicuraProfilo(utente: { uid: string; email: string; name?: string; foto: string | null }) {
+  const { nome, cognome } = nomeDaGoogle(utente.name, utente.email);
+  await esegui(
+    `INSERT INTO utenti (uid, email, nome, cognome, foto) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT (uid) DO UPDATE SET foto = EXCLUDED.foto`,
+    utente.uid, utente.email, nome, cognome, utente.foto
   );
+}
 
-  res.json(await una(`SELECT ${COLONNE} FROM utenti WHERE uid = ?`, uid));
+meRouter.get("/me", async (_req, res) => {
+  await assicuraProfilo(res.locals.utente);
+  res.json(await una(`SELECT ${COLONNE} FROM utenti WHERE uid = ?`, res.locals.utente.uid));
 });
 
 meRouter.put("/me", async (req, res) => {

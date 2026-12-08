@@ -3,9 +3,9 @@
 //  Ogni richiesta a /api deve portare il "pass" di Firebase:
 //    Authorization: Bearer <token>
 //  Il client lo prende quando entri con Google (client/src/lib/firebase.ts).
-//  Qui controllo che il pass sia vero e che l'email sia tra quelle
-//  ammesse (ALLOWED_EMAILS nel file .env): così l'app la usate solo
-//  tu e gli amici che hai scelto, anche se è raggiungibile dalla rete.
+//  Qui controllo solo che il pass sia vero: Kippu è aperta a tutti
+//  (come un'app dell'App Store). Chi vede cosa lo decide viaggio.ts:
+//  ognuno vede solo i viaggi in cui è.
 // =============================================================
 
 import { initializeApp, applicationDefault, cert } from "firebase-admin/app";
@@ -17,16 +17,6 @@ import type { Request, Response, NextFunction } from "express";
 // - sul Mac la legge dal file indicato in GOOGLE_APPLICATION_CREDENTIALS (vedi .env.example)
 const chiave = process.env.FIREBASE_CHIAVE;
 initializeApp({ credential: chiave ? cert(JSON.parse(chiave)) : applicationDefault() });
-
-// "a@gmail.com, b@gmail.com" → ["a@gmail.com", "b@gmail.com"]
-const ammessi = (process.env.ALLOWED_EMAILS ?? "")
-  .split(",")
-  .map((email) => email.trim().toLowerCase())
-  .filter(Boolean);
-
-if (ammessi.length === 0) {
-  console.warn("ALLOWED_EMAILS è vuoto nel file .env: nessuno potrà entrare.");
-}
 
 export async function richiediLogin(req: Request, res: Response, next: NextFunction) {
   const header = req.headers.authorization ?? "";
@@ -48,14 +38,15 @@ export async function richiediLogin(req: Request, res: Response, next: NextFunct
     throw err;
   }
 
-  // email_verified: con Google è sempre vera; impedisce di "prendere in prestito" un'email altrui
+  // Il profilo ha bisogno di un'email (con Google c'è sempre)
   const email = utente.email?.toLowerCase();
-  if (!email || !utente.email_verified || !ammessi.includes(email)) {
-    res.status(403).json({ error: `L'account ${utente.email ?? ""} non è tra quelli ammessi` });
+  if (!email) {
+    res.status(403).json({ error: "Serve un account con un'email" });
     return;
   }
 
-  // Chi è entrato: le rotte lo leggono da res.locals.utente (es. routes/me.ts)
-  res.locals.utente = { uid: utente.uid, email, name: utente.name };
+  // Chi è entrato: le rotte lo leggono da res.locals.utente (es. routes/me.ts).
+  // picture = la foto di Google, che gli altri del viaggio vedono accanto al tuo nome
+  res.locals.utente = { uid: utente.uid, email, name: utente.name, foto: utente.picture ?? null };
   next();
 }
