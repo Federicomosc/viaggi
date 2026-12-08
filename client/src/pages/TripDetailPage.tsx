@@ -19,6 +19,7 @@ function TripDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [trip, setTrip] = useState<Trip | null>(null);
+  const [errore, setErrore] = useState("");   // es. "Viaggio non trovato": non ci sei (più) dentro
   const [menuAperto, setMenuAperto] = useState(false);   // il menu ··· è aperto?
 
   // Modalità modifica: false = guardo, true = modifico
@@ -26,7 +27,7 @@ function TripDetailPage() {
   const modulo = useModulo({ name: "", start: "", end: "", code: "" });
 
   useEffect(() => {
-    carica(`/api/trips/${id}`).then(setTrip);
+    carica(`/api/trips/${id}`).then((r: Trip | { error: string }) => ("error" in r ? setErrore(r.error) : setTrip(r)));
   }, [id]);
 
   // Entro in modifica: riempio il modulo con i dati attuali
@@ -63,6 +64,14 @@ function TripDetailPage() {
     navigate("/");
   }
 
+  if (errore) {
+    return (
+      <main className="caricamento">
+        <p>{errore}</p>
+        <Link to="/">Torna ai tuoi viaggi</Link>
+      </main>
+    );
+  }
   if (!trip) return <p className="caricamento">Caricamento...</p>;
 
   const conto = contoAllaRovescia(trip.start, trip.end);

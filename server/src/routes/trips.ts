@@ -118,7 +118,8 @@ tripsRouter.put("/trips/:id", async (req, res) => {
     return;
   }
 
-  res.json(trip);
+  // sei_creatore come GET /trips/:id: il client rimpiazza il viaggio con questa risposta
+  res.json({ ...trip, sei_creatore: res.locals.viaggio.seiCreatore });
 });
 
 // ELIMINA: un viaggio dato il suo id, solo da chi l'ha creato
