@@ -38,6 +38,28 @@ export async function esegui(sql: string, ...valori: unknown[]): Promise<number>
   return (await pool.query(numera(sql), valori)).rowCount ?? 0;
 }
 
+// Più comandi che valgono come uno: o vanno tutti, o nessuno (es. una spesa con chi ha pagato e le parti).
+// fn riceve gli stessi tre aiuti, ma su un collegamento solo. Se fn lancia un errore, si annulla tutto.
+export async function transazione<T>(fn: (q: { tutte: typeof tutte; una: typeof una; esegui: typeof esegui }) => Promise<T>): Promise<T> {
+  const c = await pool.connect();
+  const t = async (sql: string, ...valori: unknown[]) => (await c.query(numera(sql), valori)).rows;
+  try {
+    await c.query("BEGIN");
+    const risultato = await fn({
+      tutte: t,
+      una: async (sql, ...valori) => (await t(sql, ...valori))[0],
+      esegui: async (sql, ...valori) => (await c.query(numera(sql), valori)).rowCount ?? 0,
+    });
+    await c.query("COMMIT");
+    return risultato;
+  } catch (e) {
+    await c.query("ROLLBACK");
+    throw e;
+  } finally {
+    c.release();
+  }
+}
+
 // -------------------------------------------------------------
 //  AIUTI PER LE ROTTE
 // -------------------------------------------------------------

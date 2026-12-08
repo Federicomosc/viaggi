@@ -94,3 +94,60 @@ CREATE TABLE IF NOT EXISTS stops (
   start   TEXT NOT NULL,
   "end"   TEXT NOT NULL
 );
+
+-- ---------------------------------------------------------------
+--  SPESE (si aggiungono a un database che c'è già con: npm run aggiungi-spese)
+-- ---------------------------------------------------------------
+
+-- I cambi di un giorno: quanto vale 1 euro in ogni valuta. Comuni a tutti i viaggi:
+-- ogni giorno si chiede una volta sola al servizio dei cambi (cambi.ts)
+CREATE TABLE IF NOT EXISTS cambi (
+  data     TEXT NOT NULL,
+  valuta   TEXT NOT NULL,
+  per_euro DOUBLE PRECISION NOT NULL,
+  PRIMARY KEY (data, valuta)
+);
+
+-- Una spesa. Le persone sono uid (non members.id): chi esce dal viaggio resta nei conti
+CREATE TABLE IF NOT EXISTS spese (
+  id         SERIAL PRIMARY KEY,
+  trip_id    INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  titolo     TEXT NOT NULL,
+  categoria  TEXT NOT NULL CHECK (categoria IN ('cibo', 'alloggio', 'trasporti', 'attivita', 'shopping', 'altro')),
+  data       TEXT NOT NULL,
+  importo    NUMERIC(14,2) NOT NULL,
+  valuta     TEXT NOT NULL,
+  divisione  TEXT NOT NULL CHECK (divisione IN ('uguale', 'importi', 'percentuali', 'quote')),
+  cambio_del TEXT NOT NULL,          -- il giorno dei cambi usati davvero (per una data futura: l'ultimo che c'era)
+  creata_da  TEXT NOT NULL REFERENCES utenti(uid)
+);
+
+-- Chi ha pagato e quanto (uno o più)
+CREATE TABLE IF NOT EXISTS spese_pagatori (
+  spesa_id INTEGER NOT NULL REFERENCES spese(id) ON DELETE CASCADE,
+  uid      TEXT NOT NULL REFERENCES utenti(uid),
+  importo  NUMERIC(14,2) NOT NULL,
+  PRIMARY KEY (spesa_id, uid)
+);
+
+-- Chi c'entra: valore = quello che hai scritto (1, la cifra, la percentuale, le parti),
+-- importo = quanto gli spetta, calcolato dal server (conti.ts)
+CREATE TABLE IF NOT EXISTS spese_quote (
+  spesa_id INTEGER NOT NULL REFERENCES spese(id) ON DELETE CASCADE,
+  uid      TEXT NOT NULL REFERENCES utenti(uid),
+  valore   NUMERIC(14,2) NOT NULL,
+  importo  NUMERIC(14,2) NOT NULL,
+  PRIMARY KEY (spesa_id, uid)
+);
+
+-- "Salda": un pagamento tra due persone, nella valuta del debito
+CREATE TABLE IF NOT EXISTS rimborsi (
+  id        SERIAL PRIMARY KEY,
+  trip_id   INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  da        TEXT NOT NULL REFERENCES utenti(uid),
+  a         TEXT NOT NULL REFERENCES utenti(uid),
+  importo   NUMERIC(14,2) NOT NULL,
+  valuta    TEXT NOT NULL,
+  data      TEXT NOT NULL,
+  creato_da TEXT NOT NULL REFERENCES utenti(uid)
+);
