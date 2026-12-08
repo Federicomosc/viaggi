@@ -41,7 +41,7 @@ export async function richiediLogin(req: Request, res: Response, next: NextFunct
   // Il profilo ha bisogno di un'email (con Google c'è sempre)
   const email = utente.email?.toLowerCase();
   if (!email) {
-    res.status(403).json({ error: "Serve un account con un'email" });
+    res.status(401).json({ error: "Serve un account con un'email" });
     return;
   }
 

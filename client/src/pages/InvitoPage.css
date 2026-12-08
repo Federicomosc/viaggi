@@ -1,0 +1,56 @@
+/* La pagina del link d'invito: come quella del login, al centro dello schermo */
+.invito {
+  min-height: 100svh;
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  background: var(--bianco);
+}
+
+.invito-nome {
+  font-family: var(--titoli);
+  font-size: 32px;
+  line-height: 1.1;
+  margin: 0;
+}
+
+.invito-date {
+  color: var(--grafite);
+  margin: 0;
+}
+
+/* I cerchietti di chi c'è già, un po' sovrapposti */
+.invito-persone {
+  display: flex;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+
+.invito-persone li + li {
+  margin-left: -8px;
+}
+
+.invito-persone .avatar {
+  outline: 2px solid var(--bianco);
+}
+
+/* Stesso bottone del login: anche il link "Apri il viaggio" ha questo aspetto */
+.invito-bottone {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--bordo-blocco);
+  background: var(--blocco);
+  color: var(--su-blocco);
+  font-size: 16px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.invito-bottone:disabled {
+  opacity: 0.6;
+}

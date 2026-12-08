@@ -2,12 +2,13 @@
 import { useState } from "react";
 import { auth, esci } from "./firebase";
 
-// fetch con il "pass" del login. Se il server dice che il pass non va
-// (401 scaduto, 403 account non ammesso), mostra il motivo e ti fa uscire.
+// fetch con il "pass" del login. Se il server dice che il pass non va (401),
+// mostra il motivo e ti fa uscire. Un 403 invece è "questo non puoi farlo"
+// (es. eliminare un viaggio non tuo): ci pensa chi ha fatto la richiesta.
 async function chiedi(url: string, init: RequestInit = {}) {
   const token = await auth.currentUser?.getIdToken();   // si rinnova da solo quando scade
   const res = await fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
-  if (res.status === 401 || res.status === 403) {
+  if (res.status === 401) {
     alert((await res.clone().json()).error);
     await esci();
   }
@@ -35,10 +36,11 @@ export async function invia<T>(url: string, method: string, dati: object): Promi
   return risposta;
 }
 
-// Elimina qualcosa sul server. Se non ci riesce mostra `errore` e restituisce false.
+// Elimina qualcosa sul server. Se non ci riesce mostra il motivo del server
+// (es. "Solo chi ha creato il viaggio può eliminarlo") o, se non c'è, `errore`.
 export async function elimina(url: string, errore = "Non sono riuscito a eliminarla. Riprova.") {
   const res = await chiedi(url, { method: "DELETE" });
-  if (!res.ok) alert(errore);
+  if (!res.ok) alert((await res.json().catch(() => null))?.error ?? errore);
   return res.ok;
 }
 

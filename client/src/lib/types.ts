@@ -4,6 +4,9 @@ export type Trip = {
   start: string;
   end: string;
   code: string | null;   // la sigla grande nella testata, es. "TYO"
+  invito: string;        // il codice del link d'invito: /invito/<codice>
+  creato_da: string;     // l'uid di chi l'ha creato
+  sei_creatore?: boolean;   // solo da GET /api/trips/:id
 };
 
 // Le sole 4 categorie di attività ammesse
@@ -66,12 +69,22 @@ export type Stop = {
   end: string;
 };
 
-// Chi viaggia con te. Per ora solo un nome (gli account verranno dopo).
+// Chi viaggia con te: ognuno è un account, entrato dal link d'invito
 export type Member = {
   id: number;
   trip_id: number;
+  uid: string;
   name: string;
-  is_me: number;   // 1 = sei tu ("Tu"), 0 = un'altra persona
+  foto: string | null;   // la foto di Google, se c'è
+  is_me: boolean;        // sei tu ("Tu")
+  creatore: boolean;     // ha creato il viaggio
+};
+
+// Un invito aperto: GET /api/inviti/:codice
+export type Invito = {
+  trip: Pick<Trip, "id" | "name" | "start" | "end" | "code">;
+  persone: { name: string; foto: string | null }[];
+  ci_sei: boolean;   // sei già nel viaggio
 };
 
 // Il tuo profilo (pagina Account): come lo manda GET /api/me
