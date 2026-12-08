@@ -22,6 +22,7 @@ import { stopsRouter } from "./routes/stops";
 import { membersRouter } from "./routes/members";
 import { meRouter } from "./routes/me";
 import { invitiRouter } from "./routes/inviti";
+import { speseRouter } from "./routes/spese";
 import { richiediLogin } from "./login";
 import { controllaViaggio } from "./viaggio";
 
@@ -39,7 +40,7 @@ app.use(express.json());
 // e chi non è in un viaggio non ne vede niente (vedi viaggio.ts)
 app.use("/api", richiediLogin, controllaViaggio);
 
-app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter, meRouter, invitiRouter);
+app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter, meRouter, invitiRouter, speseRouter);
 
 // Avvia il server e lo mette in ascolto sulla porta
 app.listen(PORT, () => console.log(`Server su http://localhost:${PORT}`));
