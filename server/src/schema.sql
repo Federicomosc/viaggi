@@ -1,25 +1,44 @@
 -- =============================================================
 --  LE TABELLE (Postgres, su Neon)
---  Le crea una volta sola lo script copia-su-neon.ts.
+--  Servono per un database nuovo e vuoto (per quello di prima c'è
+--  passa-a-condivisione.ts, che lo porta in questa forma).
 --  "end" va tra virgolette: in Postgres è una parola riservata.
 --  Le date sono testo "AAAA-MM-GG", come prima con SQLite.
 -- =============================================================
 
--- I viaggi
-CREATE TABLE IF NOT EXISTS trips (
-  id    SERIAL PRIMARY KEY,
-  name  TEXT NOT NULL,
-  start TEXT NOT NULL,
-  "end" TEXT NOT NULL,
-  code  TEXT                  -- la sigla grande nella testata, es. "TYO"
+-- La pagina Account: una riga per account Google (uid). Valori come in profilo.ts
+CREATE TABLE IF NOT EXISTS utenti (
+  uid      TEXT PRIMARY KEY,
+  email    TEXT NOT NULL,
+  nome     TEXT NOT NULL,
+  cognome  TEXT NOT NULL DEFAULT '',
+  parto_da TEXT NOT NULL DEFAULT '',
+  accento  TEXT NOT NULL DEFAULT 'rosso'
+           CHECK (accento IN ('rosso', 'blu', 'verde', 'viola', 'arancio', 'rosa')),
+  tema     TEXT NOT NULL DEFAULT 'auto' CHECK (tema IN ('chiaro', 'scuro', 'auto')),
+  foto     TEXT,          -- la foto di Google, aggiornata a ogni accesso: la vedono gli altri del viaggio
+  -- sfondo: non più usato dall'app (la scelta è stata tolta), resta solo nel database
+  sfondo   TEXT NOT NULL DEFAULT 'nessuno'
+           CHECK (sfondo IN ('nessuno', 'puntini', 'righe', 'onde', 'griglia'))
 );
 
--- Chi viaggia con te. is_me: 1 per te ("Tu"), 0 per gli altri
+-- I viaggi
+CREATE TABLE IF NOT EXISTS trips (
+  id        SERIAL PRIMARY KEY,
+  name      TEXT NOT NULL,
+  start     TEXT NOT NULL,
+  "end"     TEXT NOT NULL,
+  code      TEXT,                                          -- la sigla grande nella testata, es. "TYO"
+  creato_da TEXT NOT NULL REFERENCES utenti(uid),          -- solo lui può eliminarlo e togliere qualcuno
+  invito    TEXT NOT NULL UNIQUE                           -- il codice nel link d'invito (invito.ts)
+);
+
+-- Chi è nel viaggio: un account (uid) per riga. Nome e foto stanno in utenti
 CREATE TABLE IF NOT EXISTS members (
   id      SERIAL PRIMARY KEY,
   trip_id INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
-  name    TEXT NOT NULL,
-  is_me   INTEGER NOT NULL DEFAULT 0
+  uid     TEXT NOT NULL REFERENCES utenti(uid),
+  UNIQUE (trip_id, uid)
 );
 
 -- Il programma: ogni attività appartiene a un viaggio
@@ -74,19 +93,4 @@ CREATE TABLE IF NOT EXISTS stops (
   city    TEXT NOT NULL,
   start   TEXT NOT NULL,
   "end"   TEXT NOT NULL
-);
-
--- La pagina Account: una riga per account Google (uid). Valori come in profilo.ts
-CREATE TABLE IF NOT EXISTS utenti (
-  uid      TEXT PRIMARY KEY,
-  email    TEXT NOT NULL,
-  nome     TEXT NOT NULL,
-  cognome  TEXT NOT NULL DEFAULT '',
-  parto_da TEXT NOT NULL DEFAULT '',
-  accento  TEXT NOT NULL DEFAULT 'rosso'
-           CHECK (accento IN ('rosso', 'blu', 'verde', 'viola', 'arancio', 'rosa')),
-  tema     TEXT NOT NULL DEFAULT 'auto' CHECK (tema IN ('chiaro', 'scuro', 'auto')),
-  -- sfondo: non più usato dall'app (la scelta è stata tolta), resta solo nel database
-  sfondo   TEXT NOT NULL DEFAULT 'nessuno'
-           CHECK (sfondo IN ('nessuno', 'puntini', 'righe', 'onde', 'griglia'))
 );
