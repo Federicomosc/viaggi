@@ -31,20 +31,24 @@
 }
 
 .st-medie {
-  margin-top: 6px;
+  margin-top: 10px;
   font-size: 14px;
   color: var(--su-blocco-tenue);
 }
 
 /* Il tuo saldo: una striscia in fondo al blocco, staccata da una riga a puntini come un tagliando */
 .st-saldo {
-  margin: 16px -20px 0;
-  padding: 14px 20px;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  margin: 18px -20px 0;
+  padding: 16px 20px 18px;
   border-top: 1.5px dashed var(--su-blocco-tenue);
   font-size: 15px;
+}
+
+.st-saldo-riga {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .st-saldo-cifra {
@@ -101,41 +105,42 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 0;
-}
-
-.debito-chi {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 1;
+  min-height: 64px;
+  padding: 10px 0;
 }
 
 .debito-nomi {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 4px;
   font-size: 15px;
+  line-height: 1.3;
+}
+
+.debito-cifra {
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* I debiti che ti riguardano: il tuo nome e la cifra in evidenza, gli altri più tenui */
+.debito:not(.debito-tuo) .debito-chi,
+.debito:not(.debito-tuo) .debito-cifra {
+  color: var(--grafite);
 }
 
 .debito-freccia {
   color: var(--grafite);
 }
 
-.debito-cifra {
-  font-family: var(--titoli);
-  font-size: 18px;
-  line-height: 1.3;
-}
-
-.debito-tuo {
-  color: var(--rosso-testo);
-}
-
 .salda {
-  height: 36px;
-  padding: 0 16px;
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
   border: 1.5px solid var(--nero);
-  border-radius: 18px;
+  border-radius: 17px;
   background: none;
   color: var(--nero);
   font-size: 14px;
@@ -150,8 +155,8 @@
   grid-template-areas: "icona nome cifra perc" ". barra barra barra";
   align-items: center;
   column-gap: 10px;
-  row-gap: 6px;
-  padding: 8px 0;
+  row-gap: 8px;
+  padding: 10px 0;
 }
 
 .gc-icona { grid-area: icona; color: var(--grafite); display: flex; }
@@ -232,8 +237,8 @@
 .sl-riga {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px 0;
+  gap: 14px;
+  padding: 14px 0;
 }
 
 .sl-icona {
@@ -249,9 +254,11 @@
 
 .sl-testo {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
+  padding-top: 1px;
 }
 
 .sl-titolo {
@@ -261,14 +268,17 @@
 
 .sl-chi {
   font-size: 13px;
+  line-height: 1.35;
   color: var(--grafite);
 }
 
 .sl-cifre {
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 1px;
+  gap: 4px;
+  padding-top: 1px;
   text-align: right;
 }
 
@@ -305,15 +315,16 @@
 }
 
 /* ---------- Aggiunte dell'app vera ---------- */
-.st-saldo-destra {
+
+.st-saldo-valute {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
-}
-
-.st-saldo-valute {
-  font-size: 12px;
+  gap: 4px;
+  font-size: 13px;
   color: var(--su-blocco-tenue);
 }
 
@@ -329,7 +340,7 @@
 
 /* Salda: il modulo che si apre sotto il debito */
 .salda-modulo {
-  margin: 0 0 12px 40px;
+  margin: 0 0 14px 44px;
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -379,4 +390,9 @@ a.sl-riga {
 
 .sl li + li {
   border-top: 1px solid var(--linea);
+}
+
+/* "ha pagato Marco" va a capo tutto insieme, non a metà */
+.sl-intero {
+  white-space: nowrap;
 }

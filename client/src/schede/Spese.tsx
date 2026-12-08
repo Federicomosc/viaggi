@@ -93,14 +93,19 @@ function Testa({ trip, dati, vista, cambiaVista, io, nelViaggio, bilancio }: {
       </p>
       {nelViaggio > 1 && (
         <div className="st-saldo">
-          <span>{mio.length === 0 ? "Sei pari" : somma >= 0 ? "Ti devono" : "Devi"}</span>
-          {mio.length > 0 && (
-            <span className="st-saldo-destra">
+          <div className="st-saldo-riga">
+            <span>{mio.length === 0 ? "Sei pari" : somma >= 0 ? "Ti devono" : "Devi"}</span>
+            {mio.length > 0 && (
               <strong className={somma >= 0 ? "st-saldo-cifra" : "st-saldo-cifra st-saldo-meno"}>
                 {mio.length === 1 ? soldi(Math.abs(somma), mio[0].valuta) : `≈ ${soldi(Math.abs(somma), vista, true)}`}
               </strong>
-              {mio.length > 1 && <span className="st-saldo-valute">{mio.map((m) => `${m.x > 0 ? "+" : "−"}${soldi(Math.abs(m.x), m.valuta)}`).join(" · ")} · cambio di oggi</span>}
-            </span>
+            )}
+          </div>
+          {mio.length > 1 && (
+            <ul className="st-saldo-valute">
+              {mio.map((m) => <li key={m.valuta}>{soldi(Math.abs(m.x), m.valuta)} {m.x > 0 ? "da ricevere" : "da dare"}</li>)}
+              <li>totale al cambio di oggi</li>
+            </ul>
           )}
         </div>
       )}
@@ -130,15 +135,13 @@ function Debiti({ debiti, nome, persona, io, trip, dati, ricarica }: {
             const chiave = `${d.da}-${d.a}-${d.valuta}`;
             return (
               <li key={chiave}>
-                <div className="debito">
-                  <span className="debito-chi">
-                    <Avatar nome={persona(d.da)?.name ?? "?"} size={28} foto={persona(d.da)?.foto ?? null} />
-                    <span className="debito-nomi">
-                      <span>{nome(d.da)} <span className="debito-freccia">→</span> {nome(d.a)}</span>
-                      <span className={d.da === io || d.a === io ? "debito-cifra debito-tuo" : "debito-cifra"}>{soldi(d.importo, d.valuta)}</span>
-                      {(fuori(d.da) || fuori(d.a)) && <span className="debito-fuori">{nome(fuori(d.da) ? d.da : d.a)} non è più nel viaggio</span>}
-                    </span>
+                <div className={d.da === io || d.a === io ? "debito debito-tuo" : "debito"}>
+                  <Avatar nome={persona(d.da)?.name ?? "?"} size={32} foto={persona(d.da)?.foto ?? null} />
+                  <span className="debito-nomi">
+                    <span className="debito-chi">{nome(d.da)} <span className="debito-freccia">→</span> {nome(d.a)}</span>
+                    {(fuori(d.da) || fuori(d.a)) && <span className="debito-fuori">{nome(fuori(d.da) ? d.da : d.a)} non è più nel viaggio</span>}
                   </span>
+                  <span className="debito-cifra">{soldi(d.importo, d.valuta)}</span>
                   {aperto !== chiave && <button className="salda" onClick={() => setAperto(chiave)}>Salda</button>}
                 </div>
                 {aperto === chiave && (
@@ -297,10 +300,10 @@ function Lista({ dati, vista, nome, persona, io, ricarica }: {
                 <span className="sl-testo">
                   <span className="sl-titolo">{s.titolo}</span>
                   <span className="sl-chi">
-                    {giornoBreve(s.data)} · {s.pagatori.map((p) => (p.uid === io ? "hai pagato tu" : `ha pagato ${nome(p.uid)}`)).join(", ")}
-                    {s.divisione !== "uguale" || s.quote.length < dati.persone.filter((p) => p.nel_viaggio).length ? ` · ${divisione(s, nome, tra)}` : ""}
-                    {fuori && " · c'è chi non è più nel viaggio"}
+                    {giornoBreve(s.data)} · <span className="sl-intero">{s.pagatori.map((p) => (p.uid === io ? "hai pagato tu" : `ha pagato ${nome(p.uid)}`)).join(", ")}</span>
                   </span>
+                  {(s.divisione !== "uguale" || s.quote.length < dati.persone.filter((p) => p.nel_viaggio).length) && <span className="sl-chi">{divisione(s, nome, tra)}</span>}
+                  {fuori && <span className="sl-chi">c'è chi non è più nel viaggio</span>}
                 </span>
                 <span className="sl-cifre">
                   <span className="sl-cifra">{soldi(inVista(s, vista, dati.cambi), vista)}</span>
