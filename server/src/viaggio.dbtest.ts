@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { una, esegui } from "./db";
 import { nuovoCodice } from "./invito";
 import { permesso } from "./viaggio";
+import { creaViaggio } from "./routes/trips";
 
 if (process.env.DATABASE_URL?.includes("ep-rapid-boat-bj5pnn2c")) {
   throw new Error("Non sul database vero: metti in .env l'indirizzo del branch sviluppo");
@@ -51,4 +52,11 @@ test("chi non è nel viaggio non entra, né dal viaggio né dall'attività", asy
 
 test("una riga che non esiste vale come un viaggio in cui non sei", async () => {
   assert.equal(await permesso("test-a", "activities", 999999), null);
+});
+
+test("chi crea un viaggio ne è il creatore, ha un invito e ci è dentro", async () => {
+  const nuovo = (await creaViaggio("test-b", { name: "Nuovo", start: "2027-02-01", end: "2027-02-03", code: null })) as { id: number; creato_da: string; invito: string };
+  assert.equal(nuovo.creato_da, "test-b");
+  assert.match(nuovo.invito, /^[A-Za-z0-9_-]{12}$/);
+  assert.deepEqual(await permesso("test-b", "trips", nuovo.id), { tripId: nuovo.id, seiCreatore: true });
 });

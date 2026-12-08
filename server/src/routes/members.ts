@@ -2,38 +2,36 @@
 //  ROTTE: COMPAGNI DI VIAGGIO ("In viaggio insieme")
 //
 //  GET    /api/trips/:id/members  → chi viaggia, tu per primo
-//  POST   /api/trips/:id/members  → aggiunge una persona (per ora solo il nome)
-//  DELETE /api/members/:id        → toglie una persona dal viaggio
+//  DELETE /api/members/:id        → toglie una persona (il creatore) o esci tu (gli altri)
+//
+//  Non si aggiungono persone a mano: si entra solo dal link d'invito (routes/inviti.ts).
 // =============================================================
 
 import { Router } from "express";
-import { tutte, una, rottaElimina, trovaViaggio } from "../db";
+import { tutte, una, esegui } from "../db";
+import { puoTogliere } from "../permessi";
 
 export const membersRouter = Router();
 
-membersRouter.get("/trips/:id/members", async (req, res) => {
-  res.json(await tutte("SELECT * FROM members WHERE trip_id = ? ORDER BY is_me DESC, id", Number(req.params.id)));
+membersRouter.get("/trips/:id/members", async (_req, res) => {
+  res.json(await tutte(
+    `SELECT m.id, m.trip_id, m.uid, u.nome AS name, u.foto,
+            m.uid = ? AS is_me, m.uid = t.creato_da AS creatore
+     FROM members m JOIN utenti u ON u.uid = m.uid JOIN trips t ON t.id = m.trip_id
+     WHERE m.trip_id = ?
+     ORDER BY m.uid = ? DESC, m.id`,
+    res.locals.utente.uid, res.locals.viaggio.id, res.locals.utente.uid
+  ));
 });
 
-membersRouter.post("/trips/:id/members", async (req, res) => {
-  const tripId = Number(req.params.id);
-  const name = String(req.body.name ?? "").trim();
-
-  if (!name) {
-    res.status(400).json({ error: "Scrivi il nome" });
+membersRouter.delete("/members/:id", async (req, res) => {
+  // viaggio.ts ha già controllato che la riga esista e che tu sia nel suo viaggio
+  const riga = await una<{ uid: string }>("SELECT uid FROM members WHERE id = ?", Number(req.params.id));
+  const errore = puoTogliere({ seiCreatore: res.locals.viaggio.seiCreatore, togliTe: riga!.uid === res.locals.utente.uid });
+  if (errore) {
+    res.status(403).json({ error: errore });
     return;
   }
-
-  if (!(await trovaViaggio(tripId))) {
-    res.status(404).json({ error: "Viaggio non trovato" });
-    return;
-  }
-
-  const member = await una(
-    "INSERT INTO members (trip_id, name, is_me) VALUES (?, ?, ?) RETURNING *",
-    tripId, name, req.body.is_me ? 1 : 0
-  );
-  res.status(201).json(member);
+  await esegui("DELETE FROM members WHERE id = ?", Number(req.params.id));
+  res.status(204).end();
 });
-
-membersRouter.delete("/members/:id", rottaElimina("members", "Persona non trovata"));
