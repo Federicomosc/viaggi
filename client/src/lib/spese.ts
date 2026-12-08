@@ -3,7 +3,18 @@
 //  le cifre convertite nella valuta "Vedi in", i grafici. Test in spese.test.ts.
 // =============================================================
 import { decimali } from "./valute.ts";
-import type { Rimborso, Spesa, SpeseViaggio } from "./types.ts";
+import type { CategoriaSpesa, Rimborso, Spesa, SpeseViaggio } from "./types.ts";
+import type { NomeIcona } from "../components/Icona.tsx";
+
+// Le categorie, nell'ordine del modulo
+export const CATEGORIE: { id: CategoriaSpesa; nome: string; icona: NomeIcona }[] = [
+  { id: "cibo", nome: "Cibo", icona: "cibo" },
+  { id: "alloggio", nome: "Alloggio", icona: "hotel" },
+  { id: "trasporti", nome: "Trasporti", icona: "treno" },
+  { id: "attivita", nome: "Attività", icona: "visita" },
+  { id: "shopping", nome: "Shopping", icona: "shopping" },
+  { id: "altro", nome: "Altro", icona: "altro" },
+];
 
 export type Saldi = Map<string, Map<string, number>>;   // valuta → uid → saldo (+ deve ricevere, − deve dare)
 export type Debito = { da: string; a: string; importo: number; valuta: string };
@@ -102,9 +113,20 @@ export function partiDi(importo: number, valuta: string, divisione: Spesa["divis
 
 // "1.234 €", "¥14.200": con i decimali della valuta, o senza (tondo = true) per le cifre grandi
 export function soldi(x: number, valuta: string, tondo = false) {
+  if (!Number.isFinite(x)) return "—";   // manca il cambio di quella valuta
   const d = tondo ? 0 : decimali(valuta);
   return new Intl.NumberFormat("it-IT", {
     style: "currency", currency: valuta, currencyDisplay: "narrowSymbol", useGrouping: "always",
     minimumFractionDigits: d, maximumFractionDigits: d,
   }).format(x);
+}
+
+// I conti ancora aperti di una persona, in parole ("12,50 € e 3.000 ¥"), o "" se è pari:
+// per avvisare prima che esca dal viaggio
+export function contiAperti(dati: Pick<SpeseViaggio, "spese" | "rimborsi">, uid: string) {
+  return [...saldi(dati.spese, dati.rimborsi)]
+    .map(([valuta, m]) => ({ valuta, x: m.get(uid) ?? 0 }))
+    .filter(({ valuta, x }) => Math.abs(x) >= mezza(valuta))
+    .map(({ valuta, x }) => `${x > 0 ? "deve ricevere" : "deve dare"} ${soldi(Math.abs(x), valuta)}`)
+    .join(" e ");
 }

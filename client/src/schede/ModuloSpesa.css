@@ -1,0 +1,299 @@
+/* PROTOTIPO: il modulo "Nuova spesa". Solo i colori di Kippu. */
+
+.ns-barra {
+  margin-top: 8px;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--bianco);
+}
+
+.ns-indietro {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--grafite);
+  font-size: 14px;
+}
+
+.ns-barra h2 {
+  margin-left: auto;
+}
+
+.ns input {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  font-family: inherit;
+  color: var(--nero);
+  background: var(--bianco);
+  border: 1px solid var(--cemento);
+  border-radius: 8px;
+}
+
+/* ---------- L'importo, grande ---------- */
+.ns-importo {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.ns-importo select {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  padding: 0 14px;
+  border: none;
+  border-radius: 10px;
+  background: var(--blocco);
+  color: var(--su-blocco);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ns-importo input {
+  flex: 1;
+  height: 64px;
+  padding: 0 14px;
+  font-family: var(--titoli);
+  font-size: 34px;
+  text-align: right;
+}
+
+.ns-cambio {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--grafite);
+  text-align: right;
+}
+
+.ns-titolo {
+  width: 100%;
+  height: 48px;
+  margin-top: 14px;
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+.ns-data {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--grafite);
+}
+
+.ns-data input {
+  height: 40px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+
+/* ---------- Le pillole da scegliere ---------- */
+.ns-chips {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ns .sezione-testa + .ns-chips {
+  margin-top: 0;
+}
+
+.ns-chip {
+  height: 36px;
+  padding: 0 14px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1.5px solid var(--cemento);
+  border-radius: 18px;
+  background: none;
+  color: var(--nero);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.ns-chip-persona {
+  padding-left: 6px;
+}
+
+.ns-chip[aria-pressed="true"] {
+  border-color: var(--nero);
+  background: var(--nero);
+  color: var(--bianco);
+  font-weight: 700;
+}
+
+/* ---------- I quattro modi di dividere ---------- */
+.ns-modi {
+  display: flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--fondo);
+}
+
+.ns-modi button {
+  flex: 1;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--grafite);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ns-modi button[aria-checked="true"] {
+  background: var(--nero);
+  color: var(--bianco);
+}
+
+/* ---------- Le persone, una per riga ---------- */
+.ns-persone {
+  margin-top: 8px;
+}
+
+.ns-persona {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ns-persona + .ns-persona {
+  border-top: 1px solid var(--linea);
+}
+
+.ns-persona-nome {
+  flex: 1;
+  font-weight: 700;
+}
+
+.ns-fuori .ns-persona-nome,
+.ns-fuori .avatar {
+  opacity: 0.4;
+}
+
+.ns-spunta {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--cemento);
+  border-radius: 6px;
+  background: none;
+  color: var(--bianco);
+  cursor: pointer;
+}
+
+.ns-spunta[aria-checked="true"] {
+  border-color: var(--nero);
+  background: var(--nero);
+}
+
+.ns-campo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--grafite);
+}
+
+.ns-campo input {
+  width: 96px;
+  height: 40px;
+  padding: 0 10px;
+  font-size: 16px;
+  text-align: right;
+}
+
+.ns-passi {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ns-passi span {
+  min-width: 24px;
+  text-align: center;
+  font-family: var(--titoli);
+  font-size: 18px;
+}
+
+.ns-passi button {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--cemento);
+  border-radius: 50%;
+  background: none;
+  color: var(--nero);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.ns-quanto-va {
+  min-width: 84px;
+  text-align: right;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ns-stato {
+  min-height: 22px;
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--grafite);
+}
+
+.ns-stato-no {
+  color: var(--rosso-testo);
+  font-weight: 700;
+}
+
+/* ---------- Salva ---------- */
+.ns-salva {
+  padding: 12px 20px 28px;
+}
+
+.ns-salva button {
+  width: 100%;
+  height: 52px;
+  border: 1px solid var(--bordo-blocco);
+  background: var(--blocco);
+  color: var(--su-blocco);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ns-salva button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ns-salva .ns-elimina {
+  margin-top: 8px;
+  border: none;
+  background: none;
+  color: var(--rosso-testo);
+  font-size: 15px;
+}
+
+.ns-persona-nome small {
+  font-weight: 400;
+  color: var(--grafite);
+}

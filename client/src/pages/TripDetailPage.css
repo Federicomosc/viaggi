@@ -182,3 +182,11 @@
   font-weight: 700;
   border-bottom-color: var(--rosso);
 }
+/* La scheda Spese: solo il simbolo € */
+.schede a.scheda-icona {
+  flex: 0 0 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 0 8px;
+}

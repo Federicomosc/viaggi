@@ -2,7 +2,7 @@
 // Test dei conti delle spese: si lanciano con `npm test` (cartella client/)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chiDeveAChi, converti, inVista, partiDi, perGiorno, saldi, soldi } from "./spese.ts";
+import { chiDeveAChi, contiAperti, converti, inVista, partiDi, perGiorno, saldi, soldi } from "./spese.ts";
 import type { Spesa } from "./types.ts";
 
 const spesa = (x: Partial<Spesa>): Spesa => ({
@@ -57,4 +57,10 @@ test("le cifre", () => {
   assert.equal(soldi(1234.5, "EUR"), "1.234,50\u00a0€");
   assert.equal(soldi(14200, "JPY"), "14.200\u00a0¥");
   assert.equal(soldi(1234.5, "EUR", true), "1.235\u00a0€");
+});
+
+test("i conti aperti di chi sta per uscire", () => {
+  const dati = { spese: [spesa({})], rimborsi: [] };
+  assert.equal(contiAperti(dati, "b"), "deve dare 30,00 €");
+  assert.equal(contiAperti({ spese: [], rimborsi: [] }, "b"), "");
 });
