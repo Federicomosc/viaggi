@@ -19,7 +19,7 @@ L'obiettivo finale è pubblicare Kippu sull'**App Store**: deve funzionare per c
 - Kippu è **aperta a tutti**: chiunque può registrarsi e creare i suoi viaggi. Sparisce `ALLOWED_EMAILS`.
 
 ## Non obiettivi (per ora)
-- Notifiche ("Giulia ha aggiunto un'attività") e storico di chi ha modificato cosa.
+- Notifiche sul telefono e storico di chi ha modificato cosa: sono il **progetto successivo**, subito dopo questo (con Firebase Cloud Messaging, che vale sia per il sito sia per l'app dell'App Store). Senza viaggi condivisi non c'è nessuno a cui mandarle.
 - Ruoli diversi (organizzatore/ospite): scartati, vedi sotto.
 - Persone "solo nome" senza account: tutti scaricano l'app. Per chi non la usa basta scriverlo nella voce della Valigia: "Tenda (la porta Marco)".
 - "Entra con Apple": Apple lo chiede alle app con "Entra con Google", ma arriva insieme al lavoro per l'App Store.
