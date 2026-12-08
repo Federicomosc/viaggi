@@ -36,6 +36,32 @@ export async function invia<T>(url: string, method: string, dati: object): Promi
   return risposta;
 }
 
+// Manda un file così com'è (un PDF, una foto). Se il server dice di no, mostra il motivo e restituisce null.
+export async function inviaFile<T>(url: string, file: Blob): Promise<T | null> {
+  const res = await chiedi(url, { method: "POST", headers: { "Content-Type": file.type }, body: file });
+  const risposta = await res.json().catch(() => ({ error: "Non sono riuscito a caricarlo. Riprova." }));
+  if (!res.ok) {
+    alert(risposta.error);
+    return null;
+  }
+  return risposta;
+}
+
+// Apre un file del server in una nuova scheda. La scheda si apre subito
+// (dopo un'attesa il telefono la bloccherebbe), il file ci arriva quando è scaricato.
+export async function apriFile(url: string) {
+  const scheda = window.open("", "_blank");
+  const res = await chiedi(url);
+  if (!res.ok) {
+    scheda?.close();
+    alert("Non sono riuscito ad aprirlo. Riprova.");
+    return;
+  }
+  const indirizzo = URL.createObjectURL(await res.blob());
+  if (scheda) scheda.location.href = indirizzo;
+  else location.href = indirizzo;
+}
+
 // Elimina qualcosa sul server. Se non ci riesce mostra il motivo del server
 // (es. "Solo chi ha creato il viaggio può eliminarlo") o, se non c'è, `errore`.
 export async function elimina(url: string, errore = "Non sono riuscito a eliminarla. Riprova.") {

@@ -151,3 +151,17 @@ CREATE TABLE IF NOT EXISTS rimborsi (
   data      TEXT NOT NULL,
   creato_da TEXT NOT NULL REFERENCES utenti(uid)
 );
+
+-- Biglietti e documenti: un PDF o una foto, dentro il database (al massimo 4 MB, il limite di Vercel).
+-- booking_id = il biglietto di una prenotazione, NULL = un documento del viaggio (passaporto, assicurazione)
+CREATE TABLE IF NOT EXISTS allegati (
+  id          SERIAL PRIMARY KEY,
+  trip_id     INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  booking_id  INTEGER REFERENCES bookings(id) ON DELETE CASCADE,
+  nome        TEXT NOT NULL,
+  tipo        TEXT NOT NULL,          -- application/pdf, image/jpeg ...
+  dimensione  INTEGER NOT NULL,       -- in byte
+  dati        BYTEA NOT NULL,
+  creato_da   TEXT NOT NULL REFERENCES utenti(uid),
+  creato_il   TIMESTAMPTZ NOT NULL DEFAULT now()
+);

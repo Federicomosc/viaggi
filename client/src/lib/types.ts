@@ -127,3 +127,14 @@ export type SpeseViaggio = {
   cambi: Record<string, Record<string, number>>;   // giorno (o "oggi") → quanto vale 1 € in ogni valuta
   persone: PersonaSpese[];
 };
+
+// Un biglietto o documento: GET /api/trips/:id/allegati (il file si scarica a parte)
+export type Allegato = {
+  id: number;
+  trip_id: number;
+  booking_id: number | null;   // null = un documento del viaggio (passaporto, assicurazione)
+  nome: string;
+  tipo: string;                // application/pdf, image/jpeg ...
+  dimensione: number;          // in byte
+  creato_da: string;
+};

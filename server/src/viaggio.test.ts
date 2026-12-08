@@ -47,3 +47,7 @@ test("spese e pagamenti passano dal controllo come le altre righe", () => {
   assert.deepEqual(viaggioDaIndirizzo("/rimborsi/3"), { tabella: "rimborsi", id: 3 });
   assert.equal(viaggioDaIndirizzo("/spese/5/altro"), null);
 });
+
+test("anche gli allegati passano dal controllo", () => {
+  assert.deepEqual(viaggioDaIndirizzo("/allegati/3"), { tabella: "allegati", id: 3 });
+});

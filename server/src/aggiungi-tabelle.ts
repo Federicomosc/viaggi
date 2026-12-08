@@ -1,9 +1,9 @@
-// Aggiunge le tabelle delle spese a un database che c'è già: `npm run aggiungi-spese`.
-// Prende da schema.sql solo le tabelle nuove. Si può lanciare più volte (IF NOT EXISTS).
+// Aggiunge le tabelle nuove (spese, allegati) a un database che c'è già: `npm run aggiungi-tabelle`.
+// Prende da schema.sql solo quelle. Si può lanciare più volte (IF NOT EXISTS).
 import { readFileSync } from "node:fs";
 import { esegui } from "./db";
 
-const NUOVE = ["cambi", "spese", "spese_pagatori", "spese_quote", "rimborsi"];
+const NUOVE = ["cambi", "spese", "spese_pagatori", "spese_quote", "rimborsi", "allegati"];
 const schema = readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
 const comandi = schema.split(";").filter((c) => NUOVE.some((t) => c.includes(`CREATE TABLE IF NOT EXISTS ${t} (`)));
 

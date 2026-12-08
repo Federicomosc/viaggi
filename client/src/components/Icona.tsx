@@ -19,6 +19,7 @@ const PERCORSI = {
   copia: "M11 9 H18 A2 2 0 0 1 20 11 V18 A2 2 0 0 1 18 20 H11 A2 2 0 0 1 9 18 V11 A2 2 0 0 1 11 9 Z M15 9 V6 A2 2 0 0 0 13 4 H6 A2 2 0 0 0 4 6 V13 A2 2 0 0 0 6 15 H9",
   fatto: "M5 12.5 L10 17 L19 7",
   piu: "M12 5 V19 M5 12 H19",
+  documento: "M7 3 H14 L19 8 V19 A2 2 0 0 1 17 21 H7 A2 2 0 0 1 5 19 V5 A2 2 0 0 1 7 3 Z M14 3 V8 H19 M9 13 H15 M9 17 H13",
   soldi: "M17.5 6.5 A7 7 0 1 0 17.5 17.5 M4.5 10 H13 M4.5 14 H13",
   chiudi: "M6 6 L18 18 M18 6 L6 18",
   indietro: "M15 5 L8 12 L15 19",

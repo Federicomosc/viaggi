@@ -4,6 +4,7 @@ import type { Activity, Booking, ChecklistItem, Stop, Trip } from "../lib/types"
 import Icona from "../components/Icona";
 import Percorso from "../components/Percorso";
 import Insieme from "../components/Insieme";
+import { Documenti } from "../components/Allegati";
 import { durata, elencoGiorni, giorniTra, giornoBreve, giornoDopo, giornoENumero, giornoLungo, notti, oggi, periodo } from "../lib/date";
 import { carica } from "../lib/api";
 import { copiaCodice } from "../lib/copia";
@@ -264,6 +265,7 @@ function Panoramica() {
           </ul>
         )}
       </section>
+      <Documenti tripId={trip.id} />
       <Insieme />
     </>
   );
