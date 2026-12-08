@@ -1,0 +1,38 @@
+// Le valute delle spese, con i decimali (yen: niente centesimi).
+// La stessa lista c'è nel server (server/src/valute.ts): se ne cambi una, cambia anche l'altra.
+export const VALUTE: { codice: string; nome: string; decimali: number }[] = [
+  { codice: "EUR", nome: "Euro", decimali: 2 },
+  { codice: "USD", nome: "Dollaro americano", decimali: 2 },
+  { codice: "GBP", nome: "Sterlina", decimali: 2 },
+  { codice: "CHF", nome: "Franco svizzero", decimali: 2 },
+  { codice: "JPY", nome: "Yen giapponese", decimali: 0 },
+  { codice: "CNY", nome: "Yuan cinese", decimali: 2 },
+  { codice: "KRW", nome: "Won coreano", decimali: 0 },
+  { codice: "THB", nome: "Baht thailandese", decimali: 2 },
+  { codice: "VND", nome: "Dong vietnamita", decimali: 0 },
+  { codice: "IDR", nome: "Rupia indonesiana", decimali: 0 },
+  { codice: "SGD", nome: "Dollaro di Singapore", decimali: 2 },
+  { codice: "HKD", nome: "Dollaro di Hong Kong", decimali: 2 },
+  { codice: "TWD", nome: "Dollaro taiwanese", decimali: 2 },
+  { codice: "AUD", nome: "Dollaro australiano", decimali: 2 },
+  { codice: "NZD", nome: "Dollaro neozelandese", decimali: 2 },
+  { codice: "CAD", nome: "Dollaro canadese", decimali: 2 },
+  { codice: "MXN", nome: "Peso messicano", decimali: 2 },
+  { codice: "BRL", nome: "Real brasiliano", decimali: 2 },
+  { codice: "ARS", nome: "Peso argentino", decimali: 2 },
+  { codice: "INR", nome: "Rupia indiana", decimali: 2 },
+  { codice: "AED", nome: "Dirham degli Emirati", decimali: 2 },
+  { codice: "TRY", nome: "Lira turca", decimali: 2 },
+  { codice: "EGP", nome: "Sterlina egiziana", decimali: 2 },
+  { codice: "MAD", nome: "Dirham marocchino", decimali: 2 },
+  { codice: "ZAR", nome: "Rand sudafricano", decimali: 2 },
+  { codice: "SEK", nome: "Corona svedese", decimali: 2 },
+  { codice: "NOK", nome: "Corona norvegese", decimali: 2 },
+  { codice: "DKK", nome: "Corona danese", decimali: 2 },
+  { codice: "PLN", nome: "Złoty polacco", decimali: 2 },
+  { codice: "CZK", nome: "Corona ceca", decimali: 2 },
+  { codice: "HUF", nome: "Fiorino ungherese", decimali: 0 },
+  { codice: "ISK", nome: "Corona islandese", decimali: 0 },
+];
+
+export const decimali = (codice: string) => VALUTE.find((v) => v.codice === codice)?.decimali ?? 2;

@@ -1,0 +1,382 @@
+/* =============================================================
+   SPESE (prototipo): solo i colori di Kippu. Il rosso al massimo due volte:
+   il tuo saldo in testa e la barra più importante di ogni grafico.
+   ============================================================= */
+
+/* ---------- Il blocco nero in cima ---------- */
+.st {
+  margin-top: 8px;
+  padding: 18px 20px 0;
+  background: var(--blocco);
+  color: var(--su-blocco);
+  border-block: 1px solid var(--bordo-blocco);
+}
+
+.st-sopra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.st-etichetta {
+  font-size: 13px;
+  color: var(--su-blocco-tenue);
+}
+
+.st-totale {
+  margin-top: 6px;
+  font-family: var(--titoli);
+  font-size: 40px;
+  line-height: 1.05;
+}
+
+.st-medie {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--su-blocco-tenue);
+}
+
+/* Il tuo saldo: una striscia in fondo al blocco, staccata da una riga a puntini come un tagliando */
+.st-saldo {
+  margin: 16px -20px 0;
+  padding: 14px 20px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-top: 1.5px dashed var(--su-blocco-tenue);
+  font-size: 15px;
+}
+
+.st-saldo-cifra {
+  font-family: var(--titoli);
+  font-weight: 400;
+  font-size: 24px;
+  color: var(--rosso);
+}
+
+.st-saldo-meno {
+  color: var(--su-blocco);
+}
+
+.st-compatta .st-totale {
+  font-size: 32px;
+}
+
+/* "Vedi in € EUR": una pillola sul nero */
+.sv {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.sv-testo {
+  color: var(--su-blocco-tenue);
+}
+
+.sv select {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 32px;
+  padding: 0 28px 0 12px;
+  border: 1px solid var(--su-blocco-tenue);
+  border-radius: 16px;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a29f98' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+  color: var(--su-blocco);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sv select option {
+  color: #121110;
+}
+
+/* ---------- Chi deve a chi ---------- */
+.debiti li + li {
+  border-top: 1px solid var(--linea);
+}
+
+.debito {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.debito-chi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.debito-nomi {
+  display: flex;
+  flex-direction: column;
+  font-size: 15px;
+}
+
+.debito-freccia {
+  color: var(--grafite);
+}
+
+.debito-cifra {
+  font-family: var(--titoli);
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.debito-tuo {
+  color: var(--rosso-testo);
+}
+
+.salda {
+  height: 36px;
+  padding: 0 16px;
+  border: 1.5px solid var(--nero);
+  border-radius: 18px;
+  background: none;
+  color: var(--nero);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- Grafico per categoria ---------- */
+.gc-riga {
+  display: grid;
+  grid-template-columns: 28px 1fr auto 44px;
+  grid-template-areas: "icona nome cifra perc" ". barra barra barra";
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 6px;
+  padding: 8px 0;
+}
+
+.gc-icona { grid-area: icona; color: var(--grafite); display: flex; }
+.gc-nome { grid-area: nome; font-size: 15px; }
+.gc-cifra { grid-area: cifra; font-weight: 700; font-size: 15px; }
+.gc-perc { grid-area: perc; text-align: right; color: var(--grafite); font-size: 13px; }
+
+.gc-barra {
+  grid-area: barra;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--linea);
+  overflow: hidden;
+}
+
+.gc-pieno {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--nero);
+}
+
+.gc-primo {
+  background: var(--rosso);
+}
+
+/* ---------- Grafico giorno per giorno ---------- */
+.gg-colonne {
+  height: 150px;
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.gg-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+.gg-cifra {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gg-barra {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: var(--cemento);
+}
+
+.gg-top {
+  background: var(--rosso);
+}
+
+.gg-giorno {
+  font-size: 12px;
+  color: var(--grafite);
+}
+
+.gg-prima {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--linea);
+  font-size: 14px;
+  color: var(--grafite);
+}
+
+.gg-prima strong {
+  color: var(--nero);
+}
+
+/* ---------- La lista ---------- */
+.sl-riga {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.sl-icona {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--fondo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sl-testo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sl-titolo {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.sl-chi {
+  font-size: 13px;
+  color: var(--grafite);
+}
+
+.sl-cifre {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  text-align: right;
+}
+
+.sl-cifra {
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.sl-originale,
+.sl-tua {
+  font-size: 12px;
+  color: var(--grafite);
+  white-space: nowrap;
+}
+
+.sl-tua-piu {
+  color: var(--nero);
+  font-weight: 700;
+}
+
+/* "Vedi tutte le 19 spese" */
+.sl-tutte {
+  width: 100%;
+  height: 44px;
+  margin-top: 4px;
+  border: none;
+  border-top: 1px solid var(--linea);
+  background: none;
+  color: var(--nero);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- Aggiunte dell'app vera ---------- */
+.st-saldo-destra {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.st-saldo-valute {
+  font-size: 12px;
+  color: var(--su-blocco-tenue);
+}
+
+.debito-fuori {
+  font-size: 12px;
+  color: var(--grafite);
+}
+
+.salda:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Salda: il modulo che si apre sotto il debito */
+.salda-modulo {
+  margin: 0 0 12px 40px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 8px;
+  background: var(--fondo);
+  font-size: 14px;
+}
+
+.salda-modulo .nota {
+  margin: 0;
+}
+
+.salda-riga {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.salda-riga input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  font-size: 16px;
+}
+
+.salda-riga select {
+  height: 40px;
+}
+
+.salda-annulla,
+.sl-annulla {
+  height: 36px;
+  padding: 0 12px;
+  border: none;
+  background: none;
+  color: var(--grafite);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* La riga della lista è un link: niente sottolineato, colori del testo */
+a.sl-riga {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sl li + li {
+  border-top: 1px solid var(--linea);
+}

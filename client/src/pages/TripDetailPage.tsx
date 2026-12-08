@@ -5,6 +5,8 @@ import { periodo, durata, giorni, contoAllaRovescia } from "../lib/date";
 import { carica, elimina, invia, useModulo } from "../lib/api";
 import Icona from "../components/Icona";
 import CampiViaggio from "../components/CampiViaggio";
+import { auth } from "../lib/firebase";
+import { contiAperti } from "../lib/spese";
 import "./TripDetailPage.css";
 
 // Le quattro schede: l'indirizzo e il nome da mostrare
@@ -57,7 +59,9 @@ function TripDetailPage() {
 
   // Chi non ha creato il viaggio non lo elimina: ne esce (il viaggio resta agli altri)
   async function handleEsci() {
-    if (!confirm(`Uscire da "${trip?.name}"? Per rientrare ti servirà di nuovo il link d'invito.`)) return;
+    const aperti = contiAperti(await carica(`/api/trips/${id}/spese`), auth.currentUser?.uid ?? "").replaceAll("deve", "devi");
+    const avviso = aperti ? `\n\nAttenzione: nelle spese ${aperti}. Gli altri vedranno ancora i conti, tu no.` : "";
+    if (!confirm(`Uscire da "${trip?.name}"? Per rientrare ti servirà di nuovo il link d'invito.${avviso}`)) return;
     const members: Member[] = await carica(`/api/trips/${id}/members`);
     const io = members.find((m) => m.is_me);
     if (!io || !(await elimina(`/api/members/${io.id}`, "Non sono riuscito a farti uscire. Riprova."))) return;
@@ -133,6 +137,7 @@ function TripDetailPage() {
         {SCHEDE.map((s) => (
           <NavLink key={s.path} to={s.path}>{s.nome}</NavLink>
         ))}
+        <NavLink to="spese" className="scheda-icona" aria-label="Spese"><Icona nome="soldi" size={20} /></NavLink>
       </nav>
 
       {/* ---------- Il modulo di modifica, solo se l'hai aperto dal menu ---------- */}

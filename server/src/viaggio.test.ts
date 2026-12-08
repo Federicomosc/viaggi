@@ -41,3 +41,9 @@ test("gli indirizzi senza un viaggio passano oltre", () => {
     assert.equal(viaggioDaIndirizzo(path), null, path);
   }
 });
+
+test("spese e pagamenti passano dal controllo come le altre righe", () => {
+  assert.deepEqual(viaggioDaIndirizzo("/spese/5"), { tabella: "spese", id: 5 });
+  assert.deepEqual(viaggioDaIndirizzo("/rimborsi/3"), { tabella: "rimborsi", id: 3 });
+  assert.equal(viaggioDaIndirizzo("/spese/5/altro"), null);
+});
