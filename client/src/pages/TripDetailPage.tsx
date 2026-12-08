@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router";
-import type { Trip } from "../lib/types";
+import type { Member, Trip } from "../lib/types";
 import { periodo, durata, giorni, contoAllaRovescia } from "../lib/date";
 import { carica, elimina, invia, useModulo } from "../lib/api";
 import Icona from "../components/Icona";
@@ -54,6 +54,15 @@ function TripDetailPage() {
     navigate("/");                        // torno alla Home
   }
 
+  // Chi non ha creato il viaggio non lo elimina: ne esce (il viaggio resta agli altri)
+  async function handleEsci() {
+    if (!confirm(`Uscire da "${trip?.name}"? Per rientrare ti servirà di nuovo il link d'invito.`)) return;
+    const members: Member[] = await carica(`/api/trips/${id}/members`);
+    const io = members.find((m) => m.is_me);
+    if (!io || !(await elimina(`/api/members/${io.id}`, "Non sono riuscito a farti uscire. Riprova."))) return;
+    navigate("/");
+  }
+
   if (!trip) return <p className="caricamento">Caricamento...</p>;
 
   const conto = contoAllaRovescia(trip.start, trip.end);
@@ -89,7 +98,11 @@ function TripDetailPage() {
         {menuAperto && (
           <div className="menu">
             <button onClick={startEditing}>Modifica viaggio</button>
-            <button onClick={handleDelete}>Elimina viaggio</button>
+            {trip.sei_creatore ? (
+              <button onClick={handleDelete}>Elimina viaggio</button>
+            ) : (
+              <button onClick={handleEsci}>Esci dal viaggio</button>
+            )}
           </div>
         )}
 
