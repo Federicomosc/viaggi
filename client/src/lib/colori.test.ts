@@ -40,10 +40,10 @@ test("i testi di base si leggono, di giorno e di notte", () => {
   }
 });
 
-test("i colori sono quelli dell'anteprima scelta (carta di giorno, inchiostro di notte)", () => {
-  assert.equal(giorno["--fondo"], "#f3efe8");
-  assert.equal(notte["--fondo"], "#141311");
-  assert.equal(variabili('[data-accento="blu"]')["--rosso"], "#2f5d9e");
+test("i colori sono quelli della palette scelta (Vermiglio)", () => {
+  assert.equal(giorno["--fondo"], "#f1efeb");
+  assert.equal(notte["--fondo"], "#0f0f0e");
+  assert.equal(variabili('[data-accento="rosso"]')["--rosso"], "#f2502c");
 });
 
 for (const accento of ACCENTI) {

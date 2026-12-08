@@ -5,22 +5,22 @@
    ============================================================= */
 
 :root {
-  /* I colori di Kippu: di giorno carta calda e inchiostro */
-  --nero: #1c1a17;         /* inchiostro: testi e biglietti */
-  --bianco: #fffdf9;       /* carta: le sezioni */
+  /* I colori di Kippu ("Vermiglio"): nero neutro e bianco, niente marrone */
+  --nero: #121110;         /* inchiostro: testi e biglietti */
+  --bianco: #ffffff;       /* le sezioni */
   /* "rosso" è il colore d'accento: si può cambiare nella pagina Account.
      I suoi toni stanno più sotto, in [data-accento="…"]. */
   --rosso-testo: var(--rosso-scuro);     /* le scritte colorate: scure sul chiaro */
-  --grafite: #5c574f;      /* testi secondari, come le date */
-  --cemento: #d9d2c5;      /* grigio caldo chiaro: bordi, tagliandi dei treni */
-  --fondo: #f3efe8;        /* lo sfondo color carta dietro le sezioni */
-  --linea: #ebe5da;        /* le righe sottili tra un elemento e l'altro */
+  --grafite: #5e5a53;      /* testi secondari, come le date */
+  --cemento: #d3cfc7;      /* grigio chiaro: bordi, tagliandi dei treni */
+  --fondo: #f1efeb;        /* lo sfondo dietro le sezioni */
+  --linea: #e6e3dd;        /* le righe sottili tra un elemento e l'altro */
 
   /* I "blocchi" neri (biglietti, testata, bottoni): scuri anche nel tema scuro */
-  --blocco: #1c1a17;           /* il fondo del blocco */
-  --su-blocco: #fffdf9;        /* le scritte sopra */
-  --su-blocco-tenue: #d9d2c5;  /* le scritte grigie sopra, come le date */
-  --bordo-blocco: #1c1a17;     /* di giorno uguale al fondo: non si vede */
+  --blocco: #121110;           /* il fondo del blocco */
+  --su-blocco: #ffffff;        /* le scritte sopra */
+  --su-blocco-tenue: #d3cfc7;  /* le scritte grigie sopra, come le date */
+  --bordo-blocco: #121110;     /* di giorno uguale al fondo: non si vede */
 
   /* I caratteri */
   --titoli: 'Dela Gothic One', system-ui, sans-serif;
@@ -47,31 +47,33 @@
    mostrano ognuno il suo colore con lo stesso var(--rosso).
    I contrasti li controlla src/lib/colori.test.ts (npm test). */
 :root,
-/* Rosso Kippu (il marchio), poi colori tradizionali giapponesi della stessa intensità:
-   indaco 藍, muschio 苔, glicine 藤, cachi 柿, ciliegio 桜 */
-[data-accento="rosso"]   { --rosso: #ff1e3c; --rosso-scuro: #c8102e; --rosso-notte: #ff5a6e; --su-rosso: #000000; }
-[data-accento="blu"]     { --rosso: #2f5d9e; --rosso-scuro: #284f87; --rosso-notte: #86aee3; --su-rosso: #ffffff; }
-[data-accento="verde"]   { --rosso: #4f7a32; --rosso-scuro: #45692b; --rosso-notte: #a3c77a; --su-rosso: #ffffff; }
-[data-accento="viola"]   { --rosso: #7a5aa8; --rosso-scuro: #674b91; --rosso-notte: #bba6e0; --su-rosso: #ffffff; }
-[data-accento="arancio"] { --rosso: #c2531d; --rosso-scuro: #a64a1c; --rosso-notte: #f0a06e; --su-rosso: #ffffff; }
-[data-accento="rosa"]    { --rosso: #b8456f; --rosso-scuro: #a83a63; --rosso-notte: #f0a3c0; --su-rosso: #ffffff; }
+/* Vermiglio (il rosso-arancio dei torii, il predefinito), poi colori tradizionali giapponesi
+   accesi allo stesso modo, tutti con le scritte nere sopra:
+   lapislazzuli 瑠璃, bambù 若竹, glicine 藤, oro 山吹, pesco 桃.
+   (I nomi "rosso", "blu"… restano quelli vecchi: sono salvati nel database.) */
+[data-accento="rosso"]   { --rosso: #f2502c; --rosso-scuro: #c2361a; --rosso-notte: #ff7a57; --su-rosso: #000000; }
+[data-accento="blu"]     { --rosso: #4a86f7; --rosso-scuro: #1f5fd6; --rosso-notte: #7fa8ff; --su-rosso: #000000; }
+[data-accento="verde"]   { --rosso: #34b27d; --rosso-scuro: #1d7a52; --rosso-notte: #5fd39f; --su-rosso: #000000; }
+[data-accento="viola"]   { --rosso: #a58cf5; --rosso-scuro: #6a4fd1; --rosso-notte: #b9a6ff; --su-rosso: #000000; }
+[data-accento="arancio"] { --rosso: #f5b82e; --rosso-scuro: #8f5f00; --rosso-notte: #ffc94d; --su-rosso: #000000; }
+[data-accento="rosa"]    { --rosso: #ff7aa2; --rosso-scuro: #c2265e; --rosso-notte: #ff8fb3; --su-rosso: #000000; }
 
 /* Il tema scuro: chiaro e scuro si scambiano. I "blocchi" invece restano
    scuri (più neri del fondo) e prendono un bordo sottile per staccarsi.
    (Le due regole sono uguali: una per "Scuro", una per "Automatico" col telefono in scuro.) */
 :root[data-tema="scuro"] {
-  --nero: #f1ece3; --bianco: #1f1d1a; --fondo: #141311;   /* inchiostro caldo, non grigio */
-  --grafite: #a59e92; --cemento: #46413a; --linea: #2e2b27;
+  --nero: #f4f2ee; --bianco: #1a1918; --fondo: #0f0f0e;   /* nero neutro, non marrone */
+  --grafite: #a29f98; --cemento: #403e3a; --linea: #292826;
   --rosso-testo: var(--rosso-notte);
-  --blocco: #0b0a09; --su-blocco: #f1ece3; --su-blocco-tenue: #a59e92; --bordo-blocco: #46413a;
+  --blocco: #070707; --su-blocco: #f4f2ee; --su-blocco-tenue: #a29f98; --bordo-blocco: #403e3a;
   color-scheme: dark;   /* anche i campi dei moduli e le barre di scorrimento diventano scuri */
 }
 @media (prefers-color-scheme: dark) {
   :root[data-tema="auto"] {
-    --nero: #f1ece3; --bianco: #1f1d1a; --fondo: #141311;
-    --grafite: #a59e92; --cemento: #46413a; --linea: #2e2b27;
+    --nero: #f4f2ee; --bianco: #1a1918; --fondo: #0f0f0e;
+    --grafite: #a29f98; --cemento: #403e3a; --linea: #292826;
     --rosso-testo: var(--rosso-notte);
-    --blocco: #0b0a09; --su-blocco: #f1ece3; --su-blocco-tenue: #a59e92; --bordo-blocco: #46413a;
+    --blocco: #070707; --su-blocco: #f4f2ee; --su-blocco-tenue: #a29f98; --bordo-blocco: #403e3a;
     color-scheme: dark;
   }
 }

@@ -9,12 +9,12 @@ export const PREDEFINITO: Aspetto = { accento: "rosso", tema: "auto" };
 
 // Le scelte della pagina Account, con il nome da mostrare
 export const ACCENTI: { valore: Aspetto["accento"]; etichetta: string }[] = [
-  { valore: "rosso", etichetta: "Rosso Kippu" },
-  { valore: "blu", etichetta: "Indaco" },
-  { valore: "verde", etichetta: "Muschio" },
+  { valore: "rosso", etichetta: "Vermiglio" },
+  { valore: "blu", etichetta: "Lapislazzuli" },
+  { valore: "verde", etichetta: "Bambù" },
   { valore: "viola", etichetta: "Glicine" },
-  { valore: "arancio", etichetta: "Cachi" },
-  { valore: "rosa", etichetta: "Ciliegio" },
+  { valore: "arancio", etichetta: "Oro" },
+  { valore: "rosa", etichetta: "Pesco" },
 ];
 export const TEMI: { valore: Aspetto["tema"]; etichetta: string }[] = [
   { valore: "chiaro", etichetta: "Chiaro" },
