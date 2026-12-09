@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router";
 import type { Activity, Booking, ChecklistItem, Stop, Trip } from "../lib/types";
-import Icona from "../components/Icona";
+import Icona, { type NomeIcona } from "../components/Icona";
 import Percorso from "../components/Percorso";
 import Insieme from "../components/Insieme";
 import { durata, elencoGiorni, giorniTra, giornoBreve, giornoDopo, giornoENumero, giornoLungo, notti, oggi, periodo } from "../lib/date";
@@ -21,6 +21,16 @@ type Problema = {
   scheda: string;
   giorno?: string;   // per il Programma: il giorno da aprire
 };
+
+// La fila "Aggiungi": un tocco e sei nel modulo giusto, già aperto
+const AGGIUNTE: { nome: string; icona: NomeIcona; dove: string; aggiungi?: string }[] = [
+  { nome: "Volo", icona: "volo", dove: "../prenotazioni", aggiungi: "volo" },
+  { nome: "Hotel", icona: "hotel", dove: "../prenotazioni", aggiungi: "hotel" },
+  { nome: "Treno", icona: "treno", dove: "../prenotazioni", aggiungi: "treno" },
+  { nome: "Attività", icona: "calendario", dove: "../programma", aggiungi: "attività" },
+  { nome: "Spesa", icona: "soldi", dove: "../spese/nuova" },
+  { nome: "Documento", icona: "documento", dove: "../altro/documenti" },
+];
 
 function Panoramica() {
   const trip = useOutletContext<Trip>();
@@ -231,6 +241,20 @@ function Panoramica() {
           </Link>
         </section>
       )}
+
+      <section className="sezione">
+        <div className="sezione-testa">
+          <h2>Aggiungi</h2>
+        </div>
+        <div className="aggiunte">
+          {AGGIUNTE.map((a) => (
+            <Link key={a.nome} to={a.dove} state={a.aggiungi && { aggiungi: a.aggiungi }} className="aggiunta">
+              <Icona nome={a.icona} size={28} />
+              {a.nome}
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <Percorso bookings={dati.bookings} stops={stops} setStops={setStops} />
 

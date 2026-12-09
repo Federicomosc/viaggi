@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useOutletContext } from "react-router";
+import { useLocation, useOutletContext } from "react-router";
 import type { Allegato, Booking, BookingType, Stop, Trip } from "../lib/types";
 import Icona from "../components/Icona";
 import Allegati from "../components/Allegati";
@@ -27,7 +27,10 @@ function Bookings() {
   const [stops, setStops] = useState<Stop[]>([]);   // per sapere dove manca l'hotel
   const [allegati, setAllegati] = useState<Allegato[]>([]);   // i biglietti di tutte le prenotazioni
   const [filtro, setFiltro] = useState<BookingType | null>(null);    // null = Tutte
-  const [aggiungo, setAggiungo] = useState<BookingType | null>(null); // il tipo nel modulo aperto
+  // Dalla fila "Aggiungi" della Panoramica arrivi col tipo già scelto: il modulo è aperto, in cima
+  const chiesto: BookingType | undefined = useLocation().state?.aggiungi;
+  const [aggiungo, setAggiungo] = useState<BookingType | null>(chiesto ?? null); // il tipo nel modulo aperto
+  const [inCima, setInCima] = useState(!!chiesto);                  // il modulo nuovo sta in cima, non in fondo
   const [aperta, setAperta] = useState<string | null>(null);         // la riga aperta
   const [modifico, setModifico] = useState<number | null>(null);     // la prenotazione che sto modificando (id)
   const [copiato, setCopiato] = useState<number | null>(null);       // il codice appena copiato (id)
@@ -76,6 +79,7 @@ function Bookings() {
   }
 
   function chiudiModulo() {
+    setInCima(false);
     setAggiungo(null);
     setModifico(null);
   }
@@ -263,8 +267,12 @@ function Bookings() {
     );
   }
 
+  const moduloInCima = inCima && aggiungo && !modifico;
+
   return (
     <>
+      {moduloInCima && <section className="sezione">{modulo()}</section>}
+
       {/* I filtri: Tutte, poi un tipo alla volta, col numero di prenotazioni */}
       {tipiPresenti.length > 0 && (
         <section className="sezione filtri-sezione">
@@ -336,7 +344,7 @@ function Bookings() {
         </section>
       ))}
 
-      <section className="sezione">
+      {!moduloInCima && <section className="sezione">
         {aggiungo && !modifico ? (
           modulo()
         ) : (
@@ -345,7 +353,7 @@ function Bookings() {
             {bookings.length === 0 ? "Aggiungi un volo, un hotel o un treno" : "Aggiungi una prenotazione"}
           </button>
         )}
-      </section>
+      </section>}
     </>
   );
 }

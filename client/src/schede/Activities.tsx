@@ -36,12 +36,13 @@ function Activities() {
     if (giorni.includes(chiesto)) return chiesto as string;
     return giorni.includes(oggi()) ? oggi() : trip.start;
   });
-  const [aggiungo, setAggiungo] = useState<string | null>(null);   // in quale parte è aperto il modulo
+  // in quale parte è aperto il modulo; dalla fila "Aggiungi" della Panoramica è già aperto nella Mattina
+  const [aggiungo, setAggiungo] = useState<string | null>(location.state?.aggiungi ? PARTI[0].nome : null);
   const [aperta, setAperta] = useState<number | null>(null);       // l'attività aperta (id)
   const [modifico, setModifico] = useState<number | null>(null);   // l'attività che sto modificando (id)
   // I campi del modulo, con gli stessi nomi che usa il server
   const vuoto = { title: "", time: "", end_time: "", place: "", transfer: "", booked: "", transfer_after: "" };
-  const { valori, setValori, campo } = useModulo(vuoto);
+  const { valori, setValori, campo } = useModulo(aggiungo ? { ...vuoto, time: PARTI[0].ora } : vuoto);
   const [category, setCategory] = useState<Categoria | null>(null);
   const striscia = useRef<HTMLDivElement>(null);
 
