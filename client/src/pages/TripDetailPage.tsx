@@ -3,24 +3,25 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from "reac
 import type { Member, Trip } from "../lib/types";
 import { periodo, durata, giorni, contoAllaRovescia } from "../lib/date";
 import { carica, elimina, invia, useModulo } from "../lib/api";
-import Icona from "../components/Icona";
+import Icona, { type NomeIcona } from "../components/Icona";
 import CampiViaggio from "../components/CampiViaggio";
 import { auth } from "../lib/firebase";
 import { contiAperti } from "../lib/spese";
 import "./TripDetailPage.css";
 
-// Le quattro schede: l'indirizzo e il nome da mostrare
-const SCHEDE = [
-  { path: "panoramica", nome: "Panoramica" },
-  { path: "programma", nome: "Programma" },
-  { path: "prenotazioni", nome: "Prenotazioni" },
-  { path: "valigia", nome: "Valigia" },
+// Le schede, tutte visibili: indirizzo, nome e icona.
+// È anche l'ordine in cui si passa da una all'altra scorrendo col dito.
+const SCHEDE: { path: string; nome: string; icona: NomeIcona }[] = [
+  { path: "panoramica", nome: "Panoramica", icona: "casa" },
+  { path: "programma", nome: "Programma", icona: "calendario" },
+  { path: "prenotazioni", nome: "Prenotazioni", icona: "altro" },
+  { path: "valigia", nome: "Valigia", icona: "valigia" },
+  { path: "spese", nome: "Spese", icona: "soldi" },
+  { path: "altro", nome: "Altro", icona: "griglia" },
 ];
+const ORDINE = SCHEDE.map((s) => s.path);
 
-// L'ordine in cui si passa da una scheda all'altra scorrendo col dito
-const ORDINE = [...SCHEDE.map((s) => s.path), "spese", "altro"];
-
-// Il dito parte da qualcosa che scorre già di lato (il percorso, i nomi delle schede) o da un campo?
+// Il dito parte da qualcosa che scorre già di lato (es. il percorso) o da un campo?
 // Allora lo scorrimento è suo, non un cambio di scheda.
 function scorreDaSolo(el: Element | null): boolean {
   if (el?.closest("input, textarea, select")) return true;
@@ -39,6 +40,9 @@ function TripDetailPage() {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [errore, setErrore] = useState("");   // es. "Viaggio non trovato": non ci sei (più) dentro
   const [menuAperto, setMenuAperto] = useState(false);   // il menu ··· è aperto?
+  // true quando hai scorso oltre il titolo: in alto compare la barra sottile col nome
+  const [compatta, setCompatta] = useState(false);
+  const titolo = useRef<HTMLDivElement>(null);
 
   // Modalità modifica: false = guardo, true = modifico
   const [editing, setEditing] = useState(false);
@@ -48,10 +52,13 @@ function TripDetailPage() {
     carica(`/api/trips/${id}`).then((r: Trip | { error: string }) => ("error" in r ? setErrore(r.error) : setTrip(r)));
   }, [id]);
 
-  // La scheda aperta resta visibile nella barra anche se i nomi sono scorsi di lato
+  // Guarda il titolo grande: quando esce dallo schermo, la barra sottile prende il suo posto
   useEffect(() => {
-    document.querySelector(".schede-nomi a.active")?.scrollIntoView({ inline: "nearest", block: "nearest" });
-  }, [location.pathname]);
+    if (!titolo.current) return;
+    const guarda = new IntersectionObserver(([t]) => setCompatta(!t.isIntersecting));
+    guarda.observe(titolo.current);
+    return () => guarda.disconnect();
+  }, [trip]);
 
   // Scorrimento col dito: verso sinistra la scheda dopo, verso destra quella prima.
   // Solo sulle schede (/trips/7/programma), non dentro una spesa o in Documenti.
@@ -121,6 +128,34 @@ function TripDetailPage() {
 
   const conto = contoAllaRovescia(trip.start, trip.end);
 
+  // Invita e ···: uguali nella testata grande e nella barra sottile
+  const azioni = (
+    <>
+      {/* Invitare porta alla Panoramica, alla sezione "In viaggio insieme" */}
+      <Link to="panoramica" state={{ invita: true }} className="icona a-destra" aria-label="Invita amici">
+        <Icona nome="invita" size={22} />
+      </Link>
+      <button
+        className="icona"
+        aria-label="Altre azioni"
+        aria-expanded={menuAperto}
+        onClick={() => setMenuAperto(!menuAperto)}
+      >
+        <Icona nome="menu" size={22} />
+      </button>
+      {menuAperto && (
+        <div className="menu">
+          <button onClick={startEditing}>Modifica viaggio</button>
+          {trip.sei_creatore ? (
+            <button onClick={handleDelete}>Elimina viaggio</button>
+          ) : (
+            <button onClick={handleEsci}>Esci dal viaggio</button>
+          )}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <main className="viaggio" onTouchStart={ditoGiu} onTouchEnd={ditoSu}>
       {/* ---------- La parte nera ---------- */}
@@ -135,33 +170,11 @@ function TripDetailPage() {
             <Icona nome="indietro" size={22} />
             Viaggi
           </Link>
-          {/* Invitare porta alla Panoramica, alla sezione "In viaggio insieme" */}
-          <Link to="panoramica" state={{ invita: true }} className="icona a-destra" aria-label="Invita amici">
-            <Icona nome="invita" size={22} />
-          </Link>
-          <button
-            className="icona"
-            aria-label="Altre azioni"
-            aria-expanded={menuAperto}
-            onClick={() => setMenuAperto(!menuAperto)}
-          >
-            <Icona nome="menu" size={22} />
-          </button>
+          {!compatta && azioni}
         </div>
 
-        {menuAperto && (
-          <div className="menu">
-            <button onClick={startEditing}>Modifica viaggio</button>
-            {trip.sei_creatore ? (
-              <button onClick={handleDelete}>Elimina viaggio</button>
-            ) : (
-              <button onClick={handleEsci}>Esci dal viaggio</button>
-            )}
-          </div>
-        )}
-
         <div className="testata-corpo">
-          <div className="testata-titolo">
+          <div className="testata-titolo" ref={titolo}>
             <h1>{trip.name}</h1>
             <p>{periodo(trip.start, trip.end, false)}, {giorni(durata(trip.start, trip.end))}</p>
           </div>
@@ -173,16 +186,23 @@ function TripDetailPage() {
         </div>
       </header>
 
-      {/* ---------- Le schede ---------- */}
-      <nav className="schede" aria-label="Sezioni del viaggio">
-        {/* i nomi scorrono di lato se non ci stanno; le icone restano fisse a destra */}
-        <div className="schede-nomi">
-          {SCHEDE.map((s) => (
-            <NavLink key={s.path} to={s.path}>{s.nome}</NavLink>
-          ))}
-        </div>
-        <NavLink to="spese" className="scheda-icona" aria-label="Spese"><Icona nome="soldi" size={20} /></NavLink>
-        <NavLink to="altro" className="scheda-icona" aria-label="Altro"><Icona nome="griglia" size={20} /></NavLink>
+      {/* ---------- La barra sottile, quando il titolo grande è scorso via ---------- */}
+      <div className={compatta ? "barra-piccola visibile" : "barra-piccola"} aria-hidden={!compatta}>
+        <Link to="/" className="icona" aria-label="I miei viaggi" tabIndex={compatta ? 0 : -1}>
+          <Icona nome="indietro" size={22} />
+        </Link>
+        <span className="barra-piccola-nome">{trip.name}</span>
+        {compatta && azioni}
+      </div>
+
+      {/* ---------- Le schede: tutte e sei, icona sopra e nome sotto ---------- */}
+      <nav className={compatta ? "schede sotto-barra" : "schede"} aria-label="Sezioni del viaggio">
+        {SCHEDE.map((s) => (
+          <NavLink key={s.path} to={s.path}>
+            <Icona nome={s.icona} size={22} />
+            <span>{s.nome}</span>
+          </NavLink>
+        ))}
       </nav>
 
       {/* ---------- Il modulo di modifica, solo se l'hai aperto dal menu ---------- */}

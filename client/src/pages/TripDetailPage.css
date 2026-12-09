@@ -28,16 +28,29 @@
   overflow: hidden;
 }
 
+/* L'angolo colorato in alto a destra: lo stesso taglio diagonale della gamba della K del logo.
+   Prende il colore scelto in Account (--rosso). */
+.testata-sfondo::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 36px;
+  height: 66px;
+  background: var(--rosso);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
 /* "TYO" in grande, quasi nero sul nero: si vede appena, dietro a tutto */
 .testata-sigla {
   position: absolute;
   left: -8px;
   bottom: -34px;
   font-family: var(--titoli);
-  font-size: 140px;
+  font-size: 120px;
   line-height: 1;
   color: var(--su-blocco);
-  opacity: 0.11;                  /* il bianco all'11% sul nero fa un grigio scurissimo */
+  opacity: 0.06;                  /* appena visibile: non deve sembrare sovrapposta al titolo */
   white-space: nowrap;
 }
 
@@ -51,7 +64,7 @@
   display: flex;
   align-items: center;
   /* "Viaggi" a sinistra; invita e ··· a destra (il primo ha margin-left: auto) */
-  padding: 6px 8px 0 6px;
+  padding: 6px 30px 0 6px;        /* a destra lascia posto all'angolo colorato */
 }
 
 .indietro {
@@ -108,13 +121,13 @@
 
 .testata-corpo {
   display: flex;
-  margin-top: 4px;
+  margin-top: 10px;
 }
 
 .testata-titolo {
   flex-grow: 1;
   min-width: 0;
-  padding: 0 12px 20px 20px;
+  padding: 0 12px 26px 20px;
 }
 
 .testata h1 {
@@ -136,7 +149,8 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;      /* numero e testo in basso */
-  padding: 0 16px 20px;
+  padding: 0 16px 8px;
+  margin-bottom: 18px;            /* i puntini si fermano prima del bordo, come su un biglietto */
   border-left: 2px dotted var(--grafite);
 }
 
@@ -148,32 +162,84 @@
 }
 
 .tagliando-testo {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 12px;
   line-height: 1.3;
   color: var(--su-blocco-tenue);
 }
 
-/* ---------- Le schede ---------- */
+/* ---------- La barra sottile ----------
+   Fissa in alto, nascosta sopra lo schermo: scende quando il titolo grande è scorso via */
+.barra-piccola {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 4px;
+  background: var(--blocco);
+  border-bottom: 1px solid var(--bordo-blocco);
+  color: var(--su-blocco);
+  transform: translateY(-100%);
+  transition: transform 0.2s;
+}
 
+.barra-piccola.visibile {
+  transform: none;
+}
+
+/* Il nome al centro; se è lungo finisce con i puntini */
+.barra-piccola-nome {
+  position: absolute;
+  left: 56px;
+  right: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-family: var(--titoli);
+  font-size: 17px;
+  pointer-events: none;
+}
+
+/* ---------- Le schede ----------
+   Sei schede larghe uguali: icona sopra, nome sotto. Restano attaccate in alto */
 .schede {
-  position: sticky;               /* resta attaccata in alto quando scorri */
+  position: sticky;
   top: 0;
   z-index: 5;
   display: flex;
-  gap: 4px;
-  padding: 0 12px;
   background: var(--bianco);
   border-bottom: 1px solid var(--linea);
-  font-size: 14px;
+}
+
+/* Con la barra sottile in alto, le schede si fermano subito sotto */
+.schede.sotto-barra {
+  top: 52px;
 }
 
 .schede a {
-  flex: 1 1 auto;
-  padding: 14px 0 11px;
-  text-align: center;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 9px 0 7px;
   color: var(--grafite);
+  font-size: 10.5px;
+  line-height: 1.2;
   border-bottom: 3px solid transparent;   /* la riga c'è sempre, ma invisibile */
+}
+
+.schede a span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* La scheda aperta: NavLink le dà da solo la classe "active" */
@@ -181,34 +247,4 @@
   color: var(--nero);
   font-weight: 700;
   border-bottom-color: var(--rosso);
-}
-/* I nomi delle schede: se non ci stanno scorrono di lato col dito,
-   e sfumano a destra per far capire che ce n'è ancora */
-.schede-nomi {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  gap: 20px;
-  padding-right: 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  mask-image: linear-gradient(90deg, #000 85%, transparent);
-}
-.schede-nomi::-webkit-scrollbar { display: none; }
-.schede-nomi a {
-  flex: none;
-  white-space: nowrap;
-}
-/* Una riga sottile separa i nomi dalle icone */
-.schede-nomi + .scheda-icona {
-  border-left: 1px solid var(--linea);
-}
-
-/* Le schede Spese e Altro: solo l'icona */
-.schede a.scheda-icona {
-  flex: 0 0 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 0 8px;
 }
