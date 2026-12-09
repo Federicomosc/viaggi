@@ -28,6 +28,14 @@ function Checklist() {
     carica(`/api/trips/${trip.id}/members`).then(setMembers);
   }, [trip.id]);
 
+  // Salva una cosa nuova; false se il server ha detto di no
+  async function aggiungiCosa(testo: string, category: Gruppo, member_id: number | null) {
+    const nuova = await invia<ChecklistItem>(`/api/trips/${trip.id}/checklist`, "POST", { text: testo, category, member_id });
+    // (prima) => ...: parto dalla lista più recente, non da quella di quando ho toccato
+    if (nuova) setItems((prima) => [...prima, nuova]);
+    return !!nuova;
+  }
+
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
 
@@ -35,14 +43,7 @@ function Checklist() {
     // così puoi già scrivere la prossima cosa
     const testo = text;
     setText("");
-
-    const nuova = await invia<ChecklistItem>(`/api/trips/${trip.id}/checklist`, "POST", { text: testo, category: gruppo, member_id: chi });
-    if (!nuova) {
-      setText(testo);   // non è stata salvata: rimetto il testo, così non lo perdi
-      return;
-    }
-    // (prima) => ...: parto dalla lista più recente, non da quella di quando ho toccato
-    setItems((prima) => [...prima, nuova]);
+    if (!(await aggiungiCosa(testo, gruppo, chi))) setText(testo);   // non è stata salvata: rimetto il testo, così non lo perdi
   }
 
   // Inverte la spunta di una voce
@@ -140,24 +141,24 @@ function Checklist() {
               <span className="conteggio a-destra">{fatte} su {voci.length}</span>
             </div>
             <ul className="voci">{voci.map(voce)}</ul>
+            <AggiungiNelGruppo nome={nome} aggiungi={(testo) => aggiungiCosa(testo, g, null)} />
           </section>
         );
       })}
 
       <section className="sezione">
         <form className="aggiungi-voce" onSubmit={handleAdd}>
-          <div className="aggiungi-riga">
+          <label className="campo-aggiungi">
+            <Icona nome="piu" size={20} />
             <input
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Aggiungi una cosa"
+              placeholder={items.length === 0 ? "Aggiungi la prima cosa" : "Aggiungi in un altro gruppo"}
               aria-label="Aggiungi una cosa alla valigia"
+              enterKeyHint="done"
               required
             />
-            <button type="submit" aria-label="Aggiungi">
-              <Icona nome="piu" size={20} />
-            </button>
-          </div>
+          </label>
           {/* Il gruppo lo scegli solo mentre scrivi: a campo vuoto non serve */}
           {text && (
             <fieldset className="gruppi">
@@ -196,6 +197,32 @@ function Checklist() {
         </form>
       </section>
     </>
+  );
+}
+
+// Il campo grigio in fondo a un gruppo: scrivi e premi Invio, la cosa finisce lì (ci pensi tu)
+function AggiungiNelGruppo({ nome, aggiungi }: { nome: string; aggiungi: (testo: string) => Promise<boolean> }) {
+  const [testo, setTesto] = useState("");
+
+  async function manda(e: React.FormEvent) {
+    e.preventDefault();
+    const t = testo.trim();
+    if (!t) return;
+    setTesto("");                         // subito vuoto: puoi scrivere la prossima
+    if (!(await aggiungi(t))) setTesto(t);   // non salvata: la rimetto
+  }
+
+  return (
+    <form className="campo-aggiungi aggiungi-nel-gruppo" onSubmit={manda}>
+      <Icona nome="piu" size={20} />
+      <input
+        value={testo}
+        onChange={(e) => setTesto(e.target.value)}
+        placeholder={`Aggiungi in ${nome}`}
+        aria-label={`Aggiungi una cosa in ${nome}`}
+        enterKeyHint="done"
+      />
+    </form>
   );
 }
 

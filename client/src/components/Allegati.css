@@ -78,23 +78,6 @@
   color: var(--grafite);
 }
 
-/* "+ Aggiungi un documento": un campo grigio pieno, largo quanto la sezione */
-.doc-aggiungi {
-  width: 100%;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 12px;
-  background: var(--fondo);
-  color: var(--grafite);
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
 .doc-lista {
   margin-top: 8px;
 }

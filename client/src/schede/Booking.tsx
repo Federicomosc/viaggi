@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useOutletContext } from "react-router";
+import { useLocation, useNavigate, useOutletContext } from "react-router";
 import type { Allegato, Booking, BookingType, Stop, Trip } from "../lib/types";
 import Icona from "../components/Icona";
 import Allegati from "../components/Allegati";
@@ -28,7 +28,9 @@ function Bookings() {
   const [allegati, setAllegati] = useState<Allegato[]>([]);   // i biglietti di tutte le prenotazioni
   const [filtro, setFiltro] = useState<BookingType | null>(null);    // null = Tutte
   // Dalla fila "Aggiungi" della Panoramica arrivi col tipo già scelto: il modulo è aperto, in cima
-  const chiesto: BookingType | undefined = useLocation().state?.aggiungi;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const chiesto: BookingType | undefined = location.state?.aggiungi;
   const [aggiungo, setAggiungo] = useState<BookingType | null>(chiesto ?? null); // il tipo nel modulo aperto
   const [inCima, setInCima] = useState(!!chiesto);                  // il modulo nuovo sta in cima, non in fondo
   const [aperta, setAperta] = useState<string | null>(null);         // la riga aperta
@@ -46,6 +48,10 @@ function Bookings() {
     carica(`/api/trips/${trip.id}/stops`).then(setStops);
     carica(`/api/trips/${trip.id}/allegati`).then(setAllegati);
   }, [trip.id]);
+  // Quello che chiede la Panoramica vale una volta: se ricarichi la pagina, il modulo non si riapre
+  useEffect(() => {
+    if (location.state) navigate(location.pathname, { replace: true });
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const ricaricaAllegati = () => carica(`/api/trips/${trip.id}/allegati`).then(setAllegati);
 
   // Apro il modulo vuoto, per quel tipo

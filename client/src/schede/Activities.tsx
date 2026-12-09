@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useOutletContext } from "react-router";
+import { useLocation, useNavigate, useOutletContext } from "react-router";
 import type { Activity, Booking, Categoria, Trip } from "../lib/types";
 import Icona, { type NomeIcona } from "../components/Icona";
 import { elencoGiorni, giorniTra, giornoLungo, giornoSettimana, oggi, oraAdesso } from "../lib/date";
@@ -29,6 +29,7 @@ function Activities() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [hotels, setHotels] = useState<Booking[]>([]);   // per la riga "Notte" in fondo alla sera
   const location = useLocation();
+  const navigate = useNavigate();
   // Il giorno scelto: quello chiesto dalla Panoramica, se c'è;
   // altrimenti oggi se siamo in viaggio, altrimenti il primo
   const [giorno, setGiorno] = useState(() => {
@@ -45,6 +46,11 @@ function Activities() {
   const { valori, setValori, campo } = useModulo(aggiungo ? { ...vuoto, time: PARTI[0].ora } : vuoto);
   const [category, setCategory] = useState<Categoria | null>(null);
   const striscia = useRef<HTMLDivElement>(null);
+
+  // Quello che chiede la Panoramica vale una volta: se ricarichi la pagina, il modulo non si riapre
+  useEffect(() => {
+    if (location.state) navigate(location.pathname, { replace: true });
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     carica(`/api/trips/${trip.id}/activities`).then(setActivities);
@@ -302,14 +308,19 @@ function Activities() {
           <section key={nome} className="sezione">
             <div className="sezione-testa">
               <h2>{nome}</h2>
-              <button className="aggiungi" aria-label={`Aggiungi un'attività ${quando}`} onClick={() => apriModulo(nome, ora)}>
-                <Icona nome="piu" size={18} />
-                Aggiungi
-              </button>
             </div>
-            {aggiungo === nome && modulo(esempio, nome === "Sera")}
 
             {lista.length > 0 && elenco(lista)}
+
+            {/* In fondo alla parte del giorno: il campo grigio, o il modulo se l'hai toccato */}
+            {aggiungo === nome ? (
+              modulo(esempio, nome === "Sera")
+            ) : (
+              <button className="campo-aggiungi" onClick={() => apriModulo(nome, ora)}>
+                <Icona nome="piu" size={20} />
+                Aggiungi un'attività {quando}
+              </button>
+            )}
 
             {/* In fondo alla sera: come torni in hotel, e dove dormi */}
             {nome === "Sera" && hotel && ritorno && <Spostamento testo={ritorno} />}

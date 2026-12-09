@@ -158,40 +158,6 @@
   cursor: pointer;
 }
 
-/* Il campo e il bottone +, uno accanto all'altro */
-.aggiungi-riga {
-  display: flex;
-  gap: 8px;
-}
-
-.aggiungi-riga input {
-  -webkit-appearance: none;
-  appearance: none;
-  flex-grow: 1;
-  min-width: 0;
-  height: 50px;
-  padding: 0 14px;
-  border: 1.5px solid var(--nero);
-  border-radius: 8px;
-  background: var(--bianco);
-  color: var(--nero);
-  font-size: 16px;               /* almeno 16px: sotto, l'iPhone fa lo zoom */
-}
-
-.aggiungi-riga button {
-  width: 50px;
-  height: 50px;
-  flex-shrink: 0;
-  border: 1px solid var(--bordo-blocco);
-  border-radius: 8px;
-  background: var(--blocco);
-  color: var(--su-blocco);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
 /* Le misure del prototipo: "Modifica" non allunga la riga, i gruppi sono più stretti */
 .pronte .aggiungi {
   margin-block: -12px;

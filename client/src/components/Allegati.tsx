@@ -153,7 +153,7 @@ export function Documenti({ tripId }: { tripId: number }) {
       <section className="sezione">
         <h2 className="doc-titolo">Documenti</h2>
         <p className="doc-sottotitolo">Passaporti, assicurazione, visti: li vede chi viaggia con te.</p>
-        <ScegliFile className="doc-aggiungi" onFile={async (f) => void ((await mandaFile(f, tripId, null)) && ricarica())}>
+        <ScegliFile className="campo-aggiungi" onFile={async (f) => void ((await mandaFile(f, tripId, null)) && ricarica())}>
           {(carico) => <><Icona nome="piu" size={20} />{carico ? "Carico..." : "Aggiungi un documento"}</>}
         </ScegliFile>
         {delViaggio.length > 0 && (
