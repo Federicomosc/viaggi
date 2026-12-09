@@ -7,6 +7,7 @@
 // =============================================================
 
 import { Router } from "express";
+import { coordinate } from "../posto";
 import { tutte, una, rottaElimina, trovaViaggio } from "../db";
 
 export const activitiesRouter = Router();
@@ -58,11 +59,12 @@ activitiesRouter.post("/trips/:id/activities", async (req, res) => {
   }
 
   // tutto tranne giorno e titolo è facoltativo: se è vuoto salvo null
+  const dove = coordinate(req.body.lat, req.body.lng);
   const activity = await una(
-    `INSERT INTO activities (trip_id, date, time, end_time, title, place, category, transfer, booked, transfer_after)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+    `INSERT INTO activities (trip_id, date, time, end_time, title, place, category, transfer, booked, transfer_after, lat, lng)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
     tripId, date, time || null, end_time || null, title, place || null, category || null,
-    transfer || null, booked || null, transfer_after || null
+    transfer || null, booked || null, transfer_after || null, dove?.lat ?? null, dove?.lng ?? null
   );
   res.status(201).json(activity);
 });
@@ -94,12 +96,13 @@ activitiesRouter.put("/activities/:id", async (req, res) => {
     return;
   }
 
+  const dove = coordinate(req.body.lat, req.body.lng);
   const activity = await una(
     `UPDATE activities
-     SET date = ?, time = ?, end_time = ?, title = ?, place = ?, category = ?, transfer = ?, booked = ?, transfer_after = ?
+     SET date = ?, time = ?, end_time = ?, title = ?, place = ?, category = ?, transfer = ?, booked = ?, transfer_after = ?, lat = ?, lng = ?
      WHERE id = ? RETURNING *`,
     date, time || null, end_time || null, title, place || null, category || null,
-    transfer || null, booked || null, transfer_after || null, id
+    transfer || null, booked || null, transfer_after || null, dove?.lat ?? null, dove?.lng ?? null, id
   );
   res.json(activity);
 });

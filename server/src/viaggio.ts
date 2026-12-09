@@ -12,10 +12,10 @@
 import type { Request, Response, NextFunction } from "express";
 import { una } from "./db";
 
-export type Tabella = "trips" | "activities" | "bookings" | "checklist" | "stops" | "members" | "spese" | "rimborsi" | "allegati";
+export type Tabella = "trips" | "activities" | "bookings" | "checklist" | "stops" | "members" | "spese" | "rimborsi" | "allegati" | "idee";
 
 // Le tabelle che hanno righe di un viaggio. Il nome nella query viene da qui, mai dall'indirizzo.
-const RIGHE: Tabella[] = ["activities", "bookings", "checklist", "stops", "members", "spese", "rimborsi", "allegati"];
+const RIGHE: Tabella[] = ["activities", "bookings", "checklist", "stops", "members", "spese", "rimborsi", "allegati", "idee"];
 
 // Quale riga di quale tabella c'entra con l'indirizzo; null = non parla di un viaggio.
 // Un id che non è un numero diventa NaN: il controllo lo rifiuta invece di lasciarlo passare.

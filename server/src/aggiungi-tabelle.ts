@@ -1,14 +1,21 @@
-// Aggiunge le tabelle nuove (spese, allegati, notifiche, luoghi) a un database che c'è già: `npm run aggiungi-tabelle`.
+// Aggiunge le tabelle nuove (spese, allegati, notifiche, luoghi, idee) e le colonne nuove
+// a un database che c'è già: `npm run aggiungi-tabelle`.
 // Prende da schema.sql solo quelle. Si può lanciare più volte (IF NOT EXISTS).
 import { readFileSync } from "node:fs";
 import { esegui } from "./db";
 
-const NUOVE = ["cambi", "spese", "spese_pagatori", "spese_quote", "rimborsi", "allegati", "notifiche_token", "luoghi"];
+const NUOVE = ["cambi", "spese", "spese_pagatori", "spese_quote", "rimborsi", "allegati", "notifiche_token", "luoghi", "idee"];
 const schema = readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
-const comandi = schema.split(";").filter((c) => NUOVE.some((t) => c.includes(`CREATE TABLE IF NOT EXISTS ${t} (`)));
+const comandi = [
+  ...schema.split(";").filter((c) => NUOVE.some((t) => c.includes(`CREATE TABLE IF NOT EXISTS ${t} (`))),
+  // Le colonne arrivate dopo, in tabelle che c'erano già
+  "ALTER TABLE activities ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION",
+  "ALTER TABLE activities ADD COLUMN IF NOT EXISTS lng DOUBLE PRECISION",
+  "ALTER TABLE idee ADD COLUMN IF NOT EXISTS foto TEXT",
+];
 
 (async () => {
   for (const c of comandi) await esegui(c);
-  console.log(`Fatto: ${comandi.length} tabelle (${NUOVE.join(", ")})`);
+  console.log(`Fatto: tabelle ${NUOVE.join(", ")} e colonne nuove`);
   process.exit(0);
 })();

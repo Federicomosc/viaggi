@@ -41,10 +41,51 @@
   background: var(--fondo);
 }
 
-/* "Altri luoghi in arrivo", in cima alla cartina */
-.mappa-avviso {
+/* ---------- In cima alla cartina: la ricerca, e sotto cosa stai guardando ---------- */
+.mappa-cerca {
   position: absolute;
   top: 10px;
+  left: 12px;
+  right: 12px;
+  z-index: 1001;
+}
+
+.mappa-cerca input {
+  height: 46px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--bianco);
+  color: var(--nero);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.3);
+  font-size: 15px;
+}
+
+/* "Mangiare vicino a Hotel Gracery ✕": tocchi e torni al viaggio */
+.mappa-trovati {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  z-index: 1000;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 7px 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--rosso);
+  color: var(--su-rosso);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* "Cerco altri luoghi…" */
+.mappa-avviso {
+  position: absolute;
+  top: 66px;
   left: 50%;
   z-index: 1000;
   transform: translateX(-50%);
@@ -99,6 +140,20 @@
 }
 
 .pin-citta  { background: var(--nero); }
+
+/* Le idee: una stella, sul colore del testo */
+.pin-idea {
+  background: var(--nero);
+  color: var(--rosso);
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* I posti trovati con la ricerca: un anello d'accento, vuoto (non sono ancora tuoi) */
+.pin-trovato {
+  background: var(--bianco);
+  border: 4px solid var(--rosso);
+}
 .pin-punto  { background: var(--rosso); border-width: 2px; }
 
 /* Il percorso tra le città (tratteggio scuro) e il giro del giorno (puntini d'accento) */
@@ -172,16 +227,60 @@
   color: inherit;
 }
 
-/* ---------- La fila dei posti, sopra la cartina ----------
-   Si scorre di lato; ogni scheda si ferma al centro. Più su dei crediti della cartina */
-.mappa-schede {
+/* ---------- In fondo alla cartina: i bottoni del posto scelto e la fila dei posti ----------
+   Più su dei crediti della cartina */
+.mappa-sotto {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 22px;
   z-index: 1000;
   display: flex;
-  gap: 10px;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* I bottoni: Indicazioni, Cosa c'è vicino, Salva... Se non ci stanno in una riga, vanno a capo */
+.mappa-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.mappa-azione {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--bianco);
+  color: var(--nero);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mappa-azione.principale {
+  background: var(--rosso);
+  color: var(--su-rosso);
+  font-weight: 700;
+}
+
+.mappa-azione.fatta {
+  color: var(--rosso-testo);
+}
+
+/* La fila dei posti: si scorre di lato, ogni scheda si ferma al centro */
+.mappa-schede {
+  display: flex;
+  gap: 16px;                    /* = i margini: la scheda dopo resta fuori, non spunta tagliata */
   margin: 0;
   padding: 0 16px;
   list-style: none;
@@ -197,7 +296,7 @@
 }
 
 .mappa-scheda {
-  width: min(280px, 78vw);
+  width: calc(100vw - 32px);
   height: 100%;
   margin: 0;
   padding: 12px 14px;
@@ -246,6 +345,25 @@
 .mappa-segno-hotel {
   background: var(--nero);
   color: var(--bianco);
+}
+
+.mappa-segno-idea {
+  background: var(--nero);
+  color: var(--rosso);
+  font-size: 15px;
+}
+
+.mappa-segno-trovato {
+  color: var(--rosso-testo);
+}
+
+/* La foto di un'idea o di un posto trovato, al posto del pallino */
+.mappa-foto {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
 }
 
 .mappa-testo {

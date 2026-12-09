@@ -4,6 +4,9 @@ import type { Activity, Booking, Categoria, Trip } from "../lib/types";
 import Icona, { type NomeIcona } from "../components/Icona";
 import { elencoGiorni, giorniTra, giornoLungo, giornoSettimana, oggi, oraAdesso } from "../lib/date";
 import { carica, elimina, invia, useModulo } from "../lib/api";
+import CampoLuogo from "../components/CampoLuogo";
+import Consigli from "../components/Consigli";
+import type { Punto } from "../lib/mappa";
 import "./Activities.css";
 
 // Le parti della giornata. Un'attività va nella parte in cui cade la sua ora:
@@ -45,6 +48,9 @@ function Activities() {
   const vuoto = { title: "", time: "", end_time: "", place: "", transfer: "", booked: "", transfer_after: "" };
   const { valori, setValori, campo } = useModulo(aggiungo ? { ...vuoto, time: PARTI[0].ora } : vuoto);
   const [category, setCategory] = useState<Categoria | null>(null);
+  // Il posto scelto dai risultati della ricerca: le sue coordinate esatte (null = scritto a mano)
+  const [coord, setCoord] = useState<{ lat: number; lng: number } | null>(null);
+  const [citta, setCitta] = useState<Punto[]>([]);   // le città del percorso, per cercare i posti vicino a dove sei
   const striscia = useRef<HTMLDivElement>(null);
 
   // Quello che chiede la Panoramica vale una volta: se ricarichi la pagina, il modulo non si riapre
@@ -55,7 +61,9 @@ function Activities() {
   useEffect(() => {
     carica(`/api/trips/${trip.id}/activities`).then(setActivities);
     carica(`/api/trips/${trip.id}/bookings`).then((data: Booking[]) => setHotels(data.filter((b) => b.type === "hotel")));
+    carica(`/api/trips/${trip.id}/mappa?cerca=0`).then((d: { punti: Punto[] }) => setCitta(d.punti.filter((p) => p.tipo === "citta")));
   }, [trip.id]);
+  const cittaDelGiorno = citta.find((c) => c.data <= giorno && giorno <= (c.fine ?? c.data)) ?? null;
 
   // Nei viaggi lunghi la striscia esce dallo schermo:
   // porto in vista il giorno scelto
@@ -77,6 +85,7 @@ function Activities() {
     setModifico(null);
     setValori({ ...vuoto, time: ora });
     setCategory(null);
+    setCoord(null);
   }
 
   // Apro il modulo su un'attività che c'è già, con dentro i suoi valori.
@@ -94,12 +103,13 @@ function Activities() {
       transfer_after: a.transfer_after ?? "",
     });
     setCategory(a.category);
+    setCoord(a.lat !== null && a.lng !== null ? { lat: a.lat, lng: a.lng } : null);
   }
 
   // Salva il modulo: se sto modificando un'attività uso PUT, altrimenti POST per crearne una nuova
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    const dati = { ...valori, date: giorno, category };
+    const dati = { ...valori, date: giorno, category, lat: coord?.lat ?? null, lng: coord?.lng ?? null };
     const salvata = modifico
       ? await invia<Activity>(`/api/activities/${modifico}`, "PUT", dati)
       : await invia<Activity>(`/api/trips/${trip.id}/activities`, "POST", dati);
@@ -235,7 +245,19 @@ function Activities() {
         </div>
         <label>
           Luogo (facoltativo)
-          <input {...campo("place")} />
+          {/* Scrivi e premi Cerca: scegliendo un risultato, la mappa sa esattamente dov'è */}
+          <CampoLuogo
+            value={valori.place}
+            vicino={cittaDelGiorno}
+            placeholder="Es. Fuunji, poi Cerca"
+            onChange={(place) => { setValori({ ...valori, place }); setCoord(null); }}
+            onScegli={(p) => {
+              const quartiere = p.zona?.split(", ")[0];
+              setValori({ ...valori, title: valori.title || p.nome, place: [p.nome, quartiere].filter(Boolean).join(", ") });
+              setCoord({ lat: p.lat, lng: p.lng });
+            }}
+          />
+          {coord && <span className="campo-luogo-preciso">✓ Posizione esatta sulla mappa</span>}
         </label>
         <div className="modulo-coppia">
           <label>
@@ -343,6 +365,14 @@ function Activities() {
           </section>
         );
       })}
+
+      {/* Posti con la foto vicino a dove sei questo giorno: un tocco e sono nel programma */}
+      <Consigli
+        key={giorno}
+        giorno={giorno}
+        titolo="Da scoprire qui vicino"
+        onAggiunta={() => carica(`/api/trips/${trip.id}/activities`).then(setActivities)}
+      />
     </>
   );
 }

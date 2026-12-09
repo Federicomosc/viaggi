@@ -24,6 +24,8 @@ export type Activity = {
   transfer: string | null;        // come ci arrivi dall'attività prima, es. "A piedi, 15 minuti"
   booked: string | null;          // cosa hai prenotato, es. "4 posti"
   transfer_after: string | null;  // dopo l'ultima attività: come torni in hotel
+  lat: number | null;             // dove sta il luogo, se l'hai scelto dai risultati della ricerca
+  lng: number | null;
 };
 
 // I soli 5 gruppi della valigia ammessi

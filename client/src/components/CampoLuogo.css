@@ -1,0 +1,128 @@
+/* Il campo del posto, con la lista dei suggerimenti che si apre sotto */
+.campo-luogo {
+  position: relative;
+  scroll-margin-top: 100px;   /* sotto la testata fissa, con la sua etichetta visibile */
+}
+
+.campo-luogo input {
+  width: 100%;
+  padding-right: 76px;          /* spazio per il bottone Cerca */
+}
+
+/* Il bottone Cerca, dentro il campo a destra.
+   ".campo-luogo" davanti: deve battere gli stili dei bottoni dei moduli (".trip-form button") */
+.campo-luogo .campo-luogo-cerca {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  height: calc(100% - 8px);
+  max-height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  line-height: 1;
+  cursor: pointer;
+  border: none;
+  border-radius: 999px;
+  background: var(--rosso);
+  color: var(--su-rosso);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.campo-luogo .campo-luogo-cerca:disabled {
+  background: var(--fondo);
+  color: var(--grafite);
+}
+
+.campo-luogo-lista {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 5;                   /* sopra la pagina, sotto testata e barra (nella mappa basta: .mappa-cerca è già sopra la cartina) */
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: var(--bianco);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.campo-luogo .campo-luogo-lista button {
+  width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--nero);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  font-size: 15px;
+}
+
+.campo-luogo-lista li + li {
+  border-top: 1px solid var(--linea);
+}
+
+/* Un risultato: la foto (o il disegno) a sinistra, nome e tipo a destra */
+.campo-luogo .campo-luogo-lista .campo-luogo-posto {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.campo-luogo-posto img,
+.campo-luogo-disegno {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.campo-luogo-disegno {
+  display: grid;
+  place-items: center;
+  background: var(--fondo);
+  color: var(--rosso-testo);
+}
+
+.campo-luogo-testo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.campo-luogo-testo span {
+  color: var(--grafite);
+  font-size: 12px;
+}
+
+.campo-luogo-niente {
+  padding: 12px 14px;
+  color: var(--grafite);
+  font-size: 13px;
+}
+
+.campo-luogo .campo-luogo-lista .campo-luogo-chiudi {
+  align-items: center;
+  color: var(--grafite);
+  font-size: 13px;
+}
+
+/* Sotto il campo: il posto scelto dai risultati ha la posizione esatta */
+.campo-luogo-preciso {
+  color: var(--rosso-testo);
+  font-size: 12px;
+}

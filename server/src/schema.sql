@@ -53,7 +53,9 @@ CREATE TABLE IF NOT EXISTS activities (
   category       TEXT CHECK (category IN ('visita', 'cibo', 'shopping', 'altro')),
   transfer       TEXT,          -- come ci arrivi dall'attività prima
   booked         TEXT,          -- cosa hai prenotato, es. "4 posti"
-  transfer_after TEXT           -- dopo l'ultima: come torni in hotel
+  transfer_after TEXT,          -- dopo l'ultima: come torni in hotel
+  lat            DOUBLE PRECISION,   -- dove sta il luogo, se l'hai scelto dai suggerimenti
+  lng            DOUBLE PRECISION    -- (senza: la mappa lo cerca dal testo, luoghi.ts)
 );
 
 -- Le cose da portare. done: 0 = da fare, 1 = fatto
@@ -184,4 +186,18 @@ CREATE TABLE IF NOT EXISTS luoghi (
   testo TEXT PRIMARY KEY,
   lat   DOUBLE PRECISION,
   lng   DOUBLE PRECISION
+);
+
+-- Le idee: posti che ti interessano ma non sono ancora in un giorno del programma.
+-- Arrivano dalla ricerca o da "Cosa c'è vicino" nella mappa, e da lì si mettono nel programma
+CREATE TABLE IF NOT EXISTS idee (
+  id        SERIAL PRIMARY KEY,
+  trip_id   INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  nome      TEXT NOT NULL,
+  zona      TEXT,                                   -- es. "Shinjuku, Tokyo"
+  tipo      TEXT,                                   -- es. "Ristorante"
+  foto      TEXT,                                   -- un'immagine di Wikipedia, se c'è
+  lat       DOUBLE PRECISION NOT NULL,
+  lng       DOUBLE PRECISION NOT NULL,
+  creata_da TEXT NOT NULL REFERENCES utenti(uid)
 );

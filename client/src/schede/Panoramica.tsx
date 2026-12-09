@@ -4,6 +4,7 @@ import type { Activity, Booking, ChecklistItem, Stop, Trip } from "../lib/types"
 import Icona, { type NomeIcona } from "../components/Icona";
 import Percorso from "../components/Percorso";
 import Insieme from "../components/Insieme";
+import Consigli from "../components/Consigli";
 import { durata, elencoGiorni, giorniTra, giornoBreve, giornoDopo, giornoENumero, giornoLungo, notti, oggi, oraAdesso, periodo } from "../lib/date";
 import { daVenire, momenti } from "../lib/momenti";
 import { carica } from "../lib/api";
@@ -272,6 +273,9 @@ function Panoramica() {
           ))}
         </div>
       </section>
+
+      {/* Durante il viaggio: intorno a dove sei oggi. Prima: intorno al primo giorno */}
+      {!finito && <Consigli giorno={trip.start <= adesso ? adesso : trip.start} titolo="Da scoprire" />}
 
       <Percorso bookings={dati.bookings} stops={stops} setStops={setStops} />
 

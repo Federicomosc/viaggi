@@ -1,0 +1,69 @@
+/* Il fondo scuro dietro al foglio: copre anche la barra in basso */
+.foglio-sfondo {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: flex-end;
+  background: rgb(0 0 0 / 0.45);
+}
+
+.foglio {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 16px calc(16px + var(--sotto));
+  border-radius: 18px 18px 0 0;
+  background: var(--bianco);
+  box-shadow: 0 -4px 24px rgb(0 0 0 / 0.35);
+}
+
+.foglio h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.foglio .nota {
+  margin: -6px 0 0;
+  font-size: 13px;
+}
+
+.foglio-giorni {
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.foglio label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--grafite);
+  font-size: 13px;
+}
+
+.foglio-bottoni {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.foglio-bottoni button {
+  height: 40px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1.5px solid var(--nero);
+  border-radius: 999px;
+  background: var(--bianco);
+  color: var(--nero);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.foglio-bottoni .principale {
+  border-color: var(--rosso);
+  background: var(--rosso);
+  color: var(--su-rosso);
+}

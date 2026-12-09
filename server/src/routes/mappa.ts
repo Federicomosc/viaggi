@@ -14,22 +14,26 @@ import { giaCercati, ricerche, trovaPrimo, type Coordinate } from "../luoghi";
 export const mappaRouter = Router();
 
 type Punto = Coordinate & {
-  tipo: "citta" | "hotel" | "attivita";
+  tipo: "citta" | "hotel" | "attivita" | "idea";
   id: number;
   titolo: string;
   sotto: string | null;    // la zona, es. "Shinjuku"
   data: string;
   fine: string | null;     // città e hotel: l'ultimo giorno
   ora: string | null;      // attività: a che ora
+  etichetta?: string | null;   // idee: il tipo di posto, es. "Ristorante"
+  foto?: string | null;        // idee: l'immagine di Wikipedia, se c'è
   preciso: boolean;        // false = trovato solo il quartiere o la città, non il posto esatto
 };
 
 mappaRouter.get("/trips/:id/mappa", async (req, res) => {
   const tripId = Number(req.params.id);
-  const [stops, hotel, attivita] = await Promise.all([
+  const [stops, hotel, attivita, idee] = await Promise.all([
     tutte(`SELECT id, city, start, "end" FROM stops WHERE trip_id = ? ORDER BY start`, tripId),
     tutte(`SELECT id, title, place, date, end_date FROM bookings WHERE trip_id = ? AND type = 'hotel' ORDER BY date`, tripId),
-    tutte(`SELECT id, title, place, date, time FROM activities WHERE trip_id = ? AND place IS NOT NULL AND place <> '' ORDER BY date, time`, tripId),
+    tutte(`SELECT id, title, place, date, time, lat, lng FROM activities
+           WHERE trip_id = ? AND ((place IS NOT NULL AND place <> '') OR lat IS NOT NULL) ORDER BY date, time`, tripId),
+    tutte(`SELECT id, nome, zona, tipo, foto, lat, lng FROM idee WHERE trip_id = ? ORDER BY id`, tripId),
   ]);
 
   // In che città sei quel giorno (per cercare "Shinjuku, Tokyo" e non solo "Shinjuku")
@@ -39,7 +43,8 @@ mappaRouter.get("/trips/:id/mappa", async (req, res) => {
     citta: stops.map((s) => ricerche(s.city, null, null)),
     hotel: hotel.map((h) => ricerche(h.title, h.place, cittaDel(h.date))),
     // Prima il nome dell'attività nella sua zona ("Ramen da Fuunji, Shinjuku, Tokyo"), poi solo la zona
-    attivita: attivita.map((a) => ricerche(a.title, a.place, cittaDel(a.date))),
+    // (non per quelle col posto scelto dai suggerimenti: hanno già le coordinate)
+    attivita: attivita.map((a) => (a.lat === null ? ricerche(a.title, a.place, cittaDel(a.date)) : [])),
   };
   const domande = Math.min(8, Math.max(0, Number(req.query.cerca ?? 8) || 0));
   const budget = await giaCercati(Object.values(prove).flat(2), domande);
@@ -55,8 +60,14 @@ mappaRouter.get("/trips/:id/mappa", async (req, res) => {
     await aggiungi(prove.citta[i], { tipo: "citta", id: s.id, titolo: s.city, sotto: null, data: s.start, fine: s.end, ora: null });
   for (const [i, h] of hotel.entries())
     await aggiungi(prove.hotel[i], { tipo: "hotel", id: h.id, titolo: h.title, sotto: h.place, data: h.date, fine: h.end_date, ora: null });
-  for (const [i, a] of attivita.entries())
-    await aggiungi(prove.attivita[i], { tipo: "attivita", id: a.id, titolo: a.title, sotto: a.place, data: a.date, fine: null, ora: a.time });
+  for (const [i, a] of attivita.entries()) {
+    const p = { tipo: "attivita" as const, id: a.id, titolo: a.title, sotto: a.place, data: a.date, fine: null, ora: a.time };
+    if (a.lat !== null) punti.push({ ...p, lat: a.lat, lng: a.lng, preciso: true });
+    else await aggiungi(prove.attivita[i], p);
+  }
+  // Le idee hanno sempre le coordinate: le hai scelte sulla mappa. data vuota = non ancora in un giorno
+  for (const d of idee)
+    punti.push({ tipo: "idea", id: d.id, titolo: d.nome, sotto: d.zona, etichetta: d.tipo, foto: d.foto, data: "", fine: null, ora: null, lat: d.lat, lng: d.lng, preciso: true });
 
   res.json({ punti, mancano });
 });

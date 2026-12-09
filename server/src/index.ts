@@ -27,6 +27,7 @@ import { invitiRouter } from "./routes/inviti";
 import { speseRouter } from "./routes/spese";
 import { allegatiRouter } from "./routes/allegati";
 import { mappaRouter } from "./routes/mappa";
+import { ideeRouter } from "./routes/idee";
 import { richiediLogin } from "./login";
 import { controllaViaggio } from "./viaggio";
 import { mandaPromemoria } from "./notifiche";
@@ -55,7 +56,7 @@ app.get("/api/cron/promemoria", async (req, res) => {
 
 app.use("/api", richiediLogin, controllaViaggio);
 
-app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter, meRouter, invitiRouter, speseRouter, allegatiRouter, mappaRouter);
+app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter, meRouter, invitiRouter, speseRouter, allegatiRouter, mappaRouter, ideeRouter);
 
 // Avvia il server e lo mette in ascolto sulla porta
 app.listen(PORT, () => console.log(`Server su http://localhost:${PORT}`));

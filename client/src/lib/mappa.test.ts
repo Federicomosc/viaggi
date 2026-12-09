@@ -2,7 +2,7 @@
 // Test di cosa mostra la mappa: si lanciano con `npm test` (cartella client/)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { staccaDoppi, vista, type Punto } from "./mappa.ts";
+import { centroDelGiorno, giornoVicino, staccaDoppi, vista, type Punto } from "./mappa.ts";
 
 const p = (tipo: Punto["tipo"], titolo: string, data: string, fine: string | null = null, ora: string | null = null) =>
   ({ tipo, id: 0, titolo, sotto: null, data, fine, ora, preciso: true, lat: 35, lng: 139 }) as Punto;
@@ -41,4 +41,35 @@ test("i posti nello stesso punto si allargano, il primo resta dov'è", () => {
   assert.deepEqual(a, { lat: 35, lng: 139 });
   assert.notDeepEqual(b, a);
   assert.notDeepEqual(c, b);
+});
+
+test("le idee: da sole nella vista Idee, insieme al resto in Tutto, mai in un giorno", () => {
+  const idea = { ...p("idea", "Fuunji", ""), id: 9 };
+  assert.deepEqual(vista([...punti, idea], "idee").segni.map((s) => s.titolo), ["Fuunji"]);
+  assert.ok(vista([...punti, idea], null).segni.some((s) => s.tipo === "idea"));
+  assert.ok(!vista([...punti, idea], "2027-04-13").segni.some((s) => s.tipo === "idea"));
+});
+
+test("un posto va nel giorno in cui sei già più vicino", () => {
+  const qui = (titolo: string, data: string, lat: number, lng: number, tipo: Punto["tipo"] = "attivita") =>
+    ({ ...p(tipo, titolo, data, tipo === "citta" ? "2027-04-15" : null, "10:00"), lat, lng }) as Punto;
+  const lista = [
+    qui("Tokyo", "2027-04-12", 35.68, 139.76, "citta"),
+    qui("Shinjuku", "2027-04-12", 35.69, 139.70),
+    qui("Asakusa", "2027-04-13", 35.71, 139.79),
+  ];
+  const giorni = ["2027-04-12", "2027-04-13", "2027-04-14"];
+  assert.equal(giornoVicino(lista, giorni, { lat: 35.712, lng: 139.796 }), "2027-04-13");   // vicino ad Asakusa
+  assert.equal(giornoVicino(lista, giorni, { lat: 35.69, lng: 139.701 }), "2027-04-12");    // vicino a Shinjuku
+  assert.equal(giornoVicino([], giorni, { lat: 35, lng: 139 }), null);
+});
+
+test("i consigli di un giorno: in mezzo alle attività, se no l'hotel, se no la città", () => {
+  const conAttivita = punti.map((x) => (x.titolo === "Museo" ? { ...x, lat: 36, lng: 140 } : x));
+  const centro = centroDelGiorno(conAttivita, "2027-04-13")!;   // tre attività: due a 35, una a 36
+  assert.equal(centro.lat.toFixed(3), "35.333");
+  assert.equal(centro.nome, "le attività del giorno");
+  assert.equal(centroDelGiorno(punti, "2027-04-12")?.nome, "Gracery");
+  assert.equal(centroDelGiorno(punti, "2027-04-17")?.nome, "Kyoto");
+  assert.equal(centroDelGiorno(punti, "2027-05-01"), null);
 });

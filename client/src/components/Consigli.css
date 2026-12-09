@@ -1,0 +1,84 @@
+.consigli-nota {
+  margin: -8px 0 14px;
+}
+
+/* La fila delle schede con la foto: due alla volta, dentro i margini della sezione; le altre si scorrono */
+.consigli {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0 0 4px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.consiglio {
+  flex: none;
+  width: calc((100% - 12px) / 2);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  scroll-snap-align: start;
+}
+
+.consiglio img {
+  width: 100%;
+  height: 120px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--fondo);
+}
+
+.consiglio strong {
+  font-size: 15px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.consiglio-tipo {
+  color: var(--grafite);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.consiglio-bottoni {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.consiglio-bottoni button {
+  height: 34px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1.5px solid var(--nero);
+  border-radius: 999px;
+  background: var(--bianco);
+  color: var(--nero);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.consiglio-bottoni .principale {
+  flex: 1;
+  border-color: var(--rosso);
+  background: var(--rosso);
+  color: var(--su-rosso);
+}
+
+.consiglio-fatto {
+  line-height: 34px;
+  color: var(--rosso-testo);
+  font-size: 13px;
+  font-weight: 600;
+}

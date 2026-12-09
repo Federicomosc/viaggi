@@ -1,14 +1,17 @@
-// Cosa mostrare sulla mappa: tutto il viaggio, o un giorno solo con le attività in ordine.
+// Cosa mostrare sulla mappa: tutto il viaggio, un giorno solo con le attività in ordine, o le idee.
 // (La parte senza cartina, così si può provare: mappa.test.ts)
 
 export type Punto = {
-  tipo: "citta" | "hotel" | "attivita";
+  // idea = posto salvato, non ancora in un giorno. trovato = risultato di una ricerca, non ancora salvato
+  tipo: "citta" | "hotel" | "attivita" | "idea" | "trovato";
   id: number;
   titolo: string;
   sotto: string | null;   // la zona, es. "Shinjuku"
   data: string;
   fine: string | null;    // città e hotel: l'ultimo giorno
   ora: string | null;     // attività: a che ora
+  etichetta?: string | null;   // idee e posti trovati: il tipo di posto, es. "Ristorante"
+  foto?: string | null;        // idee e posti trovati: l'immagine di Wikipedia, se c'è
   preciso: boolean;       // false = trovata solo la zona, non il posto esatto
   lat: number;
   lng: number;
@@ -17,12 +20,14 @@ export type Punto = {
 // numero: la posizione nel giro del giorno (1, 2, 3...). altreDate: la stessa città o lo stesso hotel più volte
 export type Segnaposto = Punto & { numero?: number; altreDate?: [string, string | null][] };
 
+// giorno: null = tutto il viaggio, "idee" = solo le idee, altrimenti "AAAA-MM-GG"
 export function vista(punti: Punto[], giorno: string | null): { segni: Segnaposto[]; linea: Punto[] } {
+  if (giorno === "idee") return { segni: punti.filter((p) => p.tipo === "idea"), linea: [] };
   if (!giorno) {
     // Tutto il viaggio: ogni città e ogni hotel una volta sola (con tutte le sue date), le attività come puntini
     const segni: Segnaposto[] = [];
     for (const p of punti) {
-      const uguale = p.tipo !== "attivita" && segni.find((s) => s.tipo === p.tipo && s.titolo === p.titolo);
+      const uguale = (p.tipo === "citta" || p.tipo === "hotel") && segni.find((s) => s.tipo === p.tipo && s.titolo === p.titolo);
       if (uguale) (uguale.altreDate ??= []).push([p.data, p.fine]);
       else segni.push({ ...p });
     }
@@ -52,4 +57,37 @@ export function staccaDoppi<T extends { lat: number; lng: number }>(lista: T[]):
     const r = 0.0006 * Math.ceil(n / 6);   // circa 60 metri
     return { ...p, lat: p.lat + r * Math.sin(angolo), lng: p.lng + r * Math.cos(angolo) };
   });
+}
+
+// In che giorno conviene mettere un posto: quello in cui sei già più vicino
+// (alle attività del giorno, all'hotel della notte, o almeno alla città di quel giorno)
+export function giornoVicino(punti: Punto[], giorni: string[], dove: { lat: number; lng: number }): string | null {
+  // Distanza "a occhio": per scegliere il giorno più vicino non serve la formula esatta
+  const lontano = (p: { lat: number; lng: number }) => (p.lat - dove.lat) ** 2 + ((p.lng - dove.lng) * Math.cos((dove.lat * Math.PI) / 180)) ** 2;
+  let meglio: string | null = null;
+  let minimo = Infinity;
+  for (const g of giorni) {
+    const { segni } = vista(punti, g);
+    const citta = punti.filter((p) => p.tipo === "citta" && p.data <= g && g <= (p.fine ?? p.data));
+    const vicini = segni.length ? segni : citta;
+    for (const p of vicini) {
+      if (lontano(p) < minimo) {
+        minimo = lontano(p);
+        meglio = g;
+      }
+    }
+  }
+  return meglio;
+}
+
+// Dove sei quel giorno, per i consigli: in mezzo alle attività con un luogo, se no l'hotel, se no la città
+export function centroDelGiorno(punti: Punto[], giorno: string): { lat: number; lng: number; nome: string } | null {
+  const { segni } = vista(punti, giorno);
+  const attivita = segni.filter((s) => s.tipo === "attivita");
+  if (attivita.length) {
+    const media = (k: "lat" | "lng") => attivita.reduce((tot, s) => tot + s[k], 0) / attivita.length;
+    return { lat: media("lat"), lng: media("lng"), nome: attivita.length === 1 ? attivita[0].titolo : "le attività del giorno" };
+  }
+  const posto = segni.find((s) => s.tipo === "hotel") ?? punti.find((p) => p.tipo === "citta" && p.data <= giorno && giorno <= (p.fine ?? p.data));
+  return posto ? { lat: posto.lat, lng: posto.lng, nome: posto.titolo } : null;
 }
