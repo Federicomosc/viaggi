@@ -6,6 +6,7 @@ import { una, esegui } from "./db";
 import { nuovoCodice } from "./invito";
 import { permesso } from "./viaggio";
 import { salvaSpesa, leggiSpese } from "./routes/spese";
+import { destinatari } from "./notifiche";
 import type { DatiSpesa } from "./conti";
 
 if (process.env.DATABASE_URL?.includes("ep-rapid-boat-bj5pnn2c")) {
@@ -73,4 +74,9 @@ test("una spesa di un altro viaggio non si tocca, e chi è fuori non la vede", a
   assert.equal(await salvaSpesa(viaggio, "sp-a", cena(), sua), "Spesa non trovata");
   assert.equal((await leggiSpese(altro)).spese[0].titolo, "Cena");
   assert.equal(await permesso("sp-b", "spese", sua), null);
+});
+
+test("la notifica va solo agli altri del viaggio, non a chi ha aggiunto né a chi è fuori", async () => {
+  await esegui("INSERT INTO notifiche_token (token, uid) VALUES ('tok-sp-a', 'sp-a'), ('tok-sp-b', 'sp-b'), ('tok-sp-c', 'sp-c')");
+  assert.deepEqual(await destinatari(viaggio, "sp-a"), [{ token: "tok-sp-b", viaggio: "Prova", autore: "Anna" }]);
 });

@@ -165,3 +165,11 @@ CREATE TABLE IF NOT EXISTS allegati (
   creato_da   TEXT NOT NULL REFERENCES utenti(uid),
   creato_il   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Notifiche: l'indirizzo di ogni telefono o browser dove hai attivato le notifiche (lo dà Firebase).
+-- Una persona può averne più di uno (telefono e Mac). Se sullo stesso telefono entra un altro, passa a lui.
+CREATE TABLE IF NOT EXISTS notifiche_token (
+  token     TEXT PRIMARY KEY,
+  uid       TEXT NOT NULL REFERENCES utenti(uid) ON DELETE CASCADE,
+  creato_il TIMESTAMPTZ NOT NULL DEFAULT now()
+);

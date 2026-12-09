@@ -9,6 +9,7 @@ import { oggi } from "../lib/date";
 import { statistiche, testoStatistiche } from "../lib/statistiche";
 import { ACCENTI, TEMI, applicaAspetto, type Aspetto } from "../lib/aspetto";
 import { esci } from "../lib/firebase";
+import { attivaNotifiche, notificheSupportate } from "../lib/notifiche";
 import "./AccountPage.css";
 
 type Props = {
@@ -18,6 +19,18 @@ type Props = {
 
 function AccountPage({ profilo, onCambia }: Props) {
   const [trips, setTrips] = useState<Trip[]>([]);
+  // Le notifiche su questo telefono. "spente" = c'è il bottone per attivarle
+  const [notifiche, setNotifiche] = useState<"spente" | "attendo" | "attive" | "negate" | "errore" | "no">("spente");
+  useEffect(() => {
+    notificheSupportate().then((si) => {
+      if (!si) setNotifiche("no");
+      else if (Notification.permission === "denied") setNotifiche("negate");
+    });
+  }, []);
+  async function attiva() {
+    setNotifiche("attendo");
+    setNotifiche(await attivaNotifiche().catch((e) => { console.error(e); return "errore" as const; }));
+  }
   useEffect(() => {
     carica("/api/trips").then(setTrips);
   }, []);
@@ -116,6 +129,19 @@ function AccountPage({ profilo, onCambia }: Props) {
           ))}
         </div>
 
+      </section>
+
+      <section className="sezione">
+        <h2>Notifiche</h2>
+        {notifiche === "no" && <p className="nota">Su iPhone le notifiche arrivano solo se aggiungi Kippu alla schermata Home: in Safari tocca Condividi → Aggiungi alla schermata Home, poi apri Kippu da lì.</p>}
+        {notifiche === "negate" && <p className="nota">Le notifiche sono bloccate: riattivale dalle impostazioni del browser o del telefono.</p>}
+        {notifiche === "attive" && <p className="nota">Attive su questo dispositivo: ti è appena arrivata una notifica di prova.</p>}
+        {notifiche === "errore" && <p className="nota">Non sono riuscito ad attivarle. Riprova tra poco.</p>}
+        {(notifiche === "spente" || notifiche === "errore" || notifiche === "attendo") && (
+          <button type="button" className="filtro" disabled={notifiche === "attendo"} onClick={attiva}>
+            {notifiche === "attendo" ? "Attivo..." : "Attiva notifiche"}
+          </button>
+        )}
       </section>
 
       <section className="sezione">

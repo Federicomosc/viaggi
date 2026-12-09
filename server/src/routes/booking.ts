@@ -9,6 +9,7 @@
 
 import { Router } from "express";
 import { tutte, una, rottaElimina, trovaViaggio } from "../db";
+import { avvisaViaggio } from "../notifiche";
 
 export const bookingsRouter = Router();
 
@@ -92,6 +93,8 @@ bookingsRouter.post("/trips/:id/bookings", async (req, res) => {
     end_date || null, place || null, origin_city || null, destination_city || null,
     baggage || null, duration || null
   );
+  const COSA: Record<string, string> = { volo: "il volo", hotel: "l'hotel", treno: "il treno", altro: "la prenotazione" };
+  await avvisaViaggio(tripId, res.locals.utente.uid, `ha aggiunto ${COSA[type]} "${title}"`, `/trips/${tripId}/prenotazioni`);
   res.status(201).json(booking);
 });
 

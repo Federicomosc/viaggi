@@ -17,6 +17,7 @@ import { tutte, una, transazione, rottaElimina } from "../db";
 import { cambiDel } from "../cambi";
 import { controllaSpesa, partiDi, type DatiSpesa } from "../conti";
 import { VALUTE } from "../valute";
+import { avvisaViaggio, prezzo } from "../notifiche";
 
 export const speseRouter = Router();
 
@@ -154,7 +155,13 @@ speseRouter.get("/trips/:id/spese", async (_req, res) => {
 });
 
 speseRouter.post("/trips/:id/spese", async (req, res) => {
-  rispondi(res, await salvaSpesa(res.locals.viaggio.id, res.locals.utente.uid, leggiDati(req.body)), 201);
+  const tripId = res.locals.viaggio.id;
+  const dati = leggiDati(req.body);
+  const id = await salvaSpesa(tripId, res.locals.utente.uid, dati);
+  if (typeof id === "number") {   // salvata: gli altri del viaggio ricevono la notifica
+    await avvisaViaggio(tripId, res.locals.utente.uid, `ha aggiunto "${dati.titolo}" · ${prezzo(dati.importo, dati.valuta)}`, `/trips/${tripId}/spese`);
+  }
+  rispondi(res, id, 201);
 });
 
 speseRouter.put("/spese/:id", async (req, res) => {
