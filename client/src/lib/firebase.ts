@@ -1,7 +1,7 @@
 // Il collegamento a Firebase, che si occupa del login con Google e delle notifiche.
 // I valori stanno in client/.env.local (vedi .env.example).
 import { initializeApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, type User } from "firebase/auth";
 import { dimenticaAspetto } from "./aspetto";
 
 export const app = initializeApp({
@@ -13,6 +13,13 @@ export const app = initializeApp({
 });
 
 export const auth = getAuth(app);
+
+// Solo in sviluppo: con VITE_LOGIN_LOCALE=<il tuo uid> in client/.env.local entri senza Google
+// (il server deve avere lo stesso uid in LOGIN_LOCALE). Online non vale: lì DEV è false.
+const uidLocale = import.meta.env.DEV ? import.meta.env.VITE_LOGIN_LOCALE : undefined;
+export const utenteLocale = uidLocale ? ({ uid: uidLocale } as User) : null;
+// Chi sei: l'utente di Firebase, o quello finto in locale
+export const chiSono = () => auth.currentUser ?? utenteLocale;
 
 export const entra = () => signInWithPopup(auth, new GoogleAuthProvider());
 // All'uscita torna anche l'aspetto predefinito: chi entra dopo non vede i tuoi colori

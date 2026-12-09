@@ -1,12 +1,13 @@
 // Le richieste al server, scritte una volta sola.
 import { useState } from "react";
-import { auth, esci } from "./firebase";
+import { auth, esci, utenteLocale } from "./firebase";
 
 // fetch con il "pass" del login. Se il server dice che il pass non va (401),
 // mostra il motivo e ti fa uscire. Un 403 invece è "questo non puoi farlo"
 // (es. eliminare un viaggio non tuo): ci pensa chi ha fatto la richiesta.
 async function chiedi(url: string, init: RequestInit = {}) {
-  const token = await auth.currentUser?.getIdToken();   // si rinnova da solo quando scade
+  // si rinnova da solo quando scade; in locale il server non lo guarda
+  const token = utenteLocale ? "locale" : await auth.currentUser?.getIdToken();
   const res = await fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
   if (res.status === 401) {
     alert((await res.clone().json()).error);

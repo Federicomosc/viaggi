@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router";
 import type { CategoriaSpesa, Divisione, PersonaSpese, Spesa, SpeseViaggio, Trip } from "../lib/types";
 import { carica, elimina, invia } from "../lib/api";
-import { auth } from "../lib/firebase";
+import { chiSono } from "../lib/firebase";
 import { oggi } from "../lib/date";
 import { VALUTE, decimali } from "../lib/valute";
 import { CATEGORIE, converti, partiDi, soldi } from "../lib/spese";
@@ -32,7 +32,7 @@ function ModuloSpesa() {
   const trip = useOutletContext<Trip>();
   const { spesaId } = useParams();
   const navigate = useNavigate();
-  const io = auth.currentUser?.uid ?? "";
+  const io = chiSono()?.uid ?? "";
   const indietro = () => navigate("../spese");
 
   const [dati, setDati] = useState<SpeseViaggio | null>(null);

@@ -5,7 +5,7 @@ import { periodo, durata, giorni, contoAllaRovescia } from "../lib/date";
 import { carica, elimina, invia, useModulo } from "../lib/api";
 import Icona, { type NomeIcona } from "../components/Icona";
 import CampiViaggio from "../components/CampiViaggio";
-import { auth } from "../lib/firebase";
+import { chiSono } from "../lib/firebase";
 import { contiAperti } from "../lib/spese";
 import "./TripDetailPage.css";
 
@@ -114,7 +114,7 @@ function TripDetailPage() {
 
   // Chi non ha creato il viaggio non lo elimina: ne esce (il viaggio resta agli altri)
   async function handleEsci() {
-    const aperti = contiAperti(await carica(`/api/trips/${id}/spese`), auth.currentUser?.uid ?? "").replaceAll("deve", "devi");
+    const aperti = contiAperti(await carica(`/api/trips/${id}/spese`), chiSono()?.uid ?? "").replaceAll("deve", "devi");
     const avviso = aperti ? `\n\nAttenzione: nelle spese ${aperti}. Gli altri vedranno ancora i conti, tu no.` : "";
     if (!confirm(`Uscire da "${trip?.name}"? Per rientrare ti servirà di nuovo il link d'invito.${avviso}`)) return;
     const members: Member[] = await carica(`/api/trips/${id}/members`);

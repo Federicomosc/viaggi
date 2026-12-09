@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router";
 import type { PersonaSpese, Rimborso, Spesa, SpeseViaggio, Trip } from "../lib/types";
 import { carica, elimina, invia } from "../lib/api";
-import { auth } from "../lib/firebase";
+import { chiSono } from "../lib/firebase";
 import { elencoGiorni, giornoBreve, oggi } from "../lib/date";
 import { VALUTE } from "../lib/valute";
 import { CATEGORIE, chiDeveAChi, converti, inTutto, inVista, perCategoria, perGiorno, saldi, soldi, type Debito } from "../lib/spese";
@@ -34,7 +34,7 @@ function Spese() {
   if (!dati) return <p className="caricamento">Caricamento...</p>;
   if ("error" in dati) return <p className="caricamento">{String(dati.error)}</p>;
 
-  const io = auth.currentUser?.uid ?? "";
+  const io = chiSono()?.uid ?? "";
   const persona = (uid: string) => dati.persone.find((p) => p.uid === uid);
   const nome = (uid: string) => (uid === io ? "Tu" : persona(uid)?.name ?? "?");
   const bilancio = saldi(dati.spese, dati.rimborsi);

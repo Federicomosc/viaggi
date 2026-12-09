@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Routes, Route, Navigate } from "react-router";
 import { onAuthStateChanged, type User } from "firebase/auth";
-import { auth } from "./lib/firebase";
+import { auth, utenteLocale } from "./lib/firebase";
 import { carica } from "./lib/api";
 import { applicaAspetto } from "./lib/aspetto";
 import type { Profilo } from "./lib/types";
@@ -22,8 +22,9 @@ import "./App.css";
 
 function App() {
   // undefined = Firebase sta ancora controllando, null = non sei entrato
-  const [utente, setUtente] = useState<User | null | undefined>(undefined);
-  useEffect(() => onAuthStateChanged(auth, setUtente), []);   // restituisce la funzione per smettere di ascoltare
+  // Con il login locale sei già dentro: niente Firebase da aspettare
+  const [utente, setUtente] = useState<User | null | undefined>(utenteLocale ?? undefined);
+  useEffect(() => (utenteLocale ? undefined : onAuthStateChanged(auth, setUtente)), []);   // restituisce la funzione per smettere di ascoltare
 
   // Il tuo profilo, chiesto al server appena entri. Vale più della copia
   // dell'aspetto nel browser (magari l'hai cambiato da un altro dispositivo).

@@ -18,7 +18,20 @@ import type { Request, Response, NextFunction } from "express";
 const chiave = process.env.FIREBASE_CHIAVE;
 initializeApp({ credential: chiave ? cert(JSON.parse(chiave)) : applicationDefault() });
 
+// Solo sul Mac: con LOGIN_LOCALE=<il tuo uid> in server/.env entri come te senza Google.
+// Su Vercel mai (lì VERCEL c'è sempre): altrimenti chiunque entrerebbe come te.
+const uidLocale = !process.env.VERCEL && process.env.LOGIN_LOCALE;
+let utenteLocale: ReturnType<ReturnType<typeof getAuth>["getUser"]> | undefined;   // chiesto a Firebase una volta sola
+
 export async function richiediLogin(req: Request, res: Response, next: NextFunction) {
+  // Solo per richieste dal Mac stesso: il server ascolta anche sul Wi-Fi, e chi sta lì non deve entrare come te
+  if (uidLocale && ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "")) {
+    const u = await (utenteLocale ??= getAuth().getUser(uidLocale));   // nome, email e foto veri, così il profilo non cambia
+    res.locals.utente = { uid: u.uid, email: u.email!.toLowerCase(), name: u.displayName, foto: u.photoURL ?? null };
+    next();
+    return;
+  }
+
   const header = req.headers.authorization ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!token) {
