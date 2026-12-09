@@ -103,26 +103,30 @@ export async function salvaSpesa(tripId: number, uid: string, d: DatiSpesa, id?:
 
 // Tutto quello che serve alla scheda Spese. NUMERIC arriva da pg come testo: ::float8 lo fa numero
 export async function leggiSpese(tripId: number) {
-  const spese = await tutte(
-    `SELECT id, trip_id, titolo, categoria, data, importo::float8 AS importo, valuta, divisione, cambio_del, creata_da
-     FROM spese WHERE trip_id = ? ORDER BY data DESC, id DESC`, tripId);
-  const pagatori = await tutte(
-    "SELECT p.spesa_id, p.uid, p.importo::float8 AS importo FROM spese_pagatori p JOIN spese s ON s.id = p.spesa_id WHERE s.trip_id = ?", tripId);
-  const quote = await tutte(
-    "SELECT q.spesa_id, q.uid, q.valore::float8 AS valore, q.importo::float8 AS importo FROM spese_quote q JOIN spese s ON s.id = q.spesa_id WHERE s.trip_id = ?", tripId);
-  const rimborsi = await tutte(
-    "SELECT id, trip_id, da, a, importo::float8 AS importo, valuta, data, creato_da FROM rimborsi WHERE trip_id = ? ORDER BY data DESC, id DESC", tripId);
+  // Le domande partono tutte insieme: ognuna è un viaggio fino al database, così si aspetta una volta sola
+  const [spese, pagatori, quote, rimborsi, righeCambi, diOggi, membri, comparsiNelleSpese] = await Promise.all([
+    tutte(
+      `SELECT id, trip_id, titolo, categoria, data, importo::float8 AS importo, valuta, divisione, cambio_del, creata_da
+       FROM spese WHERE trip_id = ? ORDER BY data DESC, id DESC`, tripId),
+    tutte(
+      "SELECT p.spesa_id, p.uid, p.importo::float8 AS importo FROM spese_pagatori p JOIN spese s ON s.id = p.spesa_id WHERE s.trip_id = ?", tripId),
+    tutte(
+      "SELECT q.spesa_id, q.uid, q.valore::float8 AS valore, q.importo::float8 AS importo FROM spese_quote q JOIN spese s ON s.id = q.spesa_id WHERE s.trip_id = ?", tripId),
+    tutte(
+      "SELECT id, trip_id, da, a, importo::float8 AS importo, valuta, data, creato_da FROM rimborsi WHERE trip_id = ? ORDER BY data DESC, id DESC", tripId),
+    tutte<{ data: string; valuta: string; per_euro: number }>(
+      "SELECT data, valuta, per_euro FROM cambi WHERE data IN (SELECT cambio_del FROM spese WHERE trip_id = ?)", tripId),
+    cambiDel(oggi(), oggi()).catch(() => null),
+    nelViaggio(tripId),
+    comparsi(tripId),
+  ]);
 
   // I cambi di ogni giorno usato, più quelli di oggi (per "≈ in tutto" e per saldare in un'altra valuta)
   const cambi: Record<string, Record<string, number>> = {};
-  for (const r of await tutte<{ data: string; valuta: string; per_euro: number }>(
-    "SELECT data, valuta, per_euro FROM cambi WHERE data IN (SELECT cambio_del FROM spese WHERE trip_id = ?)", tripId)) {
-    (cambi[r.data] ??= {})[r.valuta] = r.per_euro;
-  }
-  const diOggi = await cambiDel(oggi(), oggi()).catch(() => null);
+  for (const r of righeCambi) (cambi[r.data] ??= {})[r.valuta] = r.per_euro;
   if (diOggi) cambi.oggi = diOggi.cambi;
 
-  const chi = [...new Set([...(await nelViaggio(tripId)), ...(await comparsi(tripId))])];
+  const chi = [...new Set([...membri, ...comparsiNelleSpese])];
   const persone = await tutte(
     `SELECT uid, nome AS name, foto, EXISTS (SELECT 1 FROM members m WHERE m.trip_id = ? AND m.uid = u.uid) AS nel_viaggio
      FROM utenti u WHERE uid = ANY(?::text[])`, tripId, chi);
