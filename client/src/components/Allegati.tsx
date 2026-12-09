@@ -151,7 +151,7 @@ export function Documenti({ tripId }: { tripId: number }) {
   return (
     <>
       <section className="sezione">
-        <h2 className="doc-titolo">Documenti</h2>
+        <h2>Documenti</h2>
         <p className="doc-sottotitolo">Passaporti, assicurazione, visti: li vede chi viaggia con te.</p>
         <ScegliFile className="campo-aggiungi" onFile={async (f) => void ((await mandaFile(f, tripId, null)) && ricarica())}>
           {(carico) => <><Icona nome="piu" size={20} />{carico ? "Carico..." : "Aggiungi un documento"}</>}
@@ -165,7 +165,7 @@ export function Documenti({ tripId }: { tripId: number }) {
 
       {conBiglietti.length > 0 && (
         <section className="sezione">
-          <h2 className="doc-titolo">Biglietti</h2>
+          <h2>Biglietti</h2>
           <p className="doc-sottotitolo">Quelli allegati alle prenotazioni. Si cambiano da Prenotazioni.</p>
           {conBiglietti.map((b) => (
             <div key={b.id} className="doc-gruppo">

@@ -78,8 +78,9 @@
   border-top: 1px solid var(--linea);
 }
 
+/* Il giorno sta sopra a Mattina, Pomeriggio e Sera: un po' più grande di loro */
 .giorno-titolo h2 {
-  font-size: 22px;
+  font-size: 26px;
 }
 
 /* ---------- Le attività ---------- */

@@ -111,8 +111,9 @@ h1 {
   font-size: 30px;
 }
 
+/* I titoli delle sezioni: grandi, così si capisce subito dove sei */
 h2 {
-  font-size: 18px;
+  font-size: 22px;
 }
 
 p {
@@ -150,5 +151,5 @@ select {
 .sezione {
   background: var(--bianco);
   margin-top: 8px;
-  padding: 18px 20px 20px;
+  padding: 22px 20px 24px;
 }

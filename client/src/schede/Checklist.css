@@ -158,13 +158,9 @@
   cursor: pointer;
 }
 
-/* Le misure del prototipo: "Modifica" non allunga la riga, i gruppi sono più stretti */
+/* "Modifica" non allunga la riga del conteggio */
 .pronte .aggiungi {
   margin-block: -12px;
-}
-
-.gruppo-valigia {
-  padding-bottom: 6px;
 }
 
 .gruppo-valigia .sezione-testa {

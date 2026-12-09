@@ -68,10 +68,6 @@
 /* =============================================================
    LA PAGINA DOCUMENTI: titoli grandi, righe con il quadratino del tipo
    ============================================================= */
-.doc-titolo {
-  font-size: 26px;
-}
-
 .doc-sottotitolo {
   margin: 6px 0 16px;
   font-size: 14px;
