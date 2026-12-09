@@ -4,7 +4,7 @@
 .mappa {
   position: fixed;
   top: 52px;                                            /* sotto la barra sottile */
-  bottom: calc(60px + env(safe-area-inset-bottom));     /* sopra la barra delle schede */
+  bottom: calc(62px + var(--sotto));                     /* sopra la barra delle schede (TripDetailPage.css) */
   left: 0;
   right: 0;
   z-index: 1;

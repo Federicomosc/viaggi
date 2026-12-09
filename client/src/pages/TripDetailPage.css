@@ -230,7 +230,7 @@
   margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  padding-bottom: env(safe-area-inset-bottom);   /* sopra la lineetta dell'iPhone */
+  padding-bottom: var(--sotto);
   background: var(--bianco);
   border-top: 1px solid var(--linea);
   clip-path: inset(-40px 0 0 0);  /* l'onda può salire sopra la barra, ma non uscire dai lati */
@@ -243,7 +243,7 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 10px 0 8px;
+  padding: 10px 0;
   color: var(--grafite);
   font-size: 11px;
   line-height: 1.2;
@@ -310,7 +310,9 @@
 
 /* Il contenuto finisce sopra la barra, non sotto */
 .viaggio {
-  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  /* Lo spazio sotto la barra delle schede: quello della lineetta dell'iPhone, e almeno 10px sugli altri telefoni */
+  --sotto: max(10px, env(safe-area-inset-bottom));
+  padding-bottom: calc(86px + var(--sotto));
 }
 
 /* "‹ Altro" sopra a Spese e Valigia */

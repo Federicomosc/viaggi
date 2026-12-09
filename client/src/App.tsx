@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Routes, Route, Navigate } from "react-router";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth, utenteLocale } from "./lib/firebase";
@@ -17,7 +17,8 @@ import Checklist from "./schede/Checklist";
 import Spese from "./schede/Spese";
 import ModuloSpesa from "./schede/ModuloSpesa";
 import Altro, { PaginaDocumenti } from "./schede/Altro";
-import Mappa from "./schede/Mappa";
+// La mappa (con la libreria della cartina) si scarica solo quando la apri: il resto dell'app parte prima
+const Mappa = lazy(() => import("./schede/Mappa"));
 import "./App.css";
 
 function App() {
@@ -88,7 +89,7 @@ function App() {
         <Route path="spese/nuova" element={<ModuloSpesa />} />
         <Route path="spese/:spesaId" element={<ModuloSpesa />} />
         <Route path="altro" element={<Altro />} />
-        <Route path="mappa" element={<Mappa />} />
+        <Route path="mappa" element={<Suspense fallback={<p className="caricamento">Caricamento...</p>}><Mappa /></Suspense>} />
         <Route path="altro/documenti" element={<PaginaDocumenti />} />
       </Route>
     </Routes>

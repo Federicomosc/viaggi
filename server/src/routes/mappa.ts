@@ -1,13 +1,15 @@
 // =============================================================
 //  ROTTE: MAPPA
 //
-//  GET /api/trips/:id/mappa → i punti da mettere sulla mappa: le città del percorso,
-//                             gli hotel e le attività che hanno un luogo
+//  GET /api/trips/:id/mappa?cerca=N → i punti da mettere sulla mappa: le città del percorso,
+//                             gli hotel e le attività che hanno un luogo.
+//                             cerca = quanti luoghi nuovi chiedere a OpenStreetMap (0-8, uno al secondo):
+//                             con 0 risponde subito con quelli già noti, e "mancano" dice quanti restano
 // =============================================================
 
 import { Router } from "express";
 import { tutte } from "../db";
-import { ricerche, trovaPrimo, type Coordinate } from "../luoghi";
+import { giaCercati, ricerche, trovaPrimo, type Coordinate } from "../luoghi";
 
 export const mappaRouter = Router();
 
@@ -33,9 +35,14 @@ mappaRouter.get("/trips/:id/mappa", async (req, res) => {
   // In che città sei quel giorno (per cercare "Shinjuku, Tokyo" e non solo "Shinjuku")
   const cittaDel = (giorno: string) => stops.find((s) => s.start <= giorno && giorno <= s.end)?.city ?? null;
 
-  // shortcut: al massimo 12 domande nuove per volta (OpenStreetMap vuole una domanda al secondo),
-  // gli altri luoghi arrivano riaprendo la mappa; se i viaggi diventano grandi, cercarli quando si salvano
-  const budget = { domande: 12 };
+  const prove = {
+    citta: stops.map((s) => ricerche(s.city, null, null)),
+    hotel: hotel.map((h) => ricerche(h.title, h.place, cittaDel(h.date))),
+    // Prima il nome dell'attività nella sua zona ("Ramen da Fuunji, Shinjuku, Tokyo"), poi solo la zona
+    attivita: attivita.map((a) => ricerche(a.title, a.place, cittaDel(a.date))),
+  };
+  const domande = Math.min(8, Math.max(0, Number(req.query.cerca ?? 8) || 0));
+  const budget = await giaCercati(Object.values(prove).flat(2), domande);
   const punti: Punto[] = [];
   let mancano = 0;
   const aggiungi = async (testi: string[], p: Omit<Punto, "lat" | "lng" | "preciso">) => {
@@ -44,13 +51,12 @@ mappaRouter.get("/trips/:id/mappa", async (req, res) => {
     else if (dove === undefined) mancano++;
   };
 
-  for (const s of stops)
-    await aggiungi(ricerche(s.city, null, null), { tipo: "citta", id: s.id, titolo: s.city, sotto: null, data: s.start, fine: s.end, ora: null });
-  for (const h of hotel)
-    await aggiungi(ricerche(h.title, h.place, cittaDel(h.date)), { tipo: "hotel", id: h.id, titolo: h.title, sotto: h.place, data: h.date, fine: h.end_date, ora: null });
-  // Prima il nome dell'attività nella sua zona ("Ramen da Fuunji, Shinjuku, Tokyo"), poi solo la zona
-  for (const a of attivita)
-    await aggiungi(ricerche(a.title, a.place, cittaDel(a.date)), { tipo: "attivita", id: a.id, titolo: a.title, sotto: a.place, data: a.date, fine: null, ora: a.time });
+  for (const [i, s] of stops.entries())
+    await aggiungi(prove.citta[i], { tipo: "citta", id: s.id, titolo: s.city, sotto: null, data: s.start, fine: s.end, ora: null });
+  for (const [i, h] of hotel.entries())
+    await aggiungi(prove.hotel[i], { tipo: "hotel", id: h.id, titolo: h.title, sotto: h.place, data: h.date, fine: h.end_date, ora: null });
+  for (const [i, a] of attivita.entries())
+    await aggiungi(prove.attivita[i], { tipo: "attivita", id: a.id, titolo: a.title, sotto: a.place, data: a.date, fine: null, ora: a.time });
 
   res.json({ punti, mancano });
 });

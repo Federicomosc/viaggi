@@ -5,7 +5,7 @@
 //  Per questo ogni testo cercato finisce nella tabella luoghi, trovato o no.
 // =============================================================
 
-import { una, esegui } from "./db";
+import { tutte, esegui } from "./db";
 
 export type Coordinate = { lat: number; lng: number };
 
@@ -21,12 +21,21 @@ export function ricerche(nome: string | null, zona: string | null, citta: string
 const aspetta = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let ultimaDomanda = 0;
 
-// Le coordinate di un testo: dalla tabella se già cercato, altrimenti da OpenStreetMap.
-// undefined = non ho potuto chiedere (troppe domande per ora, o servizio giù): si riprova la prossima volta
-export async function trova(testo: string, budget: { domande: number }): Promise<Coordinate | null | undefined> {
+// Una ricerca: quante domande nuove posso fare a OpenStreetMap, e i testi già cercati (letti in una volta sola)
+export type Ricerca = { domande: number; noti: Map<string, Coordinate | null> };
+
+// I testi già cercati, con una sola domanda al database (non una per testo)
+export async function giaCercati(testi: string[], domande: number): Promise<Ricerca> {
+  const righe = await tutte<{ testo: string; lat: number | null; lng: number | null }>(
+    "SELECT testo, lat, lng FROM luoghi WHERE testo = ANY(?::text[])", [...new Set(testi.map((t) => t.toLowerCase()))]);
+  return { domande, noti: new Map(righe.map((r) => [r.testo, r.lat === null ? null : { lat: r.lat, lng: r.lng! }])) };
+}
+
+// Le coordinate di un testo: tra quelli già cercati, altrimenti da OpenStreetMap.
+// undefined = non ho potuto chiedere (domande finite per ora, o servizio giù): si riprova la prossima volta
+export async function trova(testo: string, budget: Ricerca): Promise<Coordinate | null | undefined> {
   const chiave = testo.toLowerCase();
-  const salvato = await una<{ lat: number | null; lng: number | null }>("SELECT lat, lng FROM luoghi WHERE testo = ?", chiave);
-  if (salvato) return salvato.lat === null ? null : { lat: salvato.lat, lng: salvato.lng! };
+  if (budget.noti.has(chiave)) return budget.noti.get(chiave);
 
   if (budget.domande <= 0) return undefined;
   budget.domande--;
@@ -50,12 +59,13 @@ export async function trova(testo: string, budget: { domande: number }): Promise
     "INSERT INTO luoghi (testo, lat, lng) VALUES (?, ?, ?) ON CONFLICT (testo) DO NOTHING",
     chiave, dove?.lat ?? null, dove?.lng ?? null
   );
+  budget.noti.set(chiave, dove);
   return dove;
 }
 
 // Il primo testo della lista che si trova sulla mappa.
 // preciso = trovato con il primo testo (il posto stesso), non solo con la zona
-export async function trovaPrimo(testi: string[], budget: { domande: number }) {
+export async function trovaPrimo(testi: string[], budget: Ricerca) {
   for (const [i, t] of testi.entries()) {
     const dove = await trova(t, budget);
     if (dove === undefined) return undefined;   // da riprovare più tardi

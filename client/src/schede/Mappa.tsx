@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useOutletContext } from "react-router";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { carica } from "../lib/api";
+import { carica, caricaFresco } from "../lib/api";
 import { elencoGiorni, giornoBreve, giornoLungo, giornoSettimana, oggi, periodo } from "../lib/date";
 import { staccaDoppi, vista, type Punto, type Segnaposto } from "../lib/mappa";
 import Icona, { PERCORSI } from "../components/Icona";
@@ -57,10 +57,25 @@ export default function Mappa() {
   const segnaposti = useRef<L.Marker[]>([]);
   const schede = useRef<HTMLUListElement>(null);
   const [scelto, setScelto] = useState<number | null>(null);   // il posto aperto: fumetto sulla cartina e scheda accesa
-  const inquadrata = useRef(false);   // la prima volta la cartina si inquadra di colpo, poi vola
+  // La vista già inquadrata ("tutto" o il giorno): quando arrivano altri luoghi la cartina non salta.
+  // null = mai inquadrata: la prima volta si inquadra di colpo, poi vola
+  const inquadrata = useRef<string | null>(null);
 
+  // Subito i luoghi già noti; quelli nuovi il server li cerca un po' alla volta (uno al secondo),
+  // e la cartina si riempie mentre li trova
   useEffect(() => {
-    carica(`/api/trips/${trip.id}/mappa`).then(setDati);
+    let via = false;
+    (async () => {
+      let d = await carica(`/api/trips/${trip.id}/mappa?cerca=0`);
+      if (!via) setDati(d);
+      while (!via && d.mancano > 0) {
+        const prima = d.mancano;
+        d = await caricaFresco(`/api/trips/${trip.id}/mappa?cerca=5`);
+        if (!via) setDati(d);
+        if (d.mancano >= prima) break;   // non ne trova più (servizio giù): si riprova la prossima volta
+      }
+    })();
+    return () => { via = true; };
   }, [trip.id]);
 
   // La mappa sta ferma a tutto schermo: la pagina sotto non scorre finché sei qui
@@ -83,7 +98,7 @@ export default function Mappa() {
     }).addTo(m);
     mappa.current = m;
     strato.current = L.layerGroup().addTo(m);
-    inquadrata.current = false;
+    inquadrata.current = null;
     return () => { m.remove(); mappa.current = null; };
   }, [ciSonoPunti]);
 
@@ -95,7 +110,8 @@ export default function Mappa() {
     const m = mappa.current;
     if (!m || !strato.current || !dati) return;
     strato.current.clearLayers();
-    setScelto(null);
+    setScelto(null);   // i segnaposti sono nuovi: nessuno è aperto
+    const vistaNuova = inquadrata.current !== (giorno ?? "tutto");
 
     if (linea.length > 1)
       L.polyline(staccaDoppi(linea).map((p) => [p.lat, p.lng]), { className: giorno ? "mappa-giro" : "mappa-percorso", interactive: false })
@@ -111,19 +127,20 @@ export default function Mappa() {
       return segno;
     });
 
+    if (!vistaNuova) return;   // sono solo arrivati altri luoghi: la cartina resta dov'è
+    const giaVista = inquadrata.current !== null;
+    inquadrata.current = giorno ?? "tutto";
     if (staccati.length) {
       const confini = L.latLngBounds(staccati.map((s) => [s.lat, s.lng]));
       const come = { padding: [44, 44] as L.PointTuple, maxZoom: 15, duration: 0.6 };
-      if (inquadrata.current) m.flyToBounds(confini, come);
+      if (giaVista) m.flyToBounds(confini, come);
       else m.fitBounds(confini, come);
-      inquadrata.current = true;
     } else {
       // Un giorno senza posti: la città dove sei quel giorno (o, se non c'è, tutto il viaggio)
       const citta = dati.punti.find((p) => p.tipo === "citta" && giorno && p.data <= giorno && giorno <= (p.fine ?? p.data));
-      if (citta && inquadrata.current) m.flyTo([citta.lat, citta.lng], 12, { duration: 0.6 });
+      if (citta && giaVista) m.flyTo([citta.lat, citta.lng], 12, { duration: 0.6 });
       else if (citta) m.setView([citta.lat, citta.lng], 12);
-      else if (!inquadrata.current) m.fitBounds(L.latLngBounds(dati.punti.map((p) => [p.lat, p.lng])), { padding: [44, 44] });
-      inquadrata.current = true;
+      else if (!giaVista) m.fitBounds(L.latLngBounds(dati.punti.map((p) => [p.lat, p.lng])), { padding: [44, 44] });
     }
     // staccati e linea vengono da dati e giorno
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -149,7 +166,7 @@ export default function Mappa() {
     return (
       <section className="sezione">
         <p className="nota">
-          {dati.mancano ? "Sto ancora cercando i luoghi: riapri la mappa tra poco." :
+          {dati.mancano ? `Cerco i luoghi sulla mappa… ne mancano ${dati.mancano}` :
             "Ancora niente da mostrare: aggiungi le tappe del percorso, un hotel o un'attività con il luogo."}
         </p>
       </section>
@@ -181,7 +198,7 @@ export default function Mappa() {
       <div className="mappa-spazio">
         <div ref={contenitore} className="mappa-cartina" />
 
-        {dati.mancano > 0 && <p className="mappa-avviso">Altri {dati.mancano} luoghi in arrivo: riapri la mappa tra poco</p>}
+        {dati.mancano > 0 && <p className="mappa-avviso">Cerco altri {dati.mancano} luoghi…</p>}
 
         {/* I posti, come schede sopra la cartina: si scorrono di lato */}
         <ul className="mappa-schede" ref={schede} aria-label={giorno ? giornoLungo(giorno) : "Tutto il viaggio"}>

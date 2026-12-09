@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router";
 import type { Member, Trip } from "../lib/types";
 import { periodo, durata, giorni, contoAllaRovescia } from "../lib/date";
-import { carica, elimina, invia, useModulo } from "../lib/api";
+import { carica, elimina, invia, precarica, useModulo } from "../lib/api";
 import Icona, { type NomeIcona } from "../components/Icona";
 import CampiViaggio from "../components/CampiViaggio";
 import { chiSono } from "../lib/firebase";
@@ -57,6 +57,8 @@ function TripDetailPage() {
 
   useEffect(() => {
     carica(`/api/trips/${id}`).then((r: Trip | { error: string }) => ("error" in r ? setErrore(r.error) : setTrip(r)));
+    // Intanto partono anche i dati delle schede: senza aspettare il viaggio, e già pronti quando cambi scheda
+    precarica(["bookings", "activities", "checklist", "stops", "members", "allegati", "spese", "mappa?cerca=0"].map((c) => `/api/trips/${id}/${c}`));
   }, [id]);
 
   // Guarda il titolo grande: quando esce dallo schermo, la barra sottile prende il suo posto

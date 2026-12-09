@@ -6,6 +6,8 @@ import { auth, esci, utenteLocale } from "./firebase";
 // mostra il motivo e ti fa uscire. Un 403 invece è "questo non puoi farlo"
 // (es. eliminare un viaggio non tuo): ci pensa chi ha fatto la richiesta.
 async function chiedi(url: string, init: RequestInit = {}) {
+  // Una modifica (salva, elimina, carica un file): i dati ricordati potrebbero essere vecchi
+  if (init.method && init.method !== "GET") memoria.clear();
   // si rinnova da solo quando scade; in locale il server non lo guarda
   const token = utenteLocale ? "locale" : await auth.currentUser?.getIdToken();
   const res = await fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
@@ -16,9 +18,34 @@ async function chiedi(url: string, init: RequestInit = {}) {
   return res;
 }
 
+// Le risposte già chieste, ricordate per 30 secondi: tornando su una scheda i dati ci sono subito,
+// e la stessa richiesta fatta da due parti della pagina parte una volta sola.
+// Ogni modifica le dimentica tutte (vedi chiedi), così dopo un salvataggio si vede il dato nuovo.
+const memoria = new Map<string, { quando: number; risposta: Promise<unknown> }>();
+const RICORDA_PER = 30_000;
+
 // Chiede dei dati al server: carica(`/api/trips/5/bookings`).then(setBookings)
-export function carica(url: string) {
+export function carica(url: string): Promise<any> {
+  const gia = memoria.get(url);
+  if (gia && Date.now() - gia.quando < RICORDA_PER) return gia.risposta.then(structuredClone);   // una copia: chi la cambia non tocca le altre
+
+  const risposta = chiedi(url).then(async (res) => {
+    if (!res.ok) memoria.delete(url);   // un errore non si ricorda: la prossima volta si riprova
+    return res.json();
+  });
+  risposta.catch(() => memoria.delete(url));
+  memoria.set(url, { quando: Date.now(), risposta });
+  return risposta.then(structuredClone);
+}
+
+// Come carica, ma sempre fresco dal server (es. la mappa, che si riempie un po' alla volta)
+export function caricaFresco(url: string): Promise<any> {
   return chiedi(url).then((res) => res.json());
+}
+
+// Fa partire subito le richieste di una pagina, tutte insieme: quando le schede le chiedono, sono già in arrivo
+export function precarica(urls: string[]) {
+  for (const u of urls) carica(u).catch(() => {});
 }
 
 // Manda dei dati al server (POST, PUT, PATCH) e restituisce la sua risposta.
