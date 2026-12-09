@@ -175,6 +175,8 @@
   top: 0;
   left: 0;
   right: 0;
+  max-width: 480px;
+  margin: 0 auto;                 /* centrata e larga come l'app, anche sul computer */
   z-index: 6;
   height: 52px;
   display: flex;
@@ -196,43 +198,55 @@
   position: absolute;
   left: 56px;
   right: 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
-  text-align: center;
   font-family: var(--titoli);
   font-size: 17px;
+  line-height: 1.15;
   pointer-events: none;
 }
 
-/* ---------- Le schede ----------
-   Sei schede larghe uguali: icona sopra, nome sotto. Restano attaccate in alto */
-.schede {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  background: var(--bianco);
-  border-bottom: 1px solid var(--linea);
+/* Sotto al nome del viaggio, piccola: la pagina in cui sei */
+.barra-piccola-pagina {
+  font-family: var(--testo);
+  font-size: 12px;
+  color: var(--su-blocco-tenue);
 }
 
-/* Con la barra sottile in alto, le schede si fermano subito sotto */
-.schede.sotto-barra {
-  top: 52px;
+/* ---------- Le schede, in basso ----------
+   Fisse in fondo allo schermo, larghe come l'app (sul computer non più di 480px).
+   Cinque posti uguali. Sotto la scheda aperta il bordo della barra si alza
+   in un'onda morbida, dello stesso colore della barra: quando cambi scheda, l'onda scivola. */
+.schede {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  max-width: 480px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding-bottom: env(safe-area-inset-bottom);   /* sopra la lineetta dell'iPhone */
+  background: var(--bianco);
+  border-top: 1px solid var(--linea);
+  clip-path: inset(-40px 0 0 0);  /* l'onda può salire sopra la barra, ma non uscire dai lati */
 }
 
 .schede a {
-  flex: 1 1 0;
+  position: relative;             /* sopra all'onda */
   min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 9px 0 7px;
+  gap: 4px;
+  padding: 10px 0 8px;
   color: var(--grafite);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.2;
-  border-bottom: 3px solid transparent;   /* la riga c'è sempre, ma invisibile */
 }
 
 .schede a span {
@@ -242,9 +256,69 @@
   white-space: nowrap;
 }
 
-/* La scheda aperta: NavLink le dà da solo la classe "active" */
+/* La scheda aperta: l'icona sale dentro l'onda e prende il colore d'accento, il nome è in grassetto */
+.schede a svg {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s;
+}
+
 .schede a.active {
   color: var(--nero);
   font-weight: 700;
-  border-bottom-color: var(--rosso);
+}
+
+.schede a.active svg {
+  transform: translateY(-12px);
+  color: var(--rosso-testo);
+}
+
+/* Il binario: largo quanto una scheda, si sposta di tante schede quante dice --posto */
+.schede-binario {
+  position: absolute;
+  top: -24.5px;                   /* la base dell'onda cade proprio sulla riga del bordo, e la copre */
+  left: 0;
+  width: 20%;
+  display: flex;
+  justify-content: center;        /* l'onda è più larga della scheda: sborda uguale dai due lati */
+  transform: translateX(calc(var(--posto) * 100%));
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);   /* parte svelto e si posa piano */
+  pointer-events: none;
+}
+
+.schede-onda {
+  flex: none;
+  display: block;
+}
+
+/* Dentro: il colore della barra. Sopra: la stessa riga sottile del bordo, che continua senza stacchi */
+.onda-pieno {
+  fill: var(--bianco);
+}
+
+.onda-bordo {
+  fill: none;
+  stroke: var(--linea);
+  stroke-width: 1;
+}
+
+/* Chi ha chiesto meno movimento nelle impostazioni del telefono: l'onda salta, non scivola */
+@media (prefers-reduced-motion: reduce) {
+  .schede-binario,
+  .schede a svg {
+    transition: none;
+  }
+}
+
+/* Il contenuto finisce sopra la barra, non sotto */
+.viaggio {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+}
+
+/* "‹ Altro" sopra a Spese e Valigia */
+.pagina-indietro {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 16px 6px;
+  color: var(--grafite);
+  font-size: 14px;
 }

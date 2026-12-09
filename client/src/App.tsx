@@ -16,7 +16,7 @@ import Bookings from "./schede/Booking";
 import Checklist from "./schede/Checklist";
 import Spese from "./schede/Spese";
 import ModuloSpesa from "./schede/ModuloSpesa";
-import Altro, { PaginaDocumenti } from "./schede/Altro";
+import Altro, { Mappa, PaginaDocumenti } from "./schede/Altro";
 import "./App.css";
 
 function App() {
@@ -86,6 +86,7 @@ function App() {
         <Route path="spese/nuova" element={<ModuloSpesa />} />
         <Route path="spese/:spesaId" element={<ModuloSpesa />} />
         <Route path="altro" element={<Altro />} />
+        <Route path="mappa" element={<Mappa />} />
         <Route path="altro/documenti" element={<PaginaDocumenti />} />
       </Route>
     </Routes>

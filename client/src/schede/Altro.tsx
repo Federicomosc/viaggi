@@ -1,5 +1,6 @@
-// La scheda "Altro": le funzioni secondarie del viaggio, una per riga.
-// Per aggiungerne una nuova: una riga in STRUMENTI e la sua rotta in App.tsx (altro/<path>).
+// La scheda "Altro": il resto del viaggio, una riga per cosa.
+// Per aggiungerne una nuova: una riga in STRUMENTI e la sua rotta in App.tsx.
+// (Spese e Valigia hanno le loro rotte, /trips/7/spese: da qui ci si arriva con "../")
 import { Link, useOutletContext } from "react-router";
 import type { Trip } from "../lib/types";
 import Icona, { type NomeIcona } from "../components/Icona";
@@ -8,13 +9,14 @@ import "./Panoramica.css";    // le righe .problema
 import "./ModuloSpesa.css";   // il link indietro .ns-indietro
 
 const STRUMENTI: { path: string; nome: string; dettaglio: string; icona: NomeIcona }[] = [
+  { path: "../spese", nome: "Spese", dettaglio: "Chi ha pagato cosa, chi deve a chi", icona: "soldi" },
+  { path: "../valigia", nome: "Valigia", dettaglio: "Cosa portare e chi ci pensa", icona: "valigia" },
   { path: "documenti", nome: "Documenti", dettaglio: "Passaporto, assicurazione, visto", icona: "documento" },
 ];
 
 function Altro() {
   return (
     <section className="sezione">
-      <div className="sezione-testa"><h2>Strumenti</h2></div>
       <ul className="problemi">
         {STRUMENTI.map((s) => (
           <li key={s.path}>
@@ -41,6 +43,15 @@ export function PaginaDocumenti() {
       <Link to="../altro" className="ns-indietro"><Icona nome="indietro" size={20} />Altro</Link>
       <Documenti tripId={trip.id} />
     </>
+  );
+}
+
+// La mappa, per ora solo l'annuncio: il bottone al centro della barra porta qui
+export function Mappa() {
+  return (
+    <section className="sezione">
+      <p className="nota">In arrivo: qui vedrai sulla mappa hotel, attività e le città del percorso.</p>
+    </section>
   );
 }
 

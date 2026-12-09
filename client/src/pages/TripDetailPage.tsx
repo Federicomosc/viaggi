@@ -9,17 +9,24 @@ import { auth } from "../lib/firebase";
 import { contiAperti } from "../lib/spese";
 import "./TripDetailPage.css";
 
-// Le schede, tutte visibili: indirizzo, nome e icona.
+// Le cinque schede della barra in basso, con la mappa al centro.
 // È anche l'ordine in cui si passa da una all'altra scorrendo col dito.
-const SCHEDE: { path: string; nome: string; icona: NomeIcona }[] = [
+type Scheda = { path: string; nome: string; icona: NomeIcona };
+const SCHEDE: Scheda[] = [
   { path: "panoramica", nome: "Panoramica", icona: "casa" },
   { path: "programma", nome: "Programma", icona: "calendario" },
+  { path: "mappa", nome: "Mappa", icona: "mappa" },
   { path: "prenotazioni", nome: "Prenotazioni", icona: "altro" },
-  { path: "valigia", nome: "Valigia", icona: "valigia" },
-  { path: "spese", nome: "Spese", icona: "soldi" },
   { path: "altro", nome: "Altro", icona: "griglia" },
 ];
 const ORDINE = SCHEDE.map((s) => s.path);
+// Spese e Valigia si aprono da Altro: mentre ci sei, la scheda accesa è Altro
+const DENTRO_ALTRO = ["altro", "spese", "valigia"];
+// Il nome della pagina, scritto in grande sotto la testata: così sai sempre dove sei
+const TITOLI: Record<string, string> = {
+  panoramica: "Panoramica", programma: "Programma", prenotazioni: "Prenotazioni",
+  altro: "Altro", spese: "Spese", valigia: "Valigia", mappa: "Mappa",
+};
 
 // Il dito parte da qualcosa che scorre già di lato (es. il percorso) o da un campo?
 // Allora lo scorrimento è suo, non un cambio di scheda.
@@ -128,6 +135,24 @@ function TripDetailPage() {
 
   const conto = contoAllaRovescia(trip.start, trip.end);
 
+  // Una scheda della barra: icona sopra, nome sotto. Altro resta accesa anche in Spese e Valigia.
+  const pezzi = location.pathname.split("/");   // ["", "trips", "7", "programma"]
+  const aperta = pezzi[3];
+  // Solo sulle pagine principali: dentro una spesa o in Documenti c'è già il loro titolo
+  const nomePagina = pezzi.length === 4 ? TITOLI[aperta] : undefined;
+  // Dove sta l'onda: sotto la scheda aperta (Spese e Valigia contano come Altro)
+  const posto = ORDINE.indexOf(DENTRO_ALTRO.includes(aperta) ? "altro" : aperta);
+  const scheda = (s: Scheda) => (
+    <NavLink
+      key={s.path}
+      to={s.path}
+      className={({ isActive }) => (isActive || (s.path === "altro" && DENTRO_ALTRO.includes(aperta)) ? "active" : "")}
+    >
+      <Icona nome={s.icona} size={24} />
+      <span>{s.nome}</span>
+    </NavLink>
+  );
+
   // Invita e ···: uguali nella testata grande e nella barra sottile
   const azioni = (
     <>
@@ -191,18 +216,25 @@ function TripDetailPage() {
         <Link to="/" className="icona" aria-label="I miei viaggi" tabIndex={compatta ? 0 : -1}>
           <Icona nome="indietro" size={22} />
         </Link>
-        <span className="barra-piccola-nome">{trip.name}</span>
+        <span className="barra-piccola-nome">
+          {trip.name}
+          {nomePagina && <span className="barra-piccola-pagina">{nomePagina}</span>}
+        </span>
         {compatta && azioni}
       </div>
 
-      {/* ---------- Le schede: tutte e sei, icona sopra e nome sotto ---------- */}
-      <nav className={compatta ? "schede sotto-barra" : "schede"} aria-label="Sezioni del viaggio">
-        {SCHEDE.map((s) => (
-          <NavLink key={s.path} to={s.path}>
-            <Icona nome={s.icona} size={22} />
-            <span>{s.nome}</span>
-          </NavLink>
-        ))}
+      {/* ---------- Le schede, fisse in basso, con la mappa al centro ---------- */}
+      <nav className="schede" aria-label="Sezioni del viaggio">
+        {/* L'onda: il bordo della barra si alza sotto la scheda aperta, e scivola quando cambi */}
+        {posto >= 0 && (
+          <span className="schede-binario" style={{ "--posto": posto } as React.CSSProperties} aria-hidden="true">
+            <svg className="schede-onda" width="160" height="26" viewBox="0 0 160 26">
+              <path className="onda-pieno" d="M0 24 C44 24 46 2 80 2 C114 2 116 24 160 24 V26 H0 Z" />
+              <path className="onda-bordo" d="M0 24 C44 24 46 2 80 2 C114 2 116 24 160 24" />
+            </svg>
+          </span>
+        )}
+        {SCHEDE.map(scheda)}
       </nav>
 
       {/* ---------- Il modulo di modifica, solo se l'hai aperto dal menu ---------- */}
@@ -217,6 +249,14 @@ function TripDetailPage() {
       )}
 
       {/* ---------- Qui React Router mette la scheda scelta ---------- */}
+      {/* Da Spese e Valigia, la strada per tornare ad Altro (dove sei lo dice già l'onda in basso) */}
+      {nomePagina && DENTRO_ALTRO.includes(aperta) && aperta !== "altro" && (
+        <Link to="altro" className="pagina-indietro">
+          <Icona nome="indietro" size={18} />
+          Altro
+        </Link>
+      )}
+
       <Outlet context={trip} />
     </main>
   );
