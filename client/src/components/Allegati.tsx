@@ -89,7 +89,7 @@ function Allegati({ tripId, bookingId, allegati, aggiungi, testo = "Allega bigli
   );
 }
 
-// La sezione "Documenti" della Panoramica: passaporto, assicurazione, visti
+// La sezione "Documenti" (scheda Altro → Documenti): passaporto, assicurazione, visti
 export function Documenti({ tripId }: { tripId: number }) {
   const [lista, setLista] = useState<Allegato[]>([]);
   const ricarica = () => carica(`/api/trips/${tripId}/allegati`).then((a: Allegato[]) => setLista(a.filter((x) => x.booking_id === null)));

@@ -24,6 +24,7 @@ const PERCORSI = {
   chiudi: "M6 6 L18 18 M18 6 L6 18",
   indietro: "M15 5 L8 12 L15 19",
   avanti: "M9 5 L16 12 L9 19",
+  griglia: "M4 4 H10 V10 H4 Z M14 4 H20 V10 H14 Z M4 14 H10 V20 H4 Z M14 14 H20 V20 H14 Z",
   menu: "M4 12 A1 1 0 1 0 6 12 A1 1 0 1 0 4 12 Z M11 12 A1 1 0 1 0 13 12 A1 1 0 1 0 11 12 Z M18 12 A1 1 0 1 0 20 12 A1 1 0 1 0 18 12 Z",
 };
 

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router";
 import type { Member, Trip } from "../lib/types";
 import { periodo, durata, giorni, contoAllaRovescia } from "../lib/date";
 import { carica, elimina, invia, useModulo } from "../lib/api";
@@ -17,9 +17,25 @@ const SCHEDE = [
   { path: "valigia", nome: "Valigia" },
 ];
 
+// L'ordine in cui si passa da una scheda all'altra scorrendo col dito
+const ORDINE = [...SCHEDE.map((s) => s.path), "spese", "altro"];
+
+// Il dito parte da qualcosa che scorre già di lato (il percorso, i nomi delle schede) o da un campo?
+// Allora lo scorrimento è suo, non un cambio di scheda.
+function scorreDaSolo(el: Element | null): boolean {
+  if (el?.closest("input, textarea, select")) return true;
+  for (; el; el = el.parentElement) {
+    const x = getComputedStyle(el).overflowX;
+    if ((x === "auto" || x === "scroll") && el.scrollWidth > el.clientWidth) return true;
+  }
+  return false;
+}
+
 function TripDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const inizioDito = useRef<{ x: number; y: number } | null>(null);
   const [trip, setTrip] = useState<Trip | null>(null);
   const [errore, setErrore] = useState("");   // es. "Viaggio non trovato": non ci sei (più) dentro
   const [menuAperto, setMenuAperto] = useState(false);   // il menu ··· è aperto?
@@ -31,6 +47,31 @@ function TripDetailPage() {
   useEffect(() => {
     carica(`/api/trips/${id}`).then((r: Trip | { error: string }) => ("error" in r ? setErrore(r.error) : setTrip(r)));
   }, [id]);
+
+  // La scheda aperta resta visibile nella barra anche se i nomi sono scorsi di lato
+  useEffect(() => {
+    document.querySelector(".schede-nomi a.active")?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }, [location.pathname]);
+
+  // Scorrimento col dito: verso sinistra la scheda dopo, verso destra quella prima.
+  // Solo sulle schede (/trips/7/programma), non dentro una spesa o in Documenti.
+  function ditoGiu(e: React.TouchEvent) {
+    const t = e.touches[0];
+    inizioDito.current = scorreDaSolo(e.target as Element) ? null : { x: t.clientX, y: t.clientY };
+  }
+  function ditoSu(e: React.TouchEvent) {
+    const da = inizioDito.current;
+    inizioDito.current = null;
+    if (!da) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - da.x;
+    const dy = t.clientY - da.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2) return;   // troppo corto, o era uno scorrimento in su/giù
+    const pezzi = location.pathname.split("/");   // ["", "trips", "7", "programma"]
+    const i = ORDINE.indexOf(pezzi[3]);
+    const prossima = ORDINE[i + (dx < 0 ? 1 : -1)];
+    if (pezzi.length === 4 && i >= 0 && prossima) navigate(prossima);
+  }
 
   // Entro in modifica: riempio il modulo con i dati attuali
   function startEditing() {
@@ -81,7 +122,7 @@ function TripDetailPage() {
   const conto = contoAllaRovescia(trip.start, trip.end);
 
   return (
-    <main className="viaggio">
+    <main className="viaggio" onTouchStart={ditoGiu} onTouchEnd={ditoSu}>
       {/* ---------- La parte nera ---------- */}
       <header className="testata">
         {/* La sigla gigante sullo sfondo, come sulle etichette dei bagagli.
@@ -134,10 +175,14 @@ function TripDetailPage() {
 
       {/* ---------- Le schede ---------- */}
       <nav className="schede" aria-label="Sezioni del viaggio">
-        {SCHEDE.map((s) => (
-          <NavLink key={s.path} to={s.path}>{s.nome}</NavLink>
-        ))}
+        {/* i nomi scorrono di lato se non ci stanno; le icone restano fisse a destra */}
+        <div className="schede-nomi">
+          {SCHEDE.map((s) => (
+            <NavLink key={s.path} to={s.path}>{s.nome}</NavLink>
+          ))}
+        </div>
         <NavLink to="spese" className="scheda-icona" aria-label="Spese"><Icona nome="soldi" size={20} /></NavLink>
+        <NavLink to="altro" className="scheda-icona" aria-label="Altro"><Icona nome="griglia" size={20} /></NavLink>
       </nav>
 
       {/* ---------- Il modulo di modifica, solo se l'hai aperto dal menu ---------- */}

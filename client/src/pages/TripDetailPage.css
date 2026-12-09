@@ -182,7 +182,29 @@
   font-weight: 700;
   border-bottom-color: var(--rosso);
 }
-/* La scheda Spese: solo il simbolo € */
+/* I nomi delle schede: se non ci stanno scorrono di lato col dito,
+   e sfumano a destra per far capire che ce n'è ancora */
+.schede-nomi {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 20px;
+  padding-right: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+}
+.schede-nomi::-webkit-scrollbar { display: none; }
+.schede-nomi a {
+  flex: none;
+  white-space: nowrap;
+}
+/* Una riga sottile separa i nomi dalle icone */
+.schede-nomi + .scheda-icona {
+  border-left: 1px solid var(--linea);
+}
+
+/* Le schede Spese e Altro: solo l'icona */
 .schede a.scheda-icona {
   flex: 0 0 44px;
   display: flex;
