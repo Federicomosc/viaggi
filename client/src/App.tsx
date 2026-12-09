@@ -16,7 +16,8 @@ import Bookings from "./schede/Booking";
 import Checklist from "./schede/Checklist";
 import Spese from "./schede/Spese";
 import ModuloSpesa from "./schede/ModuloSpesa";
-import Altro, { Mappa, PaginaDocumenti } from "./schede/Altro";
+import Altro, { PaginaDocumenti } from "./schede/Altro";
+import Mappa from "./schede/Mappa";
 import "./App.css";
 
 function App() {

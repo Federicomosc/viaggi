@@ -2,7 +2,7 @@
 // Tutte con le stesse regole: tratto da 2, punte e spigoli arrotondati.
 // Prendono il colore del testo che le contiene (currentColor).
 
-const PERCORSI = {
+export const PERCORSI = {
   volo: "M21 12 C21 11.2 20.2 10.5 19 10.5 H14 L9.5 3.5 H7.5 L10 10.5 H5.5 L4 8.5 H2.5 L3.5 12 L2.5 15.5 H4 L5.5 13.5 H10 L7.5 20.5 H9.5 L14 13.5 H19 C20.2 13.5 21 12.8 21 12 Z",
   hotel: "M3 5 V19 M3 15 H21 V19 M21 15 V12 A2 2 0 0 0 19 10 H10 V15 M5.5 12.5 A1.5 1.5 0 1 0 8.5 12.5 A1.5 1.5 0 1 0 5.5 12.5 Z",
   treno: "M8 3 H16 A3 3 0 0 1 19 6 V14 A3 3 0 0 1 16 17 H8 A3 3 0 0 1 5 14 V6 A3 3 0 0 1 8 3 Z M5 10 H19 M9 13.5 H9.01 M15 13.5 H15.01 M8 21 L10 17 M16 21 L14 17",

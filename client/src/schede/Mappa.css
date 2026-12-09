@@ -1,0 +1,271 @@
+/* ---------- La scheda Mappa ----------
+   Ferma a tutto schermo, tra la barra sottile in alto e le schede in basso:
+   in alto i giorni, poi la cartina, e sopra la cartina la fila dei posti */
+.mappa {
+  position: fixed;
+  top: 52px;                                            /* sotto la barra sottile */
+  bottom: calc(60px + env(safe-area-inset-bottom));     /* sopra la barra delle schede */
+  left: 0;
+  right: 0;
+  z-index: 1;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--bianco);
+}
+
+/* I giorni (stile del Programma), qui scorrono di lato */
+.mappa-giorni {
+  flex: none;
+  padding: 10px 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mappa-tutto .giorno-numero {
+  font-size: 14px;
+}
+
+/* Lo spazio che resta: tutto per la cartina. isolation tiene i pezzi di Leaflet (z-index alti) qui dentro */
+.mappa-spazio {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  isolation: isolate;
+}
+
+.mappa-cartina {
+  position: absolute;
+  inset: 0;
+  background: var(--fondo);
+}
+
+/* "Altri luoghi in arrivo", in cima alla cartina */
+.mappa-avviso {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 1000;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--nero);
+  color: var(--bianco);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Nel tema scuro la cartina si scurisce anche lei: colori invertiti, poi girati per riavere acqua blu e parchi verdi */
+.mappa .leaflet-tile-pane {
+  filter: saturate(0.45) contrast(0.95);   /* chiaro: colori tenui, perché si vedano i segnaposti */
+}
+
+:root[data-tema="scuro"] .mappa .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.85) saturate(0.4);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-tema="auto"] .mappa .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.85) saturate(0.4);
+  }
+}
+
+/* ---------- I segnaposti ----------
+   Tutti con l'anello del colore delle sezioni, che li stacca dalla cartina */
+.pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2.5px solid var(--bianco);
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  box-sizing: border-box;
+}
+
+/* Le attività del giorno: il numero, pieno d'accento */
+.pin-numero {
+  background: var(--rosso);
+  color: var(--su-rosso);
+  font-family: var(--titoli);
+  font-size: 13px;
+}
+
+/* L'hotel: il letto, sul colore del testo */
+.pin-hotel {
+  background: var(--nero);
+  color: var(--bianco);
+}
+
+.pin-citta  { background: var(--nero); }
+.pin-punto  { background: var(--rosso); border-width: 2px; }
+
+/* Il percorso tra le città (tratteggio scuro) e il giro del giorno (puntini d'accento) */
+.mappa-percorso {
+  stroke: var(--nero);
+  stroke-width: 2;
+  stroke-dasharray: 5 7;
+  fill: none;
+}
+
+.mappa-giro {
+  stroke: var(--rosso);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 0.5 8;
+  fill: none;
+}
+
+/* Il nome delle città, scritto accanto al pallino */
+.mappa .mappa-etichetta {
+  padding: 2px 8px;
+  border: none;
+  border-radius: 6px;
+  background: var(--nero);
+  color: var(--bianco);
+  font-family: var(--titoli);
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.mappa .mappa-etichetta::before {
+  display: none;
+}
+
+/* ---------- Il fumetto quando tocchi un segnaposto ---------- */
+.mappa .leaflet-popup-content-wrapper,
+.mappa .leaflet-popup-tip {
+  background: var(--bianco);
+  color: var(--nero);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.3);
+}
+
+.mappa .leaflet-popup-content-wrapper {
+  border-radius: 12px;
+}
+
+.mappa .leaflet-popup-content {
+  margin: 10px 14px;
+  font: inherit;
+  line-height: 1.35;
+}
+
+.mappa .leaflet-popup-content strong {
+  display: block;
+  font-size: 15px;
+}
+
+.mappa .leaflet-popup-content span {
+  display: block;
+  color: var(--grafite);
+  font-size: 13px;
+}
+
+.mappa .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--bianco) 80%, transparent);
+  color: var(--grafite);
+  font-size: 10px;
+}
+
+.mappa .leaflet-control-attribution a {
+  color: inherit;
+}
+
+/* ---------- La fila dei posti, sopra la cartina ----------
+   Si scorre di lato; ogni scheda si ferma al centro. Più su dei crediti della cartina */
+.mappa-schede {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 22px;
+  z-index: 1000;
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 16px;
+  scrollbar-width: none;
+}
+
+.mappa-schede > li {
+  flex: none;
+  scroll-snap-align: center;
+}
+
+.mappa-scheda {
+  width: min(280px, 78vw);
+  height: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--bianco);
+  color: var(--nero);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+/* Il posto aperto sulla cartina */
+.mappa-scheda.accesa {
+  border-color: var(--rosso);
+}
+
+.mappa-scheda-vuota {
+  color: var(--grafite);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* Il segno a sinistra: lo stesso che vedi sulla cartina */
+.mappa-segno {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--fondo);
+  color: var(--nero);
+}
+
+.mappa-segno-numero {
+  background: var(--rosso);
+  color: var(--su-rosso);
+  font-family: var(--titoli);
+  font-size: 14px;
+}
+
+.mappa-segno-hotel {
+  background: var(--nero);
+  color: var(--bianco);
+}
+
+.mappa-testo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mappa-testo strong {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mappa-testo span {
+  color: var(--grafite);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

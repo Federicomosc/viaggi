@@ -22,7 +22,7 @@ const SCHEDE: Scheda[] = [
 const ORDINE = SCHEDE.map((s) => s.path);
 // Spese e Valigia si aprono da Altro: mentre ci sei, la scheda accesa è Altro
 const DENTRO_ALTRO = ["altro", "spese", "valigia"];
-// Il nome della pagina, scritto in grande sotto la testata: così sai sempre dove sei
+// Il nome della pagina, piccolo sotto al nome del viaggio nella barra sottile: così sai sempre dove sei
 const TITOLI: Record<string, string> = {
   panoramica: "Panoramica", programma: "Programma", prenotazioni: "Prenotazioni",
   altro: "Altro", spese: "Spese", valigia: "Valigia", mappa: "Mappa",
@@ -31,7 +31,7 @@ const TITOLI: Record<string, string> = {
 // Il dito parte da qualcosa che scorre già di lato (es. il percorso) o da un campo?
 // Allora lo scorrimento è suo, non un cambio di scheda.
 function scorreDaSolo(el: Element | null): boolean {
-  if (el?.closest("input, textarea, select")) return true;
+  if (el?.closest("input, textarea, select, .leaflet-container")) return true;   // sulla cartina il dito la sposta
   for (; el; el = el.parentElement) {
     const x = getComputedStyle(el).overflowX;
     if ((x === "auto" || x === "scroll") && el.scrollWidth > el.clientWidth) return true;
@@ -212,7 +212,8 @@ function TripDetailPage() {
       </header>
 
       {/* ---------- La barra sottile, quando il titolo grande è scorso via ---------- */}
-      <div className={compatta ? "barra-piccola visibile" : "barra-piccola"} aria-hidden={!compatta}>
+      {/* Sulla mappa la barra sottile c'è sempre: la mappa riempie lo schermo e la testata grande resta sotto */}
+      <div className={compatta || aperta === "mappa" ? "barra-piccola visibile" : "barra-piccola"} aria-hidden={!compatta && aperta !== "mappa"}>
         <Link to="/" className="icona" aria-label="I miei viaggi" tabIndex={compatta ? 0 : -1}>
           <Icona nome="indietro" size={22} />
         </Link>

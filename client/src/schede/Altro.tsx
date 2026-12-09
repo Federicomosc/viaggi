@@ -47,12 +47,4 @@ export function PaginaDocumenti() {
 }
 
 // La mappa, per ora solo l'annuncio: il bottone al centro della barra porta qui
-export function Mappa() {
-  return (
-    <section className="sezione">
-      <p className="nota">In arrivo: qui vedrai sulla mappa hotel, attività e le città del percorso.</p>
-    </section>
-  );
-}
-
 export default Altro;

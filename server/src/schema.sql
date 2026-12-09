@@ -173,3 +173,15 @@ CREATE TABLE IF NOT EXISTS notifiche_token (
   uid       TEXT NOT NULL REFERENCES utenti(uid) ON DELETE CASCADE,
   creato_il TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- ---------------------------------------------------------------
+--  MAPPA (si aggiunge a un database che c'è già con: npm run aggiungi-tabelle)
+-- ---------------------------------------------------------------
+
+-- Dove sta un luogo, come l'ha trovato OpenStreetMap (luoghi.ts). Comune a tutti i viaggi:
+-- ogni testo si chiede una volta sola. lat e lng vuoti = cercato ma non trovato
+CREATE TABLE IF NOT EXISTS luoghi (
+  testo TEXT PRIMARY KEY,
+  lat   DOUBLE PRECISION,
+  lng   DOUBLE PRECISION
+);
