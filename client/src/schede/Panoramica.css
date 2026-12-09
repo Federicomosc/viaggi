@@ -96,6 +96,7 @@
 }
 
 .campo-destra {
+  margin-left: auto;              /* sempre in fondo a destra, anche senza i puntini in mezzo */
   text-align: right;
 }
 

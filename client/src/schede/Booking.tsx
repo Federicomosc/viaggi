@@ -3,7 +3,8 @@ import { useLocation, useNavigate, useOutletContext } from "react-router";
 import type { Allegato, Booking, BookingType, Stop, Trip } from "../lib/types";
 import Icona from "../components/Icona";
 import Allegati from "../components/Allegati";
-import { giorniTra, giornoDopo, giornoLungo, notti, oggi, periodo } from "../lib/date";
+import { giorniTra, giornoDopo, giornoLungo, notti, oggi, oraAdesso, periodo } from "../lib/date";
+import { daVenire, momenti, type Momento } from "../lib/momenti";
 import { carica, elimina, invia, useModulo } from "../lib/api";
 import { copiaCodice } from "../lib/copia";
 import { hotelDi } from "../lib/tappe";
@@ -19,7 +20,7 @@ const TIPI: { tipo: BookingType; nome: string; uno: string; esempio: string }[] 
 
 // Una riga dell'agenda. Quasi sempre è una prenotazione;
 // l'hotel invece fa due righe: il giorno del check-in e quello del check-out.
-type Riga = { b: Booking; data: string; ora: string | null; fase?: "check-in" | "check-out" };
+type Riga = Momento;   // una riga della lista è un momento: partenza, check-in o check-out
 
 function Bookings() {
   const trip = useOutletContext<Trip>();
@@ -119,19 +120,10 @@ function Bookings() {
   }
 
   // Tutte le righe, in ordine di giorno e di ora
-  const righe: Riga[] = bookings
-    .flatMap((b): Riga[] =>
-      b.type === "hotel" && b.end_date
-        ? [
-            { b, data: b.date, ora: b.depart_time, fase: "check-in" },
-            { b, data: b.end_date, ora: b.arrive_time, fase: "check-out" },
-          ]
-        : [{ b, data: b.date, ora: b.depart_time }]
-    )
-    .sort((x, y) => (x.data + (x.ora ?? "")).localeCompare(y.data + (y.ora ?? "")));
+  const righe = momenti(bookings);
 
-  // Il prossimo: la prima riga da oggi in poi. La sua ora è rossa.
-  const prossima = righe.find((r) => r.data >= oggi());
+  // Il prossimo: la prima riga non ancora passata. La sua ora è rossa.
+  const prossima = daVenire(righe, oggi(), oraAdesso())[0];
 
   // Le città dove dormi almeno una notte ma non hai ancora un hotel
   const senzaHotel = stops.filter((s) => s.start < s.end && !hotelDi(s, bookings));

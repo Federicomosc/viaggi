@@ -4,7 +4,8 @@ import type { Activity, Booking, ChecklistItem, Stop, Trip } from "../lib/types"
 import Icona, { type NomeIcona } from "../components/Icona";
 import Percorso from "../components/Percorso";
 import Insieme from "../components/Insieme";
-import { durata, elencoGiorni, giorniTra, giornoBreve, giornoDopo, giornoENumero, giornoLungo, notti, oggi, periodo } from "../lib/date";
+import { durata, elencoGiorni, giorniTra, giornoBreve, giornoDopo, giornoENumero, giornoLungo, notti, oggi, oraAdesso, periodo } from "../lib/date";
+import { daVenire, momenti } from "../lib/momenti";
 import { carica } from "../lib/api";
 import { copiaCodice } from "../lib/copia";
 import { hotelDi, viaggioVerso } from "../lib/tappe";
@@ -66,9 +67,10 @@ function Panoramica() {
   const adesso = oggi();
   const finito = trip.end < adesso;
 
-  // Il prossimo: la prima prenotazione da oggi in poi (arrivano già in ordine di data)
-  const future = dati.bookings.filter((b) => b.date >= adesso);
-  const prossimo = future[0];
+  // Il prossimo: il primo momento non ancora passato (una partenza, un check-in o un check-out)
+  const future = daVenire(momenti(dati.bookings), adesso, oraAdesso());
+  const momento = future[0];
+  const prossimo = momento?.b;
   const altre = future.length - 1;
 
   // Le cose da sistemare, calcolate dai dati. A viaggio finito, niente.
@@ -163,10 +165,14 @@ function Panoramica() {
               <div className="carta-banda">
                 <Icona nome={prossimo.type} size={18} />
                 <span className="carta-tipo">
-                  {/* "Volo AZ 784", "Treno Nozomi 21": per hotel e altro basta il nome */}
-                  {prossimo.type === "volo" ? `Volo ${prossimo.title}` : prossimo.type === "treno" ? `Treno ${prossimo.title}` : prossimo.title}
+                  {/* "Volo AZ 784", "Treno Nozomi 21", "Check-out · Hotel Gracery"; per altro basta il nome */}
+                  {prossimo.type === "volo" ? `Volo ${prossimo.title}`
+                    : prossimo.type === "treno" ? `Treno ${prossimo.title}`
+                    : momento.fase === "check-out" ? `Check-out · ${prossimo.title}`
+                    : momento.fase === "check-in" ? `Check-in · ${prossimo.title}`
+                    : prossimo.title}
                 </span>
-                <span className="carta-data">{giornoLungo(prossimo.date).toLowerCase()}</span>
+                <span className="carta-data">{giornoLungo(momento.data).toLowerCase()}</span>
               </div>
 
               {/* Volo e treno: da dove a dove, in grande come su una carta d'imbarco */}
@@ -192,22 +198,33 @@ function Panoramica() {
               )}
               {nota(prossimo) && <p className="carta-nota">{nota(prossimo)}</p>}
 
-              {/* Hotel: quando entri e quando esci */}
-              {prossimo.type === "hotel" && prossimo.end_date && (
+              {/* Check-in: solo da che ora entri, e quante notti resti (il check-out è un momento a parte) */}
+              {momento.fase === "check-in" && prossimo.end_date && (
                 <div className="carta-tratta">
                   <Campo
-                    etichetta={["Check-in", prossimo.place].filter(Boolean).join(", ")}
-                    valore={giornoBreve(prossimo.date)}
-                    ora={prossimo.depart_time}
+                    etichetta={["Entri in camera", prossimo.place].filter(Boolean).join(", ")}
+                    valore={prossimo.depart_time ? `dalle ${prossimo.depart_time}` : giornoBreve(momento.data)}
                     piccolo
                   />
-                  <span className="carta-puntini">
-                    <Icona nome="hotel" size={16} />
-                  </span>
                   <Campo
-                    etichetta="Check-out"
-                    valore={giornoBreve(prossimo.end_date)}
-                    ora={prossimo.arrive_time}
+                    etichetta={`Fino a ${giornoBreve(prossimo.end_date)}`}
+                    valore={notti(giorniTra(prossimo.date, prossimo.end_date))}
+                    piccolo
+                    destra
+                  />
+                </div>
+              )}
+              {/* Check-out: solo quando devi lasciare la camera, e dopo quante notti */}
+              {momento.fase === "check-out" && (
+                <div className="carta-tratta">
+                  <Campo
+                    etichetta={["Lasci la camera", prossimo.place].filter(Boolean).join(", ")}
+                    valore={prossimo.arrive_time ? `entro le ${prossimo.arrive_time}` : giornoBreve(momento.data)}
+                    piccolo
+                  />
+                  <Campo
+                    etichetta="Soggiorno"
+                    valore={notti(giorniTra(prossimo.date, momento.data))}
                     piccolo
                     destra
                   />
@@ -293,9 +310,11 @@ function Panoramica() {
   );
 }
 
-// La riga piccola sotto la tratta: "Arrivo domenica 12, bagaglio da 23 kg".
+// La riga piccola sotto la tratta di un volo o un treno: "Arrivo domenica 12, bagaglio da 23 kg".
 // Si arriva prima di quando si parte? Allora è il giorno dopo (i voli lunghi).
+// (L'hotel no: lì le due ore sono check-in e check-out, non partenza e arrivo.)
 function nota(b: Booking) {
+  if (b.type === "hotel") return "";
   const domani = b.depart_time && b.arrive_time && b.arrive_time < b.depart_time;
   const pezzi = [
     domani && `Arrivo ${giornoENumero(giornoDopo(b.date)).toLowerCase()}`,
