@@ -4,7 +4,8 @@
 //  Le foto si rimpiccioliscono qui prima di partire: così stanno nei 4 MB.
 // =============================================================
 import { useEffect, useRef, useState } from "react";
-import type { Allegato } from "../lib/types";
+import type { Allegato, Booking, Member } from "../lib/types";
+import { giornoBreve } from "../lib/date";
 import { apriFile, carica, elimina, inviaFile } from "../lib/api";
 import Icona from "./Icona";
 import "./Allegati.css";
@@ -24,6 +25,45 @@ async function rimpicciolisci(file: File): Promise<{ dati: Blob; nome: string }>
   return { dati, nome: file.name.replace(/\.[^.]*$/, "") + ".jpg" };
 }
 
+// Rimpicciolisce e invia un file; false se non è partito (troppo grande o errore)
+async function mandaFile(file: File, tripId: number, bookingId: number | null) {
+  const { dati, nome } = await rimpicciolisci(file).catch(() => ({ dati: file as Blob, nome: file.name }));
+  if (dati.size > MASSIMO) {
+    alert("Il file è troppo grande: massimo 4 MB");
+    return false;
+  }
+  const dove = `/api/trips/${tripId}/allegati?nome=${encodeURIComponent(nome)}${bookingId ? `&prenotazione=${bookingId}` : ""}`;
+  return !!(await inviaFile(dove, dati));
+}
+
+async function togliFile(a: Allegato) {
+  if (!confirm(`Togliere "${a.nome}"? Sparisce per tutti quelli del viaggio.`)) return false;
+  return elimina(`/api/allegati/${a.id}`, "Non sono riuscito a toglierlo. Riprova.");
+}
+
+// Il bottone che apre la scelta del file dal telefono; `children` è com'è fatto
+function ScegliFile({ onFile, className, children }: { onFile: (f: File) => Promise<void>; className: string; children: (carico: boolean) => React.ReactNode }) {
+  const scegli = useRef<HTMLInputElement>(null);
+  const [carico, setCarico] = useState(false);
+  async function scelto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";   // così si può scegliere di nuovo lo stesso file
+    if (!file) return;
+    setCarico(true);
+    try {
+      await onFile(file);
+    } finally {
+      setCarico(false);
+    }
+  }
+  return (
+    <>
+      <button className={className} onClick={() => scegli.current?.click()} disabled={carico}>{children(carico)}</button>
+      <input ref={scegli} type="file" accept="application/pdf,image/*" hidden onChange={scelto} />
+    </>
+  );
+}
+
 type Props = {
   tripId: number;
   bookingId: number | null;
@@ -34,31 +74,7 @@ type Props = {
 };
 
 function Allegati({ tripId, bookingId, allegati, aggiungi, testo = "Allega biglietto", cambiati }: Props) {
-  const scegli = useRef<HTMLInputElement>(null);
-  const [carico, setCarico] = useState(false);
-
-  async function scelto(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";   // così si può scegliere di nuovo lo stesso file
-    if (!file) return;
-    setCarico(true);
-    try {
-      const { dati, nome } = await rimpicciolisci(file).catch(() => ({ dati: file as Blob, nome: file.name }));
-      if (dati.size > MASSIMO) {
-        alert("Il file è troppo grande: massimo 4 MB");
-        return;
-      }
-      const dove = `/api/trips/${tripId}/allegati?nome=${encodeURIComponent(nome)}${bookingId ? `&prenotazione=${bookingId}` : ""}`;
-      if (await inviaFile(dove, dati)) cambiati();
-    } finally {
-      setCarico(false);
-    }
-  }
-
-  async function togli(a: Allegato) {
-    if (!confirm(`Togliere "${a.nome}"? Sparisce per tutti quelli del viaggio.`)) return;
-    if (await elimina(`/api/allegati/${a.id}`, "Non sono riuscito a toglierlo. Riprova.")) cambiati();
-  }
+  const togli = async (a: Allegato) => (await togliFile(a)) && cambiati();
 
   if (allegati.length === 0 && !aggiungi) return null;
   return (
@@ -77,34 +93,95 @@ function Allegati({ tripId, bookingId, allegati, aggiungi, testo = "Allega bigli
         </span>
       ))}
       {aggiungi && (
-        <>
-          <button className="allegato allegato-nuovo" onClick={() => scegli.current?.click()} disabled={carico}>
-            <Icona nome="piu" size={16} />
-            {carico ? "Carico..." : testo}
-          </button>
-          <input ref={scegli} type="file" accept="application/pdf,image/*" hidden onChange={scelto} />
-        </>
+        <ScegliFile className="allegato allegato-nuovo" onFile={async (f) => void ((await mandaFile(f, tripId, bookingId)) && cambiati())}>
+          {(carico) => <><Icona nome="piu" size={16} />{carico ? "Carico..." : testo}</>}
+        </ScegliFile>
       )}
     </div>
   );
 }
 
-// La sezione "Documenti" (scheda Altro → Documenti): passaporto, assicurazione, visti
-export function Documenti({ tripId }: { tripId: number }) {
-  const [lista, setLista] = useState<Allegato[]>([]);
-  const ricarica = () => carica(`/api/trips/${tripId}/allegati`).then((a: Allegato[]) => setLista(a.filter((x) => x.booking_id === null)));
-  useEffect(() => {
-    carica(`/api/trips/${tripId}/allegati`).then((a: Allegato[]) => setLista(a.filter((x) => x.booking_id === null)));
-  }, [tripId]);
+// "PDF · 1,2 MB · Marco": cosa è, quanto pesa, chi l'ha messo
+function dettaglio(a: Allegato, persone: Member[]) {
+  const tipo = a.tipo === "application/pdf" ? "PDF" : "Foto";
+  const peso = a.dimensione < 1024 * 1024 ? `${Math.max(1, Math.round(a.dimensione / 1024))} KB` : `${(a.dimensione / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
+  const chi = persone.find((p) => p.uid === a.creato_da);
+  return [tipo, peso, chi && (chi.is_me ? "Tu" : chi.name)].filter(Boolean).join(" · ");
+}
+
+// Una riga: il quadratino col tipo, nome e dettagli; tocchi e si apre
+function RigaFile({ a, persone, togli }: { a: Allegato; persone: Member[]; togli?: () => void }) {
+  const pdf = a.tipo === "application/pdf";
   return (
-    <section className="sezione">
-      <div className="sezione-testa">
-        <h2>Documenti</h2>
-        {lista.length > 0 && <span className="conteggio">{lista.length}</span>}
-      </div>
-      {lista.length === 0 && <p className="nota documenti-nota">Passaporto, assicurazione, visto: tienili qui, li vede chi viaggia con te.</p>}
-      <Allegati tripId={tripId} bookingId={null} allegati={lista} aggiungi testo="Aggiungi documento" cambiati={ricarica} />
-    </section>
+    <li className="doc">
+      <button className="doc-apri" onClick={() => apriFile(`/api/allegati/${a.id}`)}>
+        <span className={pdf ? "doc-tipo doc-tipo-pdf" : "doc-tipo"}>{pdf ? "PDF" : "JPG"}</span>
+        <span className="doc-testo">
+          <span className="doc-nome">{a.nome.replace(/\.[^.]*$/, "")}</span>
+          <span className="doc-dettaglio">{dettaglio(a, persone)}</span>
+        </span>
+      </button>
+      {togli && (
+        <button className="doc-togli" aria-label={`Togli ${a.nome}`} onClick={togli}>
+          <Icona nome="chiudi" size={18} />
+        </button>
+      )}
+    </li>
+  );
+}
+
+// La pagina Documenti (scheda Altro → Documenti): i documenti del viaggio
+// e, sotto, i biglietti allegati alle prenotazioni, tutti in un posto
+export function Documenti({ tripId }: { tripId: number }) {
+  const [lista, setLista] = useState<Allegato[]>();
+  const [prenotazioni, setPrenotazioni] = useState<Booking[]>([]);
+  const [persone, setPersone] = useState<Member[]>([]);
+  const ricarica = () => carica(`/api/trips/${tripId}/allegati`).then(setLista);
+  useEffect(() => {
+    carica(`/api/trips/${tripId}/allegati`).then(setLista);
+    carica(`/api/trips/${tripId}/bookings`).then(setPrenotazioni);
+    carica(`/api/trips/${tripId}/members`).then(setPersone);
+  }, [tripId]);
+  if (!lista) return null;
+
+  const delViaggio = lista.filter((a) => a.booking_id === null);
+  const conBiglietti = prenotazioni.filter((b) => lista.some((a) => a.booking_id === b.id));
+  const togli = (a: Allegato) => async () => void ((await togliFile(a)) && ricarica());
+
+  return (
+    <>
+      <section className="sezione">
+        <h2 className="doc-titolo">Documenti</h2>
+        <p className="doc-sottotitolo">Passaporti, assicurazione, visti: li vede chi viaggia con te.</p>
+        <ScegliFile className="doc-aggiungi" onFile={async (f) => void ((await mandaFile(f, tripId, null)) && ricarica())}>
+          {(carico) => <><Icona nome="piu" size={20} />{carico ? "Carico..." : "Aggiungi un documento"}</>}
+        </ScegliFile>
+        {delViaggio.length > 0 && (
+          <ul className="doc-lista">
+            {delViaggio.map((a) => <RigaFile key={a.id} a={a} persone={persone} togli={togli(a)} />)}
+          </ul>
+        )}
+      </section>
+
+      {conBiglietti.length > 0 && (
+        <section className="sezione">
+          <h2 className="doc-titolo">Biglietti</h2>
+          <p className="doc-sottotitolo">Quelli allegati alle prenotazioni. Si cambiano da Prenotazioni.</p>
+          {conBiglietti.map((b) => (
+            <div key={b.id} className="doc-gruppo">
+              <h3 className="doc-gruppo-testa">
+                <Icona nome={b.type} size={18} />
+                <span className="doc-gruppo-nome">{b.title}</span>
+                <span className="doc-gruppo-data">{giornoBreve(b.date)}</span>
+              </h3>
+              <ul className="doc-lista">
+                {lista.filter((a) => a.booking_id === b.id).map((a) => <RigaFile key={a.id} a={a} persone={persone} />)}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
+    </>
   );
 }
 
