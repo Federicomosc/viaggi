@@ -28,6 +28,7 @@ import { speseRouter } from "./routes/spese";
 import { allegatiRouter } from "./routes/allegati";
 import { richiediLogin } from "./login";
 import { controllaViaggio } from "./viaggio";
+import { mandaPromemoria } from "./notifiche";
 
 const PORT = 3001;
 
@@ -41,6 +42,16 @@ app.use(express.json());
 // Esempio: tripsRouter.get("/trips") risponde a GET /api/trips
 // Prima delle rotte: senza login il server non risponde (vedi login.ts),
 // e chi non è in un viaggio non ne vede niente (vedi viaggio.ts)
+// I promemoria del mattino: li chiama Vercel Cron (vedi "crons" in vercel.json), non un utente,
+// quindi stanno prima del login. Vercel manda la parola segreta CRON_SECRET: senza, niente.
+app.get("/api/cron/promemoria", async (req, res) => {
+  if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) {
+    res.status(401).json({ error: "Solo per Vercel Cron" });
+    return;
+  }
+  res.json({ viaggi_avvisati: await mandaPromemoria(new Date().toISOString().slice(0, 10)) });
+});
+
 app.use("/api", richiediLogin, controllaViaggio);
 
 app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter, meRouter, invitiRouter, speseRouter, allegatiRouter);

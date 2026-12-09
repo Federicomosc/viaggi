@@ -2,6 +2,7 @@
 //  NOTIFICHE: avvisare gli altri del viaggio
 //  Es. Anna aggiunge una spesa → a Bruno arriva "Tokyo · Anna ha aggiunto "Cena" · 84,00 €".
 //  Chi ha fatto la cosa non riceve niente. Gli indirizzi dei telefoni stanno in notifiche_token.
+//  E ogni mattina i promemoria: "Domani si parte", "In valigia mancano 4 cose" (mandaPromemoria).
 // =============================================================
 
 import { getMessaging } from "firebase-admin/messaging";
@@ -25,23 +26,68 @@ export function destinatari(tripId: number, autore: string) {
 export async function avvisaViaggio(tripId: number, autore: string, cosa: string, link: string) {
   try {
     const righe = await destinatari(tripId, autore);
-    if (righe.length === 0) return;
-    const { viaggio, autore: nome } = righe[0];
-    const tokens = righe.map((r) => r.token);
-    const esito = await getMessaging().sendEachForMulticast({
-      tokens,
-      notification: { title: viaggio, body: `${nome} ${cosa}` },
-      data: { link },
-    });
-    // Telefoni che non esistono più (app disinstallata, permesso tolto): li tolgo
-    const morti = tokens.filter((_, i) => {
-      const codice = esito.responses[i].error?.code;
-      return codice === "messaging/registration-token-not-registered" || codice === "messaging/invalid-registration-token";
-    });
-    if (morti.length) await esegui("DELETE FROM notifiche_token WHERE token = ANY(?::text[])", morti);
+    if (righe.length) await manda(righe.map((r) => r.token), righe[0].viaggio, `${righe[0].autore} ${cosa}`, link);
   } catch (err) {
     console.error("Notifica non partita:", err);
   }
+}
+
+// Il promemoria di un viaggio per oggi, o null se oggi non c'è niente da dire.
+// giorni = quanti giorni mancano alla partenza, mancano = cose della valigia non ancora spuntate
+export function promemoria(t: { id: number; name: string; giorni: number; mancano: number }) {
+  if (t.giorni === 1) {
+    return { titolo: `Domani si parte per ${t.name}!`, corpo: "Controlla biglietti e documenti.", link: `/trips/${t.id}/panoramica` };
+  }
+  if (t.giorni === 3 && t.mancano > 0) {
+    const cose = t.mancano === 1 ? "manca ancora 1 cosa" : `mancano ancora ${t.mancano} cose`;
+    return { titolo: `${t.name}: si parte tra 3 giorni`, corpo: `In valigia ${cose}.`, link: `/trips/${t.id}/valigia` };
+  }
+  return null;
+}
+
+// Ogni mattina (Vercel Cron, vedi index.ts): i viaggi che partono domani o tra 3 giorni,
+// con i telefoni di tutti quelli che ci sono dentro. Restituisce quanti viaggi ha avvisato.
+export async function mandaPromemoria(oggi: string) {
+  const tra = (n: number) => new Date(Date.parse(oggi) + n * 86_400_000).toISOString().slice(0, 10);
+  const righe = await tutte<{ token: string; id: number; name: string; giorni: number; mancano: number }>(
+    `SELECT n.token, t.id, t.name, CASE WHEN t.start = ? THEN 1 ELSE 3 END AS giorni,
+            (SELECT count(*) FROM checklist c WHERE c.trip_id = t.id AND c.done = 0)::int AS mancano
+     FROM trips t
+     JOIN members m ON m.trip_id = t.id
+     JOIN notifiche_token n ON n.uid = m.uid
+     WHERE t.start IN (?, ?)`,
+    tra(1), tra(1), tra(3)
+  );
+  // Una notifica per viaggio, a tutti i suoi telefoni insieme
+  const perViaggio = new Map<number, typeof righe>();
+  for (const r of righe) perViaggio.set(r.id, [...(perViaggio.get(r.id) ?? []), r]);
+  let avvisati = 0;
+  for (const telefoni of perViaggio.values()) {
+    const p = promemoria(telefoni[0]);
+    if (!p) continue;
+    try {
+      await manda(telefoni.map((t) => t.token), p.titolo, p.corpo, p.link);
+      avvisati++;
+    } catch (err) {
+      console.error("Promemoria non partito:", err);   // un viaggio che fallisce non ferma gli altri
+    }
+  }
+  return avvisati;
+}
+
+// Manda la stessa notifica a più telefoni
+async function manda(tokens: string[], titolo: string, corpo: string, link: string) {
+  const esito = await getMessaging().sendEachForMulticast({
+    tokens,
+    notification: { title: titolo, body: corpo },
+    data: { link },
+  });
+  // Telefoni che non esistono più (app disinstallata, permesso tolto): li tolgo
+  const morti = tokens.filter((_, i) => {
+    const codice = esito.responses[i].error?.code;
+    return codice === "messaging/registration-token-not-registered" || codice === "messaging/invalid-registration-token";
+  });
+  if (morti.length) await esegui("DELETE FROM notifiche_token WHERE token = ANY(?::text[])", morti);
 }
 
 // 84 EUR → "84,00 €"
