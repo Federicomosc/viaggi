@@ -64,6 +64,22 @@ function Spese() {
 
 /* ---------------------------------------------------------------- il blocco nero in cima */
 
+// "A testa ........ 42 €"
+function RigaScontrino({ nome, valore }: { nome: string; valore: string }) {
+  return (
+    <p className="st-riga">
+      <span>{nome}</span>
+      <span className="st-puntini" aria-hidden="true" />
+      <span>{valore}</span>
+    </p>
+  );
+}
+
+// EUR → "€", JPY → "¥" (quello che si vede accanto ai prezzi)
+const simbolo = (codice: string) =>
+  new Intl.NumberFormat("it-IT", { style: "currency", currency: codice, currencyDisplay: "narrowSymbol" })
+    .formatToParts(0).find((p) => p.type === "currency")?.value ?? codice;
+
 function Testa({ trip, dati, vista, cambiaVista, io, nelViaggio, bilancio }: {
   trip: Trip; dati: SpeseViaggio; vista: string; cambiaVista: (v: string) => void; io: string; nelViaggio: number; bilancio: ReturnType<typeof saldi>;
 }) {
@@ -76,21 +92,23 @@ function Testa({ trip, dati, vista, cambiaVista, io, nelViaggio, bilancio }: {
   const somma = mio.length === 1 ? mio[0].x : inTutto(mio, vista, dati.cambi);
 
   return (
+    // Fatto come uno scontrino: intestazione, totale, righe a puntini, bordo a zigzag (Spese.css)
     <section className="st">
       <div className="st-sopra">
-        <span className="st-etichetta">Spese del viaggio</span>
-        <label className="sv">
-          <span className="sv-testo">Vedi in</span>
-          <select value={vista} onChange={(e) => cambiaVista(e.target.value)} aria-label="Valuta in cui vedere le spese">
-            {VALUTE.map((v) => <option key={v.codice} value={v.codice}>{v.codice}</option>)}
+        <p className="st-etichetta">Scontrino · {trip.name}</p>
+        {/* La pillola mostra solo la valuta scelta; sopra c'è il select vero, invisibile, che apre la lista */}
+        <label className="sv-pillola">
+          {simbolo(vista)} {VALUTE.find((v) => v.codice === vista)?.nome ?? vista}
+          <select value={vista} onChange={(e) => cambiaVista(e.target.value)} aria-label="Valuta degli importi">
+            {VALUTE.map((v) => <option key={v.codice} value={v.codice}>{simbolo(v.codice)}  {v.nome}</option>)}
           </select>
         </label>
       </div>
       <p className="st-totale">{soldi(totale, vista, true)}</p>
-      <p className="st-medie">
-        {nelViaggio > 1 && <>{soldi(totale / nelViaggio, vista, true)} a testa · </>}
-        {soldi(totale / giorni, vista, true)} al giorno
-      </p>
+      {nelViaggio > 1 && <RigaScontrino nome="A testa" valore={soldi(totale / nelViaggio, vista, true)} />}
+      <RigaScontrino nome="Al giorno" valore={soldi(totale / giorni, vista, true)} />
+      <p className="st-grazie">*** Grazie e buon viaggio ***</p>
+      {/* La valuta in cui vedere tutto: simbolo e nome per esteso, non solo il codice */}
       {nelViaggio > 1 && (
         <div className="st-saldo">
           <div className="st-saldo-riga">

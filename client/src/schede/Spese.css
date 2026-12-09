@@ -5,40 +5,99 @@
 
 /* ---------- Il blocco nero in cima ---------- */
 .st {
-  margin-top: 8px;
-  padding: 18px 20px 0;
+  position: relative;
+  margin: 8px 0 18px;             /* sotto c'è posto per i dentini */
+  padding: 18px 20px 20px;
   background: var(--blocco);
   color: var(--su-blocco);
-  border-block: 1px solid var(--bordo-blocco);
+  border-top: 1px solid var(--bordo-blocco);
 }
 
+/* Il bordo strappato dello scontrino: una fila di dentini sotto il blocco.
+   ::after = i dentini neri, ::before = gli stessi spostati di 1px nel colore del bordo (si vedono anche sul fondo scuro) */
+.st::before,
+.st::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 8px;
+  background: conic-gradient(from -45deg at 50% 100%, var(--blocco) 90deg, transparent 0) 0 0 / 16px 8px;
+}
+.st::before {
+  top: calc(100% + 1px);
+  background-image: conic-gradient(from -45deg at 50% 100%, var(--bordo-blocco) 90deg, transparent 0);
+}
+
+/* Intestazione: "SCONTRINO · TOKYO" a sinistra, la valuta a destra */
 .st-sopra {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+}
+
+/* I caratteri della cassa: intestazione, righe e saluto come su uno scontrino vero */
+.st-etichetta,
+.st-riga,
+.st-grazie {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 .st-etichetta {
-  font-size: 13px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--su-blocco-tenue);
 }
 
 .st-totale {
-  margin-top: 6px;
+  margin: 10px 0 14px;
+  color: var(--rosso-notte);        /* lo stesso colore del conto alla rovescia nella testata */
   font-family: var(--titoli);
   font-size: 40px;
   line-height: 1.05;
 }
 
-.st-medie {
-  margin-top: 10px;
+/* "A testa ........ 42 €" */
+.st-riga {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   font-size: 14px;
   color: var(--su-blocco-tenue);
+}
+.st-riga + .st-riga {
+  margin-top: 6px;
+}
+.st-riga span:last-child {
+  color: var(--su-blocco);
+  font-weight: 700;
+}
+.st-grazie {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--su-blocco-tenue);
+}
+
+.st-puntini {
+  flex: 1;
+  border-bottom: 2px dotted var(--su-blocco-tenue);
+  opacity: 0.5;
 }
 
 /* Il tuo saldo: una striscia in fondo al blocco, staccata da una riga a puntini come un tagliando */
 .st-saldo {
-  margin: 18px -20px 0;
+  margin: 18px -20px -20px;      /* attaccata al fondo del blocco */
   padding: 16px 20px 18px;
   border-top: 1.5px dashed var(--su-blocco-tenue);
   font-size: 15px;
@@ -66,33 +125,39 @@
   font-size: 32px;
 }
 
-/* "Vedi in € EUR": una pillola sul nero */
-.sv {
+/* La valuta: una pillola piccola con "€ Euro". Il select vero le sta sopra, trasparente:
+   si tocca la pillola e si apre la lista del telefono */
+.sv-pillola {
+  position: relative;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--bordo-blocco);
+  border-radius: 15px;
   font-size: 13px;
-}
-
-.sv-testo {
-  color: var(--su-blocco-tenue);
-}
-
-.sv select {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 32px;
-  padding: 0 28px 0 12px;
-  border: 1px solid var(--su-blocco-tenue);
-  border-radius: 16px;
-  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a29f98' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
-  color: var(--su-blocco);
-  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
-
-.sv select option {
+.sv-pillola::after {               /* la freccetta giù */
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 2px;
+  border: solid var(--su-blocco-tenue);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.sv-pillola select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.sv-pillola select option {
   color: #121110;
 }
 
