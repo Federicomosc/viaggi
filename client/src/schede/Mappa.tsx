@@ -21,13 +21,37 @@ import "./Mappa.css";
 const svg = (d: string) =>
   `<svg width="16" height="16" viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
+// I pezzi di cartina coi colori del tema: ognuno ricolorato una volta sola, appena arriva.
+// (Un filtro CSS su tutta la cartina veniva ricalcolato a ogni movimento del dito, e la mappa scattava)
+class CartinaColorata extends L.TileLayer {
+  declare options: L.TileLayerOptions & { colori: string };
+  constructor(indirizzo: string, opzioni: L.TileLayerOptions & { colori: string }) {
+    super(indirizzo, opzioni);
+  }
+  createTile(coords: L.Coords, done: L.DoneCallback) {
+    const tela = document.createElement("canvas");
+    tela.width = tela.height = 256;
+    const foto = new Image();
+    foto.crossOrigin = "anonymous";   // OpenStreetMap lo permette: senza, la tela non si potrebbe disegnare
+    foto.onload = () => {
+      const g = tela.getContext("2d")!;
+      g.filter = this.options.colori;   // shortcut: Safari prima della 18 ignora il filtro, e lì la cartina resta coi colori normali
+      g.drawImage(foto, 0, 0);
+      done(undefined, tela);
+    };
+    foto.onerror = () => done(new Error("pezzo di cartina non arrivato"), tela);
+    foto.src = this.getTileUrl(coords);
+    return tela;
+  }
+}
+
 // Il segnaposto sulla cartina: numero per le attività del giorno, letto per l'hotel, stella per le idee,
 // anello per i posti trovati, pallino per il resto
 function icona(s: Segnaposto) {
   if (s.tipo === "hotel") return L.divIcon({ className: "pin pin-hotel", html: svg(PERCORSI.hotel), iconSize: [30, 30] });
   if (s.numero) return L.divIcon({ className: "pin pin-numero", html: String(s.numero), iconSize: [28, 28] });
   if (s.tipo === "idea") return L.divIcon({ className: "pin pin-idea", html: "★", iconSize: [26, 26] });
-  if (s.tipo === "trovato") return L.divIcon({ className: "pin pin-trovato", iconSize: [20, 20] });
+  if (s.tipo === "trovato") return L.divIcon({ className: "pin pin-trovato", iconSize: [24, 24] });
   if (s.tipo === "citta") return L.divIcon({ className: "pin pin-citta", iconSize: [16, 16] });
   return L.divIcon({ className: "pin pin-punto", iconSize: [12, 12] });
 }
@@ -131,12 +155,20 @@ export default function Mappa() {
   const pronta = !!dati;
   useEffect(() => {
     if (!pronta || !contenitore.current) return;
-    const m = L.map(contenitore.current, { zoomControl: false });
+    // zoomSnap 0.5: col pizzico si ferma anche a metà, senza lo scatto al livello intero
+    const m = L.map(contenitore.current, { zoomControl: false, zoomSnap: 0.5, wheelPxPerZoomLevel: 120 });
     // shortcut: le cartine gratuite di OpenStreetMap vanno bene per pochi utenti;
     // con l'app pubblicata e tanti utenti, passare a un servizio con chiave (es. MapTiler)
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    const tema = document.documentElement.dataset.tema;
+    const scuro = tema === "scuro" || (tema !== "chiaro" && matchMedia("(prefers-color-scheme: dark)").matches);
+    new CartinaColorata("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 19,
+      keepBuffer: 4,              // tiene pronti i pezzi intorno: trascinando non compaiono riquadri vuoti
+      updateWhenZooming: false,   // durante il pizzico ingrandisce quelli che ha, e carica i nuovi alla fine
+      colori: scuro
+        ? "invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.85) saturate(0.4)"   // scura, con l'acqua ancora blu
+        : "saturate(0.45) contrast(0.95)",                                               // chiara, coi colori tenui
     }).addTo(m);
     m.attributionControl.setPrefix(false);   // via "Leaflet": non è obbligatorio, e lascia posto agli altri crediti
     // Chi sta muovendo la mappa? Se all'inizio il dito è giù (o hai appena girato la rotella), sei tu

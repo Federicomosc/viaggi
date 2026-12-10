@@ -5,6 +5,7 @@ import { periodo, durata, giorni, contoAllaRovescia } from "../lib/date";
 import { carica, elimina, invia, precarica, useModulo } from "../lib/api";
 import Icona, { type NomeIcona } from "../components/Icona";
 import CampiViaggio from "../components/CampiViaggio";
+import Suggerimento from "../components/Suggerimento";
 import { chiSono } from "../lib/firebase";
 import { useChiudiFuori } from "../lib/chiudiFuori";
 import { contiAperti } from "../lib/spese";
@@ -266,6 +267,9 @@ function TripDetailPage() {
       )}
 
       <Outlet context={trip} />
+
+      {/* La prima volta che apri una scheda: a cosa serve (key: ogni scheda ha il suo) */}
+      {pezzi.length === 4 && <Suggerimento key={aperta} scheda={aperta} />}
     </main>
   );
 }

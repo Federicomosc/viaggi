@@ -1,6 +1,6 @@
 .login {
   min-height: 100svh;
-  padding: 0 20px;
+  padding: 24px 20px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -8,9 +8,86 @@
   background: var(--bianco);
 }
 
+.login > * {
+  width: 100%;
+  max-width: 400px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.login-modulo {
+  margin-top: 12px;
+  gap: 14px;
+}
+
+.login-modulo h1 {
+  font-size: 26px;
+}
+
+.login-modulo label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.login-modulo input {
+  height: 44px;
+}
+
+.login-aiuto {
+  color: var(--grafite);
+  font-size: 13px;
+}
+
+/* Il bottone principale (Entra / Crea account) alto come quello di Google */
+.login-modulo button[type="submit"] {
+  height: 48px;
+  font-weight: 700;
+}
+
+/* "Password dimenticata?", "Creane uno": testo colorato, non un bottone pieno */
+.trip-form .login-link {
+  align-self: flex-start;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: var(--rosso-testo);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.login-cambia {
+  margin: 0;
+  color: var(--grafite);
+  font-size: 15px;
+}
+
+.login-cambia .login-link {
+  padding: 0;
+}
+
+/* "oppure" tra due righe sottili */
+.login-oppure {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px auto 0;
+  color: var(--grafite);
+  font-size: 14px;
+}
+
+.login-oppure::before,
+.login-oppure::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--linea);
+}
+
 .login-bottone {
   height: 48px;
   border: 1px solid var(--bordo-blocco);
+  border-radius: 8px;
   background: var(--blocco);
   color: var(--su-blocco);
   font-size: 16px;
@@ -18,5 +95,11 @@
 }
 
 .login-errore {
+  margin: 0;
   color: var(--rosso-testo);
+}
+
+.login-avviso {
+  margin: 0;
+  color: var(--nero);
 }

@@ -10,6 +10,7 @@ import LoginPage from "./pages/LoginPage";
 import TripsPage from "./pages/TripsPage";
 import TripDetailPage from "./pages/TripDetailPage";
 import InvitoPage from "./pages/InvitoPage";
+import Benvenuto from "./components/Benvenuto";
 import Panoramica from "./schede/Panoramica";
 import Activities from "./schede/Activities";
 import Bookings from "./schede/Booking";
@@ -60,39 +61,43 @@ function App() {
   if (utente === null) return <LoginPage />;
 
   return (
-    <Routes>
-      <Route path="/" element={<TripsPage profilo={profilo ?? null} />} />
-      <Route
-        path="/account"
-        element={
-          profilo ? (
-            // key: per un altro utente la pagina riparte da zero (anche i campi del modulo)
-            <AccountPage key={profilo.email} profilo={profilo} onCambia={cambiaProfilo} />
-          ) : (
-            <ProfiloMancante inArrivo={profilo === undefined} />
-          )
-        }
-      />
+    <>
+      {/* La prima volta che entri: come funziona Kippu */}
+      <Benvenuto />
+      <Routes>
+        <Route path="/" element={<TripsPage profilo={profilo ?? null} />} />
+        <Route
+          path="/account"
+          element={
+            profilo ? (
+              // key: per un altro utente la pagina riparte da zero (anche i campi del modulo)
+              <AccountPage key={profilo.email} profilo={profilo} onCambia={cambiaProfilo} />
+            ) : (
+              <ProfiloMancante inArrivo={profilo === undefined} />
+            )
+          }
+        />
 
-      {/* Il link d'invito. Se non sei entrato vedi il login, e dopo sei ancora qui */}
-      <Route path="/invito/:codice" element={<InvitoPage />} />
+        {/* Il link d'invito. Se non sei entrato vedi il login, e dopo sei ancora qui */}
+        <Route path="/invito/:codice" element={<InvitoPage />} />
 
-      {/* La pagina del viaggio è una cornice: le schede vanno al suo interno */}
-      <Route path="/trips/:id" element={<TripDetailPage />}>
-        {/* /trips/5 da solo → vai alla Panoramica */}
-        <Route index element={<Navigate to="panoramica" replace />} />
-        <Route path="panoramica" element={<Panoramica />} />
-        <Route path="programma" element={<Activities />} />
-        <Route path="prenotazioni" element={<Bookings />} />
-        <Route path="valigia" element={<Checklist />} />
-        <Route path="spese" element={<Spese />} />
-        <Route path="spese/nuova" element={<ModuloSpesa />} />
-        <Route path="spese/:spesaId" element={<ModuloSpesa />} />
-        <Route path="altro" element={<Altro />} />
-        <Route path="mappa" element={<Suspense fallback={<p className="caricamento">Caricamento...</p>}><Mappa /></Suspense>} />
-        <Route path="altro/documenti" element={<PaginaDocumenti />} />
-      </Route>
-    </Routes>
+        {/* La pagina del viaggio è una cornice: le schede vanno al suo interno */}
+        <Route path="/trips/:id" element={<TripDetailPage />}>
+          {/* /trips/5 da solo → vai alla Panoramica */}
+          <Route index element={<Navigate to="panoramica" replace />} />
+          <Route path="panoramica" element={<Panoramica />} />
+          <Route path="programma" element={<Activities />} />
+          <Route path="prenotazioni" element={<Bookings />} />
+          <Route path="valigia" element={<Checklist />} />
+          <Route path="spese" element={<Spese />} />
+          <Route path="spese/nuova" element={<ModuloSpesa />} />
+          <Route path="spese/:spesaId" element={<ModuloSpesa />} />
+          <Route path="altro" element={<Altro />} />
+          <Route path="mappa" element={<Suspense fallback={<p className="caricamento">Caricamento...</p>}><Mappa /></Suspense>} />
+          <Route path="altro/documenti" element={<PaginaDocumenti />} />
+        </Route>
+      </Routes>
+    </>
   );
 }
 

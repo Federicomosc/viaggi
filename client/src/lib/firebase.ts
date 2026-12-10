@@ -1,7 +1,10 @@
-// Il collegamento a Firebase, che si occupa del login con Google e delle notifiche.
+// Il collegamento a Firebase, che si occupa del login (Google o email e password) e delle notifiche.
 // I valori stanno in client/.env.local (vedi .env.example).
 import { initializeApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, type User } from "firebase/auth";
+import {
+  createUserWithEmailAndPassword, getAuth, GoogleAuthProvider, sendPasswordResetEmail,
+  signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile, type User,
+} from "firebase/auth";
 import { dimenticaAspetto } from "./aspetto";
 
 export const app = initializeApp({
@@ -13,6 +16,7 @@ export const app = initializeApp({
 });
 
 export const auth = getAuth(app);
+auth.languageCode = "it";   // le mail di Firebase (es. "cambia la password") in italiano
 
 // Solo in sviluppo: con VITE_LOGIN_LOCALE=<il tuo uid> in client/.env.local entri senza Google
 // (il server deve avere lo stesso uid in LOGIN_LOCALE). Online non vale: lì DEV è false.
@@ -22,6 +26,32 @@ export const utenteLocale = uidLocale ? ({ uid: uidLocale } as User) : null;
 export const chiSono = () => auth.currentUser ?? utenteLocale;
 
 export const entra = () => signInWithPopup(auth, new GoogleAuthProvider());
+
+// Con email e password, l'account interno di Kippu (lo custodisce Firebase, come quello Google)
+export const entraConEmail = (email: string, password: string) => signInWithEmailAndPassword(auth, email.trim(), password);
+
+// Un account nuovo: Firebase lo crea e ti fa già entrare; poi gli do il tuo nome
+export async function creaAccount(nome: string, email: string, password: string) {
+  const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  await updateProfile(user, { displayName: nome.trim() });
+}
+
+// "Password dimenticata?": Firebase manda una mail con il link per sceglierne una nuova
+export const recuperaPassword = (email: string) => sendPasswordResetEmail(auth, email.trim());
+
+// Il messaggio da mostrare per un errore di Firebase (il codice è tipo "auth/wrong-password")
+export function erroreAccesso(err: unknown): string {
+  const codice = (err as { code?: string }).code ?? "";
+  if (["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found"].includes(codice)) return "Email o password sbagliate.";
+  if (codice === "auth/email-already-in-use") return "Esiste già un account con questa email: entra, oppure usa Password dimenticata.";
+  if (codice === "auth/weak-password") return "La password deve avere almeno 6 caratteri.";
+  if (codice === "auth/invalid-email" || codice === "auth/missing-email") return "Controlla l'email: non sembra scritta bene.";
+  if (codice === "auth/missing-password") return "Scrivi la password.";
+  if (codice === "auth/too-many-requests") return "Troppi tentativi: riprova tra qualche minuto.";
+  if (codice === "auth/network-request-failed") return "Non c'è connessione: riprova.";
+  if (codice === "auth/operation-not-allowed") return "L'accesso con email non è ancora attivo.";
+  return "Non sono riuscito a farti entrare. Riprova.";
+}
 // All'uscita torna anche l'aspetto predefinito: chi entra dopo non vede i tuoi colori
 export const esci = () => {
   dimenticaAspetto();

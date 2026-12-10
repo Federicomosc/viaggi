@@ -20,6 +20,7 @@ const meseAnno = new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeri
 function TripsPage({ profilo }: { profilo: Profilo | null }) {
   // Stato: la lista dei viaggi, all'inizio vuota
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [caricati, setCaricati] = useState(false);   // false finché il server non risponde: prima non dico "nessun viaggio"
   // La foto di ogni viaggio, da Wikipedia: id del viaggio → indirizzo dell'immagine
   const [foto, setFoto] = useState<Record<number, string>>({});
   // Il modulo "nuovo viaggio" è aperto o chiuso?
@@ -32,6 +33,7 @@ function TripsPage({ profilo }: { profilo: Profilo | null }) {
   useEffect(() => {
     carica("/api/trips").then((lista: Trip[]) => {
       setTrips(lista);
+      setCaricati(true);
       // Le foto arrivano una alla volta: la pagina intanto si vede già
       for (const t of lista) {
         fotoCitta(t.citta ?? t.name).then((url) => url && setFoto((f) => ({ ...f, [t.id]: url })));
@@ -98,7 +100,13 @@ function TripsPage({ profilo }: { profilo: Profilo | null }) {
         <h1>I miei viaggi</h1>
 
         {trips.length > 0 && !prossimo && <p className="nota">Nessun viaggio in programma. Tocca + per crearne uno.</p>}
-        {trips.length === 0 && <p className="nota">Nessun viaggio per ora. Tocca + per crearne uno.</p>}
+        {/* Ancora nessun viaggio (e il modulo chiuso): un riquadro grande che lo apre, non solo una scritta */}
+        {caricati && trips.length === 0 && !showForm && (
+          <button className="vuota primo-viaggio" onClick={() => setShowForm(true)}>
+            <Icona nome="piu" size={20} />
+            Crea il tuo primo viaggio
+          </button>
+        )}
       </div>
 
       {prossimo && <Copertina trip={prossimo} foto={foto[prossimo.id]} />}

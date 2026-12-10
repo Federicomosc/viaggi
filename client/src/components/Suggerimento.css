@@ -1,0 +1,55 @@
+/* Il suggerimento: un biglietto nero fisso sopra la barra delle schede,
+   così si vede anche sopra la mappa e non sposta la pagina */
+.suggerimento {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(86px + var(--sotto, 10px) + 10px);   /* sopra la barra delle schede */
+  z-index: 1100;                  /* sopra la mappa e i suoi bottoni */
+  max-width: 456px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--bordo-blocco);
+  border-radius: 8px;
+  background: var(--blocco);
+  color: var(--su-blocco);
+  animation: sale 0.25s ease-out;
+}
+
+@keyframes sale {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suggerimento { animation: none; }
+}
+
+.suggerimento-testo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--su-blocco-tenue);
+}
+
+.suggerimento-testo b {
+  color: var(--rosso-notte);    /* sul nero serve sempre il tono chiaro dell'accento */
+  font-size: 13px;
+}
+
+.suggerimento button {
+  align-self: flex-end;
+  min-height: 40px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 20px;
+  background: var(--rosso);
+  color: var(--su-rosso);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}

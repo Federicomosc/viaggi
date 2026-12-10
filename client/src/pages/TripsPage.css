@@ -398,3 +398,10 @@
   font-size: 14px;
   font-weight: 700;
 }
+
+/* "Crea il tuo primo viaggio", quando non ce n'è ancora nessuno */
+.primo-viaggio {
+  margin-top: 16px;
+  min-height: 64px;
+  font-size: 16px;
+}

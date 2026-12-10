@@ -1,0 +1,135 @@
+/* Le schermate di benvenuto: a tutto schermo, nere come la testata del viaggio,
+   con l'angolo colorato in alto a destra */
+.benvenuto {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;                  /* sopra tutto, anche la mappa */
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  background: var(--blocco);
+  color: var(--su-blocco);
+}
+
+.benvenuto::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 36px;
+  height: 66px;
+  background: var(--rosso);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.benvenuto-salta {
+  align-self: flex-end;
+  min-height: 44px;
+  margin-right: 28px;             /* lontano dall'angolo colorato */
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--su-blocco-tenue);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.benvenuto-corpo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  animation: entra 0.3s ease-out;
+}
+
+@keyframes entra {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .benvenuto-corpo { animation: none; }
+}
+
+/* La figura: un quadrato colorato con l'icona, come un'etichetta */
+.benvenuto-figura {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 28px;
+  border-radius: 8px;
+  background: var(--rosso);
+  color: var(--su-rosso);
+}
+
+/* Nel primo, il logo su fondo chiaro: la K è nera con la gamba colorata */
+.benvenuto-figura:has(svg rect) {
+  background: #f4f2ee;
+  --nero: #111;
+}
+
+.benvenuto h1 {
+  font-size: clamp(28px, 9vw, 36px);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.benvenuto-corpo p {
+  margin: 14px 0 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--su-blocco-tenue);
+}
+
+.benvenuto-piede {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.benvenuto-puntini {
+  display: flex;
+  gap: 8px;
+}
+
+.benvenuto-puntini i {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bordo-blocco);
+  transition: width 0.2s;
+}
+
+.benvenuto-puntini i.acceso {
+  width: 24px;
+  background: var(--rosso);
+}
+
+.benvenuto-bottoni {
+  display: flex;
+  gap: 10px;
+}
+
+.benvenuto-bottoni button {
+  height: 52px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.benvenuto-avanti {
+  flex: 1;
+  border: none;
+  background: var(--rosso);
+  color: var(--su-rosso);
+}
+
+.benvenuto-indietro {
+  padding: 0 20px;
+  border: 1px solid var(--bordo-blocco);
+  background: none;
+  color: var(--su-blocco);
+}

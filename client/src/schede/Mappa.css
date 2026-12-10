@@ -132,21 +132,6 @@
   white-space: nowrap;
 }
 
-/* Nel tema scuro la cartina si scurisce anche lei: colori invertiti, poi girati per riavere acqua blu e parchi verdi */
-.mappa .leaflet-tile-pane {
-  filter: saturate(0.45) contrast(0.95);   /* chiaro: colori tenui, perché si vedano i segnaposti */
-}
-
-:root[data-tema="scuro"] .mappa .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.85) saturate(0.4);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root[data-tema="auto"] .mappa .leaflet-tile-pane {
-    filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.85) saturate(0.4);
-  }
-}
-
 /* ---------- I segnaposti ----------
    Tutti con l'anello del colore delle sezioni, che li stacca dalla cartina */
 .pin {
@@ -155,8 +140,16 @@
   justify-content: center;
   border: 2.5px solid var(--bianco);
   border-radius: 50%;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
   box-sizing: border-box;
+}
+
+/* Un'area da toccare più grande del segnaposto (almeno 44 punti): si prende col dito anche quello piccolo */
+.pin::before {
+  content: "";
+  position: absolute;
+  inset: max(-16px, calc((100% - 44px) / 2));
+  border-radius: 50%;
 }
 
 /* Le attività del giorno: il numero, pieno d'accento */
@@ -186,9 +179,15 @@
 /* I posti trovati con la ricerca: un anello d'accento, vuoto (non sono ancora tuoi) */
 .pin-trovato {
   background: var(--bianco);
-  border: 4px solid var(--rosso);
+  border: 5px solid var(--rosso);
 }
 .pin-punto  { background: var(--rosso); border-width: 2px; }
+
+/* Sul segnaposto ci passi sopra col mouse: si capisce che si può toccare */
+@media (hover: hover) {
+  .pin { cursor: pointer; }
+  .pin:hover { filter: brightness(1.15); }
+}
 
 /* Il posto scelto: pieno d'accento, con un alone e un'onda che pulsa.
    Niente scale o transform sul segnaposto: Leaflet lo mette al suo posto con transform, e si sposterebbe */
@@ -257,14 +256,18 @@
   box-shadow: 0 2px 12px rgb(0 0 0 / 0.3);
 }
 
+/* Il bordo lo stacca dalla cartina anche nel tema scuro, dove fondo e cartina sono quasi uguali */
 .mappa .leaflet-popup-content-wrapper {
+  border: 1px solid var(--cemento);
   border-radius: 12px;
 }
 
 .mappa .leaflet-popup-content {
+  max-width: min(260px, 70vw);
   margin: 10px 14px;
   font: inherit;
   line-height: 1.35;
+  overflow-wrap: anywhere;   /* i nomi lunghi senza spazi ("Ajianryourijoshi...") vanno a capo invece di uscire dallo schermo */
 }
 
 .mappa .leaflet-popup-content strong {
