@@ -35,6 +35,27 @@
   background: var(--linea);
 }
 
+/* Al posto della foto che non c'è: il disegno e il link a Google Maps, grandi da toccare */
+.pagina-posto-senza-foto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  aspect-ratio: 16 / 9;
+  margin-top: -48px;
+  padding-top: 48px;   /* sotto il bottone "‹ Mappa" */
+  background: var(--linea);
+  color: var(--nero);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pagina-posto-senza-foto span {
+  color: var(--rosso-testo);
+}
+
 .pagina-posto-corpo {
   display: flex;
   flex-direction: column;
@@ -206,6 +227,13 @@
   background: var(--linea);
 }
 
+/* Senza foto: il disegno del tipo di posto (cibo, visita...), al centro */
+.elenco-senza-foto {
+  display: grid;
+  place-items: center;
+  color: var(--grafite);
+}
+
 .elenco-testo {
   display: flex;
   flex-direction: column;
@@ -227,4 +255,9 @@
 .elenco-testo span {
   color: var(--grafite);
   font-size: 13px;
+}
+
+/* Aperta la pagina di un posto, l'unica freccia è "‹ Mappa": quella che esce dal viaggio confondeva */
+body:has(.pagina-posto) .barra-piccola > .icona {
+  visibility: hidden;
 }

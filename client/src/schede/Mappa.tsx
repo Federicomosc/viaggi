@@ -461,10 +461,17 @@ export default function Mappa() {
           />
         </div>
 
-        {/* Cosa c'è qui: i consigli per la parte di mappa che stai guardando */}
-        <div className="mappa-filtri">
+        {/* Cosa c'è qui: i consigli per la parte di mappa che stai guardando.
+            Dopo "Cosa c'è vicino" gli stessi bottoni cercano intorno al posto scelto (una fila sola, non due) */}
+        <div className={vicinoAperto && sceltoOra ? "mappa-filtri vicino" : "mappa-filtri"}>
+          {vicinoAperto && sceltoOra && <span className="mappa-filtri-dove">Vicino a {sceltoOra.titolo}:</span>}
           {VICINO.map((c) => (
-            <button key={c.nome} className="mappa-filtro" aria-pressed={trovati?.titolo === inZona(c)} onClick={() => cercaInZona(c)}>
+            <button
+              key={c.nome}
+              className="mappa-filtro"
+              aria-pressed={!vicinoAperto && trovati?.titolo === inZona(c)}
+              onClick={() => (vicinoAperto && sceltoOra ? cercaVicino(sceltoOra, c) : cercaInZona(c))}
+            >
               {cercoQui === c.nome ? "Cerco…" : c.nome}
             </button>
           ))}
@@ -489,7 +496,7 @@ export default function Mappa() {
             </button>
           </div>
           {/* Cosa puoi fare con il posto scelto */}
-          {sceltoOra && !vicinoAperto && (
+          {sceltoOra && (
             <div className="mappa-azioni">
               {sceltoOra.tipo === "trovato" && (
                 salvati.includes(scelto!)
@@ -507,21 +514,15 @@ export default function Mappa() {
               <a className="mappa-azione" href={indicazioni(sceltoOra)} target="_blank" rel="noreferrer">
                 <Icona nome="luogo" size={16} /> Indicazioni
               </a>
-              <button className="mappa-azione" onClick={() => setVicinoAperto(true)}>Cosa c'è vicino</button>
+              {/* Accende i bottoni in alto per cercare intorno a questo posto; ritoccato li rimette come prima */}
+              <button className="mappa-azione" aria-pressed={vicinoAperto} onClick={() => setVicinoAperto(!vicinoAperto)}>
+                Cosa c'è vicino {vicinoAperto ? "↑" : ""}
+              </button>
               {sceltoOra.tipo === "idea" && (
                 <button className="mappa-azione" onClick={() => togliIdea(sceltoOra)}>Togli dalle idee</button>
               )}
             </div>
           )}
-          {sceltoOra && vicinoAperto && (
-            <div className="mappa-azioni">
-              {VICINO.map((c) => (
-                <button key={c.nome} className="mappa-azione" onClick={() => cercaVicino(sceltoOra, c)}>{c.nome}</button>
-              ))}
-              <button className="mappa-azione" onClick={() => setVicinoAperto(false)} aria-label="Chiudi">✕</button>
-            </div>
-          )}
-
           {/* I posti, come schede sopra la cartina: si scorrono di lato */}
           <ul className="mappa-schede" ref={schede} aria-label={trovati?.titolo ?? (giorno === "idee" ? "Idee" : giorno ? giornoLungo(giorno) : "Tutto il viaggio")}>
             {righe.length === 0 && (

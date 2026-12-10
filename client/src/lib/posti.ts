@@ -46,12 +46,13 @@ type Risultato = {
   category?: string;      // "boundary" o "place" = una città, un quartiere, una regione...
   addresstype?: string;   // che cosa è, detto meglio: "city", "suburb"...
   boundingbox?: [string, string, string, string];   // sud, nord, ovest, est
-  extratags?: { wikipedia?: string };   // es. "en:Hanazono Shrine": da lì la foto
+  // wikipedia: es. "en:Hanazono Shrine", da lì la foto. wikidata ("Q123") e wikimedia_commons ("File:x.jpg"): la foto quando Wikipedia non c'è
+  extratags?: { wikipedia?: string; wikidata?: string; wikimedia_commons?: string };
   address?: { suburb?: string; quarter?: string; neighbourhood?: string; city_district?: string; city?: string; town?: string; village?: string; country?: string };
 };
 
 // Una risposta di Nominatim → il nostro Posto. Senza nome non serve (una strada qualsiasi)
-export function daNominatim(r: Risultato): (Posto & { wiki?: string }) | null {
+export function daNominatim(r: Risultato): (Posto & { wiki?: string; wd?: string; commons?: string }) | null {
   if (!r.name) return null;
   const a = r.address ?? {};
   const quartiere = a.suburb ?? a.quarter ?? a.neighbourhood ?? a.city_district;
@@ -67,6 +68,8 @@ export function daNominatim(r: Risultato): (Posto & { wiki?: string }) | null {
       ? { area: [[Number(b[0]), Number(b[2])], [Number(b[1]), Number(b[3])]] as Posto["area"] }
       : {}),
     ...(r.extratags?.wikipedia ? { wiki: r.extratags.wikipedia } : {}),
+    ...(r.extratags?.wikidata ? { wd: r.extratags.wikidata } : {}),
+    ...(/^File:/i.test(r.extratags?.wikimedia_commons ?? "") ? { commons: r.extratags!.wikimedia_commons } : {}),
   };
 }
 
@@ -92,8 +95,37 @@ async function nominatim(parametri: string): Promise<Posto[]> {
     const pagine = await wikipedia(lingua, `titles=${encodeURIComponent(titoli.join("|"))}`).catch(() => []);
     for (const p of questi) p.foto = pagine.find((g) => g.title === p.wiki!.slice(lingua.length + 1))?.thumbnail?.source ?? null;
   }));
-  return posti.map(({ wiki: _, ...p }) => p);
+  // Ancora senza foto: quella scelta per il posto su Wikidata (lì ce l'hanno quasi il doppio dei musei e templi),
+  // o il file di Commons indicato da OpenStreetMap. Niente "foto scattate qui vicino": per i parchi davano un cartello, una taverna...
+  const ids = posti.filter((p) => !p.foto && !p.commons && p.wd).map((p) => p.wd!);
+  const daWikidata = ids.length ? await fotoWikidata(ids).catch(() => ({} as Record<string, string>)) : {};
+  for (const p of posti) {
+    const foto = p.foto ? null : p.commons ? fotoCommons(p.commons) : daWikidata[p.wd ?? ""];
+    if (foto && !/\.svg/i.test(foto)) p.foto = foto;   // .svg: stemmi e cartine, non foto
+  }
+  for (const p of posti) { delete p.wiki; delete p.wd; delete p.commons; }   // servivano solo per la foto
+  return posti;
 }
+
+// "Q123" → la sua foto, già piccola, per tutti insieme in una domanda.
+// (Chiedendo a Wikidata tutti i dati del posto ci metteva 5 secondi, e a volte non rispondeva)
+async function fotoWikidata(ids: string[]): Promise<Record<string, string>> {
+  const r = await fetch(
+    `https://www.wikidata.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=400&pilimit=50&titles=${ids.slice(0, 50).join("|")}`,
+    { signal: AbortSignal.timeout(8000) },
+  );
+  const pagine = Object.values(((await r.json()).query?.pages ?? {}) as Record<string, Pagina>);
+  return Object.fromEntries(pagine.filter((p) => p.thumbnail).map((p) => [p.title, p.thumbnail!.source]));
+}
+
+// Il posto su Google Maps (foto, recensioni, orari), cercato per nome e zona: c'è anche quando noi non abbiamo la foto
+export function suGoogleMaps(p: { nome: string; zona?: string | null }) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.nome, p.zona].filter(Boolean).join(", "))}`;
+}
+
+// Il nome di un file di Commons → l'indirizzo della sua foto larga 400 px (Commons trova da solo dov'è)
+export const fotoCommons = (file: string) =>
+  `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replace(/^File:/i, ""))}?width=400`;
 
 // Un riquadro intorno a un punto, di "mezzo lato" gradi (0.01 ≈ 1 km)
 const riquadro = (p: { lat: number; lng: number }, mezzo: number) =>

@@ -95,6 +95,25 @@
   color: var(--su-rosso);
 }
 
+/* Dopo "Cosa c'è vicino": i bottoni col bordo d'accento, e davanti per chi cercano */
+.mappa-filtri.vicino .mappa-filtro {
+  box-shadow: inset 0 0 0 2px var(--rosso);
+}
+
+.mappa-filtri-dove {
+  flex: none;
+  align-self: center;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 4px;
+  color: var(--nero);
+  font-size: 14px;
+  font-weight: 700;
+  text-shadow: 0 0 4px var(--bianco), 0 0 8px var(--bianco);   /* si legge sopra la cartina */
+}
+
 /* "Mangiare vicino a Hotel Gracery ✕": tocchi e torni al viaggio */
 .mappa-trovati {
   position: absolute;
@@ -337,6 +356,11 @@
 .mappa-azione.principale {
   background: var(--rosso);
   color: var(--su-rosso);
+  font-weight: 700;
+}
+
+.mappa-azione[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--rosso);
   font-weight: 700;
 }
 

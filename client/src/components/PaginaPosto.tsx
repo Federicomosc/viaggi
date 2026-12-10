@@ -1,7 +1,7 @@
 // La pagina completa di un posto trovato sulla mappa: foto grande, nome, e per i locali di Hot Pepper
 // orari, giorno di chiusura, come arrivare, indirizzo (da mostrare al tassista) e il link con le altre foto.
 // Sta al posto della cartina (intestazione, giorni e barra in basso restano); "‹ Mappa" la chiude e torni dov'eri.
-import { indicazioni, type Posto } from "../lib/posti";
+import { disegnoDi, indicazioni, suGoogleMaps, type Posto } from "../lib/posti";
 import Icona from "./Icona";
 import "./PaginaPosto.css";
 
@@ -31,7 +31,15 @@ export default function PaginaPosto({ posto, salvato, onSalva, onChiudi, indietr
   return (
     <div className="pagina-posto" role="dialog" aria-modal="true" aria-label={posto.nome}>
       <button className="pagina-posto-chiudi" onClick={onChiudi}>‹ {indietro}</button>
-      {foto && <img className="pagina-posto-foto" src={foto} alt="" />}
+      {foto ? (
+        <img className="pagina-posto-foto" src={foto} alt="" />
+      ) : (
+        // Senza foto: il disegno del tipo di posto, e dove vederlo davvero
+        <a className="pagina-posto-senza-foto" href={suGoogleMaps(posto)} target="_blank" rel="noreferrer">
+          <Icona nome={disegnoDi(posto.tipo)} size={40} />
+          <span>Vedi foto e recensioni su Google Maps ↗</span>
+        </a>
+      )}
 
       <div className="pagina-posto-corpo">
         <h2>{posto.nome}</h2>
@@ -57,6 +65,12 @@ export default function PaginaPosto({ posto, salvato, onSalva, onChiudi, indietr
           </dl>
         )}
 
+        {/* Su Google Maps ci sono foto e recensioni anche dei posti per cui noi non abbiamo niente */}
+        {foto && posto.fonte !== "hotpepper" && (
+          <a className="pagina-posto-link" href={suGoogleMaps(posto)} target="_blank" rel="noreferrer">
+            Altre foto e recensioni su Google Maps ↗
+          </a>
+        )}
         {info?.link && (
           <a className="pagina-posto-link" href={info.link} target="_blank" rel="noreferrer">
             Altre foto, menu e prenotazione su Hot Pepper ↗

@@ -1,0 +1,138 @@
+/* Il calendario unico di partenza e ritorno (modulo del viaggio) */
+.calendario-zona {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.calendario-etichetta {
+  font-weight: 600;
+  color: var(--nero);
+}
+
+/* Il campo: sembra un input, mostra il periodo scelto */
+.trip-form .calendario-campo {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--cemento);
+  border-radius: 8px;
+  background: var(--bianco);
+  color: var(--nero);
+  font-size: 16px;
+  font-weight: normal;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trip-form .calendario-campo[aria-expanded="true"] {
+  border-color: var(--rosso);
+}
+
+/* Invisibile, ma il browser può ancora dire "compila questo campo" lì sopra */
+.trip-form .calendario-controllo {
+  position: absolute;
+  bottom: 0;
+  left: 12px;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.calendario {
+  margin-top: 6px;
+  padding: 12px;
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  background: var(--bianco);
+}
+
+.calendario-aiuto {
+  margin: 0 0 8px;
+  color: var(--rosso-testo);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.calendario-testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.calendario-testa strong {
+  font-size: 16px;
+}
+
+/* Le frecce dei mesi: tonde, grandi da toccare */
+.trip-form .calendario-testa button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--linea);
+  border-radius: 50%;
+  background: none;
+  color: var(--nero);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.calendario-griglia {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 4px;
+}
+
+.calendario-settimana {
+  padding-bottom: 4px;
+  text-align: center;
+  color: var(--grafite);
+  font-size: 13px;
+}
+
+/* Un giorno. Lo sfondo della cella fa la striscia del periodo; il cerchio è il giorno scelto */
+.trip-form .calendario-griglia button {
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--nero);
+  font-size: 15px;
+  font-weight: normal;
+}
+
+.trip-form .calendario-griglia button.oggi {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.trip-form .calendario-griglia button.dentro {
+  background: color-mix(in srgb, var(--rosso) 22%, transparent);
+}
+
+/* Partenza e ritorno: cerchio pieno, e mezza striscia verso i giorni in mezzo */
+.trip-form .calendario-griglia button.inizio,
+.trip-form .calendario-griglia button.fine {
+  background: radial-gradient(circle closest-side, var(--rosso) 95%, transparent 100%);
+  color: var(--su-rosso);
+  font-weight: 700;
+}
+
+.trip-form .calendario-griglia button.inizio.con-ritorno {
+  background:
+    radial-gradient(circle closest-side, var(--rosso) 95%, transparent 100%),
+    linear-gradient(to right, transparent 50%, color-mix(in srgb, var(--rosso) 22%, transparent) 50%);
+}
+
+.trip-form .calendario-griglia button.fine.con-ritorno {
+  background:
+    radial-gradient(circle closest-side, var(--rosso) 95%, transparent 100%),
+    linear-gradient(to left, transparent 50%, color-mix(in srgb, var(--rosso) 22%, transparent) 50%);
+}

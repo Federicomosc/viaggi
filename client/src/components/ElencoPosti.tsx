@@ -2,7 +2,8 @@
 // Sta al posto della cartina (la barra in basso resta); si torna alla cartina col bottone "Mappa" in basso.
 // Tocchi un posto e si apre la sua pagina, sopra l'elenco.
 import { useState } from "react";
-import type { Posto } from "../lib/posti";
+import { disegnoDi, type Posto } from "../lib/posti";
+import Icona from "./Icona";
 import "./PaginaPosto.css";
 
 type Props = {
@@ -42,7 +43,7 @@ export default function ElencoPosti({ titolo, posti, centro, onApri }: Props) {
             <li key={i}>
               {/* Il prezzo: la fascia di Hot Pepper ("¥2001–3000"), che sta all'inizio di zona */}
               <button className="elenco-posto" onClick={() => onApri(i)}>
-                {p.foto ? <img src={p.info?.fotoGrande ?? p.foto} alt="" loading="lazy" /> : <span className="elenco-senza-foto" aria-hidden="true" />}
+                {p.foto ? <img src={p.info?.fotoGrande ?? p.foto} alt="" loading="lazy" /> : <span className="elenco-senza-foto" aria-hidden="true"><Icona nome={disegnoDi(p.tipo)} size={28} /></span>}
                 <span className="elenco-testo">
                   <strong>{p.nome}</strong>
                   <span>{[p.tipo, p.zona?.match(/^¥[\d–]+/)?.[0], m !== null ? distanza(m) : null].filter(Boolean).join(" · ")}</span>

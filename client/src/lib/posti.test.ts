@@ -2,7 +2,7 @@
 // Test delle risposte di Nominatim e Wikipedia trasformate in posti: si lanciano con `npm test` (cartella client/)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { categoriaDa, daHotPepper, daNominatim, daWikipedia, romaji } from "./posti.ts";
+import { categoriaDa, daHotPepper, daNominatim, daWikipedia, fotoCommons, romaji, suGoogleMaps } from "./posti.ts";
 
 const r = (name: string | undefined, type: string, address: object) => ({ lat: "35.69", lon: "139.7", name, type, address });
 
@@ -99,4 +99,18 @@ test("Hot Pepper: orari, chiusura e come arrivare in italiano per la pagina del 
   assert.equal(daHotPepper({ name: "x", name_kana: "", lat: 1, lng: 2, genre: null, budget: null, foto: null, close: "なし" }).info?.chiuso, "mai, aperto tutti i giorni");
   assert.equal(daHotPepper({ name: "x", name_kana: "", lat: 1, lng: 2, genre: null, budget: null, foto: null, open: "月～日: 09:00～14:5915:00～19:00" }).info?.orari, "lun–dom: 09:00–14:59, 15:00–19:00");
   assert.equal(daHotPepper({ name: "x", name_kana: "", lat: 1, lng: 2, genre: null, budget: null, foto: null, open: "月～日: 17:00～翌2:00" }).info?.orari, "lun–dom: 17:00–2:00");
+});
+
+test("la foto senza Wikipedia: Wikidata e il file di Commons; una categoria di Commons non è una foto", () => {
+  const museo = { ...r("Fire Museum", "museum", {}), extratags: { wikidata: "Q11", wikimedia_commons: "File:Fire Museum.jpg" } };
+  assert.equal(daNominatim(museo)?.wd, "Q11");
+  assert.equal(daNominatim(museo)?.commons, "File:Fire Museum.jpg");
+  const cartella = { ...r("Parco", "park", {}), extratags: { wikimedia_commons: "Category:Parks" } };
+  assert.equal(daNominatim(cartella)?.commons, undefined);
+  assert.equal(fotoCommons("File:Fire Museum.jpg"), "https://commons.wikimedia.org/wiki/Special:FilePath/Fire%20Museum.jpg?width=400");
+});
+
+test("Google Maps: cerca il posto per nome e zona", () => {
+  assert.equal(suGoogleMaps({ nome: "Toyama Park", zona: "Shinjuku, Tokyo" }), "https://www.google.com/maps/search/?api=1&query=Toyama%20Park%2C%20Shinjuku%2C%20Tokyo");
+  assert.equal(suGoogleMaps({ nome: "西戸山公園", zona: null }), "https://www.google.com/maps/search/?api=1&query=%E8%A5%BF%E6%88%B8%E5%B1%B1%E5%85%AC%E5%9C%92");
 });
