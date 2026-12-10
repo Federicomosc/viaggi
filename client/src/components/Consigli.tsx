@@ -15,10 +15,12 @@ type Props = {
   giorno: string;              // i consigli sono intorno a dove sei questo giorno
   titolo: string;
   onAggiunta?: () => void;     // un consiglio è diventato un'attività: chi mi usa può ricaricare
+  viaggio?: Trip;              // dalla Home, che non sta dentro a un viaggio
 };
 
-export default function Consigli({ giorno, titolo, onAggiunta }: Props) {
-  const trip = useOutletContext<Trip>();
+export default function Consigli({ giorno, titolo, onAggiunta, viaggio }: Props) {
+  const contesto = useOutletContext<Trip | undefined>();
+  const trip = viaggio ?? contesto!;
   const giorni = elencoGiorni(trip.start, trip.end);
   const [punti, setPunti] = useState<Punto[] | null>(null);
   const [posti, setPosti] = useState<Posto[] | null>(null);   // null = li sto cercando

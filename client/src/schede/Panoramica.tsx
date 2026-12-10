@@ -5,24 +5,15 @@ import Icona, { type NomeIcona } from "../components/Icona";
 import Percorso from "../components/Percorso";
 import Insieme from "../components/Insieme";
 import Consigli from "../components/Consigli";
-import { durata, elencoGiorni, giorniTra, giornoBreve, giornoDopo, giornoENumero, giornoLungo, notti, oggi, oraAdesso, periodo } from "../lib/date";
+import { giorniTra, giornoBreve, giornoDopo, giornoENumero, giornoLungo, notti, oggi, oraAdesso } from "../lib/date";
 import { daVenire, momenti } from "../lib/momenti";
 import { carica } from "../lib/api";
 import { copiaCodice } from "../lib/copia";
-import { hotelDi, viaggioVerso } from "../lib/tappe";
+import { daSistemare } from "../lib/problemi";
 import "./Panoramica.css";
 
 // Tutto quello che serve alla Panoramica, preso dalle altre tre schede
 type Dati = { bookings: Booking[]; activities: Activity[]; items: ChecklistItem[] };
-
-// Una cosa da sistemare: cosa manca, un dettaglio, e in che scheda si sistema
-type Problema = {
-  icona: "hotel" | "calendario" | "valigia" | "luogo";
-  titolo: string;
-  dettaglio: string;
-  scheda: string;
-  giorno?: string;   // per il Programma: il giorno da aprire
-};
 
 // La fila "Aggiungi": un tocco e sei nel modulo giusto, già aperto
 const AGGIUNTE: { nome: string; icona: NomeIcona; dove: string; aggiungi?: string }[] = [
@@ -74,75 +65,8 @@ function Panoramica() {
   const prossimo = momento?.b;
   const altre = future.length - 1;
 
-  // Le cose da sistemare, calcolate dai dati. A viaggio finito, niente.
-  const problemi: Problema[] = [];
-
-  if (!finito) {
-    // 1a. Con il percorso: ogni città dove dormi, e che non hai ancora lasciato, ha il suo hotel?
-    for (const s of stops) {
-      const n = giorniTra(s.start, s.end);
-      if (n > 0 && s.end > adesso && !hotelDi(s, dati.bookings)) {
-        problemi.push({
-          icona: "hotel",
-          titolo: `Manca l'hotel a ${s.city}`,
-          dettaglio: `${periodo(s.start, s.end, false)}, ${notti(n)}`,
-          scheda: "prenotazioni",
-        });
-      }
-    }
-
-    // 1b. Con il percorso: per ogni città dopo la prima, c'è il treno o il volo per arrivarci?
-    stops.forEach((s, i) => {
-      if (i > 0 && s.start >= adesso && !viaggioVerso(s, dati.bookings)) {
-        problemi.push({
-          icona: "luogo",
-          titolo: `Come arrivi a ${s.city}?`,
-          dettaglio: `${giornoLungo(s.start)}, da ${stops[i - 1].city}`,
-          scheda: "prenotazioni",
-        });
-      }
-    });
-
-    // 1c. Senza percorso: si dorme almeno una notte, ma non c'è nessun hotel
-    const n = durata(trip.start, trip.end) - 1;
-    if (stops.length === 0 && n > 0 && !dati.bookings.some((b) => b.type === "hotel")) {
-      problemi.push({
-        icona: "hotel",
-        titolo: "Nessun hotel prenotato",
-        dettaglio: `Per ${notti(n)}`,
-        scheda: "prenotazioni",
-      });
-    }
-
-    // 2. I giorni, da oggi in poi, senza niente in programma
-    const vuoti = elencoGiorni(trip.start, trip.end).filter(
-      (g) => g >= adesso && !dati.activities.some((a) => a.date === g)
-    );
-    if (vuoti.length > 0) {
-      const uno = vuoti.length === 1;
-      problemi.push({
-        icona: "calendario",
-        titolo: uno ? `${giornoENumero(vuoti[0])} è ancora vuoto` : `${vuoti.length} giorni ancora vuoti`,
-        dettaglio: uno ? "Nessuna attività in programma" : `Il primo è ${giornoLungo(vuoti[0]).toLowerCase()}`,
-        scheda: "programma",
-        giorno: vuoti[0],
-      });
-    }
-
-    // 3. La valigia: vuota, oppure con cose ancora da preparare
-    const daFare = dati.items.filter((i) => !i.done).length;
-    if (dati.items.length === 0) {
-      problemi.push({ icona: "valigia", titolo: "La valigia è vuota", dettaglio: "Scrivi cosa portare", scheda: "valigia" });
-    } else if (daFare > 0) {
-      const percentuale = Math.round(((dati.items.length - daFare) / dati.items.length) * 100);
-      problemi.push({
-        icona: "valigia",
-        titolo: daFare === 1 ? "1 cosa da preparare" : `${daFare} cose da preparare`,
-        dettaglio: `La valigia è pronta al ${percentuale}%`,
-        scheda: "valigia",
-      });
-    }
-  }
+  // Le cose da sistemare, calcolate dai dati (le stesse della Home)
+  const problemi = daSistemare(trip, dati, stops, adesso);
 
   return (
     <>

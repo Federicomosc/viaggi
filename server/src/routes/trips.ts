@@ -49,7 +49,9 @@ function checkTripData(name: string, start: string, end: string, code?: string):
 // -------------------------------------------------------------
 tripsRouter.get("/trips", async (_req, res) => {
   res.json(await tutte(
-    "SELECT t.* FROM trips t JOIN members m ON m.trip_id = t.id WHERE m.uid = ? ORDER BY t.start",
+    // citta: la prima tappa del percorso, per la foto della Home (null se non ci sono tappe)
+    `SELECT t.*, (SELECT s.city FROM stops s WHERE s.trip_id = t.id ORDER BY s.start, s.id LIMIT 1) AS citta
+     FROM trips t JOIN members m ON m.trip_id = t.id WHERE m.uid = ? ORDER BY t.start`,
     res.locals.utente.uid
   ));
 });

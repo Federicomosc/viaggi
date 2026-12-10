@@ -278,6 +278,26 @@ async function wikipedia(lingua: string, parametri: string): Promise<Pagina[]> {
   return Object.values((d.query?.pages ?? {}) as Record<string, Pagina>);
 }
 
+// La foto grande di una città (la Home), dalla sua pagina di Wikipedia in inglese:
+// quella italiana a volte mette lo stemma (Tokyo). Il nome è in italiano ("Parigi"),
+// quindi prima chiedo a Wikipedia italiana come si chiama la pagina inglese.
+// Stemmi, bandiere e cartine sono disegni .svg: quelli non li uso. null = nessuna foto
+export async function fotoCitta(nome: string): Promise<string | null> {
+  try {
+    const r = await fetch(
+      `https://it.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=langlinks&lllang=en&titles=${encodeURIComponent(nome)}`,
+      { signal: AbortSignal.timeout(8000) },
+    );
+    const it = Object.values(((await r.json()).query?.pages ?? {}) as Record<string, { langlinks?: { "*": string }[] }>)[0];
+    const inglese = it?.langlinks?.[0]?.["*"] ?? nome;
+    const pagine = await wikipedia("en", `titles=${encodeURIComponent(inglese)}&pithumbsize=1000`);
+    const foto = pagine[0]?.thumbnail?.source;
+    return foto && !/\.svg/i.test(foto) ? foto : null;
+  } catch {
+    return null;   // Wikipedia non risponde: la copertina resta nera, va bene lo stesso
+  }
+}
+
 // Dalla descrizione inglese ("Shinto shrine in Shinjuku, Tokyo, Japan") il tipo in italiano.
 // Solo i tipi da visitare: stazioni, aziende, palazzi di uffici, fatti di cronaca... non sono consigli.
 // L'ordine conta: "Skyscraper district" è un quartiere, non un panorama

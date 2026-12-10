@@ -7,6 +7,7 @@ export type Trip = {
   invito: string;        // il codice del link d'invito: /invito/<codice>
   creato_da: string;     // l'uid di chi l'ha creato
   sei_creatore?: boolean;   // solo da GET /api/trips/:id
+  citta?: string | null;    // solo da GET /api/trips: la prima tappa, per la foto della Home
 };
 
 // Le sole 4 categorie di attività ammesse
