@@ -2,7 +2,7 @@
 // Test delle risposte di Nominatim e Wikipedia trasformate in posti: si lanciano con `npm test` (cartella client/)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { categoriaDa, daNominatim, daWikipedia } from "./posti.ts";
+import { categoriaDa, daHotPepper, daNominatim, daWikipedia, romaji } from "./posti.ts";
 
 const r = (name: string | undefined, type: string, address: object) => ({ lat: "35.69", lon: "139.7", name, type, address });
 
@@ -10,6 +10,15 @@ test("nome, quartiere e città, tipo in italiano, coordinate come numeri", () =>
   assert.deepEqual(daNominatim(r("Fuunji", "restaurant", { suburb: "Shinjuku", city: "Tokyo" })), {
     nome: "Fuunji", zona: "Shinjuku, Tokyo", tipo: "Ristorante", lat: 35.69, lng: 139.7,
   });
+});
+
+test("una città ha il suo riquadro (sud-ovest, nord-est), un ristorante no", () => {
+  const kyoto = { ...r("Kyoto", "administrative", { country: "Japan" }), category: "boundary", addresstype: "city",
+    boundingbox: ["34.87", "35.32", "135.55", "135.87"] as [string, string, string, string] };
+  assert.deepEqual(daNominatim(kyoto)?.area, [[34.87, 135.55], [35.32, 135.87]]);
+  assert.equal(daNominatim(kyoto)?.tipo, "Città");
+  const ramen = { ...r("Fuunji", "restaurant", {}), category: "amenity", boundingbox: ["35.6", "35.7", "139.6", "139.7"] as [string, string, string, string] };
+  assert.equal(daNominatim(ramen)?.area, undefined);
 });
 
 test("senza nome non è un posto; la zona non ripete il nome; tipo sconosciuto = nessuna etichetta", () => {
@@ -47,4 +56,47 @@ test("Wikipedia: niente stazioni, fatti di cronaca, posti chiusi o senza foto", 
   assert.equal(daWikipedia(w("Shinjuku Gyoen", "Park in Tokyo", false)), null);
   assert.equal(daWikipedia(w("Shinjuku Mitsui Building", "Skyscraper in Tokyo, Japan")), null);
   assert.equal(daWikipedia(w("Shinjuku Koma Theater", "")), null);   // senza descrizione: solo i tipi sicuri
+});
+
+test("romaji: la lettura giapponese in lettere latine", () => {
+  assert.equal(romaji("がんさんらーめん"), "Gansanramen");
+  assert.equal(romaji("かこといま　なかのしまとしょかん"), "Kakotoima Nakanoshimatoshokan");
+  assert.equal(romaji("ワールドティーラボ"), "Warudotirabo");
+  assert.equal(romaji("きっさてん"), "Kissaten");
+  assert.equal(romaji("まっちゃ"), "Matcha");
+  assert.equal(romaji("じゅうじゅう"), "Juujuu");
+  assert.equal(romaji(""), "");
+});
+
+test("Hot Pepper: nome leggibile, cucina in italiano, prezzo e nome giapponese sotto", () => {
+  const p = daHotPepper({ name: "がんさんラーメン", name_kana: "がんさんらーめん", lat: 34.6, lng: 135.5, genre: "G013", budget: "1001～1500円", foto: "https://imgfp.hotp.jp/a.jpg" });
+  const { info, ...resto } = p;
+  assert.deepEqual(resto, { nome: "Gansanramen", tipo: "Ramen", zona: "¥1001–1500 · がんさんラーメン", lat: 34.6, lng: 135.5, foto: "https://imgfp.hotp.jp/a.jpg", fonte: "hotpepper", costo: 1251 });
+  assert.equal(info?.orari, null);   // Hot Pepper non l'ha detto: nessuna riga
+  // Il nome comincia già in lettere latine: si tiene quello
+  const q = daHotPepper({ name: "world tea labo ワールドティーラボ", name_kana: "ワールドティーラボ", lat: 1, lng: 2, genre: "G014", budget: "500円～2300円(税込)", foto: null });
+  assert.equal(q.nome, "world tea labo");
+  assert.equal(q.zona, "¥500–2300 · world tea labo ワールドティーラボ");
+  assert.equal(q.tipo, "Caffè e dolci");
+  assert.equal(q.costo, 1400);   // a metà tra 500 e 2300
+  assert.equal(categoriaDa(q.tipo), "cibo");
+});
+
+test("Hot Pepper: orari, chiusura e come arrivare in italiano per la pagina del locale", () => {
+  const { info } = daHotPepper({
+    name: "x", name_kana: "えっくす", lat: 1, lng: 2, genre: "G013", budget: null, foto: "https://imgfp.hotp.jp/P1_238.jpg",
+    open: "月～金、祝前日: 11:00～23:00 （料理L.O. 22:30）", close: "日、祝日", access: "JR大阪駅より徒歩約5分",
+    card: "利用可", non_smoking: "全面禁煙", english: "なし", address: "大阪府大阪市北区1-2", url: "https://www.hotpepper.jp/strJ1/",
+  });
+  assert.equal(info?.fotoGrande, "https://imgfp.hotp.jp/P1_480.jpg");
+  assert.equal(info?.orari, "lun–ven, prefestivi: 11:00–23:00 (ultimo ordine cucina 22:30)");
+  assert.equal(info?.chiuso, "dom, festivi");
+  assert.equal(info?.arrivare, "JR大阪駅 · 5 min a piedi");
+  assert.equal(info?.carta, "Sì");
+  assert.equal(info?.fumo, "No, vietato ovunque");
+  assert.equal(info?.menuInglese, "No");
+  assert.equal(daHotPepper({ name: "x", name_kana: "", lat: 1, lng: 2, genre: null, budget: null, foto: null, close: "不定休" }).info?.chiuso, "giorni variabili");
+  assert.equal(daHotPepper({ name: "x", name_kana: "", lat: 1, lng: 2, genre: null, budget: null, foto: null, close: "なし" }).info?.chiuso, "mai, aperto tutti i giorni");
+  assert.equal(daHotPepper({ name: "x", name_kana: "", lat: 1, lng: 2, genre: null, budget: null, foto: null, open: "月～日: 09:00～14:5915:00～19:00" }).info?.orari, "lun–dom: 09:00–14:59, 15:00–19:00");
+  assert.equal(daHotPepper({ name: "x", name_kana: "", lat: 1, lng: 2, genre: null, budget: null, foto: null, open: "月～日: 17:00～翌2:00" }).info?.orari, "lun–dom: 17:00–2:00");
 });

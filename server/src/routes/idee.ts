@@ -8,7 +8,7 @@
 
 import { Router } from "express";
 import { tutte, una, rottaElimina } from "../db";
-import { coordinate, fotoWikipedia } from "../posto";
+import { coordinate, fotoConsentita } from "../posto";
 
 export const ideeRouter = Router();
 
@@ -25,7 +25,7 @@ ideeRouter.post("/trips/:id/idee", async (req, res) => {
   }
   const testo = (v: unknown) => String(v ?? "").trim().slice(0, 200) || null;
   // Solo foto di Wikipedia: un indirizzo qualsiasi farebbe sapere a chiunque quando gli altri aprono il viaggio
-  const foto = fotoWikipedia(req.body.foto);
+  const foto = fotoConsentita(req.body.foto);
   const idea = await una(
     "INSERT INTO idee (trip_id, nome, zona, tipo, foto, lat, lng, creata_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
     res.locals.viaggio.id, nome, testo(req.body.zona), testo(req.body.tipo), foto, dove.lat, dove.lng, res.locals.utente.uid

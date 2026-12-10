@@ -13,6 +13,8 @@ import { categoriaDa, consigli, disegnoDi, indicazioni, postiVicini, VICINO, typ
 import Icona, { PERCORSI } from "../components/Icona";
 import CampoLuogo from "../components/CampoLuogo";
 import FoglioProgramma from "../components/FoglioProgramma";
+import PaginaPosto from "../components/PaginaPosto";
+import ElencoPosti from "../components/ElencoPosti";
 import type { Trip } from "../lib/types";
 import "./Mappa.css";
 
@@ -60,7 +62,7 @@ function fumetto(s: Segnaposto) {
 
 // Un posto trovato (ricerca o "vicino") come segnaposto della mappa
 const daPosto = (p: Posto, i: number): Punto => ({
-  tipo: "trovato", id: i, titolo: p.nome, sotto: p.zona, etichetta: p.tipo, foto: p.foto, data: "", fine: null, ora: null, preciso: true, lat: p.lat, lng: p.lng,
+  tipo: "trovato", id: i, titolo: p.nome, sotto: p.zona, etichetta: p.tipo, foto: p.foto, area: p.area, data: "", fine: null, ora: null, preciso: true, lat: p.lat, lng: p.lng,
 });
 
 export default function Mappa() {
@@ -76,12 +78,22 @@ export default function Mappa() {
   const [cerca, setCerca] = useState("");
   const [centro, setCentro] = useState<{ lat: number; lng: number } | null>(null);   // la ricerca preferisce i posti qui
   const [vicinoAperto, setVicinoAperto] = useState(false);    // i bottoni Mangiare, Caffè... del posto scelto
+  const [cercoQui, setCercoQui] = useState<string | null>(null);   // il bottone in alto che sta cercando
+  const zona = useRef<{ centro: { lat: number; lng: number }; mezzo: number } | null>(null);   // dove ha cercato l'ultimo bottone
+  // Hai spostato tu la mappa (col dito o la rotella), non l'app volando su un posto: col bottone acceso, si cerca lì
+  const spostataDaTe = useRef(false);
+  const dopoSpostamento = useRef(() => {});
+  const attesa = useRef(0);
   const [inProgramma, setInProgramma] = useState<Segnaposto | null>(null);   // l'idea nel foglio "Metti nel programma"
+  const [aperto, setAperto] = useState<number | null>(null);   // il posto trovato aperto a pagina intera
+  const [elenco, setElenco] = useState(false);   // i posti trovati in un elenco, al posto della cartina
+  useEffect(() => { if (!trovati) setElenco(false); }, [trovati]);   // niente più posti: si torna alla cartina
 
   const contenitore = useRef<HTMLDivElement>(null);
   const mappa = useRef<L.Map>(null);
   const strato = useRef<L.LayerGroup>(null);
   const segnaposti = useRef<L.Marker[]>([]);
+  const io = useRef<L.Marker | null>(null);   // il puntino blu: dove sei tu
   const schede = useRef<HTMLUListElement>(null);
   const [scelto, setScelto] = useState<number | null>(null);   // il posto aperto: fumetto sulla cartina e scheda accesa
   // La vista già inquadrata: quando arrivano altri luoghi la cartina non salta.
@@ -126,11 +138,31 @@ export default function Mappa() {
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 19,
     }).addTo(m);
-    m.on("moveend", () => setCentro(m.getCenter()));
+    m.attributionControl.setPrefix(false);   // via "Leaflet": non è obbligatorio, e lascia posto agli altri crediti
+    // Chi sta muovendo la mappa? Se all'inizio il dito è giù (o hai appena girato la rotella), sei tu
+    const el = contenitore.current;
+    let premuto = false, rotella = 0;
+    const giu = () => { premuto = true; }, su = () => { premuto = false; }, gira = () => { rotella = Date.now(); };
+    el.addEventListener("pointerdown", giu);
+    el.addEventListener("pointerup", su);
+    el.addEventListener("pointercancel", su);
+    el.addEventListener("wheel", gira, { passive: true });
+    m.on("movestart", () => { if (premuto || Date.now() - rotella < 400) spostataDaTe.current = true; });
+    m.on("moveend", () => {
+      setCentro(m.getCenter());
+      if (spostataDaTe.current) { spostataDaTe.current = false; dopoSpostamento.current(); }
+    });
     mappa.current = m;
     strato.current = L.layerGroup().addTo(m);
     inquadrata.current = null;
-    return () => { m.remove(); mappa.current = null; };
+    return () => {
+      m.remove();
+      mappa.current = null;
+      el.removeEventListener("pointerdown", giu);
+      el.removeEventListener("pointerup", su);
+      el.removeEventListener("pointercancel", su);
+      el.removeEventListener("wheel", gira);
+    };
   }, [pronta]);
 
   const { segni, linea }: { segni: Segnaposto[]; linea: Punto[] } = trovati ? { segni: trovati.posti.map(daPosto), linea: [] } : vista(dati?.punti ?? [], giorno);
@@ -142,6 +174,10 @@ export default function Mappa() {
     const m = mappa.current;
     if (!m || !strato.current || !dati) return;
     strato.current.clearLayers();
+    // Locali di Hot Pepper sulla mappa: le sue regole chiedono questa scritta, in basso accanto a OpenStreetMap
+    const credito = '<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noreferrer">Powered by ホットペッパー Webサービス</a>';
+    m.attributionControl.removeAttribution(credito);
+    if (trovati?.posti.some((p) => p.fonte === "hotpepper")) m.attributionControl.addAttribution(credito);
     const vistaNuova = inquadrata.current !== chiaveVista;
     // Segnaposti nuovi: nessuno è aperto. Tranne tra i posti trovati, dove hai appena salvato un'idea
     if (vistaNuova || !trovati) {
@@ -166,7 +202,11 @@ export default function Mappa() {
     if (!vistaNuova) return;   // sono solo arrivati altri luoghi: la cartina resta dov'è
     const giaVista = inquadrata.current !== null;
     inquadrata.current = chiaveVista;
-    if (staccati.length) {
+    // Hai cercato una città o una zona: la cartina ci vola sopra e la inquadra tutta, come su Mappe
+    const area = staccati.length === 1 ? staccati[0].area : undefined;
+    if (area) {
+      m.flyToBounds(area, { padding: [44, 44], maxZoom: 15 });
+    } else if (staccati.length) {
       const confini = L.latLngBounds(staccati.map((s) => [s.lat, s.lng]));
       const come = { padding: [44, 44] as L.PointTuple, maxZoom: 16, duration: 0.6 };
       if (giaVista) m.flyToBounds(confini, come);
@@ -182,6 +222,14 @@ export default function Mappa() {
     // staccati e linea vengono da dati, giorno e trovati
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dati, giorno, trovati]);
+
+  // Il segnaposto del posto scelto: più grande, pieno e pulsante, sopra gli altri (così si vede dov'è)
+  useEffect(() => {
+    segnaposti.current.forEach((segno, i) => {
+      segno.getElement()?.classList.toggle("pin-scelto", i === scelto);
+      segno.setZIndexOffset(i === scelto ? 1000 : staccati[i]?.numero ? 300 : staccati[i]?.tipo === "hotel" ? 200 : 0);
+    });
+  });
 
   // Tocchi un segnaposto: si accende la sua scheda, e la fila scorre fino a lei
   function accendi(i: number) {
@@ -214,6 +262,99 @@ export default function Mappa() {
       alert("La ricerca non ha funzionato. Riprova tra poco.");
     }
   }
+
+  // I bottoni sotto la ricerca: quei posti nella parte di mappa che stai guardando.
+  // Toccando di nuovo quello acceso, torni al viaggio
+  const inZona = (c: (typeof VICINO)[number]) => `${c.nome} in questa zona`;
+  // qui = la stai già guardando e hai spostato la mappa: si cerca di nuovo nella parte che vedi ora, senza avvisi
+  async function cercaInZona(c: (typeof VICINO)[number], qui = false) {
+    const m = mappa.current;
+    if (!m || cercoQui) return;
+    if (qui) return cercaQui(c, m);
+    if (trovati?.titolo === inZona(c)) return setTrovati(null);
+    // Dove cercare: se un altro bottone è acceso, nella stessa zona (la mappa intanto si è spostata sui suoi posti).
+    // Se hai appena cercato una città, lì, anche se la mappa ci sta ancora volando.
+    // Altrimenti nella parte di mappa che vedi (da vicino: da lontano sarebbe tutto un paese).
+    // Zona e città valgono solo se le stai ancora guardando: se nel frattempo sei andato altrove ("dove sono"), si cerca lì
+    const vedi = (p: { lat: number; lng: number }) => m.getBounds().contains([p.lat, p.lng]);
+    const citta = trovati?.posti.length === 1 && vedi(trovati.posti[0]) ? trovati.posti[0] : null;
+    const stessaZona = VICINO.some((v) => trovati?.titolo === inZona(v)) && zona.current && vedi(zona.current.centro) ? zona.current : null;
+    if (!stessaZona && !citta?.area && m.getZoom() < 10) return alert("Avvicinati a una città (o cercala qui sopra), poi riprova.");
+    const confini = citta?.area ? L.latLngBounds(citta.area) : m.getBounds();
+    const { centro, mezzo } = stessaZona ?? {
+      centro: citta?.area ? { lat: citta.lat, lng: citta.lng } : confini.getCenter(),
+      // Mezza altezza della zona in gradi, tra circa 500 m e 5 km
+      mezzo: Math.min(0.05, Math.max(0.015, (confini.getNorth() - confini.getSouth()) / 2)),
+    };
+    zona.current = { centro, mezzo };
+    setCercoQui(c.nome);
+    try {
+      // Wikipedia: almeno 1 km intorno, se no in un quartiere tranquillo non trova niente
+      const posti = c.cerca ? await postiVicini(centro, c.cerca, mezzo) : await consigli(centro, Math.round(Math.min(10000, Math.max(2000, mezzo * 111000 * 1.5))));
+      if (posti.length) mostraTrovati(inZona(c), posti);
+      else alert(`Non ho trovato "${c.nome}" in questa zona. Prova ad allontanarti un po'.`);
+    } catch {
+      alert("La ricerca non ha funzionato. Riprova tra poco.");
+    } finally {
+      setCercoQui(null);
+    }
+  }
+
+  // "Dove sono": chiede la posizione al telefono, mette il puntino blu e ci va
+  function vaiDaMe() {
+    if (!navigator.geolocation) return alert("Questo telefono non dice dove sei.");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const m = mappa.current;
+        if (!m) return;
+        const qui = L.latLng(coords.latitude, coords.longitude);
+        io.current ??= L.marker(qui, { icon: L.divIcon({ className: "pin-io", iconSize: [18, 18] }), interactive: false, zIndexOffset: 2000 });
+        io.current.setLatLng(qui).addTo(m);
+        m.once("moveend", () => {
+          // Con un bottone acceso (Mangiare…) cerca anche qui; una città o una ricerca rimasta lontana si toglie
+          if (VICINO.some((v) => trovati?.titolo === inZona(v))) return dopoSpostamento.current();
+          if (trovati && !trovati.posti.some((p) => m.getBounds().contains([p.lat, p.lng]))) {
+            inquadrata.current = giorno ?? "tutto";   // la vista di dopo è già "inquadrata": la cartina resta su di te
+            setTrovati(null);
+          }
+        });
+        m.flyTo(qui, Math.max(m.getZoom(), 16), { duration: 0.8 });
+      },
+      () => alert("Non riesco a sapere dove sei. Controlla di aver dato il permesso di usare la posizione."),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  async function cercaQui(c: (typeof VICINO)[number], m: L.Map) {
+    if (m.getZoom() < 10) return;   // da troppo lontano sarebbe tutto un paese
+    const b = m.getBounds();
+    const centro = b.getCenter();
+    const mezzo = Math.min(0.05, Math.max(0.015, (b.getNorth() - b.getSouth()) / 2));
+    // Spostata di poco (meno di un terzo della zona già cercata): i posti sono già quelli giusti
+    const z = zona.current;
+    if (z && Math.abs(centro.lat - z.centro.lat) < z.mezzo / 3 && Math.abs(centro.lng - z.centro.lng) < z.mezzo / 3 && Math.abs(mezzo - z.mezzo) < z.mezzo / 3) return;
+    zona.current = { centro, mezzo };
+    setCercoQui(c.nome);
+    try {
+      const posti = c.cerca ? await postiVicini(centro, c.cerca, mezzo) : await consigli(centro, Math.round(Math.min(10000, Math.max(2000, mezzo * 111000 * 1.5))));
+      if (posti.length) {
+        setScelto(null);
+        mostraTrovati(inZona(c), posti);   // stesso titolo: la mappa resta dove l'hai messa tu
+      }
+    } catch {
+      // niente avviso: è partita da sola, riprova al prossimo spostamento
+    } finally {
+      setCercoQui(null);
+    }
+  }
+
+  // Spostata la mappa col bottone acceso: si cerca quando ti fermi (non a ogni piccolo movimento)
+  dopoSpostamento.current = () => {
+    const c = VICINO.find((v) => trovati?.titolo === inZona(v));
+    if (!c) return;
+    clearTimeout(attesa.current);
+    attesa.current = window.setTimeout(() => cercaInZona(c, true), 600);
+  };
 
   // Salva un posto trovato nelle Idee del viaggio
   async function salva(i: number) {
@@ -288,7 +429,17 @@ export default function Mappa() {
           />
         </div>
 
-        {trovati && (
+        {/* Cosa c'è qui: i consigli per la parte di mappa che stai guardando */}
+        <div className="mappa-filtri">
+          {VICINO.map((c) => (
+            <button key={c.nome} className="mappa-filtro" aria-pressed={trovati?.titolo === inZona(c)} onClick={() => cercaInZona(c)}>
+              {cercoQui === c.nome ? "Cerco…" : c.nome}
+            </button>
+          ))}
+        </div>
+
+        {/* La pillola per tornare al viaggio. Non serve se è acceso un bottone qui sopra: si tocca quello */}
+        {trovati && !VICINO.some((c) => trovati.titolo === inZona(c)) && (
           <button className="mappa-trovati" onClick={() => setTrovati(null)}>
             {trovati.titolo} <span aria-hidden="true">✕</span>
           </button>
@@ -296,6 +447,15 @@ export default function Mappa() {
         {!trovati && dati.mancano > 0 && <p className="mappa-avviso">Cerco altri {dati.mancano} luoghi…</p>}
 
         <div className="mappa-sotto">
+          {/* Al centro: tutti i posti trovati in un elenco. A destra: vai dove sono */}
+          <div className="mappa-riga">
+            {trovati && trovati.posti.length > 1 && (
+              <button className="mappa-elenco" onClick={() => setElenco(true)}>☰ Elenco · {trovati.posti.length}</button>
+            )}
+            <button className="mappa-qui" onClick={vaiDaMe} aria-label="Vai dove sono">
+              <Icona nome="posizione" size={20} />
+            </button>
+          </div>
           {/* Cosa puoi fare con il posto scelto */}
           {sceltoOra && !vicinoAperto && (
             <div className="mappa-azioni">
@@ -308,6 +468,9 @@ export default function Mappa() {
                 <>
                   <button className="mappa-azione principale" onClick={() => setInProgramma(sceltoOra)}>Metti nel programma</button>
                 </>
+              )}
+              {sceltoOra.tipo === "trovato" && (
+                <button className="mappa-azione" onClick={() => setAperto(scelto)}>Dettagli ›</button>
               )}
               <a className="mappa-azione" href={indicazioni(sceltoOra)} target="_blank" rel="noreferrer">
                 <Icona nome="luogo" size={16} /> Indicazioni
@@ -338,7 +501,8 @@ export default function Mappa() {
             )}
             {righe.map(({ s, i }) => (
               <li key={`${s.tipo}${s.id}`} data-i={i}>
-                <button className={scelto === i ? "mappa-scheda accesa" : "mappa-scheda"} onClick={() => vai(i)}>
+                {/* Primo tocco: la mappa va lì. Secondo tocco su un posto trovato: la sua pagina */}
+                <button className={scelto === i ? "mappa-scheda accesa" : "mappa-scheda"} onClick={() => (scelto === i && s.tipo === "trovato" ? setAperto(i) : vai(i))}>
                   {/* Idee e posti trovati: la foto, se c'è, se no il disegno del tipo di posto */}
                   {s.foto ? (
                     <img className="mappa-foto" src={s.foto} alt="" loading="lazy" />
@@ -359,6 +523,25 @@ export default function Mappa() {
             )}
           </ul>
         </div>
+
+        {elenco && trovati && (
+          <>
+            <ElencoPosti titolo={trovati.titolo} posti={trovati.posti} centro={centro} onApri={setAperto} />
+            <button className="mappa-elenco mappa-elenco-sopra" onClick={() => setElenco(false)}>
+              <Icona nome="mappa" size={16} /> Mappa
+            </button>
+          </>
+        )}
+
+        {aperto !== null && trovati?.posti[aperto] && (
+          <PaginaPosto
+            posto={trovati.posti[aperto]}
+            salvato={salvati.includes(aperto)}
+            onSalva={() => salva(aperto)}
+            onChiudi={() => setAperto(null)}
+            indietro={elenco ? "Elenco" : "Mappa"}
+          />
+        )}
 
         {inProgramma && (
           <FoglioProgramma

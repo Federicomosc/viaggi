@@ -137,8 +137,17 @@ a {
 /* I bottoni usano il carattere dell'app, non quello del sistema */
 button,
 input,
-select {
+select,
+textarea {
   font-family: inherit;
+}
+
+/* Almeno 16px nei campi: con meno, Safari sull'iPhone ingrandisce la pagina quando li tocchi
+   e poi resta tutto ingrandito e spostato. Mai scendere sotto, anche nelle classi */
+input,
+select,
+textarea {
+  font-size: 16px;
 }
 
 /* Il bordo rosso quando ti muovi con la tastiera (tasto Tab) */

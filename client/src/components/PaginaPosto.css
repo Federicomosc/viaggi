@@ -1,0 +1,230 @@
+/* La pagina del posto: al posto della cartina (la barra in basso resta), si scorre dentro */
+.pagina-posto {
+  position: absolute;
+  inset: 0;
+  z-index: 1600;   /* sopra all'elenco dei posti (1500) e al suo bottone "Mappa" */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--fondo);
+  color: var(--nero);
+}
+
+.pagina-posto-chiudi {
+  position: sticky;
+  top: 12px;
+  z-index: 1;
+  margin: 12px 0 0 12px;
+  height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--bianco);
+  color: var(--nero);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* La foto: tutta la larghezza, sotto il bottone per tornare */
+.pagina-posto-foto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  margin-top: -48px;
+  background: var(--linea);
+}
+
+.pagina-posto-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 16px 70px;   /* in fondo: spazio per l'onda della barra */
+}
+
+.pagina-posto-corpo h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.pagina-posto-sotto {
+  margin: -8px 0 0;
+  color: var(--grafite);
+  font-size: 14px;
+}
+
+.pagina-posto-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pagina-posto-azione {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  background: var(--bianco);
+  color: var(--nero);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.pagina-posto-azione.principale {
+  border-color: var(--rosso);
+  background: var(--rosso);
+  color: var(--su-rosso);
+  font-weight: 700;
+}
+
+.pagina-posto-azione.fatta {
+  color: var(--rosso-testo);
+}
+
+/* Orari, chiusura, come arrivare...: una riga per cosa, il nome piccolo sopra */
+.pagina-posto-info {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border-radius: 14px;
+  background: var(--bianco);
+}
+
+.pagina-posto-info div {
+  padding: 12px 14px;
+  border-top: 1px solid var(--linea);
+}
+
+.pagina-posto-info div:first-child {
+  border-top: none;
+}
+
+.pagina-posto-info dt {
+  color: var(--grafite);
+  font-size: 12px;
+}
+
+.pagina-posto-info dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.pagina-posto-link {
+  color: var(--rosso-testo);
+  font-weight: 600;
+}
+
+.pagina-posto-credito {
+  color: var(--grafite);
+  font-size: 11px;
+}
+
+/* ---------- L'elenco dei posti trovati: al posto della cartina, la barra in basso resta ---------- */
+.elenco {
+  position: absolute;
+  inset: 0;
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 16px 110px;   /* in fondo: spazio per il bottone "Mappa" e l'onda della barra */
+  background: var(--fondo);
+  color: var(--nero);
+}
+
+.elenco h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.elenco-ordini {
+  display: flex;
+  gap: 8px;
+}
+
+.elenco-ordine {
+  height: 34px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  background: var(--bianco);
+  color: var(--nero);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.elenco-ordine[aria-pressed="true"] {
+  border-color: var(--rosso);
+  background: var(--rosso);
+  color: var(--su-rosso);
+}
+
+/* Due locali per riga, la foto grande sopra */
+.elenco-posti {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.elenco-posto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 0 10px;
+  border: none;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bianco);
+  color: var(--nero);
+  text-align: left;
+}
+
+.elenco-posto img,
+.elenco-senza-foto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: var(--linea);
+}
+
+.elenco-testo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 10px;
+}
+
+/* Il nome su due righe al massimo */
+.elenco-testo strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.elenco-testo span {
+  color: var(--grafite);
+  font-size: 13px;
+}

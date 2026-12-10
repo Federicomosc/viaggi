@@ -89,7 +89,7 @@
 .ns-data input {
   height: 40px;
   padding: 0 12px;
-  font-size: 15px;
+  font-size: 16px;              /* non meno: l'iPhone ingrandirebbe la pagina (index.css) */
 }
 
 /* ---------- Le pillole da scegliere ---------- */
