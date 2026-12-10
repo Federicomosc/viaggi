@@ -131,7 +131,8 @@
 }
 
 .testata h1 {
-  font-size: 40px;
+  /* più piccolo sui telefoni stretti: "Giappone" sta su una riga accanto al tagliando */
+  font-size: clamp(26px, 8.6vw, 40px);
   line-height: 1.05;
   overflow-wrap: break-word;      /* una parola troppo lunga va a capo */
 }
@@ -323,4 +324,9 @@
   padding: 14px 16px 6px;
   color: var(--grafite);
   font-size: 14px;
+}
+
+/* Il bottone ··· e il suo menu: solo un contenitore per "tocca fuori e si chiude", non cambia la disposizione */
+.zona-menu {
+  display: contents;
 }

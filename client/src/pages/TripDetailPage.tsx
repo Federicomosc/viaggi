@@ -6,6 +6,7 @@ import { carica, elimina, invia, precarica, useModulo } from "../lib/api";
 import Icona, { type NomeIcona } from "../components/Icona";
 import CampiViaggio from "../components/CampiViaggio";
 import { chiSono } from "../lib/firebase";
+import { useChiudiFuori } from "../lib/chiudiFuori";
 import { contiAperti } from "../lib/spese";
 import "./TripDetailPage.css";
 
@@ -47,6 +48,8 @@ function TripDetailPage() {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [errore, setErrore] = useState("");   // es. "Viaggio non trovato": non ci sei (più) dentro
   const [menuAperto, setMenuAperto] = useState(false);   // il menu ··· è aperto?
+  const zonaMenu = useRef<HTMLSpanElement>(null);        // il bottone ··· e il suo menu: toccando fuori si chiude
+  useChiudiFuori(zonaMenu, menuAperto, () => setMenuAperto(false));
   // true quando hai scorso oltre il titolo: in alto compare la barra sottile col nome
   const [compatta, setCompatta] = useState(false);
   const titolo = useRef<HTMLDivElement>(null);
@@ -162,24 +165,26 @@ function TripDetailPage() {
       <Link to="panoramica" state={{ invita: true }} className="icona a-destra" aria-label="Invita amici">
         <Icona nome="invita" size={22} />
       </Link>
-      <button
-        className="icona"
-        aria-label="Altre azioni"
-        aria-expanded={menuAperto}
-        onClick={() => setMenuAperto(!menuAperto)}
-      >
-        <Icona nome="menu" size={22} />
-      </button>
-      {menuAperto && (
-        <div className="menu">
-          <button onClick={startEditing}>Modifica viaggio</button>
-          {trip.sei_creatore ? (
-            <button onClick={handleDelete}>Elimina viaggio</button>
-          ) : (
-            <button onClick={handleEsci}>Esci dal viaggio</button>
-          )}
-        </div>
-      )}
+      <span className="zona-menu" ref={zonaMenu}>
+        <button
+          className="icona"
+          aria-label="Altre azioni"
+          aria-expanded={menuAperto}
+          onClick={() => setMenuAperto(!menuAperto)}
+        >
+          <Icona nome="menu" size={22} />
+        </button>
+        {menuAperto && (
+          <div className="menu">
+            <button onClick={startEditing}>Modifica viaggio</button>
+            {trip.sei_creatore ? (
+              <button onClick={handleDelete}>Elimina viaggio</button>
+            ) : (
+              <button onClick={handleEsci}>Esci dal viaggio</button>
+            )}
+          </div>
+        )}
+      </span>
     </>
   );
 

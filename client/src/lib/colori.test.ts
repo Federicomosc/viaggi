@@ -42,7 +42,7 @@ test("i testi di base si leggono, di giorno e di notte", () => {
 
 test("i colori sono quelli della palette scelta (Vermiglio)", () => {
   assert.equal(giorno["--fondo"], "#f1efeb");
-  assert.equal(notte["--fondo"], "#0f0f0e");
+  assert.equal(notte["--fondo"], "#0b0b0a");
   assert.equal(variabili('[data-accento="rosso"]')["--rosso"], "#f2502c");
 });
 

@@ -27,13 +27,14 @@
   margin: 10px 0 0;
 }
 
-/* La tua foto, a destra del +: apre la pagina Account */
+/* La tua foto, a destra del +: apre la pagina Account.
+   + e foto sono due cerchi da 40, sulla stessa linea; da toccare restano 44 */
 .foto-account {
   display: grid;
   place-items: center;
-  width: 44px;                  /* 44px da toccare, anche se la foto è 36 */
+  width: 44px;
   height: 44px;
-  margin-left: 4px;
+  margin-right: -2px;           /* il cerchio finisce a 20px dal bordo, come i testi */
 }
 
 /* "Ciao Federico", sopra il titolo */
@@ -45,10 +46,10 @@
 /* Il bottone tondo + in alto a destra */
 .tondo {
   margin-left: auto;            /* lo spinge tutto a destra */
-  width: 44px;                  /* 44px: la misura minima comoda per un dito */
-  height: 44px;
+  width: 40px;                  /* come la foto accanto */
+  height: 40px;
   border: 1px solid var(--bordo-blocco);
-  border-radius: 22px;          /* metà della larghezza = cerchio */
+  border-radius: 20px;          /* metà della larghezza = cerchio */
   background: var(--blocco);
   color: var(--su-blocco);
   display: flex;

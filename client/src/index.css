@@ -62,18 +62,18 @@
    scuri (più neri del fondo) e prendono un bordo sottile per staccarsi.
    (Le due regole sono uguali: una per "Scuro", una per "Automatico" col telefono in scuro.) */
 :root[data-tema="scuro"] {
-  --nero: #f4f2ee; --bianco: #1a1918; --fondo: #0f0f0e;   /* nero neutro, non marrone */
-  --grafite: #a29f98; --cemento: #403e3a; --linea: #292826;
+  --nero: #f4f2ee; --bianco: #232220; --fondo: #0b0b0a;   /* blocchi più chiari del fondo: le sezioni si staccano bene */
+  --grafite: #b8b4ac; --cemento: #4b4844; --linea: #393734;
   --rosso-testo: var(--rosso-notte);
-  --blocco: #070707; --su-blocco: #f4f2ee; --su-blocco-tenue: #a29f98; --bordo-blocco: #403e3a;
+  --blocco: #050505; --su-blocco: #f4f2ee; --su-blocco-tenue: #b8b4ac; --bordo-blocco: #4b4844;
   color-scheme: dark;   /* anche i campi dei moduli e le barre di scorrimento diventano scuri */
 }
 @media (prefers-color-scheme: dark) {
   :root[data-tema="auto"] {
-    --nero: #f4f2ee; --bianco: #1a1918; --fondo: #0f0f0e;
-    --grafite: #a29f98; --cemento: #403e3a; --linea: #292826;
+    --nero: #f4f2ee; --bianco: #232220; --fondo: #0b0b0a;
+    --grafite: #b8b4ac; --cemento: #4b4844; --linea: #393734;
     --rosso-testo: var(--rosso-notte);
-    --blocco: #070707; --su-blocco: #f4f2ee; --su-blocco-tenue: #a29f98; --bordo-blocco: #403e3a;
+    --blocco: #050505; --su-blocco: #f4f2ee; --su-blocco-tenue: #b8b4ac; --bordo-blocco: #4b4844;
     color-scheme: dark;
   }
 }

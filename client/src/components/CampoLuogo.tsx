@@ -4,6 +4,7 @@
 import { useRef, useState } from "react";
 import { cercaPosti, disegnoDi, type Posto } from "../lib/posti";
 import Icona from "./Icona";
+import { useChiudiFuori } from "../lib/chiudiFuori";
 import "./CampoLuogo.css";
 
 type Props = {
@@ -18,6 +19,7 @@ export default function CampoLuogo({ value, onChange, onScegli, vicino, placehol
   const [risultati, setRisultati] = useState<Posto[] | null>(null);   // null = lista chiusa
   const [cerco, setCerco] = useState(false);
   const campo = useRef<HTMLDivElement>(null);
+  useChiudiFuori(campo, risultati !== null, () => setRisultati(null));   // la lista si chiude toccando fuori
 
   async function cerca() {
     if (value.trim().length < 2 || cerco) return;

@@ -80,14 +80,17 @@ function TripsPage({ profilo }: { profilo: Profilo | null }) {
             <Icona nome="piu" size={22} />
           </button>
           <Link to="/account" className="foto-account" aria-label="Il tuo account">
-            <Avatar nome={profilo?.nome ?? ""} size={36} />
+            <Avatar nome={profilo?.nome ?? ""} size={40} />
           </Link>
         </header>
 
         {showForm && (
           <form className="trip-form modulo nuovo" onSubmit={handleSubmit}>
             <CampiViaggio modulo={modulo} />
-            <button type="submit">Crea viaggio</button>
+            <div className="modulo-bottoni">
+              <button type="submit">Crea viaggio</button>
+              <button type="button" className="secondario" onClick={() => { modulo.setValori(vuoto); setShowForm(false); }}>Annulla</button>
+            </div>
           </form>
         )}
 
