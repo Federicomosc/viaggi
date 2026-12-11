@@ -12,6 +12,9 @@ const comandi = [
   "ALTER TABLE activities ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION",
   "ALTER TABLE activities ADD COLUMN IF NOT EXISTS lng DOUBLE PRECISION",
   "ALTER TABLE idee ADD COLUMN IF NOT EXISTS foto TEXT",
+  // Prenotazioni: "da prenotare" e il link alla prenotazione online (quelle che c'erano restano prenotate)
+  "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS prenotato BOOLEAN NOT NULL DEFAULT TRUE",
+  "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS link TEXT",
 ];
 
 (async () => {

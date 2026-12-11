@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useOutletContext } from "react-router";
 import type { Allegato, Booking, BookingType, Stop, Trip } from "../lib/types";
 import Icona from "../components/Icona";
-import Allegati from "../components/Allegati";
+import Allegati, { LinkPrenotazione } from "../components/Allegati";
 import { giorniTra, giornoDopo, giornoLungo, notti, oggi, oraAdesso, periodo } from "../lib/date";
 import { daVenire, momenti, type Momento } from "../lib/momenti";
 import { carica, elimina, invia, useModulo } from "../lib/api";
@@ -40,8 +40,9 @@ function Bookings() {
   // I campi del modulo: hanno gli stessi nomi che usa il server
   const vuoto = {
     title: "", date: trip.start, end_date: "", code: "", origin: "", destination: "", depart_time: "",
-    arrive_time: "", place: "", origin_city: "", destination_city: "", duration: "", baggage: "",
+    arrive_time: "", place: "", origin_city: "", destination_city: "", duration: "", baggage: "", link: "",
   };
+  const [giaPrenotata, setGiaPrenotata] = useState(true);   // la spunta "Già prenotata" nel modulo
   const { valori, setValori, campo } = useModulo(vuoto);
 
   useEffect(() => {
@@ -61,6 +62,7 @@ function Bookings() {
     setAggiungo(tipo);
     setModifico(null);
     setValori({ ...vuoto, date: da, end_date: a });
+    setGiaPrenotata(true);
   }
 
   // Apro il modulo su una prenotazione che c'è già, con dentro i suoi valori.
@@ -82,7 +84,9 @@ function Bookings() {
       destination_city: b.destination_city ?? "",
       duration: b.duration ?? "",
       baggage: b.baggage ?? "",
+      link: b.link ?? "",
     });
+    setGiaPrenotata(b.prenotato);
   }
 
   function chiudiModulo() {
@@ -94,7 +98,7 @@ function Bookings() {
   // Salva il modulo: se sto modificando una prenotazione uso PUT, altrimenti POST per crearne una nuova
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    const dati = { type: aggiungo, ...valori };
+    const dati = { type: aggiungo, ...valori, prenotato: giaPrenotata };
     const salvata = modifico
       ? await invia<Booking>(`/api/bookings/${modifico}`, "PUT", dati)
       : await invia<Booking>(`/api/trips/${trip.id}/bookings`, "POST", dati);
@@ -112,6 +116,12 @@ function Bookings() {
     setAperta(null);
   }
 
+  // La spunta "prenotata": salvo la prenotazione così com'è, cambiando solo quello
+  async function segna(b: Booking, prenotato: boolean) {
+    const salvata = await invia<Booking>(`/api/bookings/${b.id}`, "PUT", { ...b, prenotato });
+    if (salvata) setBookings((prima) => prima.map((x) => (x.id === salvata.id ? salvata : x)));
+  }
+
   async function copia(b: Booking) {
     if (b.code && (await copiaCodice(b.code))) {
       setCopiato(b.id);
@@ -122,8 +132,8 @@ function Bookings() {
   // Tutte le righe, in ordine di giorno e di ora
   const righe = momenti(bookings);
 
-  // Il prossimo: la prima riga non ancora passata. La sua ora è rossa.
-  const prossima = daVenire(righe, oggi(), oraAdesso())[0];
+  // Il prossimo: la prima riga non ancora passata (e prenotata davvero). La sua ora è rossa.
+  const prossima = daVenire(righe.filter((r) => r.b.prenotato), oggi(), oraAdesso())[0];
 
   // Le città dove dormi almeno una notte ma non hai ancora un hotel
   const senzaHotel = stops.filter((s) => s.start < s.end && !hotelDi(s, bookings));
@@ -257,6 +267,14 @@ function Bookings() {
           Codice (facoltativo)
           <input {...campo("code")} />
         </label>
+        <label>
+          Link alla prenotazione (facoltativo)
+          <input {...campo("link")} type="url" inputMode="url" placeholder="https://www.booking.com/..." />
+        </label>
+        <label className="modulo-spunta">
+          <input type="checkbox" checked={giaPrenotata} onChange={(e) => setGiaPrenotata(e.target.checked)} />
+          Già prenotata
+        </label>
         <div className="modulo-bottoni">
           <button type="submit">Salva</button>
           <button type="button" className="secondario" onClick={chiudiModulo}>Annulla</button>
@@ -301,10 +319,12 @@ function Bookings() {
                   copiato={copiato === r.b.id}
                   onApri={() => setAperta(aperta === chiave(r) ? null : chiave(r))}
                   onCopia={() => copia(r.b)}
+                  onSegna={() => segna(r.b, true)}
                 />
                 {/* I biglietti: si vedono sempre (l'hotel solo il giorno del check-in); "Allega" a riga aperta */}
                 {r.fase !== "check-out" && modifico !== r.b.id && (
                   <div className="riga-allegati">
+                    <LinkPrenotazione url={r.b.link} />
                     <Allegati tripId={trip.id} bookingId={r.b.id} allegati={allegati.filter((a) => a.booking_id === r.b.id)}
                       aggiungi={aperta === chiave(r)} cambiati={ricaricaAllegati} />
                   </div>
@@ -315,6 +335,7 @@ function Bookings() {
                     modulo()
                   ) : (
                     <div className="azioni">
+                      {r.b.prenotato && <button onClick={() => segna(r.b, false)}>Da prenotare</button>}
                       <button className="modifica" onClick={() => apriModifica(r.b)}>Modifica</button>
                       <button onClick={() => handleDelete(r.b)}>Elimina prenotazione</button>
                     </div>
@@ -393,10 +414,11 @@ type PrenotazioneProps = {
   copiato: boolean;
   onApri: () => void;
   onCopia: () => void;
+  onSegna: () => void;
 };
 
 // Una riga: l'ora a sinistra, cosa al centro, il codice a destra dietro ai puntini
-function Prenotazione({ r, prossima, aperta, copiato, onApri, onCopia }: PrenotazioneProps) {
+function Prenotazione({ r, prossima, aperta, copiato, onApri, onCopia, onSegna }: PrenotazioneProps) {
   const dettaglio = dettaglioDi(r);
   const ora = <span className={prossima ? "prenotazione-ora prenotazione-ora-rossa" : "prenotazione-ora"}>{r.ora}</span>;
 
@@ -420,13 +442,21 @@ function Prenotazione({ r, prossima, aperta, copiato, onApri, onCopia }: Prenota
             <Icona nome={r.b.type} size={15} />
             {tipoDi(r)}
             {prossima && <span className="il-prossimo">Il prossimo</span>}
+            {!r.b.prenotato && <span className="da-prenotare">Da prenotare</span>}
           </span>
           <span className="prenotazione-titolo">{titoloDi(r)}</span>
           {dettaglio && <span className="prenotazione-dettaglio">{dettaglio}</span>}
         </span>
       </button>
 
-      {r.b.code && (
+      {/* Da prenotare: al posto del codice, la spunta per dire "fatto, l'abbiamo prenotata" */}
+      {!r.b.prenotato && (
+        <button className="prenotazione-codice prenotazione-spunta" onClick={onSegna} aria-label={`Segna "${r.b.title}" come prenotata`}>
+          <span className="spunta-vuota" aria-hidden="true" />
+          <span className="piccolo">Prenotata?</span>
+        </button>
+      )}
+      {r.b.prenotato && r.b.code && (
         <button className="prenotazione-codice" onClick={onCopia} aria-label={`Copia il codice ${r.b.code}`}>
           <span className="codice">{r.b.code}</span>
           <span className="piccolo">

@@ -26,7 +26,7 @@ export default function Copertina({ trip, foto }: { trip: Trip; foto?: string })
 
   const adesso = oggi();
   const conto = contoAllaRovescia(trip.start, trip.end);
-  const momento = dati && daVenire(momenti(dati.bookings), adesso, oraAdesso())[0];
+  const momento = dati && daVenire(momenti(dati.bookings.filter((b) => b.prenotato)), adesso, oraAdesso())[0];
   const problemi = dati ? daSistemare(trip, dati, dati.stops, adesso) : [];
   const io = dati?.members.find((m) => m.is_me);
   const altri = dati?.members.filter((m) => !m.is_me) ?? [];

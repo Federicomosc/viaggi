@@ -61,6 +61,8 @@ export type Booking = {
   place: string | null;         // hotel: la zona, es. "Shinjuku"
   baggage: string | null;       // volo: il bagaglio, es. "23 kg"
   duration: string | null;      // volo: quanto dura, es. "13h 25m"
+  prenotato: boolean;           // false = ancora da prenotare
+  link: string | null;          // la prenotazione online (solo http/https)
 };
 
 // Una tappa del percorso: una città, dal giorno in cui arrivi a quello in cui riparti

@@ -85,7 +85,9 @@ CREATE TABLE IF NOT EXISTS bookings (
   origin_city      TEXT,
   destination_city TEXT,
   baggage          TEXT,        -- es. "23 kg"
-  duration         TEXT         -- es. "13h 25m"
+  duration         TEXT,        -- es. "13h 25m"
+  prenotato        BOOLEAN NOT NULL DEFAULT TRUE,   -- false = ancora da prenotare
+  link             TEXT         -- la prenotazione online (solo http/https)
 );
 
 -- Le tappe del percorso: Tokyo, poi Kyoto...

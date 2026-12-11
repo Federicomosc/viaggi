@@ -16,6 +16,11 @@ export const bookingsRouter = Router();
 // I tipi ammessi (gli stessi del CHECK nella tabella)
 const TYPES = ["volo", "hotel", "treno", "altro"];
 
+// Il link alla prenotazione online: solo http/https (niente "javascript:"), al massimo 500 caratteri
+export function linkValido(link: unknown): boolean {
+  return typeof link === "string" && link.length <= 500 && /^https?:\/\/\S+$/i.test(link.trim());
+}
+
 // -------------------------------------------------------------
 //  LEGGI: le prenotazioni di un viaggio, in ordine di data
 // -------------------------------------------------------------
@@ -57,6 +62,9 @@ function controllaPrenotazione(dati: any, trip: { start: string; end: string }) 
     return "Il check-out deve stare tra il check-in e la fine del viaggio";
   }
 
+  if (dati.link && !linkValido(dati.link)) return "Il link deve iniziare con https:// (o http://)";
+  if (dati.prenotato !== undefined && typeof dati.prenotato !== "boolean") return "Prenotato deve essere sì o no";
+
   return null;
 }
 
@@ -67,7 +75,7 @@ bookingsRouter.post("/trips/:id/bookings", async (req, res) => {
   const tripId = Number(req.params.id);
   const {
     type, title, date, code, origin, destination, depart_time, arrive_time,
-    end_date, place, origin_city, destination_city, baggage, duration,
+    end_date, place, origin_city, destination_city, baggage, duration, prenotato = true, link,
   } = req.body;
 
   // Leggo il viaggio: mi servono le sue date per i controlli
@@ -86,12 +94,12 @@ bookingsRouter.post("/trips/:id/bookings", async (req, res) => {
   // code, tratta e orari sono facoltativi: se sono vuoti ("") salvo null
   const booking = await una(
     `INSERT INTO bookings (trip_id, type, title, date, code, origin, destination, depart_time, arrive_time,
-                           end_date, place, origin_city, destination_city, baggage, duration)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+                           end_date, place, origin_city, destination_city, baggage, duration, prenotato, link)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
     tripId, type, title, date, code || null,
     origin || null, destination || null, depart_time || null, arrive_time || null,
     end_date || null, place || null, origin_city || null, destination_city || null,
-    baggage || null, duration || null
+    baggage || null, duration || null, prenotato, link?.trim() || null
   );
   const COSA: Record<string, string> = { volo: "il volo", hotel: "l'hotel", treno: "il treno", altro: "la prenotazione" };
   await avvisaViaggio(tripId, res.locals.utente.uid, `ha aggiunto ${COSA[type]} "${title}"`, `/trips/${tripId}/prenotazioni`);
@@ -105,7 +113,7 @@ bookingsRouter.put("/bookings/:id", async (req, res) => {
   const id = Number(req.params.id);
   const {
     type, title, date, code, origin, destination, depart_time, arrive_time,
-    end_date, place, origin_city, destination_city, baggage, duration,
+    end_date, place, origin_city, destination_city, baggage, duration, prenotato = true, link,
   } = req.body;
 
   // Leggo la prenotazione com'è adesso: mi serve sapere di quale viaggio è
@@ -131,12 +139,13 @@ bookingsRouter.put("/bookings/:id", async (req, res) => {
   const booking = await una(
     `UPDATE bookings
      SET type = ?, title = ?, date = ?, code = ?, origin = ?, destination = ?, depart_time = ?, arrive_time = ?,
-         end_date = ?, place = ?, origin_city = ?, destination_city = ?, baggage = ?, duration = ?
+         end_date = ?, place = ?, origin_city = ?, destination_city = ?, baggage = ?, duration = ?,
+         prenotato = ?, link = ?
      WHERE id = ? RETURNING *`,
     type, title, date, code || null,
     origin || null, destination || null, depart_time || null, arrive_time || null,
     end_date || null, place || null, origin_city || null, destination_city || null,
-    baggage || null, duration || null, id
+    baggage || null, duration || null, prenotato, link?.trim() || null, id
   );
   res.json(booking);
 });

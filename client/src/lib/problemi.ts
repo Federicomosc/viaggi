@@ -6,7 +6,7 @@ import { hotelDi, viaggioVerso } from "./tappe.ts";
 
 // Una cosa da sistemare: cosa manca, un dettaglio, e in che scheda si sistema
 export type Problema = {
-  icona: "hotel" | "calendario" | "valigia" | "luogo";
+  icona: "hotel" | "calendario" | "valigia" | "luogo" | "altro";
   titolo: string;
   dettaglio: string;
   scheda: string;
@@ -51,6 +51,17 @@ export function daSistemare(trip: Trip, dati: Dati, stops: Stop[], adesso: strin
       icona: "hotel",
       titolo: "Nessun hotel prenotato",
       dettaglio: `Per ${notti(n)}`,
+      scheda: "prenotazioni",
+    });
+  }
+
+  // 1d. Le prenotazioni ancora da fare (segnate "da prenotare")
+  const daPrenotare = dati.bookings.filter((b) => b.prenotato === false);
+  if (daPrenotare.length > 0) {
+    problemi.push({
+      icona: "altro",
+      titolo: daPrenotare.length === 1 ? "1 cosa da prenotare" : `${daPrenotare.length} cose da prenotare`,
+      dettaglio: daPrenotare.slice(0, 2).map((b) => b.title).join(", ") + (daPrenotare.length > 2 ? "…" : ""),
       scheda: "prenotazioni",
     });
   }

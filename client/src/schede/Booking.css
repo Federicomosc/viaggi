@@ -218,3 +218,44 @@
 .riga-allegati:empty {
   display: none;
 }
+
+/* ---------- Da prenotare ---------- */
+
+/* L'etichetta accanto al tipo, come "Il prossimo" */
+.da-prenotare {
+  padding: 1px 6px;
+  border: 1px dashed var(--rosso-testo);
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--rosso-testo);
+}
+
+/* Al posto del codice: un cerchio vuoto da spuntare */
+.prenotazione-spunta {
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.spunta-vuota {
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--nero);
+  border-radius: 50%;
+}
+@media (hover: hover) {
+  .prenotazione-spunta:hover .spunta-vuota { border-color: var(--rosso); background: color-mix(in srgb, var(--rosso) 15%, transparent); }
+}
+
+/* "Già prenotata" nel modulo: la casella e il testo sulla stessa riga */
+.modulo-spunta {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 10px;
+}
+.modulo-spunta input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--nero);
+}

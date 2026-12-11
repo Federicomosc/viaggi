@@ -179,3 +179,17 @@
   font-weight: 400;
   font-size: 13px;
 }
+
+/* Il link alla prenotazione online: un'etichetta come i file, accanto a loro */
+.allegato-link {
+  gap: 6px;
+  padding: 0 12px;
+  text-decoration: none;
+}
+.allegato-link > span:last-child { color: var(--grigio); }
+.riga-allegati:has(> .allegato-link) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

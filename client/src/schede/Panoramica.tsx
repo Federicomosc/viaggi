@@ -60,7 +60,7 @@ function Panoramica() {
   const finito = trip.end < adesso;
 
   // Il prossimo: il primo momento non ancora passato (una partenza, un check-in o un check-out)
-  const future = daVenire(momenti(dati.bookings), adesso, oraAdesso());
+  const future = daVenire(momenti(dati.bookings.filter((b) => b.prenotato)), adesso, oraAdesso());
   const momento = future[0];
   const prossimo = momento?.b;
   const altre = future.length - 1;

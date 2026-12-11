@@ -101,6 +101,20 @@ function Allegati({ tripId, bookingId, allegati, aggiungi, testo = "Allega bigli
   );
 }
 
+// Il link alla prenotazione online, come un'etichetta: "booking.com ↗". Solo http/https: niente "javascript:"
+export function LinkPrenotazione({ url }: { url: string | null }) {
+  if (!url || !/^https?:\/\//i.test(url)) return null;
+  let sito = url;
+  try { sito = new URL(url).hostname.replace(/^www\./, ""); } catch { /* indirizzo strano: lo mostro com'è */ }
+  return (
+    <a className="allegato allegato-link" href={url} target="_blank" rel="noopener noreferrer" title="Apri la prenotazione online">
+      <Icona nome="link" size={16} />
+      <span className="allegato-nome">{sito}</span>
+      <span aria-hidden="true">↗</span>
+    </a>
+  );
+}
+
 // "PDF · 1,2 MB · Marco": cosa è, quanto pesa, chi l'ha messo
 function dettaglio(a: Allegato, persone: Member[]) {
   const tipo = a.tipo === "application/pdf" ? "PDF" : "Foto";
