@@ -128,6 +128,8 @@ function Checklist() {
         )}
       </section>
 
+      {/* Sul telefono non conta (display: contents); sul computer i gruppi in due colonne, senza buchi */}
+      <div className="gruppi-valigia">
       {GRUPPI.map(({ gruppo: g, nome }) => {
         // Le voci di questo gruppo. Quelle di prima, senza gruppo, stanno in Altro.
         const voci = items.filter((i) => (i.category ?? "altro") === g);
@@ -145,6 +147,7 @@ function Checklist() {
           </section>
         );
       })}
+      </div>
 
       <section className="sezione">
         <form className="aggiungi-voce" onSubmit={handleAdd}>

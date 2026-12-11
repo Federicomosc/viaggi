@@ -4,7 +4,7 @@
    ============================================================= */
 
 .solo-computer { display: none !important; }
-.viaggio-lato, .home-lato { display: contents; }
+.viaggio-lato, .home-lato, .gruppi-valigia { display: contents; }
 
 @media (min-width: 840px) {
   html .solo-computer { display: revert !important; }
@@ -68,10 +68,9 @@
     gap: 24px;
   }
   html .home .cartolina { width: auto; max-width: none; }
-  html .home .cartoline { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
   html .home .cartolina-foto { width: 100%; height: auto; aspect-ratio: 3 / 2; }
   @media (min-width: 1500px) { html .home { grid-template-columns: minmax(0, 1fr) 400px; } }
-  html .home .ricordi { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  html .home .ricordi { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
   html .home .ricordo { height: 180px; }
   html .home .ricordo:first-child { grid-column: span 2; }
 
@@ -311,9 +310,11 @@
 
 @media (min-width: 1200px) {
   /* Valigia: le categorie su due colonne, il conto in cima su tutta la riga */
-  html .viaggio.in-valigia { grid-template-columns: repeat(2, minmax(0, 560px)); column-gap: 24px; align-items: start; }
-  html .viaggio.in-valigia > .sezione:first-of-type { grid-column: 1 / -1; }
+  /* I gruppi in due colonne di giornale: ognuno finisce dove finisce, niente buchi accanto ai gruppi corti */
+  html .viaggio.in-valigia { grid-template-columns: minmax(0, 1144px); }
   html .viaggio.in-valigia > .sezione { margin: 0 0 24px; }
+  html .gruppi-valigia { display: block; columns: 2; column-gap: 24px; }
+  html .gruppi-valigia > .sezione { break-inside: avoid; margin: 0 0 24px; border-radius: 12px; }
 }
 
 /* =============== PROGRAMMA: GIORNI A SINISTRA, GIORNATA AL CENTRO, MAPPA GRANDE =============== */
@@ -473,4 +474,17 @@
   html .viaggio.in-panoramica > * { grid-column: auto; }
   html .pan-colonna { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
   html .pan-colonna > .sezione { margin: 0; border-radius: 12px; }
+}
+
+/* Nuova spesa e modifica: il modulo al centro, largo come una colonna normale */
+@media (min-width: 1200px) {
+  html .viaggio.in-spese > .ns { grid-column: 1 / -1; justify-self: center; width: min(100%, 640px); border-radius: 12px; }
+}
+
+/* Account: una colonna al centro, come le pagine di un viaggio */
+@media (min-width: 840px) {
+  html .account { max-width: 720px; margin: 0 auto; padding-top: 24px; }
+  html .account > .sezione { border-radius: 12px; margin-top: 16px; }
+  html .account .trip-form { max-width: none; margin: 0; }
+  html .account .trip-form { max-width: none; margin: 0; }
 }
