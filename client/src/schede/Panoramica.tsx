@@ -241,7 +241,7 @@ function Panoramica() {
 // La riga piccola sotto la tratta di un volo o un treno: "Arrivo domenica 12, bagaglio da 23 kg".
 // Si arriva prima di quando si parte? Allora è il giorno dopo (i voli lunghi).
 // (L'hotel no: lì le due ore sono check-in e check-out, non partenza e arrivo.)
-function nota(b: Booking) {
+export function nota(b: Booking) {
   if (b.type === "hotel") return "";
   const domani = b.depart_time && b.arrive_time && b.arrive_time < b.depart_time;
   const pezzi = [
@@ -255,7 +255,7 @@ function nota(b: Booking) {
 // "piccolo" per i nomi lunghi ("Hiroshima") e le date, che in grande non ci stanno.
 type CampoProps = { etichetta: string; valore: string; ora?: string | null; piccolo?: boolean; destra?: boolean };
 
-function Campo({ etichetta, valore, ora, piccolo = false, destra = false }: CampoProps) {
+export function Campo({ etichetta, valore, ora, piccolo = false, destra = false }: CampoProps) {
   const classe = piccolo ? "campo-valore campo-piccolo" : "campo-valore";
   return (
     <span className={destra ? "campo campo-destra" : "campo"}>

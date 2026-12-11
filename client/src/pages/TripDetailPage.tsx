@@ -21,6 +21,12 @@ const SCHEDE: Scheda[] = [
   { path: "prenotazioni", nome: "Prenotazioni", icona: "altro" },
   { path: "altro", nome: "Altro", icona: "griglia" },
 ];
+// Sul computer le voci di Altro stanno direttamente nella colonna di sinistra (e Altro sparisce)
+const SOLO_COMPUTER: Scheda[] = [
+  { path: "spese", nome: "Spese", icona: "soldi" },
+  { path: "valigia", nome: "Valigia", icona: "valigia" },
+  { path: "altro/documenti", nome: "Documenti", icona: "documento" },
+];
 const ORDINE = SCHEDE.map((s) => s.path);
 // Spese e Valigia si aprono da Altro: mentre ci sei, la scheda accesa è Altro
 const DENTRO_ALTRO = ["altro", "spese", "valigia"];
@@ -152,7 +158,7 @@ function TripDetailPage() {
     <NavLink
       key={s.path}
       to={s.path}
-      className={({ isActive }) => (isActive || (s.path === "altro" && DENTRO_ALTRO.includes(aperta)) ? "active" : "")}
+      className={({ isActive }) => [isActive || (s.path === "altro" && DENTRO_ALTRO.includes(aperta)) ? "active" : "", s.path === "altro" ? "solo-telefono" : "", SOLO_COMPUTER.includes(s) ? "solo-computer" : ""].join(" ")}
     >
       <Icona nome={s.icona} size={24} />
       <span>{s.nome}</span>
@@ -190,7 +196,9 @@ function TripDetailPage() {
   );
 
   return (
-    <main className="viaggio" onTouchStart={ditoGiu} onTouchEnd={ditoSu}>
+    <main className={`viaggio in-${aperta}`} onTouchStart={ditoGiu} onTouchEnd={ditoSu}>
+      {/* Sul telefono non conta (display: contents); sul computer è la colonna di sinistra */}
+      <aside className="viaggio-lato">
       {/* ---------- La parte nera ---------- */}
       <header className="testata">
         {/* La sigla gigante sullo sfondo, come sulle etichette dei bagagli.
@@ -244,7 +252,9 @@ function TripDetailPage() {
           </span>
         )}
         {SCHEDE.map(scheda)}
+        {SOLO_COMPUTER.map(scheda)}
       </nav>
+      </aside>
 
       {/* ---------- Il modulo di modifica, solo se l'hai aperto dal menu ---------- */}
       {editing && (

@@ -8,6 +8,8 @@ import CampoLuogo from "../components/CampoLuogo";
 import Consigli from "../components/Consigli";
 import type { Punto } from "../lib/mappa";
 import "./Activities.css";
+import MappaGiorno from "../components/MappaGiorno";
+import { useLargo } from "../lib/useLargo";
 
 // Le parti della giornata. Un'attività va nella parte in cui cade la sua ora:
 // "09:30" è tra "00:00" e "12:00", quindi Mattina.
@@ -32,6 +34,7 @@ function Activities() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [hotels, setHotels] = useState<Booking[]>([]);   // per la riga "Notte" in fondo alla sera
   const location = useLocation();
+  const largo = useLargo();
   const navigate = useNavigate();
   // Il giorno scelto: quello chiesto dalla Panoramica, se c'è;
   // altrimenti oggi se siamo in viaggio, altrimenti il primo
@@ -287,6 +290,8 @@ function Activities() {
   }
   return (
     <>
+      {/* Sul computer (da 1200 px) la mappa del giorno a destra */}
+      {largo && <aside className="pannello-destra"><MappaGiorno tripId={trip.id} giorno={giorno} /></aside>}
       <section className="sezione sezione-giorni">
         <div className="giorni" ref={striscia}>
           {giorni.map((g) => (

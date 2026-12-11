@@ -187,7 +187,8 @@
   text-decoration: none;
 }
 .allegato-link > span:last-child { color: var(--grigio); }
-.riga-allegati:has(> .allegato-link) {
+.riga-allegati:has(> .allegato-link),
+.riga-link {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

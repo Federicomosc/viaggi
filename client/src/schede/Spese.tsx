@@ -44,6 +44,8 @@ function Spese() {
   return (
     <>
       <Testa {...{ trip, dati, vista, cambiaVista, io, nelViaggio }} bilancio={bilancio} />
+      {/* Sul computer (da 1200 px) debiti e grafici nel pannello di destra; sul telefono display: contents */}
+      <aside className="pannello-destra">
       {nelViaggio > 1 && <Debiti {...{ debiti, nome, persona, io, trip, dati, ricarica }} />}
       {dati.spese.length > 0 && (
         <>
@@ -57,6 +59,7 @@ function Spese() {
           </section>
         </>
       )}
+      </aside>
       <Lista {...{ dati, vista, nome, persona, io, ricarica }} />
     </>
   );

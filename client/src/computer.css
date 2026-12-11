@@ -1,0 +1,483 @@
+/* =============================================================
+   KIPPU SUL COMPUTER
+   Tutto qui dentro vale solo da 840 px in su: sotto, il telefono resta com'è.
+   ============================================================= */
+
+.solo-computer { display: none !important; }
+.viaggio-lato, .home-lato { display: contents; }
+
+@media (min-width: 840px) {
+  html .solo-computer { display: revert !important; }
+  html .viaggio-lato .schede a.solo-computer { display: flex !important; }
+  html .solo-telefono { display: none !important; }
+
+  html #root { max-width: none; }
+
+  /* ---------- Effetti col mouse ---------- */
+  html a, html button { cursor: pointer; }
+  html :focus-visible { outline: 2px solid var(--rosso); outline-offset: 2px; }
+
+  /* =============== HOME =============== */
+  html .home {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    column-gap: 32px;
+    align-items: start;
+    max-width: 1640px;
+    margin: 0 auto;
+    padding: 0 48px 64px;
+  }
+  html .home > * { grid-column: 1 / -1; }
+  html .home-cima { padding: 24px 0 0; }
+  html .home h1 { font-size: 44px; }
+
+  /* Le zone della Home: copertina e "Da scoprire" a sinistra, la colonna di destra accanto, sotto il resto largo */
+  html .home {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-areas: "cima cima" "copertina lato" "scopri lato" "avanti avanti" "ricordi ricordi";
+  }
+  html .home > * { grid-column: auto; }
+  html .home > .home-cima { grid-area: cima; }
+  html .home > .copertina { grid-area: copertina; margin: 8px 0 0; }
+  html .home > .home-lato { grid-area: lato; display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
+  html .home > .sezione:has(.consigli) { grid-area: scopri; margin-top: 16px; }
+  html .home > .sezione:has(.cartoline) { grid-area: avanti; }
+  html .home > .sezione:has(.ricordi) { grid-area: ricordi; }
+  html .home > .sezione, html .home-lato > .sezione { margin: 0; border-radius: 12px; }
+  html .home > .sezione:has(.cartoline), html .home > .sezione:has(.ricordi) { margin-top: 24px; }
+  html .home .copertina-foto { height: clamp(420px, 30vw, 560px); border-radius: 12px 12px 0 0; }
+  html .home .copertina { border-radius: 12px; overflow: hidden; }
+  html .home .biglietto { margin: -30px 24px 0; }
+
+  /* Il viaggio in numeri: quattro cifre grandi */
+  html .home-numeri { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; margin: 0; }
+  html .home-numeri div { display: flex; flex-direction: column-reverse; }
+  html .home-numeri dd { margin: 0; font-family: var(--titoli); font-size: 32px; line-height: 1; color: var(--rosso); }
+  html .home-numeri dt { font-size: 13px; color: var(--grigio); }
+
+  /* Chi viene: le facce coi nomi, e Invita */
+  html .home-amici { display: flex; flex-wrap: wrap; gap: 12px 16px; margin: 0; padding: 0; list-style: none; }
+  html .home-amici li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  html .home-invita { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 1px solid var(--linea); border-radius: 18px; color: inherit; text-decoration: none; }
+
+  /* Cartoline e ricordi: tutte in griglia, niente da scorrere */
+  html .home .cartoline {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    overflow: visible;
+    gap: 24px;
+  }
+  html .home .cartolina { width: auto; max-width: none; }
+  html .home .cartoline { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  html .home .cartolina-foto { width: 100%; height: auto; aspect-ratio: 3 / 2; }
+  @media (min-width: 1500px) { html .home { grid-template-columns: minmax(0, 1fr) 400px; } }
+  html .home .ricordi { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  html .home .ricordo { height: 180px; }
+  html .home .ricordo:first-child { grid-column: span 2; }
+
+  /* "Da scoprire": schede piccole come sul telefono, ne stanno di più per riga */
+  html .consiglio { width: 200px; }
+
+  @media (hover: hover) {
+    .cartolina:hover .cartolina-foto,
+    .ricordo:hover,
+    html .copertina:hover .copertina-foto { filter: brightness(1.08); }
+  }
+
+  /* =============== FINESTRE AL CENTRO ===============
+     Quello che sul telefono si apre nella pagina o sale dal basso: qui una finestra, con lo sfondo scurito */
+  .home .modulo.nuovo,
+  html .foglio {
+    position: fixed;
+    z-index: 3000;
+    top: 50%;
+    left: 50%;
+    bottom: auto;
+    right: auto;
+    width: 480px;
+    max-width: calc(100vw - 48px);
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    transform: translate(-50%, -50%);
+    padding: 28px;
+    border: 1px solid var(--linea);
+    border-radius: 12px;
+    background: var(--bianco);
+    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.55);   /* lo sfondo scurito */
+  }
+  html .home .modulo.nuovo::before {
+    content: "Nuovo viaggio";
+    font-family: var(--titoli);
+    font-size: 26px;
+    color: var(--nero);
+  }
+
+  /* =============== PAGINA DEL VIAGGIO: LA CORNICE =============== */
+  html .viaggio {
+    --lato: 264px;
+    --destra: 0px;
+    display: grid;
+    grid-template-columns: minmax(0, 760px);
+    justify-content: center;          /* il contenuto al centro dello spazio a destra della colonna */
+    align-content: start;
+    padding: 24px calc(32px + var(--destra)) 64px calc(var(--lato) + 32px);
+  }
+
+  /* La colonna di sinistra: la parte nera del telefono, ferma, con le sezioni sotto */
+  html .viaggio-lato {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;                          /* sempre attaccata al bordo: un solo conto, niente pezzi sotto */
+    z-index: 20;
+    width: var(--lato);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    background: var(--blocco);
+    border-right: 1px solid var(--bordo-blocco);
+    color: var(--su-blocco);
+  }
+  html .viaggio-lato .testata { border-bottom: none; }
+  html .viaggio-lato .testata-corpo { flex-direction: column; align-items: flex-start; gap: 16px; padding: 8px 20px 20px; }
+  html .viaggio-lato .testata h1 { font-size: 34px; }
+  html .viaggio-lato .tagliando { padding: 0; margin: 0; border: none; flex-direction: row; justify-content: flex-start; align-items: baseline; gap: 8px; width: auto; text-align: left; }
+  html .viaggio-lato .tagliando-numero { font-size: 32px; }
+  html .viaggio-lato .testata-sigla { font-size: 150px; }
+  html .barra-piccola { display: none; }
+  html .viaggio-lato .tagliando-testo { max-width: none; width: auto; white-space: nowrap; }
+
+  /* Panoramica: niente pannello a destra, le sue sezioni su due colonne */
+  html .viaggio.in-panoramica {
+    grid-template-columns: repeat(2, minmax(0, 660px));
+    column-gap: 24px;
+  }
+  html .viaggio.in-panoramica > * { grid-column: auto; }
+  html .viaggio.in-panoramica > .sezione { margin: 0 0 24px; border-radius: 12px; }
+  /* In coppie che si somigliano in altezza; quelle larghe su tutta la riga */
+  html .viaggio.in-panoramica > .sezione { order: 9; }
+  html .viaggio.in-panoramica > .sezione:has(.mazzo, .vuota) { order: 1; }
+  html .viaggio.in-panoramica > .sezione:has(.problemi) { order: 2; }
+  html .viaggio.in-panoramica > .sezione:has(.aggiunte) { order: 3; grid-column: 1 / -1; }
+  html .viaggio.in-panoramica > .sezione:has(.consigli) { order: 4; grid-column: 1 / -1; }
+  html .viaggio.in-panoramica > .sezione:has(.linea-scorre) { order: 5; }
+  html .viaggio.in-panoramica > .sezione:last-child { order: 6; }
+  /* Aggiungi: una fila sola, testo e bottoni sulla stessa riga */
+  html .viaggio.in-panoramica > .sezione:has(.aggiunte) { display: flex; align-items: center; gap: 32px; }
+  html .viaggio.in-panoramica .aggiunte { flex: 1; justify-content: space-between; }
+  html .viaggio.in-panoramica > .sezione:has(.aggiunte) .sezione-testa { margin: 0; }
+  html .viaggio > .sezione { border-radius: 12px; margin-bottom: 16px; }
+
+  /* Le sezioni, in colonna */
+  html .viaggio-lato .schede {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: none;
+    margin: 0;
+    padding: 12px 12px 24px;
+    background: none;
+    border: none;
+    border-top: 1px solid var(--bordo-blocco);
+    clip-path: none;
+  }
+  html .viaggio-lato .schede-binario { display: none; }
+  html .viaggio-lato .schede a {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+    color: var(--su-blocco-tenue);
+  }
+  html .viaggio-lato .schede a span { font-size: 15px; font-weight: 600; }
+  html .viaggio-lato .schede a svg { width: 20px; height: 20px; }
+  html .viaggio-lato .schede a.active { background: var(--rosso); color: var(--su-rosso); }
+  html .viaggio-lato .schede a.active svg { color: var(--su-rosso); transform: none; }
+  @media (hover: hover) {
+    html .viaggio-lato .schede a:not(.active):hover { background: color-mix(in srgb, var(--su-blocco) 10%, transparent); color: var(--su-blocco); }
+  }
+
+  /* Da Spese e Valigia niente "‹ Altro": la strada è già nella colonna */
+  html .pagina-indietro, html .ns-indietro { display: none; }
+
+  /* Il suggerimento: in basso a destra, non sopra la barra (che qui non c'è) */
+  html .suggerimento { left: calc(264px + 32px); right: auto; bottom: 32px; width: 380px; margin: 0; }
+
+  /* Benvenuto: una scheda al centro, non tutto lo schermo */
+  html .benvenuto {
+    top: 50%;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    width: 480px;
+    height: 640px;
+    max-height: calc(100vh - 48px);
+    margin: 0;
+    transform: translate(-50%, -50%);
+    border-radius: 12px;
+    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.6);
+    overflow: hidden;
+  }
+}
+
+/* =============== DA 1200 PX: IL PANNELLO DI DESTRA =============== */
+@media (min-width: 1200px) {
+  html .viaggio.in-spese { --destra: 324px; }
+
+  html .pannello-destra {
+    position: fixed;
+    top: 24px;
+    bottom: 24px;
+    /* attaccato al contenuto (760 + 24 + 300), non al bordo dello schermo */
+    right: calc(32px + max(0px, (100vw - var(--lato) - 64px - 1084px) / 2));
+    width: 300px;
+    overflow-y: auto;
+  }
+}
+@media (max-width: 1199.98px) {
+  html .pannello-destra { display: contents; }
+}
+
+/* La mappa del giorno (Programma, da 1200 px) */
+@media (min-width: 1200px) {
+  html .mappa-giorno {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+    padding: 20px;
+    border-radius: 12px;
+    background: var(--bianco);
+  }
+  html .mappa-giorno .nota { margin: 0; }
+  html .mappa-giorno-cartina { flex: 1; min-height: 300px; border-radius: 8px; }
+  :root[data-tema="scuro"] .mappa-giorno-cartina .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.85) saturate(0.4);   /* piccola e ferma: qui il filtro non pesa */
+  }
+}
+
+/* =============== LA MAPPA: LISTA A SINISTRA, CARTINA A DESTRA =============== */
+@media (min-width: 840px) {
+  html .viaggio.in-mappa { padding: 0; }
+  html .mappa {
+    top: 0;
+    bottom: 0;
+    left: 264px;
+    right: 0;
+    max-width: none;
+    margin: 0;
+    display: grid;
+    grid-template-columns: 380px minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+    border-right: 1px solid var(--linea);
+  }
+  /* I pezzi che sul telefono galleggiano sopra la cartina: qui stanno in fila nel pannello */
+  html .mappa-spazio { display: contents; }
+  html .mappa-cartina { position: relative; inset: auto; grid-column: 2; grid-row: 1 / -1; }
+  html .mappa-cerca { position: static; grid-column: 1; grid-row: 1; padding: 16px 16px 8px; }
+  html .mappa-filtri { position: static; grid-column: 1; grid-row: 2; flex-wrap: wrap; overflow: visible; padding: 0 16px 8px; }
+  html .mappa-giorni { grid-column: 1; grid-row: 3; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+  html .mappa-trovati, html .mappa-avviso { position: static; grid-column: 1; grid-row: 4; justify-self: start; transform: none; margin: 10px 16px 0; }
+  html .mappa-sotto {
+    position: static;
+    grid-column: 1;
+    grid-row: 5;
+    min-height: 0;
+    padding: 12px 0 16px;
+    gap: 12px;
+  }
+  /* Le schede dei posti: una sotto l'altra, si scorrono in giù */
+  html .mappa-schede {
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  html .mappa-schede li { flex: none; }
+  html .mappa-scheda { width: 100%; height: auto; }
+  /* L'elenco non serve: la lista è già sempre aperta. "Vai dove sono" va sulla cartina */
+  html .mappa-elenco { display: none; }
+  html .mappa-riga { position: absolute; right: 24px; bottom: 24px; z-index: 1000; padding: 0; }
+  /* La pagina di un posto: dentro il pannello, la cartina resta accanto */
+  html .mappa .pagina-posto { position: relative; inset: auto; grid-column: 1; grid-row: 1 / -1; }
+  html .mappa .pagina-posto-foto, html .mappa .pagina-posto-senza-foto { aspect-ratio: 16 / 10; }
+  @media (hover: hover) {
+    html .mappa-scheda:hover { border-color: var(--rosso); }
+  }
+}
+
+@media (min-width: 1200px) {
+  html .pannello-destra > .sezione { margin: 0 0 16px; border-radius: 12px; }
+  html .pannello-destra { scrollbar-width: thin; }
+}
+@media (min-width: 1200px) {
+  /* Nel pannello stretto: i nomi su tutta la riga, cifra e Salda sotto */
+  html .pannello-destra .debito { flex-wrap: wrap; row-gap: 4px; }
+  html .pannello-destra .debito-nomi { flex-basis: calc(100% - 52px); }
+  html .pannello-destra .debito-cifra { margin-left: 52px; margin-right: auto; }
+  html .pannello-destra .sezione-testa h2 { font-size: 24px; }
+}
+@media (min-width: 840px) {
+  /* In viaggio insieme: c'è spazio, i nomi interi senza accavallarsi */
+  html .persona { width: auto; min-width: 52px; }
+  html .insieme { gap: 20px; }
+}
+
+@media (min-width: 1200px) {
+  /* Valigia: le categorie su due colonne, il conto in cima su tutta la riga */
+  html .viaggio.in-valigia { grid-template-columns: repeat(2, minmax(0, 560px)); column-gap: 24px; align-items: start; }
+  html .viaggio.in-valigia > .sezione:first-of-type { grid-column: 1 / -1; }
+  html .viaggio.in-valigia > .sezione { margin: 0 0 24px; }
+}
+
+/* =============== PROGRAMMA: GIORNI A SINISTRA, GIORNATA AL CENTRO, MAPPA GRANDE =============== */
+@media (min-width: 1200px) {
+  html .viaggio.in-programma {
+    --giorni: 116px;
+    --giornata: clamp(400px, 32vw, 600px);
+    --inizio-mappa: calc(var(--lato) + 32px + var(--giorni) + 24px + var(--giornata) + 32px);
+    grid-template-columns: minmax(0, var(--giornata));
+    justify-content: start;
+    padding-left: calc(var(--lato) + 32px + var(--giorni) + 24px);
+    padding-right: 0;
+  }
+
+  /* I giorni: una colonna ferma, uno sotto l'altro */
+  html .in-programma .sezione-giorni .giorni {
+    position: fixed;
+    top: 24px;
+    left: calc(var(--lato) + 32px);
+    width: var(--giorni);
+    max-height: calc(100vh - 48px);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  html .in-programma .giorno {
+    flex: none;
+    width: 100%;
+    height: 48px;
+    display: grid;
+    grid-template-columns: 36px 1fr 8px;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    border-radius: 8px;
+    text-align: left;
+  }
+  html .in-programma .giorno:not([aria-pressed="true"]) { background: none; border-color: transparent; box-shadow: none; }
+  html .in-programma .giorno-numero { order: -1; font-size: 22px; }
+  html .in-programma .giorno-nome { font-size: 14px; }
+  @media (hover: hover) {
+    html .in-programma .giorno:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--nero) 8%, transparent); }
+  }
+
+  /* La giornata: un foglio solo, Mattina / Pomeriggio / Sera come capitoli, non tre riquadri */
+  html .in-programma .sezione-giorni { padding: 20px 20px 4px; border-radius: 12px 12px 0 0; }
+  html .in-programma .giorno-titolo { margin: 0; padding: 0; border: none; }
+  html .viaggio.in-programma > .sezione { margin: 0; border-radius: 0; }
+  html .viaggio.in-programma > .sezione + .sezione { border-top: 1px solid var(--linea); }
+  html .viaggio.in-programma > .sezione:not(.sezione-giorni) .sezione-testa h2 {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--grigio);
+  }
+  html .viaggio.in-programma > .sezione:last-child { border-radius: 0 0 12px 12px; }
+
+  /* La mappa: tutto il resto dello schermo, da bordo a bordo */
+  html .in-programma .pannello-destra {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    left: var(--inizio-mappa);
+    width: auto;
+    overflow: hidden;
+  }
+  html .in-programma .mappa-giorno { padding: 0; border-radius: 0; gap: 0; background: none; }
+  html .in-programma .mappa-giorno > :not(.mappa-giorno-cartina) { display: none; }
+  html .in-programma .mappa-giorno-cartina { border-radius: 0; }
+}
+
+/* =============== PRENOTAZIONI: l'elenco per date come sul telefono; il modulo in una finestra (da 1200 px) =============== */
+@media (min-width: 1200px) {
+  html .viaggio.in-prenotazioni { --biglietto: clamp(340px, 24vw, 420px); --destra: calc(var(--biglietto) + 24px); grid-template-columns: minmax(0, 600px); }
+  /* Il biglietto aperto: 420 px, attaccato alla lista (600 + 24 + 420) */
+  html .in-prenotazioni .biglietto-aperto {
+    width: var(--biglietto);
+    right: calc(32px + max(0px, (100vw - var(--lato) - 64px - 624px - var(--biglietto)) / 2));
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  html .biglietto-aperto > .sezione { margin: 0; border-radius: 12px; }
+  html .biglietto-aperto .carta { margin: 0; }
+  html .biglietto-aperto .azioni { margin-top: 16px; flex-wrap: wrap; justify-content: flex-start; }
+  html .biglietto-aperto .azioni button { white-space: nowrap; }
+  html .biglietto-aperto .carta-codice .da-prenotare { align-self: flex-start; }
+  /* Nella lista: la riga scelta evidenziata; allegati e bottoni stanno nel biglietto a destra */
+  html .in-prenotazioni .giorno-agenda .riga-voce:has(.prenotazione-corpo[aria-expanded="true"]) {
+    margin: 0 -12px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--rosso) 12%, transparent);
+    box-shadow: inset 3px 0 0 var(--rosso);
+  }
+  html .in-prenotazioni .giorno-agenda .riga-allegati,
+  html .in-prenotazioni .giorno-agenda .azioni { display: none; }
+  @media (hover: hover) {
+    html .in-prenotazioni .prenotazione-corpo:hover .prenotazione-titolo { color: var(--rosso); }
+  }
+
+  /* Il modulo Aggiungi / Modifica: una finestra al centro, non in fondo alla pagina */
+  html .in-prenotazioni .trip-form.modulo {
+    position: fixed;
+    z-index: 3000;
+    top: 50%;
+    left: 50%;
+    width: 520px;
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    transform: translate(-50%, -50%);
+    padding: 28px;
+    border: 1px solid var(--linea);
+    border-radius: 12px;
+    background: var(--bianco);
+    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.55);
+  }
+}
+
+/* =============== SPESE: SCONTRINO FERMO A SINISTRA, LISTA AL CENTRO, DEBITI E GRAFICI A DESTRA (da 1200 px) =============== */
+@media (min-width: 1200px) {
+  html .viaggio.in-spese {
+    --destra: 0px;
+    grid-template-columns: clamp(240px, 18vw, 320px) minmax(0, 640px) clamp(280px, 20vw, 340px);
+    column-gap: 20px;
+    align-items: start;
+  }
+  html .viaggio.in-spese > * { grid-row: 1; }
+  html .viaggio.in-spese > .st { grid-column: 1; position: sticky; top: 24px; margin: 0; border-radius: 12px 12px 0 0; }
+  html .viaggio.in-spese > .sl { grid-column: 2; margin: 0; border-radius: 12px; }
+  html .viaggio.in-spese > .pannello-destra {
+    grid-column: 3;
+    position: sticky;
+    top: 24px;
+    right: auto;
+    bottom: auto;
+    width: auto;
+    max-height: calc(100vh - 48px);
+  }
+  /* Nello scontrino stretto: le righe a puntini e il saldo vanno a capo bene */
+  html .in-spese .st-saldo-riga { flex-wrap: wrap; }
+}

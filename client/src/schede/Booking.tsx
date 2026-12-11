@@ -3,7 +3,10 @@ import { useLocation, useNavigate, useOutletContext } from "react-router";
 import type { Allegato, Booking, BookingType, Stop, Trip } from "../lib/types";
 import Icona from "../components/Icona";
 import Allegati, { LinkPrenotazione } from "../components/Allegati";
-import { giorniTra, giornoDopo, giornoLungo, notti, oggi, oraAdesso, periodo } from "../lib/date";
+import { useLargo } from "../lib/useLargo";
+import "./Panoramica.css";
+import { Campo, nota } from "./Panoramica";
+import { giorniTra, giornoBreve, giornoDopo, giornoLungo, notti, oggi, oraAdesso, periodo } from "../lib/date";
 import { daVenire, momenti, type Momento } from "../lib/momenti";
 import { carica, elimina, invia, useModulo } from "../lib/api";
 import { copiaCodice } from "../lib/copia";
@@ -35,6 +38,7 @@ function Bookings() {
   const [aggiungo, setAggiungo] = useState<BookingType | null>(chiesto ?? null); // il tipo nel modulo aperto
   const [inCima, setInCima] = useState(!!chiesto);                  // il modulo nuovo sta in cima, non in fondo
   const [aperta, setAperta] = useState<string | null>(null);         // la riga aperta
+  const largo = useLargo();
   const [modifico, setModifico] = useState<number | null>(null);     // la prenotazione che sto modificando (id)
   const [copiato, setCopiato] = useState<number | null>(null);       // il codice appena copiato (id)
   // I campi del modulo: hanno gli stessi nomi che usa il server
@@ -106,7 +110,7 @@ function Bookings() {
     // tolgo la versione vecchia (se c'era) e metto quella salvata; l'ordine lo fa l'agenda
     setBookings((prima) => [...prima.filter((x) => x.id !== salvata.id), salvata]);
     chiudiModulo();
-    setAperta(null);
+    if (!largo) setAperta(null);   // sul computer resta aperto il biglietto appena salvato
   }
 
   async function handleDelete(b: Booking) {
@@ -144,6 +148,10 @@ function Bookings() {
   const giorni = [...new Set([...visibili.map((r) => r.data), ...mancano.map((s) => s.start)])].sort();
 
   const chiave = (r: Riga) => `${r.b.id}-${r.fase ?? ""}`;
+  // Sul computer (da 1200 px) c'è sempre un biglietto aperto a destra: quello toccato, se no il prossimo
+  const scelta = righe.find((r) => chiave(r) === aperta) ?? prossima ?? righe[0];
+  const apertaOra = largo && scelta ? chiave(scelta) : aperta;
+
   const tipiPresenti = TIPI.filter(({ tipo }) => bookings.some((b) => b.type === tipo));
 
   // Il modulo di una prenotazione, uguale per aggiungerne una nuova e per modificarla.
@@ -285,6 +293,40 @@ function Bookings() {
 
   const moduloInCima = inCima && aggiungo && !modifico;
 
+  // Una prenotazione nell'elenco: la riga, i suoi biglietti e, se aperta, i bottoni
+  const voce = (r: Riga) => (
+    <li key={chiave(r)} className="riga-voce">
+      <Prenotazione
+        r={r}
+        prossima={r === prossima}
+        aperta={apertaOra === chiave(r)}
+        copiato={copiato === r.b.id}
+        onApri={() => setAperta(apertaOra === chiave(r) && !largo ? null : chiave(r))}
+        onCopia={() => copia(r.b)}
+        onSegna={() => segna(r.b, true)}
+      />
+      {/* I biglietti: si vedono sempre (l'hotel solo il giorno del check-in); "Allega" a riga aperta */}
+      {r.fase !== "check-out" && modifico !== r.b.id && (
+        <div className="riga-allegati">
+          <LinkPrenotazione url={r.b.link} />
+          <Allegati tripId={trip.id} bookingId={r.b.id} allegati={allegati.filter((a) => a.booking_id === r.b.id)}
+            aggiungi={apertaOra === chiave(r)} cambiati={ricaricaAllegati} />
+        </div>
+      )}
+      {/* Sotto la riga aperta: il modulo se la sto modificando, altrimenti i bottoni */}
+      {apertaOra === chiave(r) &&
+        (modifico === r.b.id ? (
+          modulo()
+        ) : (
+          <div className="azioni">
+            {r.b.prenotato && <button onClick={() => segna(r.b, false)}>Da prenotare</button>}
+            <button className="modifica" onClick={() => apriModifica(r.b)}>Modifica</button>
+            <button onClick={() => handleDelete(r.b)}>Elimina prenotazione</button>
+          </div>
+        ))}
+    </li>
+  );
+
   return (
     <>
       {moduloInCima && <section className="sezione">{modulo()}</section>}
@@ -305,43 +347,89 @@ function Bookings() {
         </section>
       )}
 
+      {/* Sul computer (da 1200 px): il biglietto scelto, aperto in grande a destra */}
+      {largo && scelta && (
+        <aside className="pannello-destra biglietto-aperto">
+          <section className="sezione">
+            <div className="carta">
+              <div className="carta-banda">
+                <Icona nome={scelta.b.type} size={18} />
+                <span className="carta-tipo">{tipoDi(scelta)}</span>
+                <span className="carta-data">{giornoLungo(scelta.data).toLowerCase()}</span>
+              </div>
+              {scelta.b.origin && scelta.b.destination ? (
+                <div className="carta-tratta">
+                  <Campo etichetta={["Partenza", scelta.b.origin_city].filter(Boolean).join(", ")} valore={scelta.b.origin} ora={scelta.b.depart_time}
+                    piccolo={Math.max(scelta.b.origin.length, scelta.b.destination.length) > 6} />
+                  <span className="carta-puntini"><Icona nome={scelta.b.type} size={16} /></span>
+                  <Campo etichetta={["Arrivo", scelta.b.destination_city].filter(Boolean).join(", ")} valore={scelta.b.destination} ora={scelta.b.arrive_time}
+                    piccolo={Math.max(scelta.b.origin.length, scelta.b.destination.length) > 6} destra />
+                </div>
+              ) : (
+                <div className="carta-tratta">
+                  <Campo etichetta={scelta.b.place ?? TIPI.find((t) => t.tipo === scelta.b.type)?.uno ?? ""} valore={scelta.b.title} piccolo />
+                </div>
+              )}
+              {nota(scelta.b) && <p className="carta-nota">{nota(scelta.b)}</p>}
+              {scelta.b.type === "hotel" && scelta.b.end_date && (
+                <div className="carta-tratta">
+                  <Campo etichetta={`Check-in, ${giornoBreve(scelta.b.date)}`} valore={scelta.b.depart_time ? `dalle ${scelta.b.depart_time}` : giornoBreve(scelta.b.date)} piccolo />
+                  <Campo etichetta={`Check-out, ${giornoBreve(scelta.b.end_date)}`} valore={scelta.b.arrive_time ? `entro le ${scelta.b.arrive_time}` : notti(giorniTra(scelta.b.date, scelta.b.end_date))} piccolo destra />
+                </div>
+              )}
+              {scelta.b.type !== "hotel" && (scelta.b.duration || scelta.b.title !== titoloDi(scelta)) && (
+                <div className="carta-tratta">
+                  {scelta.b.title !== titoloDi(scelta) && <Campo etichetta={scelta.b.type === "volo" ? "Volo" : "Treno"} valore={scelta.b.title} piccolo />}
+                  {scelta.b.duration && <Campo etichetta="Durata" valore={scelta.b.duration} piccolo destra />}
+                </div>
+              )}
+              {!scelta.b.prenotato && (
+                <div className="carta-codice">
+                  <span className="carta-codice-testo">
+                    <span className="da-prenotare">Da prenotare</span>
+                  </span>
+                  <button className="copia" onClick={() => segna(scelta.b, true)}>
+                    <Icona nome="fatto" size={16} />
+                    Prenotata
+                  </button>
+                </div>
+              )}
+              {scelta.b.prenotato && scelta.b.code && (
+                <div className="carta-codice">
+                  <span className="carta-codice-testo">
+                    <span className="piccolo">Codice prenotazione</span>
+                    <span className="codice">{scelta.b.code}</span>
+                  </span>
+                  <button className="copia" onClick={() => copia(scelta.b)}>
+                    <Icona nome={copiato === scelta.b.id ? "fatto" : "copia"} size={16} />
+                    {copiato === scelta.b.id ? "Copiato!" : "Copia"}
+                  </button>
+                </div>
+              )}
+            </div>
+          </section>
+          <section className="sezione">
+            <div className="sezione-testa"><h2>Biglietti e documenti</h2></div>
+            <div className="riga-link">
+              <LinkPrenotazione url={scelta.b.link} />
+              <Allegati tripId={trip.id} bookingId={scelta.b.id} allegati={allegati.filter((a) => a.booking_id === scelta.b.id)}
+                aggiungi cambiati={ricaricaAllegati} />
+            </div>
+            <div className="azioni">
+              {scelta.b.prenotato && <button onClick={() => segna(scelta.b, false)}>Da prenotare</button>}
+              <button className="modifica" onClick={() => apriModifica(scelta.b)}>Modifica</button>
+              <button onClick={() => handleDelete(scelta.b)}>Elimina prenotazione</button>
+            </div>
+          </section>
+        </aside>
+      )}
+
       {giorni.map((g) => (
         <section key={g} className="sezione giorno-agenda">
           <h2 className="agenda-giorno-titolo">{giornoLungo(g)}</h2>
 
           <ul className="righe">
-            {visibili.filter((r) => r.data === g).map((r) => (
-              <li key={chiave(r)} className="riga-voce">
-                <Prenotazione
-                  r={r}
-                  prossima={r === prossima}
-                  aperta={aperta === chiave(r)}
-                  copiato={copiato === r.b.id}
-                  onApri={() => setAperta(aperta === chiave(r) ? null : chiave(r))}
-                  onCopia={() => copia(r.b)}
-                  onSegna={() => segna(r.b, true)}
-                />
-                {/* I biglietti: si vedono sempre (l'hotel solo il giorno del check-in); "Allega" a riga aperta */}
-                {r.fase !== "check-out" && modifico !== r.b.id && (
-                  <div className="riga-allegati">
-                    <LinkPrenotazione url={r.b.link} />
-                    <Allegati tripId={trip.id} bookingId={r.b.id} allegati={allegati.filter((a) => a.booking_id === r.b.id)}
-                      aggiungi={aperta === chiave(r)} cambiati={ricaricaAllegati} />
-                  </div>
-                )}
-                {/* Sotto la riga aperta: il modulo se la sto modificando, altrimenti i bottoni */}
-                {aperta === chiave(r) &&
-                  (modifico === r.b.id ? (
-                    modulo()
-                  ) : (
-                    <div className="azioni">
-                      {r.b.prenotato && <button onClick={() => segna(r.b, false)}>Da prenotare</button>}
-                      <button className="modifica" onClick={() => apriModifica(r.b)}>Modifica</button>
-                      <button onClick={() => handleDelete(r.b)}>Elimina prenotazione</button>
-                    </div>
-                  ))}
-              </li>
-            ))}
+            {visibili.filter((r) => r.data === g).map(voce)}
           </ul>
 
           {/* Le città senza hotel: una riga tratteggiata nel giorno in cui ci arrivi */}

@@ -9,7 +9,7 @@ import Icona from "./Icona";
 import Avatar from "./Avatar";
 import Consigli from "./Consigli";
 import { carica } from "../lib/api";
-import { contoAllaRovescia, giornoBreve, oggi, oraAdesso, periodo } from "../lib/date";
+import { contoAllaRovescia, durata, giornoBreve, oggi, oraAdesso, periodo } from "../lib/date";
 import { daVenire, momenti, type Momento } from "../lib/momenti";
 import { daSistemare } from "../lib/problemi";
 
@@ -34,6 +34,7 @@ export default function Copertina({ trip, foto }: { trip: Trip; foto?: string })
   // Prima della partenza i consigli sono intorno al primo giorno: lì sai in che città sei
   const primaDiPartire = trip.start > adesso;
   const citta = dati?.stops[0]?.city ?? trip.citta;
+  const prossime = dati ? daVenire(momenti(dati.bookings.filter((b) => b.prenotato)), adesso, oraAdesso()).slice(0, 4) : [];
 
   return (
     <>
@@ -72,6 +73,8 @@ export default function Copertina({ trip, foto }: { trip: Trip; foto?: string })
         </span>
       </Link>
 
+      {/* Sul computer la colonna di destra; sul telefono non conta (display: contents) */}
+      <div className="home-lato">
       {problemi.length > 0 && (
         <section className="sezione">
           <div className="sezione-testa">
@@ -102,6 +105,49 @@ export default function Copertina({ trip, foto }: { trip: Trip; foto?: string })
         </section>
       )}
 
+      {/* Solo computer: quello che c'è in più nella colonna di destra */}
+      {dati && (
+        <>
+          {prossime.length > 0 && (
+            <section className="sezione solo-computer">
+              <div className="sezione-testa"><h2>In arrivo</h2></div>
+              <ul className="problemi">
+                {prossime.map((m) => (
+                  <li key={`${m.b.id}-${m.fase ?? ""}`}>
+                    <Link to={`/trips/${trip.id}/prenotazioni`} className="problema">
+                      <span className="problema-icona"><Icona nome={m.b.type} /></span>
+                      <span className="problema-testo">
+                        <span className="problema-titolo">{titoloMomento(m)}</span>
+                        <span className="problema-dettaglio">{[giornoBreve(m.data), m.ora].filter(Boolean).join(", ")}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <section className="sezione solo-computer">
+            <div className="sezione-testa"><h2>Il viaggio in numeri</h2></div>
+            <dl className="home-numeri">
+              <div><dt>giorni</dt><dd>{durata(trip.start, trip.end)}</dd></div>
+              <div><dt>tappe</dt><dd>{dati.stops.length}</dd></div>
+              <div><dt>prenotazioni</dt><dd>{dati.bookings.length}</dd></div>
+              <div><dt>attività</dt><dd>{dati.activities.length}</dd></div>
+            </dl>
+          </section>
+          <section className="sezione solo-computer">
+            <div className="sezione-testa"><h2>Chi viene</h2></div>
+            <ul className="home-amici">
+              {dati.members.map((m) => (
+                <li key={m.id}><Avatar nome={m.name} foto={m.foto} size={36} />{m.is_me ? "Tu" : m.name}</li>
+              ))}
+              <li><Link to={`/trips/${trip.id}/panoramica`} state={{ invita: true }} className="home-invita"><Icona nome="invita" size={18} />Invita</Link></li>
+            </ul>
+          </section>
+        </>
+      )}
+      </div>
+
       <Consigli
         viaggio={trip}
         giorno={primaDiPartire ? trip.start : adesso}
@@ -109,6 +155,12 @@ export default function Copertina({ trip, foto }: { trip: Trip; foto?: string })
       />
     </>
   );
+}
+
+function titoloMomento(m: Momento) {
+  const b = m.b;
+  if (b.origin && b.destination) return `${b.origin} → ${b.destination}`;
+  return m.fase === "check-in" ? `Check-in · ${b.title}` : m.fase === "check-out" ? `Check-out · ${b.title}` : b.title;
 }
 
 // La prenotazione dopo i puntini. Volo e treno: "FCO ✈ HND" in grande; gli altri: il nome

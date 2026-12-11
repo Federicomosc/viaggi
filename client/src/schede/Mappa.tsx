@@ -185,10 +185,14 @@ export default function Mappa() {
       if (spostataDaTe.current) { spostataDaTe.current = false; dopoSpostamento.current(); }
     });
     mappa.current = m;
+    // Se cambia la misura della cartina (es. pannello accanto sul computer), Leaflet ricarica i pezzi mancanti
+    const misura = new ResizeObserver(() => m.invalidateSize());
+    misura.observe(contenitore.current);
     strato.current = L.layerGroup().addTo(m);
     inquadrata.current = null;
     return () => {
       m.remove();
+      misura.disconnect();
       mappa.current = null;
       el.removeEventListener("pointerdown", giu);
       el.removeEventListener("pointerup", su);
