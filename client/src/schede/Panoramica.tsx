@@ -10,6 +10,7 @@ import { daVenire, momenti } from "../lib/momenti";
 import { carica } from "../lib/api";
 import { copiaCodice } from "../lib/copia";
 import { daSistemare } from "../lib/problemi";
+import { useLargo } from "../lib/useLargo";
 import "./Panoramica.css";
 
 // Tutto quello che serve alla Panoramica, preso dalle altre tre schede
@@ -28,6 +29,7 @@ const AGGIUNTE: { nome: string; icona: NomeIcona; dove: string; aggiungi?: strin
 function Panoramica() {
   const trip = useOutletContext<Trip>();
   const [dati, setDati] = useState<Dati | null>(null);   // null = sto ancora caricando
+  const largo = useLargo();
   const [stops, setStops] = useState<Stop[]>([]);       // a parte: il Percorso le può cambiare
   const [copiato, setCopiato] = useState(false);
 
@@ -68,7 +70,7 @@ function Panoramica() {
   // Le cose da sistemare, calcolate dai dati (le stesse della Home)
   const problemi = daSistemare(trip, dati, stops, adesso);
 
-  return (
+  const ilProssimo = (
     <>
       {prossimo && (
         <section className="sezione">
@@ -183,7 +185,10 @@ function Panoramica() {
           </Link>
         </section>
       )}
-
+    </>
+  );
+  const aggiungi = (
+    <>
       <section className="sezione">
         <div className="sezione-testa">
           <h2>Aggiungi</h2>
@@ -197,12 +202,21 @@ function Panoramica() {
           ))}
         </div>
       </section>
-
+    </>
+  );
+  const consigli = (
+    <>
       {/* Durante il viaggio: intorno a dove sei oggi. Prima: intorno al primo giorno */}
       {!finito && <Consigli giorno={trip.start <= adesso ? adesso : trip.start} titolo="Da scoprire" />}
-
+    </>
+  );
+  const percorso = (
+    <>
       <Percorso bookings={dati.bookings} stops={stops} setStops={setStops} />
-
+    </>
+  );
+  const daSistemareSez = (
+    <>
       <section className="sezione">
         <div className="sezione-testa">
           <h2>Da sistemare</h2>
@@ -233,6 +247,26 @@ function Panoramica() {
           </ul>
         )}
       </section>
+    </>
+  );
+
+  // Sul computer due colonne che scorrono ognuna per conto suo: niente buchi accanto alle sezioni corte
+  if (largo) {
+    return (
+      <>
+        <div className="pan-colonna">{ilProssimo}{daSistemareSez}{consigli}</div>
+        <div className="pan-colonna">{percorso}<Insieme />{aggiungi}</div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      {ilProssimo}
+      {aggiungi}
+      {consigli}
+      {percorso}
+      {daSistemareSez}
       <Insieme />
     </>
   );

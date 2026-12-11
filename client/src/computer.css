@@ -147,25 +147,6 @@
   html .barra-piccola { display: none; }
   html .viaggio-lato .tagliando-testo { max-width: none; width: auto; white-space: nowrap; }
 
-  /* Panoramica: niente pannello a destra, le sue sezioni su due colonne */
-  html .viaggio.in-panoramica {
-    grid-template-columns: repeat(2, minmax(0, 660px));
-    column-gap: 24px;
-  }
-  html .viaggio.in-panoramica > * { grid-column: auto; }
-  html .viaggio.in-panoramica > .sezione { margin: 0 0 24px; border-radius: 12px; }
-  /* In coppie che si somigliano in altezza; quelle larghe su tutta la riga */
-  html .viaggio.in-panoramica > .sezione { order: 9; }
-  html .viaggio.in-panoramica > .sezione:has(.mazzo, .vuota) { order: 1; }
-  html .viaggio.in-panoramica > .sezione:has(.problemi) { order: 2; }
-  html .viaggio.in-panoramica > .sezione:has(.aggiunte) { order: 3; grid-column: 1 / -1; }
-  html .viaggio.in-panoramica > .sezione:has(.consigli) { order: 4; grid-column: 1 / -1; }
-  html .viaggio.in-panoramica > .sezione:has(.linea-scorre) { order: 5; }
-  html .viaggio.in-panoramica > .sezione:last-child { order: 6; }
-  /* Aggiungi: una fila sola, testo e bottoni sulla stessa riga */
-  html .viaggio.in-panoramica > .sezione:has(.aggiunte) { display: flex; align-items: center; gap: 32px; }
-  html .viaggio.in-panoramica .aggiunte { flex: 1; justify-content: space-between; }
-  html .viaggio.in-panoramica > .sezione:has(.aggiunte) .sezione-testa { margin: 0; }
   html .viaggio > .sezione { border-radius: 12px; margin-bottom: 16px; }
 
   /* Le sezioni, in colonna */
@@ -480,4 +461,16 @@
   }
   /* Nello scontrino stretto: le righe a puntini e il saldo vanno a capo bene */
   html .in-spese .st-saldo-riga { flex-wrap: wrap; }
+}
+
+/* Panoramica (da 1200 px): due colonne indipendenti, ognuna con le sue sezioni una sotto l'altra */
+@media (min-width: 1200px) {
+  html .viaggio.in-panoramica {
+    grid-template-columns: repeat(2, minmax(0, 720px));
+    column-gap: 24px;
+    align-items: start;
+  }
+  html .viaggio.in-panoramica > * { grid-column: auto; }
+  html .pan-colonna { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  html .pan-colonna > .sezione { margin: 0; border-radius: 12px; }
 }
