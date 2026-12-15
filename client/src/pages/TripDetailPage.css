@@ -5,6 +5,65 @@
 .viaggio {
   min-height: 100svh;
   padding: 0;                     /* la parte nera va da bordo a bordo */
+  touch-action: pan-y;            /* il dito di lato lo gestiamo noi (cambio scheda), su e giù il telefono */
+  /* Le schede vicine del carosello (nascoste, o che entrano col dito) non devono
+     allargare né allungare la pagina: conta solo quella aperta.
+     clip, non hidden: hidden fermerebbe le parti "sticky" */
+  overflow: clip;
+}
+
+/* Dentro un viaggio la pagina non "rimbalza" quando arrivi in cima o in fondo (iPhone):
+   su Mappa e Altro, che non scorrono, il rimbalzo faceva muovere su e giù
+   anche la parte nera e la barra delle schede */
+html:has(.viaggio),
+html:has(.viaggio) body {
+  overscroll-behavior-y: none;
+}
+
+/* ---------- Il carosello del telefono: le schede una accanto all'altra ----------
+   La scheda aperta sta al suo posto; le vicine ai lati (--posto: -1 a sinistra, 1 a destra),
+   nascoste finché non trascini. --dito, --allinea e --mappa-su li mette TripDetailPage.tsx */
+.carosello {
+  position: relative;
+  /* Alta quanto basta perché anche Mappa e Altro (corte) si possano scorrere fino a mettere
+     il loro inizio sotto la barra sottile, e non oltre: arrivandoci da una pagina scorsa giù
+     restano lì, e Safari non fa ricomparire le sue barre (che alzavano la barra delle schede).
+     100lvh = lo schermo con le barre di Safari nascoste; 52 la barra sottile; 86 + --sotto lo spazio della barra delle schede */
+  min-height: calc(100lvh - 52px - 86px - var(--sotto));
+}
+
+.carosello-scheda:not(.attiva) {
+  position: absolute;
+  top: 0;
+  left: calc(var(--posto) * 100%);
+  width: 100%;
+  visibility: hidden;
+}
+
+/* Mentre trascini (e mentre scivola): tutta la fila segue il dito */
+.carosello.trascino {
+  transform: translateX(var(--dito, 0));
+  transition: transform var(--dito-ms, 0ms) cubic-bezier(0.22, 1, 0.36, 1);   /* come l'onda della barra: parte svelta e si posa piano */
+  will-change: transform;
+}
+
+/* le vicine si vedono, partendo dall'inizio della loro pagina */
+.carosello.trascino .carosello-scheda:not(.attiva) {
+  visibility: visible;
+  transform: translateY(var(--allinea, 0));
+}
+
+/* La mappa di solito è fissa sullo schermo: mentre la fila si muove la tengo
+   alla stessa altezza, sotto la barra sottile, così entra già al suo posto */
+.carosello.trascino .scheda-mappa:not(.attiva) {
+  transform: none;
+}
+
+.carosello.trascino .scheda-mappa .mappa {
+  position: absolute;
+  top: var(--mappa-su, 0);
+  bottom: auto;
+  height: calc(100svh - 52px - 62px - var(--sotto));
 }
 
 .caricamento {
@@ -159,6 +218,7 @@
   font-family: var(--titoli);
   font-size: 34px;
   line-height: 1;
+  letter-spacing: 0.05em;         /* un po' d'aria tra le cifre; le cifre larghe (tnum) qui non ci starebbero: "213" uscirebbe */
   color: var(--rosso-notte);
 }
 
@@ -235,6 +295,17 @@
   background: var(--bianco);
   border-top: 1px solid var(--linea);
   clip-path: inset(-40px 0 0 0);  /* l'onda può salire sopra la barra, ma non uscire dai lati */
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+/* Sul telefono, mentre scrivi (tastiera aperta) la barra scivola via in basso, come nelle app:
+   altrimenti Safari, scorrendo, la lascia a metà pagina sopra la tastiera. Chiusa la tastiera torna */
+@media (max-width: 839px) {
+  html:has(:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="button"], [type="submit"]), textarea):focus) .schede {
+    transform: translateY(calc(100% + 40px));
+    visibility: hidden;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 1, 1), visibility 0s 0.3s;
+  }
 }
 
 .schede a {
@@ -272,6 +343,12 @@
   color: var(--rosso-testo);
 }
 
+/* Scorrendo col dito, appena lasci: l'icona accesa passa subito alla scheda dove arrivi */
+.schede a.active.parte { color: var(--grafite); font-weight: normal; }
+.schede a.active.parte svg { transform: none; color: inherit; }
+.schede a.arriva { color: var(--nero); font-weight: 700; }
+.schede a.arriva svg { transform: translateY(-12px); color: var(--rosso-testo); }
+
 /* Il binario: largo quanto una scheda, si sposta di tante schede quante dice --posto */
 .schede-binario {
   position: absolute;
@@ -280,8 +357,9 @@
   width: 20%;
   display: flex;
   justify-content: center;        /* l'onda è più larga della scheda: sborda uguale dai due lati */
-  transform: translateX(calc(var(--posto) * 100%));
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);   /* parte svelto e si posa piano */
+  /* --scorre: mentre trascini col dito tra le schede, la parte di scheda in più (es. 0.4) */
+  transform: translateX(calc((var(--posto) + var(--scorre, 0)) * 100%));
+  transition: transform var(--onda-ms, 0.55s) cubic-bezier(0.22, 1, 0.36, 1);   /* parte svelto e si posa piano */
   pointer-events: none;
 }
 

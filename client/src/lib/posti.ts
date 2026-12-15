@@ -278,11 +278,13 @@ export function romaji(kana: string | null | undefined): string {
   return out.replace(/\s+/g, " ").trim().replace(/(^|\s)([a-z])/g, (_, a, b) => a + b.toUpperCase());
 }
 
-// Le indicazioni per arrivarci: Apple Maps sull'iPhone, Google Maps altrove
-export function indicazioni(dove: { lat: number; lng: number }) {
+// Le indicazioni per arrivarci: Apple Maps sull'iPhone, Google Maps altrove.
+// `dove`: le coordinate, o il nome scritto (es. "Hotel Gracery, Shinjuku") che le mappe cercano da sole
+export function indicazioni(dove: { lat: number; lng: number } | string) {
+  const d = typeof dove === "string" ? encodeURIComponent(dove) : `${dove.lat},${dove.lng}`;
   return /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
-    ? `https://maps.apple.com/?daddr=${dove.lat},${dove.lng}`
-    : `https://www.google.com/maps/dir/?api=1&destination=${dove.lat},${dove.lng}`;
+    ? `https://maps.apple.com/?daddr=${d}`
+    : `https://www.google.com/maps/dir/?api=1&destination=${d}`;
 }
 
 // Mettendo un posto nel programma: la categoria dell'attività dal tipo di posto
@@ -314,7 +316,14 @@ async function wikipedia(lingua: string, parametri: string): Promise<Pagina[]> {
 // quella italiana a volte mette lo stemma (Tokyo). Il nome è in italiano ("Parigi"),
 // quindi prima chiedo a Wikipedia italiana come si chiama la pagina inglese.
 // Stemmi, bandiere e cartine sono disegni .svg: quelli non li uso. null = nessuna foto
-export async function fotoCitta(nome: string): Promise<string | null> {
+// Ricordate: la stessa città la chiedono la Home, le cartoline delle città e la sua pagina
+const fotoGia = new Map<string, Promise<string | null>>();
+export function fotoCitta(nome: string): Promise<string | null> {
+  if (!fotoGia.has(nome)) fotoGia.set(nome, cercaFotoCitta(nome));
+  return fotoGia.get(nome)!;
+}
+
+async function cercaFotoCitta(nome: string): Promise<string | null> {
   try {
     const r = await fetch(
       `https://it.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=langlinks&lllang=en&titles=${encodeURIComponent(nome)}`,

@@ -3,7 +3,8 @@
 //  i grafici e la lista. Le cifre si vedono nella valuta "Vedi in".
 // =============================================================
 import { useEffect, useState } from "react";
-import { Link, useOutletContext } from "react-router";
+import { Link } from "react-router";
+import { useViaggio } from "../lib/viaggio";
 import type { PersonaSpese, Rimborso, Spesa, SpeseViaggio, Trip } from "../lib/types";
 import { carica, elimina, invia } from "../lib/api";
 import { chiSono } from "../lib/firebase";
@@ -12,19 +13,21 @@ import { VALUTE } from "../lib/valute";
 import { CATEGORIE, chiDeveAChi, converti, inTutto, inVista, perCategoria, perGiorno, saldi, soldi, type Debito } from "../lib/spese";
 import Avatar from "../components/Avatar";
 import Icona from "../components/Icona";
+import { Apre } from "../components/Scende";
 import "./Spese.css";
+import { conferma } from "../lib/avvisi";
 
 const categoria = (id: string) => CATEGORIE.find((c) => c.id === id) ?? CATEGORIE[5];
 
 function Spese() {
-  const trip = useOutletContext<Trip>();
+  const trip = useViaggio();
   const [dati, setDati] = useState<SpeseViaggio | null>(null);
   const [vista, setVista] = useState(() => localStorage.getItem(`vista-${trip.id}`) ?? "EUR");
 
   const ricarica = () => carica(`/api/trips/${trip.id}/spese`).then(setDati);
   useEffect(() => {
     carica(`/api/trips/${trip.id}/spese`).then(setDati);
-  }, [trip.id]);
+  }, [trip.id, trip.cambiato]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
 
   function cambiaVista(v: string) {
     setVista(v);
@@ -44,6 +47,11 @@ function Spese() {
   return (
     <>
       <Testa {...{ trip, dati, vista, cambiaVista, io, nelViaggio }} bilancio={bilancio} />
+      {/* Subito sotto lo scontrino, grande e colorato: la cosa che si fa più spesso */}
+      <Link to="nuova" className="spese-aggiungi">
+        <Icona nome="piu" size={22} />
+        Aggiungi una spesa
+      </Link>
       {/* Sul computer (da 1200 px) debiti e grafici nel pannello di destra; sul telefono display: contents */}
       <aside className="pannello-destra">
       {nelViaggio > 1 && <Debiti {...{ debiti, nome, persona, io, trip, dati, ricarica }} />}
@@ -165,10 +173,10 @@ function Debiti({ debiti, nome, persona, io, trip, dati, ricarica }: {
                   <span className="debito-cifra">{soldi(d.importo, d.valuta)}</span>
                   {aperto !== chiave && <button className="salda" onClick={() => setAperto(chiave)}>Salda</button>}
                 </div>
-                {aperto === chiave && (
+                <Apre aperta={aperto === chiave}>
                   <Salda debito={d} nome={nome} trip={trip} cambi={dati.cambi.oggi}
                     chiudi={() => setAperto(null)} fatto={() => { setAperto(null); ricarica(); }} />
-                )}
+                </Apre>
               </li>
             );
           })}
@@ -281,7 +289,7 @@ function Lista({ dati, vista, nome, persona, io, ricarica }: {
   const tra = (uid: string) => (uid === io ? "te" : nome(uid));
 
   async function annulla(r: Rimborso) {
-    if (!confirm(`Annullare il pagamento di ${soldi(r.importo, r.valuta)} da ${nome(r.da)} a ${tra(r.a)}?`)) return;
+    if (!(await conferma(`Annullare il pagamento di ${soldi(r.importo, r.valuta)} da ${nome(r.da)} a ${tra(r.a)}?`, "Annulla il pagamento", "Lascia com'è"))) return;
     if (await elimina(`/api/rimborsi/${r.id}`, "Non sono riuscito ad annullarlo. Riprova.")) ricarica();
   }
 

@@ -5,6 +5,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "../schede/Mappa.css";
 import { carica } from "../lib/api";
+import { useViaggioSeCe } from "../lib/viaggio";
 import { vista, type Punto } from "../lib/mappa";
 import { giornoLungo } from "../lib/date";
 
@@ -15,9 +16,10 @@ export default function MappaGiorno({ tripId, giorno }: { tripId: number; giorno
   const strato = useRef<L.LayerGroup | null>(null);
   const limiti = useRef<L.LatLngBounds | null>(null);
 
+  const cambiato = useViaggioSeCe()?.cambiato;   // qualcuno ha modificato il viaggio: punti freschi
   useEffect(() => {
     carica(`/api/trips/${tripId}/mappa?cerca=0`).then((d: { punti: Punto[] }) => setPunti(d.punti));
-  }, [tripId]);
+  }, [tripId, cambiato]);
 
   useEffect(() => {
     if (!punti || !contenitore.current || mappa.current) return;

@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { useOutletContext } from "react-router";
-import type { Booking, Stop, Trip } from "../lib/types";
+import { Link } from "react-router";
+import { useViaggio } from "../lib/viaggio";
+import type { Booking, Stop } from "../lib/types";
 import Icona from "./Icona";
+import { Apre } from "./Scende";
 import { giorniTra, giornoLungo, notti, oggi, periodo, tempoDiViaggio } from "../lib/date";
 import { elimina, invia, useModulo } from "../lib/api";
 import { viaggioVerso } from "../lib/tappe";
 import "./Percorso.css";
+import { eliminaConAnnulla } from "../lib/avvisi";
 
 // Il percorso del viaggio, come una linea della metro.
 // Fino a 4 città la linea è orizzontale; da 5 in su verticale, una città sotto l'altra,
@@ -20,7 +23,7 @@ type Props = {
 };
 
 function Percorso({ bookings, stops, setStops }: Props) {
-  const trip = useOutletContext<Trip>();
+  const trip = useViaggio();
   const [aggiungo, setAggiungo] = useState(false);
   const [aperta, setAperta] = useState<number | null>(null);   // la tappa aperta (id)
   const { valori, setValori, campo } = useModulo({ city: "", start: trip.start, end: trip.end });
@@ -40,10 +43,11 @@ function Percorso({ bookings, stops, setStops }: Props) {
     setAggiungo(false);
   }
 
-  async function handleDelete(s: Stop) {
-    if (!confirm(`Togliere ${s.city} dal percorso?`)) return;
-    if (!(await elimina(`/api/stops/${s.id}`, "Non sono riuscito a toglierla. Riprova."))) return;
-    setStops((prima) => prima.filter((x) => x.id !== s.id));
+  function handleDelete(s: Stop, bottone?: Element) {
+    eliminaConAnnulla(`Tolta ${s.city} dal percorso`,
+      () => setStops((prima) => prima.filter((x) => x.id !== s.id)),
+      () => setStops((prima) => [...prima, s].sort((a, b) => (a.start + a.end).localeCompare(b.start + b.end))),
+      () => elimina(`/api/stops/${s.id}`, "Non sono riuscito a toglierla. Riprova."), bottone);
   }
 
   // Il pallino rosso: la tappa dove sei oggi, o la prossima (a viaggio finito, nessuna)
@@ -112,6 +116,9 @@ function Percorso({ bookings, stops, setStops }: Props) {
       {/* Tocchi una città: puoi toglierla, o aggiungerne un'altra */}
       {orizzontale && tappaAperta && !aggiungo && (
         <div className="azioni percorso-azioni">
+          <Link className="portami" to={`/trips/${trip.id}/citta/${encodeURIComponent(tappaAperta.city)}`}>
+            <Icona nome="documento" size={16} /> Guida
+          </Link>
           <button className="azione-neutra" onClick={apriModulo}>Aggiungi una città</button>
           <button onClick={() => handleDelete(tappaAperta)}>Togli {tappaAperta.city}</button>
         </div>
@@ -154,11 +161,14 @@ function Percorso({ bookings, stops, setStops }: Props) {
                     </span>
                   )}
                 </button>
-                {aperta === s.id && (
+                <Apre aperta={aperta === s.id}>
                   <div className="azioni">
-                    <button onClick={() => handleDelete(s)}>Togli dal percorso</button>
+                    <Link className="portami" to={`/trips/${trip.id}/citta/${encodeURIComponent(s.city)}`}>
+                      <Icona nome="documento" size={16} /> Guida di {s.city}
+                    </Link>
+                    <button onClick={(e) => handleDelete(s, e.currentTarget)}>Togli dal percorso</button>
                   </div>
-                )}
+                </Apre>
               </li>
             );
           })}
@@ -172,11 +182,11 @@ function Percorso({ bookings, stops, setStops }: Props) {
         </button>
       )}
 
-      {aggiungo && (
+      <Apre aperta={aggiungo} porta>
         <form className="trip-form modulo" onSubmit={handleAdd}>
           <label>
             Città
-            <input {...campo("city")} placeholder="Kyoto" required autoFocus />
+            <input {...campo("city")} placeholder="Kyoto" required />
           </label>
           <div className="modulo-coppia">
             <label>
@@ -195,7 +205,7 @@ function Percorso({ bookings, stops, setStops }: Props) {
             <button type="button" className="secondario" onClick={() => setAggiungo(false)}>Annulla</button>
           </div>
         </form>
-      )}
+      </Apre>
     </section>
   );
 }

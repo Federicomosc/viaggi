@@ -1,6 +1,7 @@
 // Le richieste al server, scritte una volta sola.
 import { useState } from "react";
 import { auth, esci, utenteLocale } from "./firebase";
+import { avvisa } from "./avvisi";
 
 // fetch con il "pass" del login. Se il server dice che il pass non va (401),
 // mostra il motivo e ti fa uscire. Un 403 invece è "questo non puoi farlo"
@@ -38,6 +39,11 @@ export function carica(url: string): Promise<any> {
   return risposta.then(structuredClone);
 }
 
+// Dimentica tutte le risposte ricordate: qualcun altro ha cambiato il viaggio
+export function dimentica() {
+  memoria.clear();
+}
+
 // Come carica, ma sempre fresco dal server (es. la mappa, che si riempie un po' alla volta)
 export function caricaFresco(url: string): Promise<any> {
   return chiedi(url).then((res) => res.json());
@@ -58,7 +64,7 @@ export async function invia<T>(url: string, method: string, dati: object): Promi
   });
   const risposta = await res.json();
   if (!res.ok) {
-    alert(risposta.error);
+    avvisa(risposta.error);
     return null;
   }
   return risposta;
@@ -69,7 +75,7 @@ export async function inviaFile<T>(url: string, file: Blob): Promise<T | null> {
   const res = await chiedi(url, { method: "POST", headers: { "Content-Type": file.type }, body: file });
   const risposta = await res.json().catch(() => ({ error: "Non sono riuscito a caricarlo. Riprova." }));
   if (!res.ok) {
-    alert(risposta.error);
+    avvisa(risposta.error);
     return null;
   }
   return risposta;
@@ -82,7 +88,7 @@ export async function apriFile(url: string) {
   const res = await chiedi(url);
   if (!res.ok) {
     scheda?.close();
-    alert("Non sono riuscito ad aprirlo. Riprova.");
+    avvisa("Non sono riuscito ad aprirlo. Riprova.");
     return;
   }
   const indirizzo = URL.createObjectURL(await res.blob());
@@ -94,7 +100,7 @@ export async function apriFile(url: string) {
 // (es. "Solo chi ha creato il viaggio può eliminarlo") o, se non c'è, `errore`.
 export async function elimina(url: string, errore = "Non sono riuscito a eliminarla. Riprova.") {
   const res = await chiedi(url, { method: "DELETE" });
-  if (!res.ok) alert((await res.json().catch(() => null))?.error ?? errore);
+  if (!res.ok) avvisa((await res.json().catch(() => null))?.error ?? errore);
   return res.ok;
 }
 

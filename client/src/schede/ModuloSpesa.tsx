@@ -3,8 +3,9 @@
 //  Importo e valuta, cosa, chi ha pagato, come si divide.
 // =============================================================
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useOutletContext, useParams } from "react-router";
-import type { CategoriaSpesa, Divisione, PersonaSpese, Spesa, SpeseViaggio, Trip } from "../lib/types";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { useViaggio } from "../lib/viaggio";
+import type { CategoriaSpesa, Divisione, PersonaSpese, Spesa, SpeseViaggio } from "../lib/types";
 import { carica, elimina, invia } from "../lib/api";
 import { chiSono } from "../lib/firebase";
 import { oggi } from "../lib/date";
@@ -13,6 +14,7 @@ import { CATEGORIE, converti, partiDi, soldi } from "../lib/spese";
 import Avatar from "../components/Avatar";
 import Icona from "../components/Icona";
 import "./ModuloSpesa.css";
+import { conferma } from "../lib/avvisi";
 
 const MODI: { id: Divisione; nome: string }[] = [
   { id: "uguale", nome: "Uguale" },
@@ -29,11 +31,13 @@ function numero(x: string) {
 const testo = (x: number) => String(x).replace(".", ",");
 
 function ModuloSpesa() {
-  const trip = useOutletContext<Trip>();
+  const trip = useViaggio();
   const { spesaId } = useParams();
   const navigate = useNavigate();
   const io = chiSono()?.uid ?? "";
-  const indietro = () => navigate("../spese");
+  // Aperto dalla Home ("Aggiungi" → Spesa): finito o annullato, torni alla Home
+  const location = useLocation();
+  const indietro = () => (location.state?.da === "home" ? navigate(-1) : navigate("../spese"));
 
   const [dati, setDati] = useState<SpeseViaggio | null>(null);
   const [persone, setPersone] = useState<PersonaSpese[]>([]);
@@ -131,7 +135,7 @@ function ModuloSpesa() {
   }
 
   async function cancella() {
-    if (!confirm(`Eliminare "${titolo || "questa spesa"}"? I conti di tutti cambiano.`)) return;
+    if (!(await conferma(`Eliminare "${titolo || "questa spesa"}"? I conti di tutti cambiano.`))) return;
     if (await elimina(`/api/spese/${spesaId}`)) indietro();
   }
 
@@ -142,7 +146,9 @@ function ModuloSpesa() {
   return (
     <form className="ns" onSubmit={salva}>
       <div className="ns-barra">
-        <Link to="../spese" className="ns-indietro"><Icona nome="indietro" size={20} />Spese</Link>
+        {location.state?.da === "home"
+          ? <button type="button" className="ns-indietro" onClick={indietro}><Icona nome="indietro" size={20} />Home</button>
+          : <Link to="../spese" className="ns-indietro"><Icona nome="indietro" size={20} />Spese</Link>}
         <h2>{spesaId ? "Modifica spesa" : "Nuova spesa"}</h2>
       </div>
 

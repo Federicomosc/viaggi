@@ -22,7 +22,7 @@ const PAGINE: Pagina[] = [
   {
     icona: "calendario",
     titolo: "Metti tutto in ordine",
-    testo: "In Prenotazioni aggiungi voli, treni e hotel; in Programma cosa fai ogni giorno. La Panoramica ti dice cosa manca ancora.",
+    testo: "In Prenotazioni aggiungi voli, treni e hotel; in Programma cosa fai ogni giorno. La Home del viaggio ti dice cosa manca ancora.",
   },
   {
     icona: "invita",

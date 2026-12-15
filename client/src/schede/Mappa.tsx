@@ -3,7 +3,7 @@
 // In alto si cerca un posto; su ogni posto: indicazioni, "Cosa c'è vicino", salva o metti nel programma.
 // Le coordinate le trova il server (luoghi.ts) o OpenStreetMap e Wikipedia (lib/posti.ts); la cartina la disegna Leaflet.
 import { useEffect, useRef, useState } from "react";
-import { useOutletContext } from "react-router";
+import { useViaggio } from "../lib/viaggio";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { carica, caricaFresco, elimina, invia } from "../lib/api";
@@ -15,8 +15,8 @@ import CampoLuogo from "../components/CampoLuogo";
 import FoglioProgramma from "../components/FoglioProgramma";
 import PaginaPosto from "../components/PaginaPosto";
 import ElencoPosti from "../components/ElencoPosti";
-import type { Trip } from "../lib/types";
 import "./Mappa.css";
+import { avvisa, conferma } from "../lib/avvisi";
 
 const svg = (d: string) =>
   `<svg width="16" height="16" viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -90,7 +90,7 @@ const daPosto = (p: Posto, i: number): Punto => ({
 });
 
 export default function Mappa() {
-  const trip = useOutletContext<Trip>();
+  const trip = useViaggio();
   const giorni = elencoGiorni(trip.start, trip.end);
   const [dati, setDati] = useState<{ punti: Punto[]; mancano: number }>();
   // null = tutto il viaggio, "idee", o un giorno. Durante il viaggio si apre su oggi
@@ -139,17 +139,13 @@ export default function Mappa() {
       }
     })();
     return () => { via = true; };
-  }, [trip.id]);
+  }, [trip.id, trip.cambiato]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
 
   // Dopo una modifica (idea salvata, messa nel programma): i punti di nuovo, freschi
   const ricarica = () => carica(`/api/trips/${trip.id}/mappa?cerca=0`).then(setDati);
 
-  // La mappa sta ferma a tutto schermo: la pagina sotto non scorre finché sei qui
-  useEffect(() => {
-    const prima = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
-    return () => { document.documentElement.style.overflow = prima; };
-  }, []);
+  // (La pagina sotto non scorre mentre la mappa è aperta: lo decide TripDetailPage,
+  // perché sul telefono questa scheda resta pronta anche quando sei in un'altra)
 
   // La cartina si crea una volta sola, appena arrivano i dati
   const pronta = !!dati;
@@ -293,9 +289,9 @@ export default function Mappa() {
     try {
       const posti = categoria.cerca ? await postiVicini(s, categoria.cerca) : await consigli(s, 1500);
       if (posti.length) mostraTrovati(`${categoria.nome} vicino a ${s.titolo}`, posti);
-      else alert(`Non ho trovato "${categoria.nome}" qui vicino.`);
+      else avvisa(`Non ho trovato "${categoria.nome}" qui vicino.`);
     } catch {
-      alert("La ricerca non ha funzionato. Riprova tra poco.");
+      avvisa("La ricerca non ha funzionato. Riprova tra poco.");
     }
   }
 
@@ -315,7 +311,7 @@ export default function Mappa() {
     const vedi = (p: { lat: number; lng: number }) => m.getBounds().contains([p.lat, p.lng]);
     const citta = trovati?.posti.length === 1 && vedi(trovati.posti[0]) ? trovati.posti[0] : null;
     const stessaZona = VICINO.some((v) => trovati?.titolo === inZona(v)) && zona.current && vedi(zona.current.centro) ? zona.current : null;
-    if (!stessaZona && !citta?.area && m.getZoom() < 10) return alert("Avvicinati a una città (o cercala qui sopra), poi riprova.");
+    if (!stessaZona && !citta?.area && m.getZoom() < 10) return avvisa("Avvicinati a una città (o cercala qui sopra), poi riprova.");
     const confini = citta?.area ? L.latLngBounds(citta.area) : m.getBounds();
     const { centro, mezzo } = stessaZona ?? {
       centro: citta?.area ? { lat: citta.lat, lng: citta.lng } : confini.getCenter(),
@@ -328,9 +324,9 @@ export default function Mappa() {
       // Wikipedia: almeno 1 km intorno, se no in un quartiere tranquillo non trova niente
       const posti = c.cerca ? await postiVicini(centro, c.cerca, mezzo) : await consigli(centro, Math.round(Math.min(10000, Math.max(2000, mezzo * 111000 * 1.5))));
       if (posti.length) mostraTrovati(inZona(c), posti);
-      else alert(`Non ho trovato "${c.nome}" in questa zona. Prova ad allontanarti un po'.`);
+      else avvisa(`Non ho trovato "${c.nome}" in questa zona. Prova ad allontanarti un po'.`);
     } catch {
-      alert("La ricerca non ha funzionato. Riprova tra poco.");
+      avvisa("La ricerca non ha funzionato. Riprova tra poco.");
     } finally {
       setCercoQui(null);
     }
@@ -338,7 +334,7 @@ export default function Mappa() {
 
   // "Dove sono": chiede la posizione al telefono, mette il puntino blu e ci va
   function vaiDaMe() {
-    if (!navigator.geolocation) return alert("Questo telefono non dice dove sei.");
+    if (!navigator.geolocation) return avvisa("Questo telefono non dice dove sei.");
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         const m = mappa.current;
@@ -356,7 +352,7 @@ export default function Mappa() {
         });
         m.flyTo(qui, Math.max(m.getZoom(), 16), { duration: 0.8 });
       },
-      () => alert("Non riesco a sapere dove sei. Controlla di aver dato il permesso di usare la posizione."),
+      () => avvisa("Non riesco a sapere dove sei. Controlla di aver dato il permesso di usare la posizione."),
       { enableHighAccuracy: true, timeout: 10000 }
     );
   }
@@ -402,7 +398,7 @@ export default function Mappa() {
   }
 
   async function togliIdea(s: Segnaposto) {
-    if (!confirm(`Togliere "${s.titolo}" dalle idee?`)) return;
+    if (!(await conferma(`Togliere "${s.titolo}" dalle idee?`, "Togli"))) return;
     if (await elimina(`/api/idee/${s.id}`)) ricarica();
   }
 

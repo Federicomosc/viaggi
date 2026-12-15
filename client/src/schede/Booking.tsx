@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useOutletContext } from "react-router";
-import type { Allegato, Booking, BookingType, Stop, Trip } from "../lib/types";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { useViaggio } from "../lib/viaggio";
+import type { Allegato, Booking, BookingType, Stop } from "../lib/types";
 import Icona from "../components/Icona";
 import Allegati, { LinkPrenotazione } from "../components/Allegati";
+import Scende from "../components/Scende";
 import { useLargo } from "../lib/useLargo";
 import "./Panoramica.css";
 import { Campo, nota } from "./Panoramica";
@@ -12,6 +14,8 @@ import { carica, elimina, invia, useModulo } from "../lib/api";
 import { copiaCodice } from "../lib/copia";
 import { hotelDi } from "../lib/tappe";
 import "./Booking.css";
+import { eliminaConAnnulla } from "../lib/avvisi";
+import { indicazioni } from "../lib/posti";
 
 // I tipi di prenotazione: il nome del filtro, quello del modulo e un esempio
 const TIPI: { tipo: BookingType; nome: string; uno: string; esempio: string }[] = [
@@ -26,7 +30,7 @@ const TIPI: { tipo: BookingType; nome: string; uno: string; esempio: string }[] 
 type Riga = Momento;   // una riga della lista è un momento: partenza, check-in o check-out
 
 function Bookings() {
-  const trip = useOutletContext<Trip>();
+  const trip = useViaggio();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [stops, setStops] = useState<Stop[]>([]);   // per sapere dove manca l'hotel
   const [allegati, setAllegati] = useState<Allegato[]>([]);   // i biglietti di tutte le prenotazioni
@@ -37,7 +41,12 @@ function Bookings() {
   const chiesto: BookingType | undefined = location.state?.aggiungi;
   const [aggiungo, setAggiungo] = useState<BookingType | null>(chiesto ?? null); // il tipo nel modulo aperto
   const [inCima, setInCima] = useState(!!chiesto);                  // il modulo nuovo sta in cima, non in fondo
+  const daHome = useRef(!!chiesto);                                  // aperto dalla Home: Annulla ti riporta lì
+  const [chiudo, setChiudo] = useState<false | "annulla" | "salva">(false); // il modulo sta risalendo (components/Scende)
   const [aperta, setAperta] = useState<string | null>(null);         // la riga aperta
+  const [torna, setTorna] = useState<number | null>(null);           // appena tornata "da prenotare" (id): la colonna si apre piano
+  const [chiude, setChiude] = useState<string | null>(null);         // la riga che si sta chiudendo (per 0,35 s)
+  const finita = useRef(0);
   const largo = useLargo();
   const [modifico, setModifico] = useState<number | null>(null);     // la prenotazione che sto modificando (id)
   const [copiato, setCopiato] = useState<number | null>(null);       // il codice appena copiato (id)
@@ -53,7 +62,7 @@ function Bookings() {
     carica(`/api/trips/${trip.id}/bookings`).then(setBookings);
     carica(`/api/trips/${trip.id}/stops`).then(setStops);
     carica(`/api/trips/${trip.id}/allegati`).then(setAllegati);
-  }, [trip.id]);
+  }, [trip.id, trip.cambiato]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
   // Quello che chiede la Panoramica vale una volta: se ricarichi la pagina, il modulo non si riapre
   useEffect(() => {
     if (location.state) navigate(location.pathname, { replace: true });
@@ -63,6 +72,7 @@ function Bookings() {
   // Apro il modulo vuoto, per quel tipo
   // (per l'hotel che manca in una città, con le date di quella città già messe)
   function apriModulo(tipo: BookingType, da = trip.start, a = "") {
+    setChiudo(false);
     setAggiungo(tipo);
     setModifico(null);
     setValori({ ...vuoto, date: da, end_date: a });
@@ -72,6 +82,7 @@ function Bookings() {
   // Apro il modulo su una prenotazione che c'è già, con dentro i suoi valori.
   // ?? "": dove il valore manca (null) metto un campo vuoto
   function apriModifica(b: Booking) {
+    setChiudo(false);
     setModifico(b.id);
     setAggiungo(b.type);
     setValori({
@@ -93,10 +104,25 @@ function Bookings() {
     setGiaPrenotata(b.prenotato);
   }
 
+  // Il modulo risale piano; solo alla fine (fineChiusura) sparisce davvero
   function chiudiModulo() {
+    setChiudo("annulla");
+  }
+  function fineChiusura() {
+    if (chiudo === "salva" && !largo) setAperta(null);   // sul computer resta aperto il biglietto appena salvato
     setInCima(false);
     setAggiungo(null);
     setModifico(null);
+    setChiudo(false);
+  }
+  function annulla() {
+    // aperto dalla Home: torni alla Home, come se non fossi mai venuto qui
+    if (daHome.current) {
+      daHome.current = false;
+      navigate(-1);
+      return;
+    }
+    chiudiModulo();
   }
 
   // Salva il modulo: se sto modificando una prenotazione uso PUT, altrimenti POST per crearne una nuova
@@ -109,21 +135,52 @@ function Bookings() {
     if (!salvata) return;
     // tolgo la versione vecchia (se c'era) e metto quella salvata; l'ordine lo fa l'agenda
     setBookings((prima) => [...prima.filter((x) => x.id !== salvata.id), salvata]);
-    chiudiModulo();
-    if (!largo) setAperta(null);   // sul computer resta aperto il biglietto appena salvato
+    daHome.current = false;
+    setChiudo("salva");
   }
 
-  async function handleDelete(b: Booking) {
-    if (!confirm(`Eliminare "${b.title}"?`)) return;
-    if (!(await elimina(`/api/bookings/${b.id}`))) return;
-    setBookings((prima) => prima.filter((x) => x.id !== b.id));
+  // Hotel: apre le mappe con le indicazioni per arrivarci (cerca nome + zona)
+  const portamiLi = (b: Booking) =>
+    b.type === "hotel" && (
+      <a className="allegato allegato-nuovo portami" href={indicazioni([b.title, b.place].filter(Boolean).join(", "))} target="_blank" rel="noreferrer">
+        <Icona nome="luogo" size={16} /> Portami lì
+      </a>
+    );
+
+  function handleDelete(b: Booking, bottone?: Element) {
     setAperta(null);
+    eliminaConAnnulla(`Eliminata "${b.title}"`,
+      () => setBookings((prima) => prima.filter((x) => x.id !== b.id)),
+      () => setBookings((prima) => [...prima, b]),
+      () => elimina(`/api/bookings/${b.id}`), bottone);
   }
 
   // La spunta "prenotata": salvo la prenotazione così com'è, cambiando solo quello
-  async function segna(b: Booking, prenotato: boolean) {
-    const salvata = await invia<Booking>(`/api/bookings/${b.id}`, "PUT", { ...b, prenotato });
-    if (salvata) setBookings((prima) => prima.map((x) => (x.id === salvata.id ? salvata : x)));
+  // `attesa`: salvo subito, ma cambio la riga solo quando l'animazione della spunta è finita (Prenotazione)
+  async function segna(b: Booking, prenotato: boolean, attesa = 0) {
+    const [salvata] = await Promise.all([
+      invia<Booking>(`/api/bookings/${b.id}`, "PUT", { ...b, prenotato }),
+      new Promise((fatto) => window.setTimeout(fatto, attesa)),
+    ]);
+    if (!salvata) return false;
+    setBookings((prima) => prima.map((x) => (x.id === salvata.id ? salvata : x)));
+    // Torna "da prenotare": la colonna del cerchio si apre piano (Booking.css, .svela)
+    if (!prenotato) {
+      setTorna(b.id);
+      window.setTimeout(() => setTorna(null), 600);
+    }
+    return true;
+  }
+
+  // Apre o chiude una riga: quella che si chiude resta ancora un attimo, mentre i suoi bottoni risalgono piano
+  function apri(k: string) {
+    if (largo) return setAperta(k);
+    if (aperta) {
+      setChiude(aperta);
+      clearTimeout(finita.current);
+      finita.current = window.setTimeout(() => setChiude(null), 350);
+    }
+    setAperta(aperta === k ? null : k);
   }
 
   async function copia(b: Booking) {
@@ -158,6 +215,7 @@ function Bookings() {
   // Sta in fondo alla pagina quando aggiungi, sotto la riga quando modifichi.
   function modulo() {
     return (
+      <Scende via={!!chiudo} onFine={fineChiusura} porta>
       <form className="trip-form modulo" onSubmit={handleSave}>
         {/* Che cosa aggiungi: cambia i campi qui sotto */}
         <fieldset className="gruppi">
@@ -174,7 +232,7 @@ function Bookings() {
         <label>
           {aggiungo === "volo" ? "Numero del volo" : aggiungo === "hotel" ? "Nome dell'hotel" : "Nome"}
           <input {...campo("title")}
-            placeholder={TIPI.find((t) => t.tipo === aggiungo)?.esempio} required autoFocus />
+            placeholder={TIPI.find((t) => t.tipo === aggiungo)?.esempio} required />   {/* niente autoFocus: prima vedi tutto il modulo */}
         </label>
         {aggiungo === "hotel" ? (
           <>
@@ -285,47 +343,55 @@ function Bookings() {
         </label>
         <div className="modulo-bottoni">
           <button type="submit">Salva</button>
-          <button type="button" className="secondario" onClick={chiudiModulo}>Annulla</button>
+          <button type="button" className="secondario" onClick={annulla}>Annulla</button>
         </div>
       </form>
+      </Scende>
     );
   }
 
   const moduloInCima = inCima && aggiungo && !modifico;
 
   // Una prenotazione nell'elenco: la riga, i suoi biglietti e, se aperta, i bottoni
-  const voce = (r: Riga) => (
-    <li key={chiave(r)} className="riga-voce">
+  const voce = (r: Riga) => {
+    const k = chiave(r);
+    const qui = apertaOra === k;
+    const via = !qui && chiude === k;   // si sta chiudendo
+    return (
+    <li key={k} className="riga-voce">
       <Prenotazione
         r={r}
         prossima={r === prossima}
         aperta={apertaOra === chiave(r)}
         copiato={copiato === r.b.id}
-        onApri={() => setAperta(apertaOra === chiave(r) && !largo ? null : chiave(r))}
+        onApri={() => apri(k)}
         onCopia={() => copia(r.b)}
-        onSegna={() => segna(r.b, true)}
+        onSegna={() => segna(r.b, true, 850)}
+        torna={torna === r.b.id}
       />
       {/* I biglietti: si vedono sempre (l'hotel solo il giorno del check-in); "Allega" a riga aperta */}
       {r.fase !== "check-out" && modifico !== r.b.id && (
-        <div className="riga-allegati">
+        <div className={via ? "riga-allegati chiude" : "riga-allegati"}>
           <LinkPrenotazione url={r.b.link} />
           <Allegati tripId={trip.id} bookingId={r.b.id} allegati={allegati.filter((a) => a.booking_id === r.b.id)}
-            aggiungi={apertaOra === chiave(r)} cambiati={ricaricaAllegati} />
+            aggiungi={qui || via} cambiati={ricaricaAllegati} />
+          {(qui || via) && portamiLi(r.b)}
         </div>
       )}
       {/* Sotto la riga aperta: il modulo se la sto modificando, altrimenti i bottoni */}
-      {apertaOra === chiave(r) &&
-        (modifico === r.b.id ? (
+      {(qui || via) &&
+        (modifico === r.b.id && qui ? (
           modulo()
         ) : (
-          <div className="azioni">
+          <div className={via ? "azioni chiude" : "azioni"}>
             {r.b.prenotato && <button onClick={() => segna(r.b, false)}>Da prenotare</button>}
             <button className="modifica" onClick={() => apriModifica(r.b)}>Modifica</button>
-            <button onClick={() => handleDelete(r.b)}>Elimina prenotazione</button>
+            <button onClick={(e) => handleDelete(r.b, e.currentTarget)}>Elimina</button>
           </div>
         ))}
     </li>
-  );
+    );
+  };
 
   return (
     <>
@@ -414,6 +480,7 @@ function Bookings() {
               <LinkPrenotazione url={scelta.b.link} />
               <Allegati tripId={trip.id} bookingId={scelta.b.id} allegati={allegati.filter((a) => a.booking_id === scelta.b.id)}
                 aggiungi cambiati={ricaricaAllegati} />
+              {portamiLi(scelta.b)}
             </div>
             <div className="azioni">
               {scelta.b.prenotato && <button onClick={() => segna(scelta.b, false)}>Da prenotare</button>}
@@ -502,13 +569,23 @@ type PrenotazioneProps = {
   copiato: boolean;
   onApri: () => void;
   onCopia: () => void;
-  onSegna: () => void;
+  onSegna: () => Promise<boolean>;
+  torna: boolean;
 };
 
 // Una riga: l'ora a sinistra, cosa al centro, il codice a destra dietro ai puntini
-function Prenotazione({ r, prossima, aperta, copiato, onApri, onCopia, onSegna }: PrenotazioneProps) {
+function Prenotazione({ r, prossima, aperta, copiato, onApri, onCopia, onSegna, torna }: PrenotazioneProps) {
   const dettaglio = dettaglioDi(r);
   const ora = <span className={prossima ? "prenotazione-ora prenotazione-ora-rossa" : "prenotazione-ora"}>{r.ora}</span>;
+  // La spunta appena toccata: salvo subito, e intanto
+  // 1 il cerchio si riempie e la spunta si disegna; 2 (subito dopo) la colonna si chiude verso destra
+  const [fase, setFase] = useState(0);
+  async function spunta() {
+    setFase(1);
+    window.setTimeout(() => setFase(2), 380);
+    await onSegna();
+    setFase(0);   // salvata: la colonna non c'è più; non salvata: il cerchio torna com'era
+  }
 
   // Il check-out è solo un promemoria: una riga grigia, piccola, senza codice
   if (r.fase === "check-out") {
@@ -522,12 +599,13 @@ function Prenotazione({ r, prossima, aperta, copiato, onApri, onCopia, onSegna }
   }
 
   return (
-    <div className="prenotazione">
+    <div className={fase === 2 ? "prenotazione segnata" : torna ? "prenotazione svela" : "prenotazione"}>
       <button className="prenotazione-corpo" aria-expanded={aperta} onClick={onApri}>
-        {ora}
+        {/* Senza orario, al posto dell'ora: l'icona del tipo, grande, in un tondo */}
+        {r.ora ? ora : <span className="prenotazione-ora prenotazione-icona"><span><Icona nome={r.b.type} size={22} /></span></span>}
         <span className="prenotazione-testo">
           <span className="prenotazione-tipo">
-            <Icona nome={r.b.type} size={15} />
+            {r.ora && <Icona nome={r.b.type} size={15} />}
             {tipoDi(r)}
             {prossima && <span className="il-prossimo">Il prossimo</span>}
             {!r.b.prenotato && <span className="da-prenotare">Da prenotare</span>}
@@ -535,13 +613,19 @@ function Prenotazione({ r, prossima, aperta, copiato, onApri, onCopia, onSegna }
           <span className="prenotazione-titolo">{titoloDi(r)}</span>
           {dettaglio && <span className="prenotazione-dettaglio">{dettaglio}</span>}
         </span>
+        {/* la freccina: dice che si può aprire, e si gira quando è aperta */}
+        <span className="prenotazione-apri" aria-hidden="true"><Icona nome="avanti" size={16} /></span>
       </button>
 
       {/* Da prenotare: al posto del codice, la spunta per dire "fatto, l'abbiamo prenotata" */}
       {!r.b.prenotato && (
-        <button className="prenotazione-codice prenotazione-spunta" onClick={onSegna} aria-label={`Segna "${r.b.title}" come prenotata`}>
-          <span className="spunta-vuota" aria-hidden="true" />
-          <span className="piccolo">Prenotata?</span>
+        <button className="prenotazione-codice prenotazione-spunta" disabled={fase > 0} aria-label={`Segna "${r.b.title}" come prenotata`}
+          onClick={spunta}>
+          <span className={fase ? "spunta-vuota spunta-piena" : "spunta-vuota"} aria-hidden="true">
+            {/* la spunta disegnata come un tratto di penna (pathLength 1: la CSS la fa comparire da 0 a 1) */}
+            <svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12.5l4.5 4.5L19 7" pathLength="1" /></svg>
+          </span>
+          <span className="piccolo">{fase ? "Prenotata!" : "Prenotata?"}</span>
         </button>
       )}
       {r.b.prenotato && r.b.code && (

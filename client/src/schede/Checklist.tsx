@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useOutletContext } from "react-router";
-import type { ChecklistItem, Gruppo, Member, Trip } from "../lib/types";
+import { useViaggio } from "../lib/viaggio";
+import type { ChecklistItem, Gruppo, Member } from "../lib/types";
 import Icona from "../components/Icona";
 import { carica, elimina, invia } from "../lib/api";
 import "./Checklist.css";
@@ -15,7 +15,7 @@ const GRUPPI: { gruppo: Gruppo; nome: string }[] = [
 ];
 
 function Checklist() {
-  const trip = useOutletContext<Trip>();   // il viaggio arriva dalla cornice
+  const trip = useViaggio();   // il viaggio arriva dalla cornice
   const [items, setItems] = useState<ChecklistItem[]>([]);
   const [text, setText] = useState("");
   const [gruppo, setGruppo] = useState<Gruppo>("altro");   // resta scelto tra un'aggiunta e l'altra
@@ -26,7 +26,7 @@ function Checklist() {
   useEffect(() => {
     carica(`/api/trips/${trip.id}/checklist`).then(setItems);
     carica(`/api/trips/${trip.id}/members`).then(setMembers);
-  }, [trip.id]);
+  }, [trip.id, trip.cambiato]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
 
   // Salva una cosa nuova; false se il server ha detto di no
   async function aggiungiCosa(testo: string, category: Gruppo, member_id: number | null) {

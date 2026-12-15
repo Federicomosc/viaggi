@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { promemoria } from "./notifiche";
+import { promemoria, quando } from "./notifiche";
 
 const tokyo = { id: 7, name: "Tokyo", giorni: 1, mancano: 0 };
 
@@ -16,4 +16,9 @@ test("tre giorni prima: solo se in valigia manca qualcosa", () => {
 
 test("gli altri giorni niente", () => {
   assert.equal(promemoria({ ...tokyo, giorni: 2, mancano: 4 }), null);
+});
+
+test("quando: il giorno in italiano, con l'ora se c'è", () => {
+  assert.equal(quando("2027-07-17", "10:30"), "17 luglio alle 10:30");
+  assert.equal(quando("2027-08-02", null), "2 agosto");
 });

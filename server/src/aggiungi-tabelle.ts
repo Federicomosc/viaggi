@@ -15,6 +15,9 @@ const comandi = [
   // Prenotazioni: "da prenotare" e il link alla prenotazione online (quelle che c'erano restano prenotate)
   "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS prenotato BOOLEAN NOT NULL DEFAULT TRUE",
   "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS link TEXT",
+  // L'ultima modifica del viaggio: i telefoni degli altri la controllano e si aggiornano da soli
+  "ALTER TABLE trips ADD COLUMN IF NOT EXISTS cambiato TIMESTAMPTZ NOT NULL DEFAULT now()",
+  "ALTER TABLE trips ADD COLUMN IF NOT EXISTS cambiato_da TEXT",
 ];
 
 (async () => {

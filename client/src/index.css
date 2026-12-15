@@ -105,6 +105,25 @@ h3 {
   font-weight: 400;
   line-height: 1.1;
   margin: 0;
+  letter-spacing: 0.02em;         /* un filo d'aria: di suo Dela Gothic stringe i numeri ("17" quasi attaccati) */
+}
+
+/* I numeri da soli nel carattere grosso (orari, contatori, prezzi): le cifre di Dela Gothic sono
+   molto più strette delle sue lettere. "tnum" le fa tutte larghe uguali (come lo 0), così "11:15"
+   è largo quanto "MXP" e gli orari uno sotto l'altro sono in colonna */
+.prenotazione-ora,
+.ora,
+.giorno-numero,
+.cal-numero,
+.campo-valore,
+.st-totale,
+.st-saldo-cifra,
+.pronte-numero,
+.ns-importo input,
+.ricordi-numeri b,
+.home-numeri dd {
+  font-feature-settings: "tnum";
+  letter-spacing: 0.02em;
 }
 
 h1 {
@@ -140,6 +159,11 @@ input,
 select,
 textarea {
   font-family: inherit;
+}
+
+/* Niente lampo grigio di Safari quando tocchi un bottone o un link */
+html {
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Almeno 16px nei campi: con meno, Safari sull'iPhone ingrandisce la pagina quando li tocchi

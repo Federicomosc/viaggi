@@ -30,7 +30,9 @@ CREATE TABLE IF NOT EXISTS trips (
   "end"     TEXT NOT NULL,
   code      TEXT,                                          -- la sigla grande nella testata, es. "TYO"
   creato_da TEXT NOT NULL REFERENCES utenti(uid),          -- solo lui può eliminarlo e togliere qualcuno
-  invito    TEXT NOT NULL UNIQUE                           -- il codice nel link d'invito (invito.ts)
+  invito    TEXT NOT NULL UNIQUE,                          -- il codice nel link d'invito (invito.ts)
+  cambiato    TIMESTAMPTZ NOT NULL DEFAULT now(),          -- l'ultima modifica, di chiunque (viaggio.ts)
+  cambiato_da TEXT                                         -- chi l'ha fatta: gli altri telefoni si aggiornano
 );
 
 -- Chi è nel viaggio: un account (uid) per riga. Nome e foto stanno in utenti

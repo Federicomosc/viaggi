@@ -461,3 +461,28 @@ a.sl-riga {
 .sl-intero {
   white-space: nowrap;
 }
+
+/* ---------- "Aggiungi una spesa": il bottone grande sotto lo scontrino ---------- */
+.spese-aggiungi {
+  margin: 4px 20px 16px;
+  min-height: 52px;
+  border-radius: 12px;
+  background: var(--rosso);
+  color: var(--su-rosso);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Sul telefono basta il bottone grande: il piccolo "Aggiungi" sopra l'elenco sparisce.
+   Sul computer (da 1200 px) l'elenco sta già in alto al centro: resta il piccolo */
+@media (max-width: 1199px) {
+  .sl .aggiungi { display: none; }
+}
+@media (min-width: 1200px) {
+  .spese-aggiungi { display: none; }
+}

@@ -11,6 +11,7 @@ import TripsPage from "./pages/TripsPage";
 import TripDetailPage from "./pages/TripDetailPage";
 import InvitoPage from "./pages/InvitoPage";
 import Benvenuto from "./components/Benvenuto";
+import Avvisi from "./components/Avvisi";
 import Panoramica from "./schede/Panoramica";
 import Activities from "./schede/Activities";
 import Bookings from "./schede/Booking";
@@ -18,6 +19,7 @@ import Checklist from "./schede/Checklist";
 import Spese from "./schede/Spese";
 import ModuloSpesa from "./schede/ModuloSpesa";
 import Altro, { PaginaDocumenti } from "./schede/Altro";
+import PaginaCitta from "./components/PaginaCitta";
 // La mappa (con la libreria della cartina) si scarica solo quando la apri: il resto dell'app parte prima
 const Mappa = lazy(() => import("./schede/Mappa"));
 import "./App.css";
@@ -64,6 +66,8 @@ function App() {
     <>
       {/* La prima volta che entri: come funziona Kippu */}
       <Benvenuto />
+      {/* Gli avvisi in basso e i pannelli "Sei sicuro?" (lib/avvisi.ts) */}
+      <Avvisi />
       <Routes>
         <Route path="/" element={<TripsPage profilo={profilo ?? null} />} />
         <Route
@@ -95,6 +99,7 @@ function App() {
           <Route path="altro" element={<Altro />} />
           <Route path="mappa" element={<Suspense fallback={<p className="caricamento">Caricamento...</p>}><Mappa /></Suspense>} />
           <Route path="altro/documenti" element={<PaginaDocumenti />} />
+          <Route path="citta/:nome" element={<PaginaCitta />} />
         </Route>
       </Routes>
     </>

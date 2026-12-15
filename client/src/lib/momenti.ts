@@ -21,7 +21,10 @@ export function momenti(bookings: Booking[]): Momento[] {
 }
 
 // Quelli non ancora passati. Oggi conta anche l'ora: alle 15 il check-in delle 14 è fatto.
-// Senza ora vale per tutto il giorno.
+// Senza ora vale per tutto il giorno. Un "altro" senza ora (eSIM, patente, assicurazione) è una cosa
+// da avere, non da fare a un'ora precisa: non è mai "il prossimo" (altrimenti passerebbe davanti al volo)
 export function daVenire(lista: Momento[], giorno: string, ora: string): Momento[] {
-  return lista.filter((m) => m.data > giorno || (m.data === giorno && (!m.ora || m.ora >= ora)));
+  return lista.filter((m) =>
+    !(m.b.type === "altro" && !m.ora) &&
+    (m.data > giorno || (m.data === giorno && (!m.ora || m.ora >= ora))));
 }

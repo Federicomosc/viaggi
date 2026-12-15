@@ -191,6 +191,11 @@ speseRouter.post("/trips/:id/rimborsi", async (req, res) => {
     "INSERT INTO rimborsi (trip_id, da, a, importo, valuta, data, creato_da) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
     tripId, da, a, importo, valuta, data, res.locals.utente.uid
   );
+  // Lo saprà l'altra persona del pagamento (non chi l'ha segnato)
+  const io = res.locals.utente.uid;
+  const soldi = prezzo(importo, valuta);
+  if (io === da) await avvisaViaggio(tripId, io, `ti ha dato ${soldi}`, `/trips/${tripId}/spese`, a);
+  else if (io === a) await avvisaViaggio(tripId, io, `ha segnato che hai dato ${soldi}`, `/trips/${tripId}/spese`, da);
   res.status(201).json({ id: r!.id });
 });
 

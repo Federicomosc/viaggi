@@ -1,17 +1,19 @@
 import { useEffect, useState } from "react";
-import { useLocation, useOutletContext } from "react-router";
-import type { Member, Trip } from "../lib/types";
+import { useLocation } from "react-router";
+import { useViaggio } from "../lib/viaggio";
+import type { Member } from "../lib/types";
 import { carica, elimina, invia } from "../lib/api";
 import { copiaCodice } from "../lib/copia";
 import { contiAperti } from "../lib/spese";
 import Avatar from "./Avatar";
 import Icona from "./Icona";
 import "./Insieme.css";
+import { conferma } from "../lib/avvisi";
 
 // "In viaggio insieme": chi viaggia (ognuno col suo account), e il link per invitare.
 // Chi apre il link ed entra vede il viaggio dal suo telefono e può modificarlo.
 function Insieme() {
-  const trip = useOutletContext<Trip>();
+  const trip = useViaggio();
   const location = useLocation();
   const [members, setMembers] = useState<Member[]>([]);
   // Il pannello del link si apre già aperto se arrivi dal bottone "invita" in testata
@@ -22,7 +24,7 @@ function Insieme() {
 
   useEffect(() => {
     carica(`/api/trips/${trip.id}/members`).then(setMembers);
-  }, [trip.id]);
+  }, [trip.id, trip.cambiato]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
 
   const link = `${window.location.origin}/invito/${invito}`;   // window: useLocation() non ha il dominio
 
@@ -36,7 +38,7 @@ function Insieme() {
   }
 
   async function nuovoLink() {
-    if (!confirm("Il link di prima smetterà di funzionare. Chi è già nel viaggio resta.")) return;
+    if (!(await conferma("Il link di prima smetterà di funzionare. Chi è già nel viaggio resta.", "Crea un link nuovo"))) return;
     const risposta = await invia<{ invito: string }>(`/api/trips/${trip.id}/nuovo-link`, "POST", {});
     if (!risposta) return;
     setInvito(risposta.invito);
@@ -46,7 +48,7 @@ function Insieme() {
   async function togli(m: Member) {
     const aperti = contiAperti(await carica(`/api/trips/${trip.id}/spese`), m.uid);
     const avviso = aperti ? `\n\nAttenzione: nelle spese ${m.name} ${aperti}. I conti restano, ma non potrà più vederli.` : "";
-    if (!confirm(`Togliere ${m.name} dal viaggio?${avviso}`)) return;
+    if (!(await conferma(`Togliere ${m.name} dal viaggio?${avviso}`, "Togli"))) return;
     if (!(await elimina(`/api/members/${m.id}`, "Non sono riuscito a toglierla. Riprova."))) return;
     setMembers((prima) => prima.filter((x) => x.id !== m.id));
     setAperto(null);

@@ -11,6 +11,8 @@
 import { Router } from "express";
 import { tutte, una, esegui } from "../db";
 import { assicuraProfilo } from "./me";
+import { avvisaViaggio } from "../notifiche";
+import { segnaCambiato } from "../viaggio";
 
 export const invitiRouter = Router();
 
@@ -40,7 +42,11 @@ export async function trovaInvito(codice: string, uid: string): Promise<Invito |
 export async function unisciti(uid: string, codice: string): Promise<number | null> {
   const trip = await una<{ id: number }>("SELECT id FROM trips WHERE invito = ?", codice);
   if (!trip) return null;
-  await esegui("INSERT INTO members (trip_id, uid) VALUES (?, ?) ON CONFLICT (trip_id, uid) DO NOTHING", trip.id, uid);
+  const nuovo = await esegui("INSERT INTO members (trip_id, uid) VALUES (?, ?) ON CONFLICT (trip_id, uid) DO NOTHING", trip.id, uid);
+  if (nuovo) {   // è entrato adesso (non era già dentro): gli altri lo vedono subito e ricevono la notifica
+    await segnaCambiato(trip.id, uid);
+    await avvisaViaggio(trip.id, uid, "è entrato nel viaggio", `/trips/${trip.id}/panoramica`);
+  }
   return trip.id;
 }
 

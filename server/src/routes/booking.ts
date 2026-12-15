@@ -8,8 +8,10 @@
 // =============================================================
 
 import { Router } from "express";
-import { tutte, una, rottaElimina, trovaViaggio } from "../db";
-import { avvisaViaggio } from "../notifiche";
+import { tutte, una, trovaViaggio } from "../db";
+import { avvisaViaggio, quando } from "../notifiche";
+
+const COSA: Record<string, string> = { volo: "il volo", hotel: "l'hotel", treno: "il treno", altro: "la prenotazione" };
 
 export const bookingsRouter = Router();
 
@@ -101,7 +103,6 @@ bookingsRouter.post("/trips/:id/bookings", async (req, res) => {
     end_date || null, place || null, origin_city || null, destination_city || null,
     baggage || null, duration || null, prenotato, link?.trim() || null
   );
-  const COSA: Record<string, string> = { volo: "il volo", hotel: "l'hotel", treno: "il treno", altro: "la prenotazione" };
   await avvisaViaggio(tripId, res.locals.utente.uid, `ha aggiunto ${COSA[type]} "${title}"`, `/trips/${tripId}/prenotazioni`);
   res.status(201).json(booking);
 });
@@ -117,7 +118,9 @@ bookingsRouter.put("/bookings/:id", async (req, res) => {
   } = req.body;
 
   // Leggo la prenotazione com'è adesso: mi serve sapere di quale viaggio è
-  const vecchia = await una<{ trip_id: number }>("SELECT trip_id FROM bookings WHERE id = ?", id);
+  const vecchia = await una<{ trip_id: number; date: string; depart_time: string | null }>(
+    "SELECT trip_id, date, depart_time FROM bookings WHERE id = ?", id
+  );
   if (!vecchia) {
     res.status(404).json({ error: "Prenotazione non trovata" });
     return;
@@ -147,8 +150,23 @@ bookingsRouter.put("/bookings/:id", async (req, res) => {
     end_date || null, place || null, origin_city || null, destination_city || null,
     baggage || null, duration || null, prenotato, link?.trim() || null, id
   );
+  // Cambiano giorno o ora: è importante (chi arriva in aeroporto all'ora vecchia?), avviso gli altri
+  if (date !== vecchia.date || (depart_time || null) !== vecchia.depart_time) {
+    await avvisaViaggio(vecchia.trip_id, res.locals.utente.uid,
+      `ha spostato ${COSA[type]} "${title}": ora è il ${quando(date, depart_time || null)}`, `/trips/${vecchia.trip_id}/prenotazioni`);
+  }
   res.json(booking);
 });
 
 // ELIMINA: una prenotazione dato il suo id
-bookingsRouter.delete("/bookings/:id", rottaElimina("bookings", "Prenotazione non trovata"));
+bookingsRouter.delete("/bookings/:id", async (req, res) => {
+  const b = await una<{ trip_id: number; type: string; title: string }>(
+    "DELETE FROM bookings WHERE id = ? RETURNING trip_id, type, title", Number(req.params.id)
+  );
+  if (!b) {
+    res.status(404).json({ error: "Prenotazione non trovata" });
+    return;
+  }
+  await avvisaViaggio(b.trip_id, res.locals.utente.uid, `ha eliminato ${COSA[b.type]} "${b.title}"`, `/trips/${b.trip_id}/prenotazioni`);
+  res.status(204).end();
+});

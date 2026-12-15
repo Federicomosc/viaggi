@@ -10,7 +10,7 @@
 // =============================================================
 
 import type { Request, Response, NextFunction } from "express";
-import { una } from "./db";
+import { una, esegui } from "./db";
 
 export type Tabella = "trips" | "activities" | "bookings" | "checklist" | "stops" | "members" | "spese" | "rimborsi" | "allegati" | "idee";
 
@@ -55,5 +55,23 @@ export async function controllaViaggio(req: Request, res: Response, next: NextFu
 
   // Le rotte sanno di quale viaggio si parla e se sei tu il creatore (es. per eliminarlo)
   res.locals.viaggio = { id: trovato.tripId, seiCreatore: trovato.seiCreatore };
+
+  // Una modifica (non una lettura) andata bene: segno il viaggio come cambiato, così i telefoni
+  // degli altri si aggiornano (GET /trips/:id/cambiato). Lo segno PRIMA di rispondere: su Vercel,
+  // dopo la risposta il server si può fermare e la riga non verrebbe mai scritta.
+  if (req.method !== "GET") {
+    const rispondi = res.end.bind(res) as (...a: unknown[]) => Response;
+    res.end = ((...a: unknown[]) => {
+      if (res.statusCode >= 400) return rispondi(...a);
+      segnaCambiato(trovato.tripId, res.locals.utente.uid)
+        .catch((err) => console.error("Cambiato non segnato:", err))
+        .finally(() => rispondi(...a));
+      return res;
+    }) as Response["end"];
+  }
   next();
+}
+
+export function segnaCambiato(tripId: number, uid: string) {
+  return esegui("UPDATE trips SET cambiato = now(), cambiato_da = ? WHERE id = ?", uid, tripId);
 }

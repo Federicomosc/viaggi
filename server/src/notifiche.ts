@@ -8,24 +8,25 @@
 import { getMessaging } from "firebase-admin/messaging";
 import { tutte, esegui } from "./db";
 
-// I telefoni degli altri del viaggio, con il nome del viaggio e di chi ha fatto la cosa
-export function destinatari(tripId: number, autore: string) {
+// I telefoni degli altri del viaggio, con il nome del viaggio e di chi ha fatto la cosa.
+// `solo`: solo i telefoni di quella persona (es. chi ha ricevuto un pagamento)
+export function destinatari(tripId: number, autore: string, solo: string | null = null) {
   return tutte<{ token: string; viaggio: string; autore: string }>(
     `SELECT n.token, t.name AS viaggio, u.nome AS autore
      FROM notifiche_token n
      JOIN members m ON m.uid = n.uid AND m.trip_id = ?
      JOIN trips t ON t.id = m.trip_id
      JOIN utenti u ON u.uid = ?
-     WHERE n.uid <> ?`,
-    tripId, autore, autore
+     WHERE n.uid <> ? AND (?::text IS NULL OR n.uid = ?)`,
+    tripId, autore, autore, solo, solo
   );
 }
 
 // "ha aggiunto ..." → la notifica parte. Tocchi la notifica e si apre `link`.
 // Una notifica che non parte non deve mai bloccare il salvataggio: gli errori finiscono solo nel log.
-export async function avvisaViaggio(tripId: number, autore: string, cosa: string, link: string) {
+export async function avvisaViaggio(tripId: number, autore: string, cosa: string, link: string, solo: string | null = null) {
   try {
-    const righe = await destinatari(tripId, autore);
+    const righe = await destinatari(tripId, autore, solo);
     if (righe.length) await manda(righe.map((r) => r.token), righe[0].viaggio, `${righe[0].autore} ${cosa}`, link);
   } catch (err) {
     console.error("Notifica non partita:", err);
@@ -88,6 +89,12 @@ async function manda(tokens: string[], titolo: string, corpo: string, link: stri
     return codice === "messaging/registration-token-not-registered" || codice === "messaging/invalid-registration-token";
   });
   if (morti.length) await esegui("DELETE FROM notifiche_token WHERE token = ANY(?::text[])", morti);
+}
+
+// "2027-07-17" e "10:30" → "17 luglio alle 10:30"
+export function quando(data: string, ora: string | null) {
+  const giorno = new Date(`${data}T12:00:00Z`).toLocaleDateString("it-IT", { day: "numeric", month: "long", timeZone: "UTC" });
+  return ora ? `${giorno} alle ${ora}` : giorno;
 }
 
 // 84 EUR → "84,00 €"

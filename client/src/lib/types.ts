@@ -8,6 +8,7 @@ export type Trip = {
   creato_da: string;     // l'uid di chi l'ha creato
   sei_creatore?: boolean;   // solo da GET /api/trips/:id
   citta?: string | null;    // solo da GET /api/trips: la prima tappa, per la foto della Home
+  cambiato?: string;        // l'ultima modifica di qualcuno: quando cambia, le schede ricaricano i dati
 };
 
 // Le sole 4 categorie di attività ammesse

@@ -1,0 +1,372 @@
+/* La pagina di una città: copertina grande, un foglio bianco che ci sale sopra,
+   il soggiorno, i posti da scoprire, la guida con indice, foto e capitoli */
+
+/* ---------- La copertina: la foto si avvicina piano, il nome sale ---------- */
+.citta-copertina {
+  position: relative;
+  height: min(64vh, 520px);
+  margin-top: -8px;               /* attaccata alla testata del viaggio */
+  overflow: hidden;
+  background: var(--blocco);
+  color: #fff;
+}
+.citta-copertina img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: citta-avvicina 14s cubic-bezier(0.22, 1, 0.36, 1) both, citta-sfuma 0.9s ease-out both;
+}
+@keyframes citta-avvicina { from { transform: scale(1.14); } }
+@keyframes citta-sfuma { from { opacity: 0; } }
+
+.citta-copertina::after {         /* l'ombra in basso: il nome bianco si legge su qualsiasi foto */
+  content: "";
+  position: absolute;
+  inset: 30% 0 0;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.75));
+}
+
+.citta-indietro {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+
+/* Le date sull'etichetta del bagaglio, come la copertina della Home */
+.citta-etichetta {
+  position: absolute;
+  top: 22px;
+  right: 16px;
+  z-index: 2;
+  padding: 5px 12px 5px 22px;
+  border-radius: 4px;
+  background: var(--rosso);
+  color: var(--su-rosso);
+  font-family: var(--titoli);
+  font-size: 14px;
+  animation: citta-etichetta 0.7s 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.citta-etichetta::before {        /* il buco dell'etichetta */
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--blocco);
+}
+@keyframes citta-etichetta { from { opacity: 0; transform: translateY(-10px) rotate(-6deg); } }
+
+.citta-titolo {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 44px;                   /* sopra al foglio bianco che sale */
+  z-index: 1;
+  animation: citta-sale 0.8s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Il nome sta su una riga: più è lungo, più è piccolo (--lettere: quante lettere ha; 0,82 = larghezza media di una lettera) */
+.citta-titolo h1 {
+  font-size: clamp(28px, calc((100vw - 40px) / (var(--lettere) * 0.82)), 64px);
+  line-height: 1;
+  overflow-wrap: break-word;
+}
+.citta-titolo p {
+  margin: 8px 0 0;
+  font-size: 15px;
+  opacity: 0.9;
+}
+@keyframes citta-sale { from { opacity: 0; transform: translateY(24px); } }
+
+/* ---------- Il foglio: sale sopra la foto, con gli angoli tondi ---------- */
+.citta-foglio {
+  position: relative;
+  z-index: 1;
+  margin-top: -24px;
+}
+.citta-foglio > .sezione:first-child {
+  margin-top: 0;
+  border-radius: 22px 22px 0 0;
+}
+
+/* Le sezioni entrano una dopo l'altra, salendo un poco */
+.citta-entra {
+  animation: citta-sale 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(0.25s + var(--i) * 0.12s);
+}
+
+/* ---------- Il tuo soggiorno ---------- */
+.citta-hotel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--fondo);
+}
+.citta-hotel-icona {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--rosso);
+  color: var(--su-rosso);
+}
+.citta-hotel-testo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.citta-hotel-nome {
+  font-weight: 700;
+  font-size: 15px;
+}
+.citta-hotel-quando {
+  font-size: 13px;
+  color: var(--grafite);
+}
+.citta-portami {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--rosso-testo);
+  text-decoration: none;
+}
+
+.citta-sottotitolo {
+  margin: 18px 0 6px;
+  font-size: 16px;
+}
+.citta-attivita {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.citta-attivita a {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--linea);
+  color: inherit;
+  text-decoration: none;
+  font-size: 15px;
+}
+.citta-attivita-titolo {
+  display: -webkit-box;           /* al massimo 3 righe per giorno */
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.45;
+}
+.citta-attivita-quando {
+  flex: none;
+  width: 92px;
+  color: var(--grafite);
+  font-size: 13px;
+  padding-top: 2px;
+}
+
+/* ---------- La guida ---------- */
+.citta-attesa {
+  margin: 0 0 12px;
+  color: var(--grafite);
+}
+/* Mentre la cerco: tre righe grigie che pulsano, al posto del testo */
+.citta-attesa-righe span {
+  display: block;
+  height: 14px;
+  margin-bottom: 10px;
+  border-radius: 7px;
+  background: var(--fondo);
+  animation: citta-pulsa 1.2s ease-in-out infinite alternate;
+}
+.citta-attesa-righe span:nth-child(2) { width: 85%; animation-delay: 0.15s; }
+.citta-attesa-righe span:nth-child(3) { width: 60%; animation-delay: 0.3s; }
+@keyframes citta-pulsa { to { opacity: 0.4; } }
+
+.citta-intro {
+  margin: 0 0 12px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* L'indice: i capitoli come etichette, in una fila che si scorre di lato */
+.citta-indice {
+  display: flex;
+  gap: 8px;
+  margin: 18px -20px;
+  padding: 0 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.citta-indice::-webkit-scrollbar { display: none; }
+.citta-indice button {
+  flex: none;
+  white-space: nowrap;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1.5px solid var(--cemento);
+  border-radius: 18px;
+  background: none;
+  color: var(--nero);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Le foto della guida: grandi, si scorrono di lato */
+.citta-foto {
+  display: flex;
+  gap: 10px;
+  margin: 0 -20px 8px;
+  padding: 0 20px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 20px;
+  scrollbar-width: none;
+}
+.citta-foto::-webkit-scrollbar { display: none; }
+.citta-foto li {
+  flex: none;
+  scroll-snap-align: start;
+}
+.citta-foto button {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+}
+.citta-foto img {
+  display: block;
+  width: 240px;
+  height: 170px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--fondo);
+  animation: citta-sfuma 0.8s ease-out both;
+}
+
+/* I capitoli */
+.citta-capitoli {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.citta-capitoli > li {
+  border-top: 1px solid var(--linea);
+  scroll-margin-top: 64px;        /* arrivandoci dall'indice, non finisce sotto la barra in alto */
+}
+.citta-capitolo {
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.citta-capitolo-titolo {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 700;
+  transition: color 0.3s;
+}
+.citta-capitolo[aria-expanded="true"] .citta-capitolo-titolo {   /* il capitolo aperto: il titolo si accende */
+  color: var(--rosso-testo);
+}
+/* la freccia gira come nelle Prenotazioni: giù chiuso, su aperto */
+.citta-capitolo > svg:last-child {
+  transform: rotate(90deg);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  color: var(--grafite);
+}
+.citta-capitolo[aria-expanded="true"] > svg:last-child {
+  transform: rotate(-90deg);
+}
+
+.citta-testo {
+  padding: 0 0 18px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.citta-testo p {
+  margin: 0 0 10px;
+}
+.citta-testo h4 {
+  margin: 16px 0 6px;
+  font-size: 15px;
+  color: var(--rosso-testo);
+}
+
+.citta-fonte {
+  margin: 18px 0 70px;            /* in fondo: spazio per l'onda della barra */
+  color: var(--grafite);
+  font-size: 12px;
+}
+.citta-fonte a {
+  color: inherit;
+}
+
+/* ---------- La foto a tutto schermo ---------- */
+.citta-grande {
+  position: fixed;
+  inset: 0;
+  z-index: 1800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.9);
+  cursor: zoom-out;
+  animation: citta-sfuma 0.3s ease-out both;
+}
+.citta-grande img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 10px;
+  animation: citta-ingrandisci 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.citta-grande.via {
+  animation: citta-svanisce 0.25s ease-in forwards;
+}
+@keyframes citta-ingrandisci { from { transform: scale(0.85); opacity: 0; } }
+@keyframes citta-svanisce { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .citta-copertina img, .citta-etichetta, .citta-titolo, .citta-entra, .citta-foto img,
+  .citta-grande, .citta-grande img, .citta-attesa-righe span { animation: none; }
+  .citta-grande.via { animation: citta-svanisce 1ms forwards; }
+}

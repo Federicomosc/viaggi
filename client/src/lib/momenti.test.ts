@@ -29,6 +29,11 @@ test("oggi conta l'ora: dopo il check-in delle 14 il prossimo è un altro", () =
 });
 
 test("senza ora vale tutto il giorno", () => {
-  const altro = momenti([p(4, "altro", "2027-04-13", null)]);
-  assert.equal(daVenire(altro, "2027-04-13", "23:00").length, 1);
+  const senzaOra = momenti([p(4, "treno", "2027-04-13", null)]);
+  assert.equal(daVenire(senzaOra, "2027-04-13", "23:00").length, 1);
+});
+
+test("un 'altro' senza ora (eSIM, patente) non passa davanti al volo", () => {
+  const giorno = momenti([p(5, "altro", "2027-04-11", null), volo]);
+  assert.equal(cosa(daVenire(giorno, "2027-04-01", "09:00")[0]), "1");
 });

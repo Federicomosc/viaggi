@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, useOutletContext } from "react-router";
-import type { Activity, Booking, Categoria, Trip } from "../lib/types";
+import { useLocation, useNavigate } from "react-router";
+import { useViaggio } from "../lib/viaggio";
+import type { Activity, Booking, Categoria, Stop } from "../lib/types";
+import CalendarioCitta from "../components/CalendarioCitta";
 import Icona, { type NomeIcona } from "../components/Icona";
 import { elencoGiorni, giorniTra, giornoLungo, giornoSettimana, oggi, oraAdesso } from "../lib/date";
 import { carica, elimina, invia, useModulo } from "../lib/api";
 import CampoLuogo from "../components/CampoLuogo";
+import Scende, { Apre } from "../components/Scende";
 import Consigli from "../components/Consigli";
 import type { Punto } from "../lib/mappa";
 import "./Activities.css";
 import MappaGiorno from "../components/MappaGiorno";
 import { useLargo } from "../lib/useLargo";
+import { eliminaConAnnulla } from "../lib/avvisi";
+import { indicazioni } from "../lib/posti";
 
 // Le parti della giornata. Un'attività va nella parte in cui cade la sua ora:
 // "09:30" è tra "00:00" e "12:00", quindi Mattina.
@@ -29,7 +34,7 @@ const CATEGORIE: { categoria: Categoria; nome: string; icona: NomeIcona }[] = [
 ];
 
 function Activities() {
-  const trip = useOutletContext<Trip>();
+  const trip = useViaggio();
   const giorni = elencoGiorni(trip.start, trip.end);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [hotels, setHotels] = useState<Booking[]>([]);   // per la riga "Notte" in fondo alla sera
@@ -45,6 +50,8 @@ function Activities() {
   });
   // in quale parte è aperto il modulo; dalla fila "Aggiungi" della Panoramica è già aperto nella Mattina
   const [aggiungo, setAggiungo] = useState<string | null>(location.state?.aggiungi ? PARTI[0].nome : null);
+  const [chiudo, setChiudo] = useState(false);   // il modulo sta risalendo (poi sparisce)
+  const daHome = useRef(!!location.state?.aggiungi);   // aperto dalla Home: Annulla ti riporta lì
   const [aperta, setAperta] = useState<number | null>(null);       // l'attività aperta (id)
   const [modifico, setModifico] = useState<number | null>(null);   // l'attività che sto modificando (id)
   // I campi del modulo, con gli stessi nomi che usa il server
@@ -55,6 +62,13 @@ function Activities() {
   const [coord, setCoord] = useState<{ lat: number; lng: number } | null>(null);
   const [citta, setCitta] = useState<Punto[]>([]);   // le città del percorso, per cercare i posti vicino a dove sei
   const striscia = useRef<HTMLDivElement>(null);
+  const [stops, setStops] = useState<Stop[]>([]);   // le città, per i colori del calendario
+  // Settimana (la striscia) o Mese (il calendario): la scelta resta anche cambiando pagina
+  const [mese, setMese] = useState(() => localStorage.getItem("programma-vista") !== "settimana");
+  function scegliVista(m: boolean) {
+    setMese(m);
+    localStorage.setItem("programma-vista", m ? "mese" : "settimana");
+  }
 
   // Quello che chiede la Panoramica vale una volta: se ricarichi la pagina, il modulo non si riapre
   useEffect(() => {
@@ -64,8 +78,9 @@ function Activities() {
   useEffect(() => {
     carica(`/api/trips/${trip.id}/activities`).then(setActivities);
     carica(`/api/trips/${trip.id}/bookings`).then((data: Booking[]) => setHotels(data.filter((b) => b.type === "hotel")));
+    carica(`/api/trips/${trip.id}/stops`).then(setStops);
     carica(`/api/trips/${trip.id}/mappa?cerca=0`).then((d: { punti: Punto[] }) => setCitta(d.punti.filter((p) => p.tipo === "citta")));
-  }, [trip.id]);
+  }, [trip.id, trip.cambiato]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
   const cittaDelGiorno = citta.find((c) => c.data <= giorno && giorno <= (c.fine ?? c.data)) ?? null;
 
   // Nei viaggi lunghi la striscia esce dallo schermo:
@@ -74,7 +89,7 @@ function Activities() {
     striscia.current
       ?.querySelector('[aria-pressed="true"]')
       ?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [giorno]);
+  }, [giorno, mese]);
 
   function scegliGiorno(g: string) {
     setGiorno(g);
@@ -84,6 +99,7 @@ function Activities() {
 
   // Apro il modulo in una parte, con l'ora già messa (si può cambiare)
   function apriModulo(nome: string, ora: string) {
+    setChiudo(false);
     setAggiungo(nome);
     setModifico(null);
     setValori({ ...vuoto, time: ora });
@@ -94,6 +110,7 @@ function Activities() {
   // Apro il modulo su un'attività che c'è già, con dentro i suoi valori.
   // ?? "": dove il valore manca (null) metto un campo vuoto
   function apriModifica(a: Activity) {
+    setChiudo(false);
     setModifico(a.id);
     setAggiungo(null);
     setValori({
@@ -123,15 +140,35 @@ function Activities() {
         (a.date + (a.time ?? "99:99")).localeCompare(b.date + (b.time ?? "99:99"))
       )
     );
-    setAggiungo(null);   // chiudo il modulo
-    setModifico(null);
+    chiudiModulo();
     setAperta(null);
   }
 
-  async function handleDelete(a: Activity) {
-    if (!confirm(`Eliminare "${a.title}"?`)) return;
-    if (!(await elimina(`/api/activities/${a.id}`))) return;
-    setActivities((prima) => prima.filter((x) => x.id !== a.id));
+  // Chiudo il modulo: prima giù la tastiera, poi il modulo risale piano (components/Scende) e solo alla fine sparisce
+  function chiudiModulo() {
+    daHome.current = false;
+    setChiudo(true);
+  }
+  function annulla() {
+    if (daHome.current) {   // aperto dalla Home: torni alla Home
+      daHome.current = false;
+      navigate(-1);
+      return;
+    }
+    chiudiModulo();
+  }
+  function fineChiusura() {
+    setAggiungo(null);
+    setModifico(null);
+    setChiudo(false);
+  }
+
+  function handleDelete(a: Activity, bottone?: Element) {
+    eliminaConAnnulla(`Eliminata "${a.title}"`,
+      () => setActivities((prima) => prima.filter((x) => x.id !== a.id)),
+      () => setActivities((prima) => [...prima, a].sort((x, y) =>
+        (x.date + (x.time ?? "99:99")).localeCompare(y.date + (y.time ?? "99:99")))),
+      () => elimina(`/api/activities/${a.id}`), bottone);
   }
 
   const delGiorno = activities.filter((a) => a.date === giorno);
@@ -199,11 +236,19 @@ function Activities() {
             </button>
             {modifico === a.id
               ? modulo(a.title, (a.time ?? "") >= "18:00")
-              : aperta === a.id && (
-                  <div className="azioni">
-                    <button className="modifica" onClick={() => apriModifica(a)}>Modifica</button>
-                    <button onClick={() => handleDelete(a)}>Elimina attività</button>
-                  </div>
+              : (
+                  <Apre aperta={aperta === a.id}>
+                    <div className="azioni">
+                      {/* Le coordinate se l'hai scelto dalla ricerca, se no nome + luogo scritti a mano */}
+                      {(a.lat !== null && a.lng !== null) || a.place ? (
+                        <a className="portami" href={indicazioni(a.lat !== null && a.lng !== null ? { lat: a.lat, lng: a.lng } : `${a.title}, ${a.place}`)} target="_blank" rel="noreferrer">
+                          <Icona nome="luogo" size={16} /> Portami lì
+                        </a>
+                      ) : null}
+                      <button className="modifica" onClick={() => apriModifica(a)}>Modifica</button>
+                      <button onClick={(e) => handleDelete(a, e.currentTarget)}>Elimina</button>
+                    </div>
+                  </Apre>
                 )}
           </li>
         ))}
@@ -214,10 +259,12 @@ function Activities() {
   // esempio: il testo grigio nel titolo; sera: se mostrare "come torni in hotel"
   function modulo(esempio: string, sera: boolean) {
     return (
+      <Scende via={chiudo} onFine={fineChiusura} porta>
       <form className="trip-form modulo" onSubmit={handleSave}>
         <label>
           Cosa fai?
-          <input {...campo("title")} placeholder={esempio} required autoFocus />
+          {/* niente autoFocus: aprendo il modulo lo vedi tutto, la tastiera arriva solo quando tocchi un campo */}
+          <input {...campo("title")} placeholder={esempio} required />
         </label>
         <fieldset className="categorie">
           <legend>Che cos'è?</legend>
@@ -281,11 +328,12 @@ function Activities() {
         )}
         <div className="modulo-bottoni">
           <button type="submit">Salva</button>
-          <button type="button" className="secondario" onClick={() => { setAggiungo(null); setModifico(null); }}>
+          <button type="button" className="secondario" onClick={annulla}>
             Annulla
           </button>
         </div>
       </form>
+      </Scende>
     );
   }
   return (
@@ -293,6 +341,20 @@ function Activities() {
       {/* Sul computer (da 1200 px) la mappa del giorno a destra */}
       {largo && <aside className="pannello-destra"><MappaGiorno tripId={trip.id} giorno={giorno} /></aside>}
       <section className="sezione sezione-giorni">
+        <div className="vista-giorni">
+          <button aria-pressed={!mese} onClick={() => scegliVista(false)}>Settimana</button>
+          <button aria-pressed={mese} onClick={() => scegliVista(true)}>Mese</button>
+        </div>
+        {mese ? (
+          <CalendarioCitta
+            giorni={giorni}
+            stops={stops}
+            hotels={hotels}
+            scelto={giorno}
+            conAttivita={(g) => activities.some((a) => a.date === g)}
+            onScegli={scegliGiorno}
+          />
+        ) : (
         <div className="giorni" ref={striscia}>
           {giorni.map((g) => (
             <button
@@ -310,6 +372,7 @@ function Activities() {
             </button>
           ))}
         </div>
+        )}
 
         <div className="giorno-titolo">
           <h2>{giornoLungo(giorno)}</h2>

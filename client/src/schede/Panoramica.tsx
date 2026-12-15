@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useOutletContext } from "react-router";
-import type { Activity, Booking, ChecklistItem, Stop, Trip } from "../lib/types";
+import { Link } from "react-router";
+import { useViaggio } from "../lib/viaggio";
+import type { Activity, Booking, ChecklistItem, Stop } from "../lib/types";
 import Icona, { type NomeIcona } from "../components/Icona";
 import Percorso from "../components/Percorso";
 import Insieme from "../components/Insieme";
 import Consigli from "../components/Consigli";
+import GuideCitta from "../components/GuideCitta";
 import { giorniTra, giornoBreve, giornoDopo, giornoENumero, giornoLungo, notti, oggi, oraAdesso } from "../lib/date";
 import { daVenire, momenti } from "../lib/momenti";
 import { carica } from "../lib/api";
@@ -18,16 +20,16 @@ type Dati = { bookings: Booking[]; activities: Activity[]; items: ChecklistItem[
 
 // La fila "Aggiungi": un tocco e sei nel modulo giusto, già aperto
 const AGGIUNTE: { nome: string; icona: NomeIcona; dove: string; aggiungi?: string }[] = [
-  { nome: "Volo", icona: "volo", dove: "../prenotazioni", aggiungi: "volo" },
-  { nome: "Hotel", icona: "hotel", dove: "../prenotazioni", aggiungi: "hotel" },
-  { nome: "Treno", icona: "treno", dove: "../prenotazioni", aggiungi: "treno" },
-  { nome: "Attività", icona: "calendario", dove: "../programma", aggiungi: "attività" },
-  { nome: "Spesa", icona: "soldi", dove: "../spese/nuova" },
-  { nome: "Documento", icona: "documento", dove: "../altro/documenti" },
+  { nome: "Volo", icona: "volo", dove: "prenotazioni", aggiungi: "volo" },
+  { nome: "Hotel", icona: "hotel", dove: "prenotazioni", aggiungi: "hotel" },
+  { nome: "Treno", icona: "treno", dove: "prenotazioni", aggiungi: "treno" },
+  { nome: "Attività", icona: "calendario", dove: "programma", aggiungi: "attività" },
+  { nome: "Spesa", icona: "soldi", dove: "spese/nuova" },
+  { nome: "Documento", icona: "documento", dove: "altro/documenti" },
 ];
 
 function Panoramica() {
-  const trip = useOutletContext<Trip>();
+  const trip = useViaggio();
   const [dati, setDati] = useState<Dati | null>(null);   // null = sto ancora caricando
   const largo = useLargo();
   const [stops, setStops] = useState<Stop[]>([]);       // a parte: il Percorso le può cambiare
@@ -41,7 +43,7 @@ function Panoramica() {
         setDati({ bookings, activities, items });
         setStops(stops);
       });
-  }, [trip.id]);
+  }, [trip.id, trip.cambiato]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
 
   async function copia(codice: string) {
     if (await copiaCodice(codice)) {
@@ -179,7 +181,7 @@ function Panoramica() {
           <div className="sezione-testa">
             <h2>Il prossimo</h2>
           </div>
-          <Link to="../prenotazioni" className="vuota">
+          <Link to={`/trips/${trip.id}/prenotazioni`} className="vuota">
             <Icona nome="piu" size={18} />
             Aggiungi un volo, un hotel o un treno
           </Link>
@@ -195,7 +197,7 @@ function Panoramica() {
         </div>
         <div className="aggiunte">
           {AGGIUNTE.map((a) => (
-            <Link key={a.nome} to={a.dove} state={a.aggiungi && { aggiungi: a.aggiungi }} className="aggiunta">
+            <Link key={a.nome} to={`/trips/${trip.id}/${a.dove}`} state={{ aggiungi: a.aggiungi, da: "home" }} className="aggiunta">
               <Icona nome={a.icona} size={28} />
               {a.nome}
             </Link>
@@ -213,6 +215,7 @@ function Panoramica() {
   const percorso = (
     <>
       <Percorso bookings={dati.bookings} stops={stops} setStops={setStops} />
+      <GuideCitta stops={stops} />
     </>
   );
   const daSistemareSez = (
@@ -232,7 +235,7 @@ function Panoramica() {
             {problemi.map((p) => (
               <li key={p.titolo + p.dettaglio}>
                 {/* state: un messaggio per la scheda che si apre (qui, quale giorno mostrare) */}
-                <Link to={`../${p.scheda}`} state={{ giorno: p.giorno }} className="problema">
+                <Link to={`/trips/${trip.id}/${p.scheda}`} state={{ giorno: p.giorno }} className="problema">
                   <span className="problema-icona">
                     <Icona nome={p.icona} />
                   </span>

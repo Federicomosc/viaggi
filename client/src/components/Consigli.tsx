@@ -2,7 +2,7 @@
 // presi da Wikipedia (lib/posti.ts). Ognuno si salva nelle Idee o si mette subito nel programma.
 // Sta nella Panoramica e in fondo a ogni giorno del Programma
 import { useEffect, useState } from "react";
-import { useOutletContext } from "react-router";
+import { useViaggioSeCe } from "../lib/viaggio";
 import { carica, invia } from "../lib/api";
 import { elencoGiorni } from "../lib/date";
 import { centroDelGiorno, giornoVicino, type Punto } from "../lib/mappa";
@@ -19,7 +19,7 @@ type Props = {
 };
 
 export default function Consigli({ giorno, titolo, onAggiunta, viaggio }: Props) {
-  const contesto = useOutletContext<Trip | undefined>();
+  const contesto = useViaggioSeCe();
   const trip = viaggio ?? contesto!;
   const giorni = elencoGiorni(trip.start, trip.end);
   const [punti, setPunti] = useState<Punto[] | null>(null);

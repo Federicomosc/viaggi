@@ -5,10 +5,12 @@
 // =============================================================
 import { useEffect, useRef, useState } from "react";
 import type { Allegato, Booking, Member } from "../lib/types";
+import { useViaggioSeCe } from "../lib/viaggio";
 import { giornoBreve } from "../lib/date";
 import { apriFile, carica, elimina, inviaFile } from "../lib/api";
 import Icona from "./Icona";
 import "./Allegati.css";
+import { avvisa, conferma } from "../lib/avvisi";
 
 const MASSIMO = 4 * 1024 * 1024;
 
@@ -29,7 +31,7 @@ async function rimpicciolisci(file: File): Promise<{ dati: Blob; nome: string }>
 async function mandaFile(file: File, tripId: number, bookingId: number | null) {
   const { dati, nome } = await rimpicciolisci(file).catch(() => ({ dati: file as Blob, nome: file.name }));
   if (dati.size > MASSIMO) {
-    alert("Il file è troppo grande: massimo 4 MB");
+    avvisa("Il file è troppo grande: massimo 4 MB");
     return false;
   }
   const dove = `/api/trips/${tripId}/allegati?nome=${encodeURIComponent(nome)}${bookingId ? `&prenotazione=${bookingId}` : ""}`;
@@ -37,7 +39,7 @@ async function mandaFile(file: File, tripId: number, bookingId: number | null) {
 }
 
 async function togliFile(a: Allegato) {
-  if (!confirm(`Togliere "${a.nome}"? Sparisce per tutti quelli del viaggio.`)) return false;
+  if (!(await conferma(`Togliere "${a.nome}"? Sparisce per tutti quelli del viaggio.`, "Togli"))) return false;
   return elimina(`/api/allegati/${a.id}`, "Non sono riuscito a toglierlo. Riprova.");
 }
 
@@ -151,11 +153,12 @@ export function Documenti({ tripId }: { tripId: number }) {
   const [prenotazioni, setPrenotazioni] = useState<Booking[]>([]);
   const [persone, setPersone] = useState<Member[]>([]);
   const ricarica = () => carica(`/api/trips/${tripId}/allegati`).then(setLista);
+  const cambiato = useViaggioSeCe()?.cambiato;   // qualcuno ha modificato il viaggio: dati freschi
   useEffect(() => {
     carica(`/api/trips/${tripId}/allegati`).then(setLista);
     carica(`/api/trips/${tripId}/bookings`).then(setPrenotazioni);
     carica(`/api/trips/${tripId}/members`).then(setPersone);
-  }, [tripId]);
+  }, [tripId, cambiato]);
   if (!lista) return null;
 
   const delViaggio = lista.filter((a) => a.booking_id === null);

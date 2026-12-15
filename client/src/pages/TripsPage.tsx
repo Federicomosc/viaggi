@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { Profilo, Trip } from "../lib/types";
 import Logo from "../components/Logo";
 import Icona from "../components/Icona";
+import { Apre } from "../components/Scende";
 import Copertina from "../components/Copertina";
 import CampiViaggio from "../components/CampiViaggio";
 import { oggi, periodo, durata, giorni, giorniTra } from "../lib/date";
@@ -86,7 +87,7 @@ function TripsPage({ profilo }: { profilo: Profilo | null }) {
           </Link>
         </header>
 
-        {showForm && (
+        <Apre aperta={showForm}>
           <form className="trip-form modulo nuovo" onSubmit={handleSubmit}>
             <CampiViaggio modulo={modulo} />
             <div className="modulo-bottoni">
@@ -94,7 +95,7 @@ function TripsPage({ profilo }: { profilo: Profilo | null }) {
               <button type="button" className="secondario" onClick={() => { modulo.setValori(vuoto); setShowForm(false); }}>Annulla</button>
             </div>
           </form>
-        )}
+        </Apre>
 
         {profilo && <p className="saluto">Ciao {profilo.nome}</p>}
         <h1>I miei viaggi</h1>

@@ -69,14 +69,27 @@
 }
 
 .prenotazione-ora {
-  width: 52px;
+  width: 66px;                    /* ci sta "08:00" (cifre larghe, tnum) senza toccare il tipo accanto */
   flex-shrink: 0;
   font-family: var(--titoli);
   font-size: 16px;
   line-height: 1.4;
+  white-space: nowrap;
 }
 
 /* La prossima prenotazione: l'ora in rosso */
+/* Riga senza orario: al posto dell'ora, l'icona del tipo in un tondo */
+.prenotazione-icona > span {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--fondo);
+  color: var(--nero);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .prenotazione-ora-rossa {
   color: var(--rosso-testo);
 }
@@ -90,10 +103,26 @@
 /* "Volo", "Hotel, check-in": piccolo, con l'icona davanti */
 .prenotazione-tipo {
   display: flex;
+  flex-wrap: wrap;                /* "Da prenotare" va sotto intero, invece di spezzare "check-in" */
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 700;
+}
+
+/* La freccina a destra del testo: punta giù, e su quando la prenotazione è aperta */
+.prenotazione-apri {
+  flex: none;
+  margin-left: auto;
+  align-self: center;
+  display: flex;
+  color: var(--grafite);
+  transform: rotate(90deg);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.prenotazione-corpo[aria-expanded="true"] .prenotazione-apri {
+  transform: rotate(-90deg);
 }
 
 .il-prossimo {
@@ -101,13 +130,27 @@
   color: var(--rosso-testo);
 }
 
+/* Al massimo due righe, poi "…": i titoli lunghi non allungano la riga.
+   Toccando la prenotazione (riga aperta) si legge tutto */
 .prenotazione-titolo {
   margin-top: 3px;
   font-size: 16px;
   font-weight: 700;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.prenotazione-corpo[aria-expanded="true"] .prenotazione-titolo {
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
 }
 
 .prenotazione-dettaglio {
+  margin-top: 2px;
   font-size: 13px;
   color: var(--grafite);
 }
@@ -115,7 +158,7 @@
 /* Il codice, dietro ai puntini come il tagliando di un biglietto: si tocca per copiarlo */
 .prenotazione-codice {
   flex-shrink: 0;
-  width: 92px;                    /* fissa: "Copia" e "Copiato!" non la fanno ballare */
+  width: 88px;                    /* fissa: "Copia" e "Copiato!" non la fanno ballare */
   padding: 0 0 0 12px;
   border: none;
   border-left: 2px dotted var(--nero);
@@ -139,10 +182,13 @@
 }
 
 .prenotazione-codice .codice {
+  max-width: 100%;
   font-family: var(--titoli);
   font-size: 13px;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  white-space: nowrap;            /* il codice tutto su una riga; se proprio non ci sta, "…" (si copia intero) */
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ---------- Manca l'hotel ---------- */
@@ -212,7 +258,57 @@
 /* I biglietti sotto la prenotazione, allineati al testo (dopo la colonna dell'ora) */
 .riga-allegati {
   margin-top: -4px;
-  padding: 0 0 12px 64px;
+  padding: 0 0 12px 78px;         /* 66 dell'ora + 12 di spazio */
+}
+
+/* Il link alla prenotazione online: una riga di testo grigia, non una pillola.
+   Un nome di sito lungo finisce con "…" invece di allargare tutto */
+.riga-allegati .allegato-link {
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  color: var(--grafite);
+  font-size: 13px;
+}
+
+/* "Allega biglietto" sotto la riga aperta: testo semplice, come il link */
+.riga-allegati .allegato-nuovo {
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  font-size: 14px;
+  animation: riga-apri 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* I bottoni della riga aperta: allineati al testo, sotto i biglietti */
+.riga-voce > .azioni {
+  height: 44px;
+  justify-content: flex-start;
+  padding: 0 0 8px 66px;          /* 66 + i 12 del bottone = dove comincia il testo */
+  overflow: hidden;
+  animation: riga-apri 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Quando apri una prenotazione, quello che compare sotto scende piano
+   (da altezza zero alla sua), e le righe sotto scivolano giù con lui */
+@keyframes riga-apri {
+  from { height: 0; padding-bottom: 0; opacity: 0; }
+}
+/* E quando la chiudi risalgono piano, al contrario */
+.riga-voce > .azioni.chiude,
+.riga-allegati.chiude .allegato-nuovo {
+  animation: riga-chiudi 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;   /* piano all'inizio e alla fine */
+}
+@keyframes riga-chiudi {
+  to { height: 0; padding-bottom: 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .riga-allegati .allegato-nuovo,
+  .riga-voce > .azioni,
+  .riga-voce > .azioni.chiude,
+  .riga-allegati.chiude .allegato-nuovo { animation: none; }
 }
 
 .riga-allegati:empty {
@@ -222,12 +318,9 @@
 /* ---------- Da prenotare ---------- */
 
 /* L'etichetta accanto al tipo, come "Il prossimo" */
+/* Solo testo colorato, come "Il prossimo": niente riquadro tratteggiato */
 .da-prenotare {
-  padding: 1px 6px;
-  border: 1px dashed var(--rosso-testo);
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
   color: var(--rosso-testo);
 }
 
@@ -242,6 +335,87 @@
   height: 26px;
   border: 2px solid var(--nero);
   border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--su-rosso);
+  transition: background 0.25s, border-color 0.25s;
+}
+.spunta-vuota path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;           /* la spunta c'è, ma ancora "non disegnata" */
+}
+
+/* 1. Appena tocchi: il cerchio si riempie col colore d'accento con un piccolo salto,
+      e la spunta si disegna come un tratto di penna */
+.spunta-piena {
+  border-color: var(--rosso);
+  background: var(--rosso);
+  animation: spunta-salto 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.spunta-piena path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.35s 0.12s ease-out;
+}
+@keyframes spunta-salto {
+  40% { transform: scale(1.25); }
+}
+
+/* 2. Poi la colonna del cerchio si restringe verso destra: la riga a pallini (il suo bordo) scorre
+      a destra e chiude il cerchio, e intanto il testo si allarga davvero, parola per parola, nello spazio
+      che si libera. Il contenuto resta fermo contro il bordo destro, così la riga gli passa sopra */
+.segnata .prenotazione-spunta,
+.svela .prenotazione-spunta {
+  align-items: flex-end;
+  overflow: hidden;
+}
+.segnata .spunta-vuota,
+.svela .spunta-vuota {
+  flex: none;
+  margin-right: 25px;             /* (76 - 26) / 2: il cerchio resta dov'era, al centro della colonna */
+}
+.segnata .prenotazione-spunta .piccolo,
+.svela .prenotazione-spunta .piccolo {
+  flex: none;
+  width: 76px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.segnata .prenotazione-spunta {
+  animation: colonna-chiudi 0.45s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+/* larghezza zero, e il margine negativo si mangia anche lo spazio tra testo e colonna:
+   quando la colonna sparisce davvero (prenotazione salvata) non si muove più niente */
+@keyframes colonna-chiudi {
+  80% { opacity: 1; }
+  to { width: 0; padding-left: 0; margin-left: -14px; opacity: 0; }
+}
+/* intanto "Da prenotare" sfuma */
+.segnata .da-prenotare {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+/* Al contrario, quando torna "da prenotare" (Booking.tsx, segna): la colonna nasce larga zero
+   e si apre verso sinistra, la riga a pallini scopre il cerchio, il testo si stringe man mano */
+.svela .prenotazione-spunta {
+  animation: colonna-chiudi 0.45s cubic-bezier(0.65, 0, 0.35, 1) reverse both;
+}
+.svela .da-prenotare {
+  animation: appare 0.3s 0.2s both;
+}
+@keyframes appare {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spunta-piena, .segnata .prenotazione-spunta, .svela .prenotazione-spunta, .svela .da-prenotare { animation: none; }
+  .spunta-piena path { transition: none; }
 }
 @media (hover: hover) {
   .prenotazione-spunta:hover .spunta-vuota { border-color: var(--rosso); background: color-mix(in srgb, var(--rosso) 15%, transparent); }

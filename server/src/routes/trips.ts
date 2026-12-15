@@ -59,6 +59,16 @@ tripsRouter.get("/trips", async (_req, res) => {
 // -------------------------------------------------------------
 //  LEGGI UNO: un viaggio dato il suo id
 // -------------------------------------------------------------
+// Quando è cambiato il viaggio l'ultima volta, e da chi: il telefono lo chiede ogni pochi secondi
+// e, se l'ha cambiato qualcun altro, ricarica i dati (TripDetailPage). Una domanda piccola e veloce.
+tripsRouter.get("/trips/:id/cambiato", async (_req, res) => {
+  const r = await una<{ cambiato: Date; cambiato_da: string | null; nome: string | null }>(
+    `SELECT t.cambiato, t.cambiato_da, u.nome FROM trips t LEFT JOIN utenti u ON u.uid = t.cambiato_da WHERE t.id = ?`,
+    res.locals.viaggio.id
+  );
+  res.json({ cambiato: r!.cambiato, tu: r!.cambiato_da === res.locals.utente.uid, nome: r!.nome });
+});
+
 tripsRouter.get("/trips/:id", async (req, res) => {
   const trip = await trovaViaggio(Number(req.params.id));
   res.json({ ...trip, sei_creatore: res.locals.viaggio.seiCreatore });
