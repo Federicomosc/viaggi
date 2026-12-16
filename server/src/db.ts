@@ -19,6 +19,9 @@ if (!process.env.DATABASE_URL) {
 
 // Un gruppo di collegamenti aperti, riusati da una richiesta all'altra
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+// Neon chiude ogni tanto i collegamenti fermi: senza questo, l'errore spegnerebbe tutto il server.
+// Il collegamento rotto lo butta via il pool da solo, e la prossima richiesta ne apre uno nuovo
+pool.on("error", (e) => console.warn("Collegamento al database caduto (ne apro un altro):", e.message));
 
 // "... WHERE a = ? AND b = ?" → "... WHERE a = $1 AND b = $2" (Postgres li numera)
 function numera(sql: string) {
