@@ -256,7 +256,18 @@
   }
   /* I pezzi che sul telefono galleggiano sopra la cartina: qui stanno in fila nel pannello */
   html .mappa-spazio { display: contents; }
-  html .mappa-cartina { position: relative; inset: auto; grid-column: 2; grid-row: 1 / -1; }
+  /* Le colonne del telefono (barra in alto, foglio in basso) qui non servono: i pezzi stanno in fila nel pannello */
+  html .mappa-sopra, html .mappa-barra, html .mappa-apre, html .mappa-apre-dentro { display: contents; }
+  html .mappa-quando, html .mappa-maniglia { display: none; }
+  html .mappa-foglio { grid-column: 1; grid-row: 5; min-height: 0; display: flex; flex-direction: column; padding: 12px 0 16px; gap: 12px; }
+  html .mappa-foglio-testa { padding: 0 16px; }
+  html .mappa-foglio-titolo { display: flex; align-items: baseline; gap: 8px; }
+  html .mappa-foglio-titolo span { color: var(--grafite); font-size: 13px; }
+  html .mappa-foglio .mappa-azioni { padding: 10px 0 0; }
+  html .mappa-foglio .mappa-azione { background: var(--fondo); box-shadow: none; }
+  html .mappa-tappa-giorni { flex-wrap: wrap; }   /* la colonna è stretta: i giorni vanno a capo invece di tagliarsi */
+  html .mappa-foglio .mappa-azione.principale { background: var(--rosso); }
+  html .mappa-cartina.maplibregl-map { position: relative; inset: auto; grid-column: 2; grid-row: 1 / -1; }
   html .mappa-cerca { position: static; grid-column: 1; grid-row: 1; padding: 16px 16px 8px; }
   html .mappa-filtri { position: static; grid-column: 1; grid-row: 2; flex-wrap: wrap; overflow: visible; padding: 0 16px 8px; }
   html .mappa-giorni { grid-column: 1; grid-row: 3; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }

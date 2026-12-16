@@ -2,7 +2,7 @@
 // Test delle risposte di Nominatim e Wikipedia trasformate in posti: si lanciano con `npm test` (cartella client/)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { categoriaDa, daHotPepper, daNominatim, daWikipedia, fotoCommons, romaji, suGoogleMaps } from "./posti.ts";
+import { categoriaDa, daHotPepper, daNominatim, daPhoton, daWikipedia, fotoCommons, romaji, suGoogleMaps } from "./posti.ts";
 
 const r = (name: string | undefined, type: string, address: object) => ({ lat: "35.69", lon: "139.7", name, type, address });
 
@@ -113,4 +113,14 @@ test("la foto senza Wikipedia: Wikidata e il file di Commons; una categoria di C
 test("Google Maps: cerca il posto per nome e zona", () => {
   assert.equal(suGoogleMaps({ nome: "Toyama Park", zona: "Shinjuku, Tokyo" }), "https://www.google.com/maps/search/?api=1&query=Toyama%20Park%2C%20Shinjuku%2C%20Tokyo");
   assert.equal(suGoogleMaps({ nome: "西戸山公園", zona: null }), "https://www.google.com/maps/search/?api=1&query=%E8%A5%BF%E6%88%B8%E5%B1%B1%E5%85%AC%E5%9C%92");
+});
+
+test("Photon: nome, zona senza doppioni, coordinate, area solo per le città", () => {
+  const f = (properties: object) => ({ geometry: { coordinates: [135.5, 34.7] as [number, number] }, properties });
+  assert.deepEqual(daPhoton(f({ name: "Ichiran", osm_key: "amenity", osm_value: "restaurant", district: "Namba", city: "Osaka", country: "Japan" })), {
+    nome: "Ichiran", zona: "Namba, Osaka", tipo: "Ristorante", lng: 135.5, lat: 34.7,
+  });
+  // extent di Photon: ovest, nord, est, sud → la nostra area [[sud, ovest], [nord, est]]
+  assert.deepEqual(daPhoton(f({ name: "Kyoto", osm_key: "place", osm_value: "city", country: "Japan", extent: [135.5, 35.3, 135.9, 34.9] }))?.area, [[34.9, 135.5], [35.3, 135.9]]);
+  assert.equal(daPhoton(f({ osm_key: "amenity" })), null);
 });

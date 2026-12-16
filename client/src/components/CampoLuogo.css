@@ -126,3 +126,10 @@
   color: var(--rosso-testo);
   font-size: 12px;
 }
+
+/* I posti già nel viaggio: la stella, sul colore d'accento */
+.campo-luogo .campo-luogo-nostro {
+  background: var(--rosso);
+  color: var(--su-rosso);
+  font-size: 15px;
+}

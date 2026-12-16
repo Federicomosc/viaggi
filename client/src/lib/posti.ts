@@ -389,3 +389,45 @@ export function disegnoDi(tipo: string | null | undefined): "cibo" | "visita" | 
   const c = categoriaDa(tipo);
   return c === "altro" ? "luogo" : c;
 }
+
+// ---------- Photon: i suggerimenti mentre scrivi ----------
+// Photon (komoot) usa gli stessi dati di OpenStreetMap ma, a differenza di Nominatim, permette una domanda
+// a ogni lettera e capisce i nomi a metà ("fushimi ina" → Fushimi Inari-taisha). Nomi in inglese.
+// shortcut: il Photon pubblico è gratis per un uso leggero; con tanti utenti, uno nostro o a pagamento
+type RisultatoPhoton = {
+  geometry: { coordinates: [number, number] };
+  properties: {
+    name?: string; osm_key?: string; osm_value?: string; type?: string;
+    district?: string; locality?: string; city?: string; county?: string; state?: string; country?: string;
+    extent?: [number, number, number, number];   // ovest, nord, est, sud
+  };
+};
+
+// Una risposta di Photon → il nostro Posto (senza nome non serve)
+export function daPhoton({ geometry, properties: p }: RisultatoPhoton): Posto | null {
+  if (!p.name) return null;
+  const zona = [p.district ?? p.locality, p.city ?? p.county ?? p.state, p.city ? null : p.country].filter((x) => x && x !== p.name);
+  const luogo = p.osm_key === "place" || p.osm_key === "boundary";
+  return {
+    nome: p.name,
+    zona: [...new Set(zona)].join(", ") || null,
+    tipo: TIPI[p.osm_value ?? ""] ?? TIPI[p.type ?? ""] ?? null,
+    lng: geometry.coordinates[0],
+    lat: geometry.coordinates[1],
+    ...(luogo && p.extent ? { area: [[p.extent[3], p.extent[0]], [p.extent[1], p.extent[2]]] as Posto["area"] } : {}),
+  };
+}
+
+// I posti che iniziano così, prima quelli vicini a "vicino". Con "dentro" (ovest, sud, est, nord) solo quelli lì dentro
+export async function photon(testo: string, opzioni: { vicino?: { lat: number; lng: number } | null; dentro?: [number, number, number, number]; quanti?: number; segnale?: AbortSignal } = {}) {
+  const { vicino, dentro, quanti = 6, segnale } = opzioni;
+  const parametri = new URLSearchParams({ q: testo, lang: "en", limit: String(quanti) });
+  if (vicino) { parametri.set("lat", String(vicino.lat)); parametri.set("lon", String(vicino.lng)); }
+  if (dentro) parametri.set("bbox", dentro.map((n) => n.toFixed(5)).join(","));
+  const r = await fetch(`https://photon.komoot.io/api/?${parametri}`, { signal: segnale ?? AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error("Ricerca non riuscita");
+  const posti = ((await r.json()).features as RisultatoPhoton[]).map(daPhoton).filter((p) => !!p);
+  // Lo stesso posto due volte (es. il castello come edificio e come area): una volta sola
+  const visti = new Set<string>();
+  return posti.filter((p) => !visti.has(`${p.nome}|${p.zona}`) && !!visti.add(`${p.nome}|${p.zona}`));
+}

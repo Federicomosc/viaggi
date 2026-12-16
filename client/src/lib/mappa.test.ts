@@ -2,7 +2,7 @@
 // Test di cosa mostra la mappa: si lanciano con `npm test` (cartella client/)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { centroDelGiorno, giornoVicino, staccaDoppi, vista, type Punto } from "./mappa.ts";
+import { centroDelGiorno, giornoVicino, gruppiVicini, staccaDoppi, tappe, vista, type Punto } from "./mappa.ts";
 
 const p = (tipo: Punto["tipo"], titolo: string, data: string, fine: string | null = null, ora: string | null = null) =>
   ({ tipo, id: 0, titolo, sotto: null, data, fine, ora, preciso: true, lat: 35, lng: 139 }) as Punto;
@@ -72,4 +72,28 @@ test("i consigli di un giorno: in mezzo alle attività, se no l'hotel, se no la 
   assert.equal(centroDelGiorno(punti, "2027-04-12")?.nome, "Gracery");
   assert.equal(centroDelGiorno(punti, "2027-04-17")?.nome, "Kyoto");
   assert.equal(centroDelGiorno(punti, "2027-05-01"), null);
+});
+
+test("gruppi sullo schermo: vicini insieme, il primo fissa il centro, lontani da soli", () => {
+  const punti = [{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 40, y: 0 }, { x: 200, y: 0 }];
+  // il terzo è a 20 dal secondo ma a 40 dal primo (il centro): resta fuori
+  assert.deepEqual(gruppiVicini(punti, 34), [[0, 1], [2], [3]]);
+});
+
+test("le tappe: città in ordine, notti, hotel, giorni, idee alla città più vicina", () => {
+  const dove = (q: Punto, lat: number, lng: number) => ({ ...q, lat, lng });
+  const punti = [
+    dove(p("citta", "Kyoto", "2027-07-19", "2027-07-23"), 35.0, 135.8),
+    dove(p("citta", "Osaka", "2027-07-17", "2027-07-19"), 34.7, 135.5),
+    dove(p("hotel", "Hotel Kyoto", "2027-07-19", "2027-07-23"), 35.0, 135.8),
+    dove(p("idea", "Fushimi Inari", ""), 34.97, 135.77),
+    dove(p("idea", "Dotonbori", ""), 34.67, 135.5),
+  ];
+  const giorni = ["2027-07-17", "2027-07-18", "2027-07-19", "2027-07-20", "2027-07-21", "2027-07-22", "2027-07-23"];
+  const t = tappe(punti, giorni);
+  assert.deepEqual(t.map((x) => x.citta.titolo), ["Osaka", "Kyoto"]);
+  assert.deepEqual(t.map((x) => x.notti), [2, 4]);
+  assert.deepEqual(t.map((x) => x.hotel?.titolo ?? null), [null, "Hotel Kyoto"]);   // l'hotel di Kyoto inizia il 19: non è di Osaka
+  assert.deepEqual(t[0].giorni, ["2027-07-17", "2027-07-18", "2027-07-19"]);
+  assert.deepEqual(t.map((x) => x.idee.map((i) => i.titolo)), [["Dotonbori"], ["Fushimi Inari"]]);
 });

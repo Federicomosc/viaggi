@@ -54,7 +54,7 @@ function Altro() {
         <ul className="problemi">
           {citta.map((s) => (
             <li key={s.id}>
-              <Link to={`/trips/${trip.id}/citta/${encodeURIComponent(s.city)}`} className="problema">
+              <Link to={`/trips/${trip.id}/citta/${encodeURIComponent(s.city)}`} state={{ da: "altro" }} className="problema">
                 <span className="problema-icona"><Icona nome="luogo" /></span>
                 <span className="problema-testo">
                   <span className="problema-titolo">{s.city}</span>

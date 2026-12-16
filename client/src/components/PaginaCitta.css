@@ -28,18 +28,22 @@
   background: linear-gradient(transparent, rgb(0 0 0 / 0.75));
 }
 
+/* "‹ Altro" / "‹ Home": dice dove torni */
 .citta-indietro {
   position: absolute;
   top: 16px;
   left: 16px;
   z-index: 2;
-  width: 44px;
-  height: 44px;
+  height: 40px;
+  padding: 0 14px 0 10px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 4px;
   border: none;
-  border-radius: 50%;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
   background: rgb(0 0 0 / 0.45);
   color: #fff;
   backdrop-filter: blur(8px);
@@ -119,7 +123,7 @@
   gap: 12px;
   margin-bottom: 8px;
   padding: 12px;
-  border-radius: 14px;
+  border-radius: 18px;
   background: var(--fondo);
 }
 .citta-hotel-icona {
@@ -129,7 +133,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--rosso);
   color: var(--su-rosso);
 }
@@ -159,37 +163,64 @@
 }
 
 .citta-sottotitolo {
-  margin: 18px 0 6px;
+  margin: 22px 0 10px;
   font-size: 16px;
 }
-.citta-attivita {
+
+/* In programma: un riquadro grigio per giorno, come le città nella mappa */
+.citta-giorni {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.citta-attivita a {
+.citta-giorno {
   display: flex;
+  align-items: flex-start;
   gap: 12px;
-  padding: 10px 0;
-  border-top: 1px solid var(--linea);
+  padding: 12px 14px 12px 12px;
+  border-radius: 18px;
+  background: var(--fondo);
   color: inherit;
   text-decoration: none;
-  font-size: 15px;
 }
-.citta-attivita-titolo {
-  display: -webkit-box;           /* al massimo 3 righe per giorno */
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  line-height: 1.45;
-}
-.citta-attivita-quando {
+.citta-giorno > svg { flex: none; align-self: center; color: var(--grafite); }
+/* La piastrella del giorno: bianca, il nome piccolo sopra e il numero grande */
+.citta-giorno-data {
   flex: none;
-  width: 92px;
-  color: var(--grafite);
-  font-size: 13px;
-  padding-top: 2px;
+  width: 44px;
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 14px;
+  background: var(--bianco);
 }
+.citta-giorno-data span { color: var(--grafite); font-size: 11px; line-height: 1; }
+.citta-giorno-data b { font-family: var(--titoli); font-size: 16px; font-weight: 400; line-height: 1; }
+/* Le attività: una per riga (l'ora in grassetto davanti), al massimo tre */
+.citta-giorno-cose {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-height: 52px;
+}
+.citta-giorno-cose > span {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.citta-giorno-cose b { margin-right: 6px; font-variant-numeric: tabular-nums; }
+.citta-giorno-cose > .citta-giorno-altre { color: var(--grafite); font-size: 13px; }
 
 /* ---------- La guida ---------- */
 .citta-attesa {
@@ -230,9 +261,9 @@
   white-space: nowrap;
   min-height: 36px;
   padding: 0 12px;
-  border: 1.5px solid var(--cemento);
-  border-radius: 18px;
-  background: none;
+  border: none;
+  border-radius: 999px;
+  background: var(--fondo);
   color: var(--nero);
   font: inherit;
   font-size: 13px;
@@ -275,22 +306,28 @@
 }
 
 /* I capitoli */
+/* I capitoli: riquadri grigi uno sotto l'altro; aperto, il testo resta dentro il suo riquadro */
 .citta-capitoli {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin: 10px 0 0;
   padding: 0;
   list-style: none;
 }
 .citta-capitoli > li {
-  border-top: 1px solid var(--linea);
+  border-radius: 18px;
+  background: var(--fondo);
+  overflow: hidden;
   scroll-margin-top: 64px;        /* arrivandoci dall'indice, non finisce sotto la barra in alto */
 }
 .citta-capitolo {
   width: 100%;
-  min-height: 64px;
+  min-height: 56px;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 10px 0;
+  padding: 10px 16px;
   border: none;
   background: none;
   color: inherit;
@@ -318,7 +355,7 @@
 }
 
 .citta-testo {
-  padding: 0 0 18px;
+  padding: 0 16px 18px;
   font-size: 15px;
   line-height: 1.65;
 }

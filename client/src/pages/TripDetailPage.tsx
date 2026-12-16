@@ -338,7 +338,9 @@ function TripDetailPage() {
   // Solo sulle pagine principali: dentro una spesa o in Documenti c'è già il loro titolo
   const nomePagina = pezzi.length === 4 ? TITOLI[aperta] : undefined;
   // Dove sta l'onda: sotto la scheda aperta (Spese e Valigia contano come Altro)
-  const posto = ORDINE.indexOf(DENTRO_ALTRO.includes(aperta) ? "altro" : aperta === "citta" ? "panoramica" : aperta);
+  // Una città aperta da Altro conta come Altro (si torna lì), aperta dalla Home come Home
+  const daAltro = aperta === "citta" && (location.state as { da?: string } | null)?.da === "altro";
+  const posto = ORDINE.indexOf(DENTRO_ALTRO.includes(aperta) || daAltro ? "altro" : aperta === "citta" ? "panoramica" : aperta);
   // Il carosello: la scheda aperta e le due vicine (una volta pronte, restano pronte)
   const iAperta = ORDINE.indexOf(aperta);
   const inCarosello = telefono && pezzi.length === 4 && iAperta >= 0;
@@ -350,7 +352,7 @@ function TripDetailPage() {
     <NavLink
       key={s.path}
       to={s.path}
-      className={({ isActive }) => [isActive || (s.path === "altro" && DENTRO_ALTRO.includes(aperta)) ? "active" : "", s.path === "altro" ? "solo-telefono" : "", SOLO_COMPUTER.includes(s) ? "solo-computer" : ""].join(" ")}
+      className={({ isActive }) => [isActive || (s.path === "altro" && (DENTRO_ALTRO.includes(aperta) || daAltro)) ? "active" : "", s.path === "altro" ? "solo-telefono" : "", SOLO_COMPUTER.includes(s) ? "solo-computer" : ""].join(" ")}
     >
       <Icona nome={s.icona} size={24} />
       <span>{s.nome}</span>

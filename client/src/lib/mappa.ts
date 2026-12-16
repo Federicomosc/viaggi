@@ -92,3 +92,36 @@ export function centroDelGiorno(punti: Punto[], giorno: string): { lat: number; 
   const posto = segni.find((s) => s.tipo === "hotel") ?? punti.find((p) => p.tipo === "citta" && p.data <= giorno && giorno <= (p.fine ?? p.data));
   return posto ? { lat: posto.lat, lng: posto.lng, nome: posto.titolo } : null;
 }
+
+// I posti che sullo schermo stanno a meno di `raggio` pixel finiscono nello stesso gruppo.
+// Il primo di ogni gruppo ne fissa il centro (così i gruppi non "camminano" mentre si aggiungono posti)
+export function gruppiVicini(punti: { x: number; y: number }[], raggio: number) {
+  const gruppi: { x: number; y: number; chi: number[] }[] = [];
+  punti.forEach((p, i) => {
+    const g = gruppi.find((g) => Math.hypot(g.x - p.x, g.y - p.y) < raggio);
+    if (g) g.chi.push(i);
+    else gruppi.push({ x: p.x, y: p.y, chi: [i] });
+  });
+  return gruppi.map((g) => g.chi);
+}
+
+// Il percorso: le città in ordine di data, ognuna con le sue notti, l'hotel, i giorni e le idee che ci stanno vicino
+// (una città dove torni due volte sono due tappe; le idee vanno alla città più vicina)
+export type Tappa = { citta: Punto; hotel: Punto | null; giorni: string[]; notti: number; idee: Punto[] };
+export function tappe(punti: Punto[], giorni: string[]): Tappa[] {
+  const citta = punti.filter((p) => p.tipo === "citta").sort((a, b) => a.data.localeCompare(b.data));
+  const lontano = (a: Punto, b: Punto) => (a.lat - b.lat) ** 2 + ((a.lng - b.lng) * Math.cos((a.lat * Math.PI) / 180)) ** 2;
+  const piuVicina = (p: Punto) => citta.reduce((v, c) => (lontano(p, c) < lontano(p, v) ? c : v)).titolo;
+  const idee = citta.length ? punti.filter((p) => p.tipo === "idea") : [];
+  return citta.map((c) => {
+    const fine = c.fine ?? c.data;
+    return {
+      citta: c,
+      // L'hotel che inizia durante la tappa (o lo stesso giorno, per una tappa di un giorno solo)
+      hotel: punti.find((p) => p.tipo === "hotel" && p.data >= c.data && (p.data < fine || p.data === c.data)) ?? null,
+      giorni: giorni.filter((g) => c.data <= g && g <= fine),
+      notti: Math.round((Date.parse(fine) - Date.parse(c.data)) / 864e5),
+      idee: idee.filter((p) => piuVicina(p) === c.titolo),
+    };
+  });
+}

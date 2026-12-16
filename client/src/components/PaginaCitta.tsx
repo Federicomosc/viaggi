@@ -9,7 +9,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import type { Activity, Booking, Stop } from "../lib/types";
 import { carica } from "../lib/api";
 import { useViaggio } from "../lib/viaggio";
-import { giorniTra, giornoBreve, giornoDopo, notti, periodo } from "../lib/date";
+import { giorniTra, giornoBreve, giornoDopo, giornoSettimana, notti, periodo } from "../lib/date";
 import { fotoCitta, indicazioni } from "../lib/posti";
 import { guidaCitta, type Guida } from "../lib/guida";
 import Icona from "./Icona";
@@ -66,8 +66,9 @@ function PaginaCitta() {
   // La copertina: la foto di Wikipedia; se non c'è, la prima della guida
   const copertina = foto ?? (foto === null ? guida?.foto[0] : undefined);
 
-  // Indietro: dove eri prima; se hai aperto la pagina da un link, la Home del viaggio
-  const indietro = () => (location.key === "default" ? navigate(`/trips/${trip.id}/panoramica`) : navigate(-1));
+  // Indietro: dove eri prima (Altro o la Home); se hai aperto la pagina da un link, ci va lo stesso
+  const daAltro = (location.state as { da?: string } | null)?.da === "altro";
+  const indietro = () => (location.key === "default" ? navigate(`/trips/${trip.id}/${daAltro ? "altro" : "panoramica"}`) : navigate(-1));
 
   // Dall'indice: apro il capitolo e ci porto la pagina (piano)
   function vaiA(titolo: string) {
@@ -82,8 +83,8 @@ function PaginaCitta() {
       {/* ---------- La copertina ---------- */}
       <header className="citta-copertina">
         {copertina && <img src={copertina} alt="" />}
-        <button className="citta-indietro" onClick={indietro} aria-label="Indietro">
-          <Icona nome="indietro" size={22} />
+        <button className="citta-indietro" onClick={indietro}>
+          <Icona nome="indietro" size={18} /> {daAltro ? "Altro" : "Home"}
         </button>
         {tappe[0] && <span className="citta-etichetta">{tappe.map((s) => periodo(s.start, s.end, false)).join(" · ")}</span>}
         <div className="citta-titolo">
@@ -120,16 +121,25 @@ function PaginaCitta() {
             {attivita.length > 0 && (
               <>
                 <h3 className="citta-sottotitolo">In programma qui</h3>
-                {/* Una riga per giorno, le attività una dopo l'altra: si vede tutto senza scorrere troppo */}
-                <ul className="citta-attivita">
-                  {[...new Set(attivita.map((a) => a.date))].map((g) => (
-                    <li key={g}>
-                      <Link to={`/trips/${trip.id}/programma`} state={{ giorno: g }}>
-                        <span className="citta-attivita-quando">{giornoBreve(g)}</span>
-                        <span className="citta-attivita-titolo">{attivita.filter((a) => a.date === g).map((a) => a.title).join(" · ")}</span>
-                      </Link>
-                    </li>
-                  ))}
+                {/* Un riquadro per giorno: la piastrella del giorno (come nella mappa) e le attività una per riga */}
+                <ul className="citta-giorni">
+                  {[...new Set(attivita.map((a) => a.date))].map((g) => {
+                    const qui = attivita.filter((a) => a.date === g);
+                    return (
+                      <li key={g}>
+                        <Link className="citta-giorno" to={`/trips/${trip.id}/programma`} state={{ giorno: g }}>
+                          <span className="citta-giorno-data"><span>{giornoSettimana(g)}</span><b>{Number(g.slice(8))}</b></span>
+                          <span className="citta-giorno-cose">
+                            {qui.slice(0, 3).map((a) => (
+                              <span key={a.id}>{a.time && <b>{a.time}</b>}{a.title}</span>
+                            ))}
+                            {qui.length > 3 && <span className="citta-giorno-altre">e altre {qui.length - 3}</span>}
+                          </span>
+                          <Icona nome="avanti" size={16} />
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </ul>
               </>
             )}

@@ -14,6 +14,12 @@
       "port": 5173
     },
     {
+      "name": "prova-mappa",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:telefono", "--prefix", "/private/tmp/claude-501/s/572998131906/scratchpad/mappa", "--", "--port", "5177", "--strictPort"],
+      "port": 5177
+    },
+    {
       "name": "prova-tema",
       "runtimeExecutable": "client/node_modules/.bin/vite",
       "runtimeArgs": [
