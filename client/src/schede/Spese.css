@@ -121,10 +121,6 @@
   color: var(--su-blocco);
 }
 
-.st-compatta .st-totale {
-  font-size: 32px;
-}
-
 /* La valuta: una pillola piccola con "€ Euro". Il select vero le sta sopra, trasparente:
    si tocca la pillola e si apre la lista del telefono */
 .sv-pillola {
