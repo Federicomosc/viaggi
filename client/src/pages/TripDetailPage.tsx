@@ -58,7 +58,7 @@ const TITOLI: Record<string, string> = {
 // Il dito parte da qualcosa che scorre già di lato (es. il percorso) o da un campo?
 // Allora lo scorrimento è suo, non un cambio di scheda.
 function scorreDaSolo(el: Element | null): boolean {
-  if (el?.closest("input, textarea, select, .leaflet-container")) return true;   // sulla cartina il dito la sposta
+  if (el?.closest("input, textarea, select")) return true;
   for (; el; el = el.parentElement) {
     const x = getComputedStyle(el).overflowX;
     if ((x === "auto" || x === "scroll") && el.scrollWidth > el.clientWidth) return true;

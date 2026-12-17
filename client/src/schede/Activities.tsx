@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useViaggio } from "../lib/viaggio";
 import type { Activity, Booking, Categoria, Stop } from "../lib/types";
@@ -11,7 +11,8 @@ import Scende, { Apre } from "../components/Scende";
 import Consigli from "../components/Consigli";
 import type { Punto } from "../lib/mappa";
 import "./Activities.css";
-import MappaGiorno from "../components/MappaGiorno";
+// La mappa del giorno (solo computer) si scarica a parte, con la libreria della cartina: il telefono non la usa
+const MappaGiorno = lazy(() => import("../components/MappaGiorno"));
 import { useLargo } from "../lib/useLargo";
 import { eliminaConAnnulla } from "../lib/avvisi";
 import { indicazioni } from "../lib/posti";
@@ -344,7 +345,7 @@ function Activities() {
   return (
     <>
       {/* Sul computer (da 1200 px) la mappa del giorno a destra */}
-      {largo && <aside className="pannello-destra"><MappaGiorno tripId={trip.id} giorno={giorno} /></aside>}
+      {largo && <aside className="pannello-destra"><Suspense fallback={null}><MappaGiorno tripId={trip.id} giorno={giorno} /></Suspense></aside>}
       <section className="sezione sezione-giorni">
         <div className="vista-giorni">
           <button aria-pressed={!mese} onClick={() => scegliVista(false)}>Settimana</button>
