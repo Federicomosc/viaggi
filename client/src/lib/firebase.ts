@@ -52,8 +52,10 @@ export function erroreAccesso(err: unknown): string {
   if (codice === "auth/operation-not-allowed") return "L'accesso con email non è ancora attivo.";
   return "Non sono riuscito a farti entrare. Riprova.";
 }
-// All'uscita torna anche l'aspetto predefinito: chi entra dopo non vede i tuoi colori
-export const esci = () => {
+// All'uscita torna anche l'aspetto predefinito, e si svuota l'archivio dei dati salvati per quando non c'è rete
+// (public/sw.js): chi entra dopo non vede i tuoi colori né i tuoi viaggi
+export const esci = async () => {
   dimenticaAspetto();
+  await globalThis.caches?.delete("kippu-dati");   // caches manca se la pagina non è https (es. dal telefono in sviluppo)
   return signOut(auth);
 };

@@ -9,15 +9,38 @@ import { avvisa } from "./avvisi";
 async function chiedi(url: string, init: RequestInit = {}) {
   // Una modifica (salva, elimina, carica un file): i dati ricordati potrebbero essere vecchi
   if (init.method && init.method !== "GET") memoria.clear();
-  // si rinnova da solo quando scade; in locale il server non lo guarda
-  const token = utenteLocale ? "locale" : await auth.currentUser?.getIdToken();
-  const res = await fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
-  if (res.status === 401) {
+  // si rinnova da solo quando scade; in locale il server non lo guarda.
+  // Senza rete non si rinnova: si chiede lo stesso, e risponde la copia salvata (public/sw.js)
+  const token = utenteLocale ? "locale" : await auth.currentUser?.getIdToken().catch(() => undefined);
+  let res: Response;
+  try {
+    res = await fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+  } catch (err) {
+    // Niente rete. Una modifica risponde "sei offline" come farebbe il server (la mostra chi l'ha chiesta);
+    // una lettura senza copia salvata resta un errore, come prima
+    if (init.method && init.method !== "GET") return new Response(JSON.stringify({ error: SEI_OFFLINE }), { status: 503 });
+    throw err;
+  }
+  segnaArchivio(res);
+  if (res.status === 401 && token) {   // senza pass (rete assente) il 401 non vuol dire che devi uscire
     alert((await res.clone().json()).error);
     await esci();
   }
   return res;
 }
+
+const SEI_OFFLINE = "Sei offline: riprova quando torna la rete.";
+
+// Se la risposta è la copia salvata (ha l'ora "x-salvato", vedi public/sw.js), la striscia "Sei offline" lo dice
+// (components/Avvisi.tsx ascolta "kippu-archivio"). Con l'ora della copia più vecchia vista; una risposta fresca la toglie.
+let salvatoAlle: number | null = null;
+function segnaArchivio(res: Response) {
+  const salvato = Number(res.headers.get("x-salvato")) || null;
+  const prima = salvatoAlle;
+  salvatoAlle = salvato && salvatoAlle ? Math.min(salvato, salvatoAlle) : salvato;
+  if (salvatoAlle !== prima) window.dispatchEvent(new CustomEvent("kippu-archivio", { detail: salvatoAlle }));
+}
+export const archivioAlle = () => salvatoAlle;
 
 // Le risposte già chieste, ricordate per 30 secondi: tornando su una scheda i dati ci sono subito,
 // e la stessa richiesta fatta da due parti della pagina parte una volta sola.
@@ -85,10 +108,10 @@ export async function inviaFile<T>(url: string, file: Blob): Promise<T | null> {
 // (dopo un'attesa il telefono la bloccherebbe), il file ci arriva quando è scaricato.
 export async function apriFile(url: string) {
   const scheda = window.open("", "_blank");
-  const res = await chiedi(url);
-  if (!res.ok) {
+  const res = await chiedi(url).catch(() => null);   // null: niente rete e il documento non è salvato sul telefono
+  if (!res?.ok) {
     scheda?.close();
-    avvisa("Non sono riuscito ad aprirlo. Riprova.");
+    avvisa(res ? "Non sono riuscito ad aprirlo. Riprova." : "Sei offline: questo documento non l'hai ancora aperto con la rete, non è salvato sul telefono.");
     return;
   }
   const indirizzo = URL.createObjectURL(await res.blob());

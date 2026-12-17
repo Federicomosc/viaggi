@@ -44,6 +44,31 @@
   cursor: pointer;
 }
 
+/* ---------- La striscia "Sei offline": scende dall'alto, risale quando torna la rete ---------- */
+.offline {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 2000;
+  max-width: calc(100% - 180px);   /* lascia liberi "‹ Viaggi" e i bottoni a destra */
+  padding: 6px 12px;
+  border: 1px solid var(--cemento);
+  border-radius: 999px;
+  background: var(--bianco);
+  color: var(--nero);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;           /* non copre i bottoni sotto */
+  transform: translate(-50%, calc(-100% - 60px));
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.offline.giu {
+  transform: translate(-50%, 0);
+}
+
 /* ---------- Il pannello per confermare: sale dal basso, lo sfondo si scurisce ---------- */
 .domanda {
   position: fixed;
@@ -112,7 +137,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .avviso, .avviso.via, .domanda-sfondo, .domanda-pannello, .domanda.via .domanda-sfondo, .domanda.via .domanda-pannello {
+  .offline, .avviso, .avviso.via, .domanda-sfondo, .domanda-pannello, .domanda.via .domanda-sfondo, .domanda.via .domanda-pannello {
     animation-duration: 1ms;
+    transition-duration: 1ms;
   }
 }
