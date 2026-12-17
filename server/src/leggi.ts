@@ -34,7 +34,7 @@ const FORMA = {
 const ISTRUZIONI = `Leggi una conferma di prenotazione di viaggio (una mail, un PDF o la foto di un biglietto) e restituisci le prenotazioni che contiene, per un'app che organizza i viaggi.
 Regole per i campi:
 - type: "volo", "hotel", "treno", oppure "altro" (traghetti, autobus, auto a noleggio, musei, attività...).
-- title: volo → compagnia e numero, es. "ITA Airways AZ784"; hotel → il nome dell'hotel; treno → treno e carrozza, es. "Nozomi 21, carrozza 7"; altro → il nome.
+- title: volo → compagnia e numero, es. "ITA Airways AZ784"; hotel → il nome dell'hotel; treno → treno e carrozza, es. "Nozomi 21, carrozza 7"; altro → il nome. Scrivi i nomi con le maiuscole normali, non tutto in maiuscolo.
 - date: AAAA-MM-GG. Volo e treno: il giorno di partenza. Hotel: il giorno del check-in.
 - end_date: solo per l'hotel, il giorno del check-out (AAAA-MM-GG).
 - depart_time e arrive_time: HH:MM a 24 ore, l'ora locale come è scritta. Hotel: l'ora del check-in e quella del check-out.
@@ -79,7 +79,7 @@ const FOTO = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 export const tipoAmmesso = (tipo: string) => tipo === "text/plain" || tipo === "application/pdf" || (FOTO as readonly string[]).includes(tipo);
 
 const INDIRIZZO = "https://generativelanguage.googleapis.com/v1beta/interactions";
-const MODELLO = "gemini-3.8-flash";
+const MODELLO = "gemini-3.5-flash-lite";   // provato: 5 s e stessi campi di gemini-3.8-flash, che impiegava 47 s ed era spesso sovraccarico
 
 // La risposta di Gemini: il testo sta nei passi "model_output"
 type Passo = { type?: string; content?: { type?: string; text?: string }[] };
@@ -100,7 +100,7 @@ export async function leggiPrenotazioni(tipo: string, dati: Buffer, viaggio: { s
     tipo === "text/plain" ? { type: "text", text: `<mail>\n${dati.toString("utf8").slice(0, 100_000)}\n</mail>` }
     : { type: tipo === "application/pdf" ? "document" : "image", data: dati.toString("base64"), mime_type: tipo };
 
-  const res = await fetch(INDIRIZZO, {
+  const chiedi = () => fetch(INDIRIZZO, {
     method: "POST",
     headers: { "x-goog-api-key": process.env.GEMINI_API_KEY ?? "", "Content-Type": "application/json", "Api-Revision": "2026-05-20" },
     body: JSON.stringify({
@@ -115,6 +115,12 @@ export async function leggiPrenotazioni(tipo: string, dati: Buffer, viaggio: { s
     }),
     signal: AbortSignal.timeout(60_000),
   });
+  let res = await chiedi();
+  // 503/429: Gemini è sovraccarico o hai fatto troppe richieste di fila. Succede spesso: riprovo una volta
+  if (res.status === 503 || res.status === 429) {
+    await new Promise((ok) => setTimeout(ok, 2000));
+    res = await chiedi();
+  }
   if (!res.ok) throw Object.assign(new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`), { status: res.status });
   const testo = testoDi(await res.json());
   if (!testo) return null;
