@@ -2,7 +2,7 @@
 // Test delle risposte di Nominatim e Wikipedia trasformate in posti: si lanciano con `npm test` (cartella client/)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { categoriaDa, daHotPepper, daNominatim, daPhoton, daWikipedia, fotoCommons, romaji, suGoogleMaps } from "./posti.ts";
+import { categoriaDa, daHotPepper, nomeLocale, daNominatim, daPhoton, daWikipedia, fotoCommons, romaji, suGoogleMaps } from "./posti.ts";
 
 const r = (name: string | undefined, type: string, address: object) => ({ lat: "35.69", lon: "139.7", name, type, address });
 
@@ -76,7 +76,7 @@ test("Hot Pepper: nome leggibile, cucina in italiano, prezzo e nome giapponese s
   // Il nome comincia già in lettere latine: si tiene quello
   const q = daHotPepper({ name: "world tea labo ワールドティーラボ", name_kana: "ワールドティーラボ", lat: 1, lng: 2, genre: "G014", budget: "500円～2300円(税込)", foto: null });
   assert.equal(q.nome, "world tea labo");
-  assert.equal(q.zona, "¥500–2300 · world tea labo ワールドティーラボ");
+  assert.equal(q.zona, "¥500–2300");   // il nome è già quello dell'insegna
   assert.equal(q.tipo, "Caffè e dolci");
   assert.equal(q.costo, 1400);   // a metà tra 500 e 2300
   assert.equal(categoriaDa(q.tipo), "cibo");
@@ -123,4 +123,20 @@ test("Photon: nome, zona senza doppioni, coordinate, area solo per le città", (
   // extent di Photon: ovest, nord, est, sud → la nostra area [[sud, ovest], [nord, est]]
   assert.deepEqual(daPhoton(f({ name: "Kyoto", osm_key: "place", osm_value: "city", country: "Japan", extent: [135.5, 35.3, 135.9, 34.9] }))?.area, [[34.9, 135.5], [35.3, 135.9]]);
   assert.equal(daPhoton(f({ osm_key: "amenity" })), null);
+});
+
+test("nomeLocale: il nome vero, corto, senza filiale, zona e pubblicità (nomi veri di Hot Pepper)", () => {
+  const n = (name: string, kana: string) => nomeLocale(name, kana);
+  // pronuncia sicura: in lettere latine, sotto il nome giapponese corto
+  assert.deepEqual(n("大正五年創業 創作串カツ 串揚げ ぎふや別邸 大阪新世界店", "たいしょうごねんそうぎょう　そうさくくしかつ　くしあげ　ぎふやべってい　おおさかしんせかいてん"),
+    { nome: "Gifuyabettei", insegna: "ぎふや別邸" });
+  assert.deepEqual(n("かつら亭 心斎橋店", "かつらてい　しんさいばしてん"), { nome: "Katsuratei", insegna: "かつら亭" });
+  assert.deepEqual(n("ちびすけ 道頓堀 難波店", "もつなべたこやきたべほうだいこうぼう　ちびすけ　どうとんぼり　なんばてん"), { nome: "Chibisuke", insegna: "ちびすけ" });
+  // lettere latine nel nome: si tiene quello
+  assert.deepEqual(n("イタリアンダイニング J BAR ジェーバー", "いたりあんだいにんぐじぇーばー"), { nome: "J BAR", insegna: null });
+  assert.deepEqual(n("Trattoria ALBERO トラットリア アルベロ", "とらっとりあ　あるべろ"), { nome: "Trattoria ALBERO", insegna: null });
+  // pronuncia con la pubblicità dentro ("しゃぶしゃぶ" in più) o con l'indirizzo: resta il giapponese corto
+  assert.deepEqual(n("温野菜 千日前店", "しゃぶしゃぶおんやさい　せんにちまえてん"), { nome: "温野菜", insegna: null });
+  assert.deepEqual(n("居酒屋それゆけ!鶏ヤロー!京都河原町店", "きょうとふきょうとしなかぎょうくひがしきやまち"), { nome: "居酒屋それゆけ!鶏ヤロー!", insegna: null });
+  assert.deepEqual(n("吟 難波 千日前店", "たいしゅうやきにくたべほうだい　ぎん　なんば　せんにちまえてん"), { nome: "吟", insegna: null });
 });

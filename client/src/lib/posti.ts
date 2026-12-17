@@ -203,15 +203,95 @@ async function hotPepper(dove: { lat: number; lng: number }, mezzo: number, gene
   return Array.isArray(r?.shop) ? r.shop.map(daHotPepper) : [];
 }
 
+// ---------- Il nome di un locale, corto e leggibile ----------
+// I nomi di Hot Pepper sono lunghi: "大正五年創業 創作串カツ 串揚げ ぎふや別邸 大阪新世界店" = fondato nel 1916,
+// spiedini creativi, fritti, Gifuya Bettei, filiale di Shinsekai. Il nome vero è "ぎふや別邸": si tolgono
+// filiale e zona in fondo, e si legge la sua pronuncia solo se è sicura. La pronuncia di Hot Pepper a volte
+// ha dentro pubblicità ("mangia e bevi quanto vuoi") o addirittura l'indirizzo: se non torna, resta il nome
+// giapponese corto (quello dell'insegna).
+
+// Le zone che compaiono di più nei nomi, con la lettura. shortcut: solo le città del viaggio e le zone famose, aggiungerne se un nome resta lungo
+const ZONE: Record<string, string> = {
+  大阪: "おおさか", 難波: "なんば", なんば: "なんば", 心斎橋: "しんさいばし", 道頓堀: "どうとんぼり", 千日前: "せんにちまえ",
+  新世界: "しんせかい", 日本橋: "にほんばし", 梅田: "うめだ", 本町: "ほんまち", 天満: "てんま", 京橋: "きょうばし",
+  天王寺: "てんのうじ", 北新地: "きたしんち", 宗右衛門町: "そうえもんちょう", 法善寺: "ほうぜんじ",
+  京都: "きょうと", 祇園: "ぎおん", 河原町: "かわらまち", 四条: "しじょう", 三条: "さんじょう", 烏丸: "からすま",
+  先斗町: "ぽんとちょう", 木屋町: "きやまち", 東京: "とうきょう", 新宿: "しんじゅく", 渋谷: "しぶや", 池袋: "いけぶくろ",
+  銀座: "ぎんざ", 上野: "うえの", 浅草: "あさくさ", 六本木: "ろっぽんぎ", 恵比寿: "えびす", 品川: "しながわ",
+  秋葉原: "あきはばら", 原宿: "はらじゅく", 表参道: "おもてさんどう", 中目黒: "なかめぐろ", 横浜: "よこはま", 名古屋: "なごや",
+};
+const ZONE_KANJI = Object.keys(ZONE).sort((a, b) => b.length - a.length);
+const ZONE_LETTURE = [...new Set(Object.values(ZONE))].sort((a, b) => b.length - a.length);
+const FILIALE = /(本店|別館|号店|店)$/;
+const PUBBLICITA = /たべのみほうだい|たべほうだい|のみほうだい|こしつ/g;
+const hiragana = (t: string) => t.replace(/[\u30A1-\u30F6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const togli = (t: string, parole: string[]) => parole.reduce((r, p) => r.split(p).join(""), t);
+const soloKana = (t: string) => /^[\u3040-\u30FFー・]+$/.test(t);
+const soloLatino = (t: string) => /^[A-Za-z0-9&'.!-]+$/.test(t);
+// "難波", "東心斎橋店", "駅前店": solo una zona (con intorno al massimo est/ovest, stazione, strada)
+const eZona = (p: string) => {
+  const b = p.replace(FILIALE, "");
+  const r = togli(b, ZONE_KANJI);
+  return r !== b && /^[東西南北裏駅前口筋通りのシティ]*$/.test(r);
+};
+const eZonaLettura = (k: string) => {
+  if (/(てん|べっかん)$/.test(k)) return true;   // "…てん" = la filiale
+  const b = k.replace(/(すじ|してぃ|えきまえ)$/, "");
+  const r = togli(b, ZONE_LETTURE);
+  return r !== b && /^(ひがし|にし|みなみ|きた|うら)*$/.test(r);
+};
+// La lettura può essere quella del nome? Lunga il giusto (un kanji = 1–3 kana), con dentro i kana del nome
+// nello stesso ordine, e senza zone che il nome non ha (se no è l'indirizzo)
+function plausibile(k: string, nome: string) {
+  const kana = [...hiragana(nome)].filter((c) => /[\u3041-\u3096]/.test(c));
+  const kanji = [...nome].filter((c) => /[\u4E00-\u9FFF]/.test(c)).length;
+  if (k.length < kanji + kana.length * 0.8 || k.length > kanji * 3 + kana.length + 1) return false;
+  let i = 0;
+  for (const c of kana) { i = k.indexOf(c, i); if (i < 0) return false; i++; }
+  return !Object.entries(ZONE).some(([z, r]) => k.includes(r) && !nome.includes(z));
+}
+
+// → il nome da mostrare, e il nome giapponese corto da scriverci sotto (null se il nome è già quello dell'insegna)
+export function nomeLocale(name: string, kana: string): { nome: string; insegna: string | null } {
+  // Comincia in lettere latine ("world tea labo ワールドティーラボ", "ALBERO（アルベロ）…"): si tiene quello
+  const inizio = name.match(/^[A-Za-z0-9][\x20-\x7E]{2,}/)?.[0].trim();
+  if (inizio && /[A-Za-z]{2}/.test(inizio)) return { nome: inizio, insegna: null };
+  const parti = name.replace(/【[^】]*】/g, " ").split(/[\s\u3000]+/).filter(Boolean);
+  // Parole in lettere latine in mezzo ("イタリアンダイニング J BAR ジェーバー" → "J BAR")
+  for (let i = 0; i < parti.length; i++) {
+    if (!soloLatino(parti[i])) continue;
+    let j = i;
+    while (j + 1 < parti.length && soloLatino(parti[j + 1])) j++;
+    const t = parti.slice(i, j + 1).join(" ");
+    if (t.replace(/[^A-Za-z]/g, "").length >= 3) return { nome: t, insegna: null };
+  }
+  // Via la filiale e le zone in fondo: resta il nome, l'ultima parola
+  while (parti.length > 1 && (FILIALE.test(parti.at(-1)!) || eZona(parti.at(-1)!))) parti.pop();
+  let nucleo = parti.at(-1) ?? name;
+  for (let i = 0; i < 3; i++) {   // tutto attaccato: "沖縄酒場ハイサイ難波店" → "沖縄酒場ハイサイ"
+    const prima = nucleo;
+    nucleo = nucleo.replace(FILIALE, "") || nucleo;
+    const z = ZONE_KANJI.find((z) => nucleo.endsWith(z) && nucleo.length > z.length + 1);
+    if (z) nucleo = nucleo.slice(0, -z.length);
+    if (nucleo === prima) break;
+  }
+  if (soloKana(nucleo)) return { nome: romaji(nucleo), insegna: nucleo };
+  // La lettura: via pubblicità, filiale e zone in fondo. Sicura se ha tante parole quante il nome
+  // (si corrispondono una a una) e torna con il nome
+  const letture = hiragana(kana).replace(PUBBLICITA, " ").split(/[\s\u3000]+/).filter(Boolean);
+  while (letture.length > 1 && eZonaLettura(letture.at(-1)!)) letture.pop();
+  const k = (letture.at(-1) ?? "").replace(/(ほん)?てん$/, "");
+  const r = romaji(k);
+  if (letture.length === parti.length && plausibile(k, nucleo) && r.length <= 18) return { nome: r, insegna: nucleo };
+  return { nome: nucleo, insegna: null };
+}
+
 export function daHotPepper(l: Locale): Posto {
-  // Se il nome comincia già in lettere latine ("world tea labo ワールドティーラボ") si tiene quello,
-  // se no si legge la sua pronuncia: "がんさんらーめん" → "Gansanramen"
-  const latino = l.name.match(/^[A-Za-z0-9][\x20-\x7E]{2,}/)?.[0].trim();
-  const nome = latino || romaji(l.name_kana) || l.name;
+  const { nome, insegna } = nomeLocale(l.name, l.name_kana);
   return {
     nome,
     tipo: CUCINE[l.genre ?? ""] ?? "Ristorante",
-    zona: [prezzo(l.budget), nome === l.name ? null : l.name].filter(Boolean).join(" · ") || null,
+    zona: [prezzo(l.budget), insegna].filter(Boolean).join(" · ") || null,
     lat: Number(l.lat), lng: Number(l.lng),
     foto: l.foto,
     fonte: "hotpepper",
@@ -383,6 +463,66 @@ export function consigli(dove: { lat: number; lng: number }, raggio = 2000): Pro
   }
   return giaChiesti.get(chiave)!;
 }
+
+// ---------- "Cos'è": le prime righe della pagina di Wikipedia di un posto ----------
+// Cerca il nome su Wikipedia, prima in italiano e poi in inglese, e tiene solo una pagina che sta lì vicino
+// (entro 2 km): se no niente, meglio di una pagina sbagliata ("Kuromon" è anche altro, in altre città).
+export type Descrizione = { testo: string; foto: string | null; link: string };
+type PaginaTesto = Pagina & { extract?: string; fullurl?: string };
+
+export async function descrizione(nome: string, dove: { lat: number; lng: number }): Promise<Descrizione | null> {
+  const km = (c: { lat: number; lon: number }) =>
+    Math.hypot((c.lat - dove.lat) * 111, (c.lon - dove.lng) * 111 * Math.cos((dove.lat * Math.PI) / 180));
+  // Le parole che dicono quale posto è: nel titolo della pagina ci vuole la prima ("Karaoke a Shinjuku" non è
+  // il Golden Gai di Shinjuku), o almeno due. Se no è un'altra cosa lì vicino
+  const piano = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const parole = piano(nome).split(/[^a-z]+/).filter((w) => w.length >= 4 && !GENERICHE.includes(w));
+  const suo = (titolo: string) => {
+    const t = piano(titolo);
+    return (t.includes(parole[0]) || parole.filter((w) => t.includes(w)).length >= 2) && !/station|\bline\b|-ku\b|\bward\b/i.test(titolo);
+  };
+  if (!parole.length) return null;
+  const DATI = "prop=pageimages|coordinates|extracts|info&inprop=url&exintro=1&explaintext=1&exsentences=3&exlimit=5&pithumbsize=800";
+  const scegli = (lingua: string, pagine: PaginaTesto[]): Descrizione | null => {
+    const p = pagine
+      .filter((p) => p.coordinates?.[0] && km(p.coordinates[0]) < 2 && p.extract && suo(p.title))
+      .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))[0];
+    if (!p) return null;
+    const foto = p.thumbnail?.source;
+    return {
+      // Via le parentesi con il giapponese e la pronuncia: "Dōtonbori (道頓堀?) è…" → "Dōtonbori è…"
+      testo: p.extract!.replace(/\s*\([^()]*[\u3040-\u9fff][^()]*\)/g, ""),
+      foto: foto && !/\.svg/i.test(foto) ? foto : null,
+      link: p.fullurl ?? `https://${lingua}.wikipedia.org/wiki/${encodeURIComponent(p.title)}`,
+    };
+  };
+  const cerca = (lingua: string) => async () =>
+    scegli(lingua, (await wikipedia(lingua, `generator=search&gsrsearch=${encodeURIComponent(nome)}&gsrlimit=5&${DATI}`)) as PaginaTesto[]);
+  // Le pagine inglesi lì intorno con una parola del nome nel titolo: "Mercato Nishiki" → "Nishiki Market"
+  const intorno = async () => {
+    const r = await fetch(
+      `https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=geosearch&gscoord=${dove.lat}|${dove.lng}&gsradius=1500&gslimit=100`,
+      { signal: AbortSignal.timeout(8000) },
+    );
+    const vicine: { title: string }[] = (await r.json()).query?.geosearch ?? [];
+    const titolo = vicine.find((v) => suo(v.title))?.title;
+    return titolo ? scegli("en", (await wikipedia("en", `titles=${encodeURIComponent(titolo)}&${DATI}`)) as PaginaTesto[]) : null;
+  };
+  for (const prova of [cerca("it"), cerca("en"), intorno]) {
+    try {
+      const d = await prova();
+      if (d) return d;
+    } catch {
+      // Wikipedia non risponde: si prova il modo dopo, se no la pagina resta senza "Cos'è"
+    }
+  }
+  return null;
+}
+// Parole del nome che non dicono quale posto è: tipi in italiano (in inglese non ci sono) e città
+const GENERICHE = ["mercato", "museo", "internazionale", "lungofiume", "bosco", "bambu", "parco", "tempio", "santuario",
+  "castello", "giardino", "passeggiata", "pranzo", "cena", "colazione", "torneo", "quartiere", "della", "delle", "dello",
+  "grande", "esterno", "pagoda", "center", "centre", "cafe", "caffe",
+  "osaka", "kyoto", "tokyo", "nagoya", "kobe", "nara", "yokohama", "hakone", "fuji", "japan", "giappone"];
 
 // Il disegno (nome di un'icona) per un posto senza foto: cibo, visita, shopping, o il segnaposto
 export function disegnoDi(tipo: string | null | undefined): "cibo" | "visita" | "shopping" | "luogo" {

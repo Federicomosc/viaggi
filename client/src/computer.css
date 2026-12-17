@@ -258,7 +258,7 @@
   html .mappa-quando, html .mappa-maniglia { display: none; }
   html .mappa-foglio { grid-column: 1; grid-row: 5; min-height: 0; display: flex; flex-direction: column; padding: 12px 0 16px; gap: 12px; }
   html .mappa-foglio-testa { padding: 0 16px; }
-  html .mappa-foglio-titolo { display: flex; align-items: baseline; gap: 8px; }
+  html .mappa-foglio-titolo { display: flex; align-items: center; gap: 8px; }
   html .mappa-foglio-titolo span { color: var(--grafite); font-size: 13px; }
   html .mappa-foglio .mappa-azioni { padding: 10px 0 0; }
   html .mappa-foglio .mappa-azione { background: var(--fondo); box-shadow: none; }
@@ -269,14 +269,6 @@
   html .mappa-filtri { position: static; grid-column: 1; grid-row: 2; flex-wrap: wrap; overflow: visible; padding: 0 16px 8px; }
   html .mappa-giorni { grid-column: 1; grid-row: 3; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
   html .mappa-trovati, html .mappa-avviso { position: static; grid-column: 1; grid-row: 4; justify-self: start; transform: none; margin: 10px 16px 0; }
-  html .mappa-sotto {
-    position: static;
-    grid-column: 1;
-    grid-row: 5;
-    min-height: 0;
-    padding: 12px 0 16px;
-    gap: 12px;
-  }
   /* Le schede dei posti: una sotto l'altra, si scorrono in giù */
   html .mappa-schede {
     flex-direction: column;

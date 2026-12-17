@@ -295,19 +295,6 @@
   color: inherit;
 }
 
-/* ---------- In fondo alla cartina: i bottoni del posto scelto e la fila dei posti ----------
-   Più su dei crediti della cartina (che con Hot Pepper vanno su due righe) */
-.mappa-sotto {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 34px;
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 /* I bottoni: Indicazioni, Cosa c'è vicino, Salva... Se non ci stanno in una riga, vanno a capo */
 .mappa-azioni {
   display: flex;
@@ -430,6 +417,48 @@
   color: var(--rosso-testo);
 }
 
+/* Un'attività: l'ora grande a sinistra, staccata dal testo da una riga sottile */
+.mappa-ora {
+  flex: none;
+  align-self: stretch;
+  min-width: 54px;
+  padding-right: 12px;
+  display: flex;
+  align-items: center;
+  border-right: 1px solid var(--linea);
+  font-family: var(--titoli);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Che cos'è l'attività: icona e tipo, piccoli sopra il titolo */
+.mappa-tipo {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--rosso-testo);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* I pallini sotto le schede: uno per posto, quello che guardi lungo e rosso */
+.mappa-pallini {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  padding-top: 10px;
+}
+.mappa-pallini span {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--grafite);
+  opacity: 0.35;
+  transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease, opacity 0.3s ease;
+}
+.mappa-pallini span.acceso { width: 18px; background: var(--rosso); opacity: 1; }
+
 /* La foto di un'idea o di un posto trovato, al posto del pallino */
 .mappa-foto {
   flex: none;
@@ -529,6 +558,8 @@
 .pin { transition: opacity 0.3s ease; }
 /* !important: MapLibre scrive l'opacità direttamente sul segnaposto, e vincerebbe */
 .pin.pin-nascosto { opacity: 0 !important; pointer-events: none; }
+/* Un evento del giorno senza posto preciso: niente segnaposto (finirebbe sopra gli altri, al centro della città) */
+.pin.pin-vago { display: none; }
 
 /* Il cerchio col numero: tanti posti qui, toccalo per avvicinarti */
 .pin-gruppo {
@@ -722,7 +753,7 @@
 
   .mappa-foglio-titolo {
     display: flex;
-    align-items: baseline;
+    align-items: center;          /* tutto sulla stessa riga, centrato: bottone, titolo, numero e "Ordina e foto" */
     gap: 8px;
     min-width: 0;
   }
@@ -778,6 +809,10 @@
     scroll-snap-type: none;
   }
   .mappa-foglio:not(.in-fila) .mappa-scheda { width: 100%; height: auto; }
+
+  /* Nella fila la scheda è più stretta: ai lati spunta un pezzo di quella prima e dopo (si capisce che si scorre) */
+  .mappa-foglio.in-fila .mappa-schede:not(.mappa-tappe) { gap: 10px; }
+  .mappa-foglio.in-fila .mappa-schede:not(.mappa-tappe) .mappa-scheda { width: calc(min(100vw, 480px) - 96px); }
 }
 
 /* I posti trovati: un cerchio bianco con il disegno del tipo (cibo, visita, shopping) in colore d'accento */
@@ -969,7 +1004,7 @@
   transition: transform 0.15s ease;
 }
 
-/* Giorno prima / dopo, a destra del titolo */
+/* Evento prima / dopo, a destra del titolo */
 .mappa-frecce {
   flex: none;
   align-self: center;
@@ -993,6 +1028,7 @@
   transition: transform 0.15s ease, opacity 0.2s ease;
 }
 .mappa-frecce button:disabled { opacity: 0.3; cursor: default; }
+
 
 /* Le schede accese cambiano piano */
 .mappa-scheda { transition: border-color 0.3s ease, background-color 0.3s ease; }

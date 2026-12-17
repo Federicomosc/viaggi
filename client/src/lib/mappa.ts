@@ -12,6 +12,9 @@ export type Punto = {
   ora: string | null;     // attività: a che ora
   etichetta?: string | null;   // idee e posti trovati: il tipo di posto, es. "Ristorante"
   foto?: string | null;        // idee e posti trovati: l'immagine di Wikipedia, se c'è
+  categoria?: string | null;   // attività: visita, cibo, shopping, trasporto, altro (le vecchie non ce l'hanno)
+  arrivo?: string | null;      // attività: come ci arrivi ("A piedi, 15 minuti")
+  prenotato?: string | null;   // attività: cosa hai prenotato ("4 posti")
   area?: [[number, number], [number, number]];   // posti trovati che sono città o zone: il riquadro da inquadrare
   preciso: boolean;       // false = trovata solo la zona, non il posto esatto
   lat: number;

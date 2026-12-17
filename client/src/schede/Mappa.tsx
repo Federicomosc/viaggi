@@ -15,6 +15,7 @@ import CampoLuogo from "../components/CampoLuogo";
 import FoglioProgramma from "../components/FoglioProgramma";
 import PaginaPosto from "../components/PaginaPosto";
 import ElencoPosti from "../components/ElencoPosti";
+import { tipoAttivita } from "../lib/attivita";
 import "./Mappa.css";
 import { avvisa, conferma } from "../lib/avvisi";
 import { useChiudiFuori } from "../lib/chiudiFuori";
@@ -155,6 +156,7 @@ export default function Mappa() {
   const schedeMosse = useRef(false);   // la fila delle schede l'hai mossa tu (dito o rotella), non l'app
   const fermaSchede = useRef(0);
   const [scelto, setScelto] = useState<number | null>(null);   // il posto aperto: fumetto sulla cartina e scheda accesa
+  const [cosApre, setCosApre] = useState<number | null>(null);   // "Cos'è?": la pagina dell'attività aperta
   // La vista già inquadrata: quando arrivano altri luoghi la cartina non salta.
   // null = mai inquadrata: la prima volta si inquadra di colpo, poi vola
   const inquadrata = useRef<string | null>(null);
@@ -266,6 +268,9 @@ export default function Mappa() {
   // Tutto il viaggio = il percorso: sulla cartina solo le città (hotel e idee si vedono nei giorni e in Idee)
   const tutto = !trovati && giorno === null;
   const staccati = staccaDoppi(tutto ? segni.filter((s) => s.tipo === "citta") : segni);
+  // Nella vista di un giorno, un posto senza indirizzo preciso (scalo, volo, check-in) non ha segnaposto:
+  // finirebbe al centro della città, sopra gli altri. La sua scheda resta nella fila, e lì la cartina sta ferma
+  const vago = (s: { preciso: boolean }) => !trovati && !!giorno && giorno !== "idee" && !s.preciso;
   const percorso = tappe(dati?.punti ?? [], giorni);
   const chiaveVista = trovati ? `trovati:${trovati.titolo}` : giorno ?? "tutto";
 
@@ -288,8 +293,15 @@ export default function Mappa() {
     obiettivo.current = misure.testa + FILA_POSTI;
     schedeMosse.current = false;   // il tocco era una scelta, non uno scorrimento della fila
     accendi(i);
+    chiudiFumetti(segno);
+    if (vago(staccati[i])) return;
     libera(m).flyTo({ center: segno.getLngLat(), zoom: Math.max(m.getZoom(), 14), duration: 900 });
     if (!segno.getPopup()?.isOpen()) segno.togglePopup();
+  }
+
+  // Il fumetto del posto di prima si chiude: resta solo quello che guardi ora
+  function chiudiFumetti(tranne?: maplibregl.Marker) {
+    segnaposti.current.forEach((x) => { if (x !== tranne && x.getPopup()?.isOpen()) x.togglePopup(); });
   }
 
   // Ogni volta che cambia cosa guardi: via i segnaposti di prima, su quelli nuovi, e la cartina li inquadra
@@ -318,6 +330,7 @@ export default function Mappa() {
     // Segnaposti nuovi: nessuno è aperto. Tranne tra i posti trovati, dove hai appena salvato un'idea
     if (vistaNuova || !trovati) {
       setScelto(null);
+      setCosApre(null);
       setTappaScelta(null);
       setVicinoAperto(false);
     }
@@ -325,7 +338,7 @@ export default function Mappa() {
     (m.getSource("linea") as maplibregl.GeoJSONSource).setData({
       type: "FeatureCollection",
       features: linea.length > 1
-        ? [{ type: "Feature", properties: { giro: !!giorno }, geometry: { type: "LineString", coordinates: staccaDoppi(linea).map(lngLat) } }]
+        ? [{ type: "Feature", properties: { giro: !!giorno }, geometry: { type: "LineString", coordinates: staccaDoppi(linea.filter((p) => !vago(p))).map(lngLat) } }]
         : [],
     });
 
@@ -333,6 +346,7 @@ export default function Mappa() {
       const el = icona(s);
       el.style.zIndex = sopraAltri(s);
       if (!vistaNuova) el.classList.add("pin-subito");
+      if (vago(s)) el.classList.add("pin-vago");
       // Sul percorso la città ha il numero della sua tappa, come la scheda nel foglio
       if (tutto && s.tipo === "citta") {
         el.classList.add("pin-tappa");
@@ -391,9 +405,9 @@ export default function Mappa() {
     const area = staccati.length === 1 ? staccati[0].area : undefined;
     if (area) {
       m.fitBounds(daArea(area), { ...come, maxZoom: 14 });
-    } else if (staccati.length) {
+    } else if (staccati.some((s) => !vago(s))) {
       const confini = new maplibregl.LngLatBounds();
-      staccati.forEach((s) => confini.extend(lngLat(s)));
+      staccati.filter((s) => !vago(s)).forEach((s) => confini.extend(lngLat(s)));
       m.fitBounds(confini, { ...come, maxZoom: 15 });
     } else {
       // Un giorno senza posti: la città dove sei quel giorno (o, se non c'è, tutto il viaggio)
@@ -539,7 +553,8 @@ export default function Mappa() {
       if (Number.isNaN(i) || i === scelto || !segnaposti.current[i]) return;
       setScelto(i);
       setVicinoAperto(false);
-      libera(m).easeTo({ center: segnaposti.current[i].getLngLat(), duration: 800 });
+      chiudiFumetti();
+      if (!vago(staccati[i])) libera(m).easeTo({ center: segnaposti.current[i].getLngLat(), duration: 800 });
     }, 180);
   }
 
@@ -1024,19 +1039,24 @@ export default function Mappa() {
                 <button className="mappa-indietro" onClick={() => setGiorno(null)}>‹ Percorso</button>
               )}
               <strong>{trovati?.titolo.replace(/ in questa zona$/, "") ?? (tutto ? "Il percorso" : guardi)}</strong>
-              <span>{tutto ? `${percorso.length} tappe · ${giorni.length} giorni` : righe.length === 1 ? "1 posto" : `${righe.length} posti`}</span>
-              {trovati && trovati.posti.length > 1 && (
-                <button className="mappa-elenco" onClick={() => setElenco(true)}>Ordina e foto</button>
-              )}
-              {!trovati && unGiorno && (
+              <span>
+                {tutto ? `${percorso.length} tappe · ${giorni.length} giorni`
+                  : unGiorno && !trovati && sceltoOra?.numero ? `${sceltoOra.numero} di ${righe.filter((r) => r.s.numero).length}`
+                  : righe.length === 1 ? "1 posto" : `${righe.length} posti`}
+              </span>
+              {/* Evento prima / dopo: la fila scorre e la cartina lo segue (il giorno si cambia da "sab 17" in alto o col dito sull'elenco) */}
+              {!trovati && unGiorno && inFila && righe.length > 1 && (
                 <span className="mappa-frecce">
-                  <button aria-label="Giorno prima" disabled={!accanto(-1)} onClick={() => cambiaGiorno(-1)}>
+                  <button aria-label="Evento prima" disabled={ancora <= 0} onClick={() => vai(righe[ancora - 1].i)}>
                     <Icona nome="indietro" size={16} />
                   </button>
-                  <button aria-label="Giorno dopo" disabled={!accanto(1)} onClick={() => cambiaGiorno(1)}>
+                  <button aria-label="Evento dopo" disabled={ancora >= righe.length - 1} onClick={() => vai(righe[ancora + 1].i)}>
                     <Icona nome="avanti" size={16} />
                   </button>
                 </span>
+              )}
+              {trovati && trovati.posti.length > 1 && (
+                <button className="mappa-elenco" onClick={() => setElenco(true)}>Ordina e foto</button>
               )}
             </div>
             {/* Cosa puoi fare con il posto scelto */}
@@ -1052,6 +1072,9 @@ export default function Mappa() {
                 )}
                 {sceltoOra.tipo === "trovato" && (
                   <button className="mappa-azione" onClick={() => setAperto(scelto)}>Dettagli ›</button>
+                )}
+                {sceltoOra.tipo === "attivita" && (
+                  <button className="mappa-azione" onClick={() => setCosApre(scelto)}>Cos'è?</button>
                 )}
                 <a className="mappa-azione" href={indicazioni(sceltoOra)} target="_blank" rel="noreferrer">
                   <Icona nome="luogo" size={16} /> Indicazioni
@@ -1128,8 +1151,13 @@ export default function Mappa() {
               <li key={`${s.tipo}${s.id}`} data-i={i} className={n === ancora ? "fermo" : undefined} style={{ "--n": Math.min(Math.abs(n - ancora), 8) } as React.CSSProperties}>
                 {/* Primo tocco: la mappa va lì. Secondo tocco su un posto trovato: la sua pagina */}
                 <button className={scelto === i ? "mappa-scheda accesa" : "mappa-scheda"} onClick={() => (scelto === i && s.tipo === "trovato" ? setAperto(i) : vai(i))}>
-                  {/* Idee e posti trovati: la foto, se c'è, se no il disegno del tipo di posto */}
-                  {s.foto ? (
+                  {/* Un'attività: l'ora grande a sinistra, come in un'agenda (senza ora, l'icona del suo tipo).
+                      Idee e posti trovati: la foto, se c'è, se no il disegno del tipo di posto */}
+                  {s.tipo === "attivita" && s.ora ? (
+                    <span className="mappa-ora">{s.ora}</span>
+                  ) : s.tipo === "attivita" ? (
+                    <span className="mappa-segno"><Icona nome={tipoAttivita(s.categoria, s.ora)?.icona ?? "luogo"} size={18} /></span>
+                  ) : s.foto ? (
                     <img className="mappa-foto" src={s.foto} alt="" loading="lazy" />
                   ) : (
                     <span className={`mappa-segno mappa-segno-${s.numero ? "numero" : s.tipo}`}>
@@ -1137,13 +1165,26 @@ export default function Mappa() {
                     </span>
                   )}
                   <span className="mappa-testo">
+                    {/* Che cos'è: l'icona e il tipo, come nel Programma ("Pranzo", "Visita") */}
+                    {s.tipo === "attivita" && tipoAttivita(s.categoria, s.ora) && (
+                      <span className="mappa-tipo">
+                        <Icona nome={tipoAttivita(s.categoria, s.ora)!.icona} size={14} />
+                        {tipoAttivita(s.categoria, s.ora)!.nome}
+                      </span>
+                    )}
                     <strong>{s.titolo}</strong>
-                    <span>{[s.tipo === "attivita" ? s.ora : quando(s), dove(s)].filter(Boolean).join(" · ")}</span>
+                    <span>{[s.tipo === "attivita" ? null : quando(s), dove(s)].filter(Boolean).join(" · ")}</span>
                   </span>
                 </button>
               </li>
             ))}
           </ul>
+          {/* Un pallino per posto, quello che guardi lungo e rosso: si capisce che le schede si scorrono */}
+          {!trovati && unGiorno && inFila && righe.length > 1 && (
+            <div className="mappa-pallini" aria-hidden="true">
+              {righe.map(({ i }, n) => <span key={i} className={n === ancora ? "acceso" : undefined} />)}
+            </div>
+          )}
         </div>
 
         {elenco && trovati && (
@@ -1164,6 +1205,24 @@ export default function Mappa() {
             indietro={elenco ? "Elenco" : "Mappa"}
           />
         )}
+
+        {/* "Cos'è?" di un'attività: Wikipedia sul posto (solo se il posto è preciso) e quello che hai scritto nel Programma */}
+        {cosApre !== null && staccati[cosApre]?.tipo === "attivita" && (() => {
+          const s = staccati[cosApre];
+          return (
+            <PaginaPosto
+              key={`${s.tipo}${s.id}`}
+              posto={{ nome: s.titolo, zona: s.sotto, tipo: tipoAttivita(s.categoria, s.ora)?.nome ?? null, lat: s.lat, lng: s.lng }}
+              cerca={s.preciso ? s.sotto?.split(",")[0] || s.titolo.split(":")[0] : undefined}
+              dettagli={[
+                ["Quando", [giornoLungo(s.data), s.ora].filter(Boolean).join(", ")],
+                ["Come ci arrivi", s.arrivo],
+                ["Prenotato", s.prenotato],
+              ]}
+              onChiudi={() => setCosApre(null)}
+            />
+          );
+        })()}
 
         {inProgramma && (
           <FoglioProgramma

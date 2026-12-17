@@ -23,6 +23,9 @@ type Punto = Coordinate & {
   ora: string | null;      // attività: a che ora
   etichetta?: string | null;   // idee: il tipo di posto, es. "Ristorante"
   foto?: string | null;        // idee: l'immagine di Wikipedia, se c'è
+  categoria?: string | null;   // attività: visita, cibo, shopping, trasporto, altro (le vecchie non ce l'hanno)
+  arrivo?: string | null;      // attività: come ci arrivi ("A piedi, 15 minuti")
+  prenotato?: string | null;   // attività: cosa hai prenotato ("4 posti")
   preciso: boolean;        // false = trovato solo il quartiere o la città, non il posto esatto
 };
 
@@ -31,7 +34,7 @@ mappaRouter.get("/trips/:id/mappa", async (req, res) => {
   const [stops, hotel, attivita, idee] = await Promise.all([
     tutte(`SELECT id, city, start, "end" FROM stops WHERE trip_id = ? ORDER BY start`, tripId),
     tutte(`SELECT id, title, place, date, end_date FROM bookings WHERE trip_id = ? AND type = 'hotel' ORDER BY date`, tripId),
-    tutte(`SELECT id, title, place, date, time, lat, lng FROM activities
+    tutte(`SELECT id, title, place, date, time, category, transfer, booked, lat, lng FROM activities
            WHERE trip_id = ? AND ((place IS NOT NULL AND place <> '') OR lat IS NOT NULL) ORDER BY date, time`, tripId),
     tutte(`SELECT id, nome, zona, tipo, foto, lat, lng FROM idee WHERE trip_id = ? ORDER BY id`, tripId),
   ]);
@@ -61,7 +64,7 @@ mappaRouter.get("/trips/:id/mappa", async (req, res) => {
   for (const [i, h] of hotel.entries())
     await aggiungi(prove.hotel[i], { tipo: "hotel", id: h.id, titolo: h.title, sotto: h.place, data: h.date, fine: h.end_date, ora: null });
   for (const [i, a] of attivita.entries()) {
-    const p = { tipo: "attivita" as const, id: a.id, titolo: a.title, sotto: a.place, data: a.date, fine: null, ora: a.time };
+    const p = { tipo: "attivita" as const, id: a.id, titolo: a.title, sotto: a.place, data: a.date, fine: null, ora: a.time, categoria: a.category, arrivo: a.transfer, prenotato: a.booked };
     if (a.lat !== null) punti.push({ ...p, lat: a.lat, lng: a.lng, preciso: true });
     else await aggiungi(prove.attivita[i], p);
   }

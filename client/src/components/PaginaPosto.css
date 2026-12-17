@@ -138,6 +138,24 @@
   overflow-wrap: anywhere;
 }
 
+/* Cos'è: le righe di Wikipedia, in un riquadro come le informazioni */
+.pagina-posto-cose {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--bianco);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: cose-entra 0.4s ease;
+}
+.pagina-posto-cose h3 { margin: 0; color: var(--grafite); font-size: 12px; font-weight: 600; }
+.pagina-posto-cose p { margin: 0; font-size: 15px; line-height: 1.45; }
+.pagina-posto-cose .pagina-posto-cerco { color: var(--grafite); font-size: 14px; }
+@keyframes cose-entra { from { opacity: 0; } }
+/* La foto arrivata da Wikipedia compare sfumando, senza scatti */
+.pagina-posto-foto { animation: cose-entra 0.5s ease; }
+@media (prefers-reduced-motion: reduce) { .pagina-posto-cose, .pagina-posto-foto { animation: none; } }
+
 .pagina-posto-link {
   color: var(--rosso-testo);
   font-weight: 600;
