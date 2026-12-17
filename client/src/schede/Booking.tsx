@@ -4,6 +4,9 @@ import { useViaggio } from "../lib/viaggio";
 import type { Allegato, Booking, BookingType, Stop } from "../lib/types";
 import Icona from "../components/Icona";
 import Allegati, { LinkPrenotazione } from "../components/Allegati";
+import { mandaFile } from "../lib/file";
+import LeggiPrenotazione, { type Letta } from "../components/LeggiPrenotazione";
+import { avvisa } from "../lib/avvisi";
 import Scende from "../components/Scende";
 import { useLargo } from "../lib/useLargo";
 import "./Panoramica.css";
@@ -58,6 +61,9 @@ function Bookings() {
     arrive_time: "", place: "", origin_city: "", destination_city: "", duration: "", baggage: "", link: "",
   };
   const [giaPrenotata, setGiaPrenotata] = useState(true);   // la spunta "Già prenotata" nel modulo
+  // Lette da una mail: quelle che vengono dopo quella nel modulo (andata e ritorno...), e il PDF/foto da allegare
+  const [coda, setCoda] = useState<Letta[]>([]);
+  const [biglietto, setBiglietto] = useState<File | null>(null);
   const { valori, setValori, campo } = useModulo(vuoto);
   const fallisce = useFallisce();
 
@@ -107,6 +113,19 @@ function Bookings() {
     setGiaPrenotata(b.prenotato);
   }
 
+  // Una prenotazione letta dalla mail: la metto nel modulo, da controllare
+  function mettiLetta({ type, ...campi }: Letta) {
+    setAggiungo(type);
+    setValori({ ...vuoto, ...campi });
+    setGiaPrenotata(true);
+  }
+  function lette(tutte: Letta[], file: File | null) {
+    mettiLetta(tutte[0]);
+    setCoda(tutte.slice(1));
+    setBiglietto(file);
+    avvisa(tutte.length > 1 ? `Ho trovato ${tutte.length} prenotazioni: controlla la prima e salva` : "Fatto: controlla i campi e salva");
+  }
+
   // Il modulo risale piano; solo alla fine (fineChiusura) sparisce davvero
   function chiudiModulo() {
     setChiudo("annulla");
@@ -117,6 +136,8 @@ function Bookings() {
     setAggiungo(null);
     setModifico(null);
     setChiudo(false);
+    setCoda([]);
+    setBiglietto(null);
   }
   function annulla() {
     // aperto dalla Home: torni alla Home, come se non fossi mai venuto qui
@@ -138,6 +159,14 @@ function Bookings() {
     if (!salvata) return;
     // tolgo la versione vecchia (se c'era) e metto quella salvata; l'ordine lo fa l'agenda
     setBookings((prima) => [...prima.filter((x) => x.id !== salvata.id), salvata]);
+    // Letta da un PDF o una foto: il biglietto diventa anche l'allegato di questa prenotazione
+    if (biglietto && !modifico && (await mandaFile(biglietto, trip.id, salvata.id))) ricaricaAllegati();
+    // C'era un'altra prenotazione nella stessa mail: il modulo resta aperto con quella
+    if (!modifico && coda.length > 0) {
+      mettiLetta(coda[0]);
+      setCoda(coda.slice(1));
+      return;
+    }
     daHome.current = false;
     setChiudo("salva");
   }
@@ -220,6 +249,9 @@ function Bookings() {
     return (
       <Scende via={!!chiudo} onFine={fineChiusura} porta>
       <form className="trip-form modulo" onSubmit={handleSave}>
+        {!modifico && (coda.length > 0
+          ? <p className="leggi-nota">Dalla stessa mail ce {coda.length === 1 ? "n'è un'altra" : `ne sono altre ${coda.length}`}: dopo Salva arriva qui</p>
+          : !biglietto && <LeggiPrenotazione tripId={trip.id} onLetta={lette} />)}
         {/* Che cosa aggiungi: cambia i campi qui sotto */}
         <fieldset className="gruppi">
           <legend>Cosa hai prenotato?</legend>

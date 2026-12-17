@@ -5,11 +5,15 @@
 //  POST   /api/trips/:id/bookings  → aggiunge una prenotazione
 //  PUT    /api/bookings/:id        → modifica una prenotazione
 //  DELETE /api/bookings/:id        → elimina una prenotazione
+//  POST   /api/trips/:id/bookings/leggi → legge una mail o un biglietto e restituisce i campi (non salva)
 // =============================================================
 
 import { Router } from "express";
+import Anthropic from "@anthropic-ai/sdk";
 import { tutte, una, trovaViaggio } from "../db";
 import { avvisaViaggio, quando } from "../notifiche";
+import { corpoFile } from "./allegati";
+import { leggiPrenotazioni, tipoAmmesso } from "../leggi";
 
 const COSA: Record<string, string> = { volo: "il volo", hotel: "l'hotel", treno: "il treno", altro: "la prenotazione" };
 
@@ -69,6 +73,42 @@ function controllaPrenotazione(dati: any, trip: { start: string; end: string }) 
 
   return null;
 }
+
+// -------------------------------------------------------------
+//  LEGGI: dalla mail incollata (text/plain), dal PDF o dalla foto del biglietto
+//  restituisce { prenotazioni: [...] } coi campi del modulo. Non salva niente.
+// -------------------------------------------------------------
+bookingsRouter.post("/trips/:id/bookings/leggi", corpoFile, async (req, res) => {
+  const tipo = String(req.get("content-type") ?? "").split(";")[0].trim();
+  const dati = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  if (!tipoAmmesso(tipo)) {
+    res.status(400).json({ error: "Puoi incollare il testo della mail, o caricare un PDF o una foto del biglietto" });
+    return;
+  }
+  if (dati.length === 0) {
+    res.status(400).json({ error: "Non c'è niente da leggere" });
+    return;
+  }
+  if (!process.env.ANTHROPIC_API_KEY) {
+    res.status(503).json({ error: "La lettura delle mail non è ancora attiva su questo server" });
+    return;
+  }
+  const trip = await trovaViaggio(Number(req.params.id));
+  if (!trip) {
+    res.status(404).json({ error: "Viaggio non trovato" });
+    return;
+  }
+  try {
+    const prenotazioni = await leggiPrenotazioni(tipo, dati, trip);
+    if (!prenotazioni) res.status(422).json({ error: "Non sono riuscito a leggerla: compila il modulo a mano" });
+    else if (prenotazioni.length === 0) res.status(422).json({ error: "Non ho trovato prenotazioni: controlla che sia la mail di conferma" });
+    else res.json({ prenotazioni });
+  } catch (err) {
+    console.error("Lettura della prenotazione:", err);
+    const fuori = err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError;
+    res.status(502).json({ error: fuori ? "La lettura delle mail non è ancora attiva su questo server" : "Non sono riuscito a leggerla. Riprova tra poco, o compila a mano" });
+  }
+});
 
 // -------------------------------------------------------------
 //  CREA: aggiunge una prenotazione a un viaggio

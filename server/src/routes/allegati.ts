@@ -35,7 +35,7 @@ export async function salvaAllegato(tripId: number, uid: string, a: NuovoAllegat
 
 // Legge il file grezzo; se è troppo grande risponde con un messaggio, non con una pagina d'errore
 const leggiFile = express.raw({ type: () => true, limit: MASSIMO });
-function corpoFile(req: Request, res: Response, next: NextFunction) {
+export function corpoFile(req: Request, res: Response, next: NextFunction) {   // anche per leggere un biglietto (routes/booking.ts)
   leggiFile(req, res, (err?: unknown) => {
     if (err) res.status(413).json({ error: "Il file è troppo grande: massimo 4 MB" });
     else next();
