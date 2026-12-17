@@ -1,7 +1,6 @@
 -- =============================================================
 --  LE TABELLE (Postgres, su Neon)
---  Servono per un database nuovo e vuoto (per quello di prima c'è
---  passa-a-condivisione.ts, che lo porta in questa forma).
+--  Servono per un database nuovo e vuoto.
 --  "end" va tra virgolette: in Postgres è una parola riservata.
 --  Le date sono testo "AAAA-MM-GG", come prima con SQLite.
 -- =============================================================
@@ -52,7 +51,7 @@ CREATE TABLE IF NOT EXISTS activities (
   end_time       TEXT,
   title          TEXT NOT NULL,
   place          TEXT,
-  category       TEXT CHECK (category IN ('visita', 'cibo', 'shopping', 'altro')),
+  category       TEXT CHECK (category IN ('visita', 'cibo', 'shopping', 'trasporto', 'altro')),
   transfer       TEXT,          -- come ci arrivi dall'attività prima
   booked         TEXT,          -- cosa hai prenotato, es. "4 posti"
   transfer_after TEXT,          -- dopo l'ultima: come torni in hotel

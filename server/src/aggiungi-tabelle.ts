@@ -18,6 +18,9 @@ const comandi = [
   // L'ultima modifica del viaggio: i telefoni degli altri la controllano e si aggiornano da soli
   "ALTER TABLE trips ADD COLUMN IF NOT EXISTS cambiato TIMESTAMPTZ NOT NULL DEFAULT now()",
   "ALTER TABLE trips ADD COLUMN IF NOT EXISTS cambiato_da TEXT",
+  // Il tipo "trasporto" per le attività (voli, treni, trasferimenti): il controllo dei tipi ammessi si rifà
+  "ALTER TABLE activities DROP CONSTRAINT IF EXISTS activities_category_check",
+  "ALTER TABLE activities ADD CONSTRAINT activities_category_check CHECK (category IN ('visita', 'cibo', 'shopping', 'trasporto', 'altro'))",
 ];
 
 (async () => {

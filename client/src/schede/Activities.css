@@ -195,19 +195,35 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 38px;
+  min-height: 38px;
   padding-left: 80px;            /* 68 della colonna dell'ora + 12 di spazio */
   font-size: 13px;
   color: var(--grafite);
 }
 
+/* I puntini: un pallino di 2px ogni 6px. Questi partono dall'alto, quelli sopra (li::after) finiscono in basso
+   col passo giusto: dove si toccano il ritmo continua, senza pallini doppi */
 .spostamento-puntini {
-  width: 20px;                   /* metà del quadratino: i puntini al centro */
-  height: 38px;
+  width: 2px;
+  margin-left: 19px;             /* al centro del quadratino: 80 + 19 + 1 = 100 */
+  margin-right: 13px;
+  align-self: stretch;           /* alta quanto lo spostamento, anche se il testo va su due righe */
+  margin-bottom: -4px;           /* e arriva fino al quadratino sotto (la riga ha 4px sopra) */
   flex-shrink: 0;
-  margin-right: 14px;
-  border-right: 2px dotted var(--grafite);
-  margin-left: -1px;
+  background: repeating-linear-gradient(to bottom, var(--grafite) 0 2px, transparent 2px 6px);
+}
+
+/* La linea parte dal fondo del quadratino di sopra e scende accanto al testo fino allo spostamento:
+   così va da un quadratino all'altro senza buchi */
+.attivita > li { position: relative; }
+.attivita > li:has(> .attivita-riga > .ora-colonna):has(+ li > .spostamento)::after {
+  content: "";
+  position: absolute;
+  left: 99px;                    /* 68 dell'ora + 12 di spazio + 20, meno metà linea */
+  top: 44px;                     /* 4 sopra la riga + 40 del quadratino */
+  bottom: 0;
+  width: 2px;
+  background: repeating-linear-gradient(to top, transparent 0 4px, var(--grafite) 4px 6px);
 }
 
 /* La notte in hotel, in fondo alla sera */
@@ -256,10 +272,10 @@
   font-weight: 600;
 }
 
-/* Quattro bottoni larghi uguali, su una riga */
+/* Cinque bottoni larghi uguali, su una riga */
 .categorie-scelte {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
 }
 

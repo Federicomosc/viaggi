@@ -12,7 +12,7 @@ export type Trip = {
 };
 
 // Le sole 4 categorie di attività ammesse
-export type Categoria = "visita" | "cibo" | "shopping" | "altro";
+export type Categoria = "visita" | "cibo" | "shopping" | "trasporto" | "altro";
 
 export type Activity = {
   id: number;

@@ -13,7 +13,7 @@ import { tutte, una, rottaElimina, trovaViaggio } from "../db";
 export const activitiesRouter = Router();
 
 // Le categorie ammesse (le stesse del CHECK nella tabella)
-const CATEGORIES = ["visita", "cibo", "shopping", "altro"];
+const CATEGORIES = ["visita", "cibo", "shopping", "trasporto", "altro"];
 
 // -------------------------------------------------------------
 //  LEGGI: le attività di un viaggio, in ordine di giorno e ora

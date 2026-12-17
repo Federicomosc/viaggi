@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import { useViaggio } from "../lib/viaggio";
 import type { Activity, Booking, Categoria, Stop } from "../lib/types";
 import CalendarioCitta from "../components/CalendarioCitta";
-import Icona, { type NomeIcona } from "../components/Icona";
+import Icona from "../components/Icona";
 import { elencoGiorni, giorniTra, giornoLungo, giornoSettimana, oggi, oraAdesso } from "../lib/date";
 import { carica, useFallisce, elimina, invia, useModulo } from "../lib/api";
 import CampoLuogo from "../components/CampoLuogo";
@@ -16,6 +16,7 @@ const MappaGiorno = lazy(() => import("../components/MappaGiorno"));
 import { useLargo } from "../lib/useLargo";
 import { eliminaConAnnulla } from "../lib/avvisi";
 import { indicazioni } from "../lib/posti";
+import { CATEGORIE_ATTIVITA as CATEGORIE, tipoAttivita } from "../lib/attivita";
 import Sagome from "../components/Sagome";
 
 // Le parti della giornata. Un'attività va nella parte in cui cade la sua ora:
@@ -28,12 +29,6 @@ const PARTI = [
 ];
 
 // Le categorie, con il nome da mostrare e l'icona del quadratino
-const CATEGORIE: { categoria: Categoria; nome: string; icona: NomeIcona }[] = [
-  { categoria: "visita", nome: "Visita", icona: "visita" },
-  { categoria: "cibo", nome: "Cibo", icona: "cibo" },
-  { categoria: "shopping", nome: "Shopping", icona: "shopping" },
-  { categoria: "altro", nome: "Altro", icona: "luogo" },
-];
 
 function Activities() {
   const trip = useViaggio();
@@ -189,13 +184,7 @@ function Activities() {
 
   // La categoria di un'attività, con nome e icona (undefined se non ce l'ha).
   // Per il cibo il nome dice che pasto è, dall'ora: Colazione, Pranzo o Cena.
-  function categoriaDi(a: Activity) {
-    const c = CATEGORIE.find((x) => x.categoria === a.category);
-    if (c?.categoria !== "cibo" || !a.time) return c;
-    if (a.time < "11:00") return { ...c, nome: "Colazione" };
-    if (a.time < "17:00") return { ...c, nome: "Pranzo" };
-    return { ...c, nome: "Cena", icona: "ciotola" as const };
-  }
+  const categoriaDi = (a: Activity) => tipoAttivita(a.category, a.time);
 
   // L'elenco delle attività di una sezione.
   // Tocchi una riga e sotto compare "Elimina attività".
