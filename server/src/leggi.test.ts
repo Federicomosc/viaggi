@@ -1,7 +1,7 @@
 // Quello che risponde Claude va ripulito prima di arrivare al modulo
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pulisci, tipoAmmesso } from "./leggi";
+import { pulisci, testoDi, tipoAmmesso } from "./leggi";
 
 const volo = {
   type: "volo", title: "ITA Airways AZ784", date: "2027-04-02", end_date: "2027-04-09", code: "XK7P2Q",
@@ -31,4 +31,15 @@ test("pulisci regge risposte senza senso", () => {
 test("tipoAmmesso: testo, PDF e foto", () => {
   assert.ok(tipoAmmesso("text/plain") && tipoAmmesso("application/pdf") && tipoAmmesso("image/jpeg"));
   assert.ok(!tipoAmmesso("image/heic") && !tipoAmmesso("application/zip") && !tipoAmmesso(""));
+});
+
+test("testoDi prende il testo dei passi model_output, solo se completato", () => {
+  const steps = [
+    { type: "thought", content: [{ type: "text", text: "penso" }] },
+    { type: "model_output", content: [{ type: "text", text: '{"prenotazioni":' }, { type: "text", text: "[]}" }] },
+  ];
+  assert.equal(testoDi({ status: "completed", steps }), '{"prenotazioni":[]}');
+  assert.equal(testoDi({ status: "incomplete", steps }), null);
+  assert.equal(testoDi({ status: "completed", steps: [] }), null);
+  assert.equal(testoDi({}), null);
 });

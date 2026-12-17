@@ -1,7 +1,7 @@
 // =============================================================
 //  LEGGI PRENOTAZIONE: in cima al modulo nuovo, "Compila da una mail o un biglietto".
 //  Incolli il testo della mail o scegli un PDF / una foto: il server lo fa leggere
-//  a Claude e restituisce i campi. Qui non si salva niente: riempie il modulo, decidi tu.
+//  a Gemini e restituisce i campi. Qui non si salva niente: riempie il modulo, decidi tu.
 // =============================================================
 import { useRef, useState } from "react";
 import { inviaFile } from "../lib/api";
@@ -61,7 +61,7 @@ export default function LeggiPrenotazione({ tripId, onLetta }: Props) {
         </button>
       </div>
       <input ref={scegli} type="file" accept="application/pdf,image/*" hidden onChange={scelto} />
-      <p className="leggi-nota">Lo legge Claude (Anthropic). Poi controlli tu i campi prima di salvare.</p>
+      <p className="leggi-nota">Lo legge Gemini (Google). Poi controlli tu i campi prima di salvare.</p>
     </div>
   );
 }

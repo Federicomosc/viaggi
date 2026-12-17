@@ -9,7 +9,6 @@
 // =============================================================
 
 import { Router } from "express";
-import Anthropic from "@anthropic-ai/sdk";
 import { tutte, una, trovaViaggio } from "../db";
 import { avvisaViaggio, quando } from "../notifiche";
 import { corpoFile } from "./allegati";
@@ -89,7 +88,7 @@ bookingsRouter.post("/trips/:id/bookings/leggi", corpoFile, async (req, res) => 
     res.status(400).json({ error: "Non c'è niente da leggere" });
     return;
   }
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!process.env.GEMINI_API_KEY) {
     res.status(503).json({ error: "La lettura delle mail non è ancora attiva su questo server" });
     return;
   }
@@ -105,7 +104,7 @@ bookingsRouter.post("/trips/:id/bookings/leggi", corpoFile, async (req, res) => 
     else res.json({ prenotazioni });
   } catch (err) {
     console.error("Lettura della prenotazione:", err);
-    const fuori = err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError;
+    const fuori = [401, 403].includes((err as { status?: number }).status ?? 0);   // la chiave di Gemini non va
     res.status(502).json({ error: fuori ? "La lettura delle mail non è ancora attiva su questo server" : "Non sono riuscito a leggerla. Riprova tra poco, o compila a mano" });
   }
 });
