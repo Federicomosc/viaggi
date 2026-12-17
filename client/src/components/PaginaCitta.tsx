@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import type { Activity, Booking, Stop } from "../lib/types";
-import { carica } from "../lib/api";
+import { carica, useFallisce } from "../lib/api";
 import { useViaggio } from "../lib/viaggio";
 import { giorniTra, giornoBreve, giornoDopo, giornoSettimana, notti, periodo } from "../lib/date";
 import { fotoCitta, indicazioni } from "../lib/posti";
@@ -43,11 +43,13 @@ function PaginaCitta() {
     fotoCitta(nome).then(setFoto);
   }, [nome]);
 
+  const fallisce = useFallisce();
   useEffect(() => {
     const chiedi = (cosa: string) => carica(`/api/trips/${trip.id}/${cosa}`);
     Promise.all([chiedi("stops"), chiedi("bookings"), chiedi("activities")])
-      .then(([stops, bookings, activities]) => setDati({ stops, bookings, activities }));
-  }, [trip.id, trip.cambiato]);
+      .then(([stops, bookings, activities]) => setDati({ stops, bookings, activities }))
+      .catch(fallisce);
+  }, [trip.id, trip.cambiato, fallisce]);
 
   // Il tuo soggiorno: le tappe in questa città, e quello che cade in quei giorni.
   // Il giorno in cui cambi città conta per tutte e due: l'hotel conta per la città dove fai il check-in

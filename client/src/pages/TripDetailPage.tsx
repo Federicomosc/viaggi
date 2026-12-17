@@ -16,8 +16,10 @@ import Panoramica from "../schede/Panoramica";
 import Activities from "../schede/Activities";
 import Bookings from "../schede/Booking";
 import Altro from "../schede/Altro";
+import Protezione from "../components/Protezione";
 import "./TripDetailPage.css";
 import { avvisa, conferma } from "../lib/avvisi";
+import Sagome from "../components/Sagome";
 
 const Mappa = lazy(() => import("../schede/Mappa"));
 
@@ -42,7 +44,8 @@ const ORDINE = SCHEDE.map((s) => s.path);
 const PAGINE: Record<string, React.ComponentType> = { panoramica: Panoramica, programma: Activities, mappa: Mappa, prenotazioni: Bookings, altro: Altro };
 // Una scheda del carosello. memo: cambiando scheda non si ridisegnano tutte, solo quelle che cambiano davvero
 const SchedaCarosello = memo(function SchedaCarosello({ path }: { path: string }) {
-  return <Suspense fallback={null}>{createElement(PAGINE[path])}</Suspense>;
+  // Protezione: se la scheda si rompe o i suoi dati non arrivano, un riquadro con Riprova al suo posto (le altre restano)
+  return <Protezione><Suspense fallback={null}>{createElement(PAGINE[path])}</Suspense></Protezione>;
 });
 // Spese e Valigia si aprono da Altro: mentre ci sei, la scheda accesa è Altro
 const DENTRO_ALTRO = ["altro", "spese", "valigia"];
@@ -328,7 +331,7 @@ function TripDetailPage() {
       </main>
     );
   }
-  if (!trip) return <p className="caricamento">Caricamento...</p>;
+  if (!trip) return <Sagome righe={4} />;
 
   const conto = contoAllaRovescia(trip.start, trip.end);
 
@@ -493,7 +496,7 @@ function TripDetailPage() {
           ))}
         </div>
       ) : (
-        <Outlet />
+        <Protezione percorso={location.pathname}><Outlet /></Protezione>
       )}
 
       {/* La prima volta che apri una scheda: a cosa serve (key: ogni scheda ha il suo) */}

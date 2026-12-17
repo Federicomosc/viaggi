@@ -1,9 +1,9 @@
 // La pagina che vedi se non sei entrato: con email e password, oppure con Google.
 // Tre modi: entra, crea un account nuovo, password dimenticata.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Logo from "../components/Logo";
 import { creaAccount, entra, entraConEmail, erroreAccesso, recuperaPassword } from "../lib/firebase";
-import { carica, invia } from "../lib/api";
+import { carica, invia, PERCHE_FUORI } from "../lib/api";
 import type { Profilo } from "../lib/types";
 import "./LoginPage.css";
 
@@ -17,7 +17,9 @@ function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errore, setErrore] = useState("");
-  const [avviso, setAvviso] = useState("");   // es. "Ti ho mandato una mail"
+  // es. "Ti ho mandato una mail", o perché sei stato fatto uscire ("La sessione è scaduta: entra di nuovo", lib/api.ts)
+  const [avviso, setAvviso] = useState(() => sessionStorage.getItem(PERCHE_FUORI) ?? "");
+  useEffect(() => sessionStorage.removeItem(PERCHE_FUORI), []);   // detto una volta: ricaricando non torna
   const [attendi, setAttendi] = useState(false);
 
   function cambiaModo(m: Modo) {

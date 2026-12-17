@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Allegato, Booking, Member } from "../lib/types";
 import { useViaggioSeCe } from "../lib/viaggio";
 import { giornoBreve } from "../lib/date";
-import { apriFile, carica, elimina, inviaFile } from "../lib/api";
+import { apriFile, carica, useFallisce, elimina, inviaFile } from "../lib/api";
 import Icona from "./Icona";
 import "./Allegati.css";
 import { avvisa, conferma } from "../lib/avvisi";
@@ -154,11 +154,12 @@ export function Documenti({ tripId }: { tripId: number }) {
   const [persone, setPersone] = useState<Member[]>([]);
   const ricarica = () => carica(`/api/trips/${tripId}/allegati`).then(setLista);
   const cambiato = useViaggioSeCe()?.cambiato;   // qualcuno ha modificato il viaggio: dati freschi
+  const fallisce = useFallisce();
   useEffect(() => {
-    carica(`/api/trips/${tripId}/allegati`).then(setLista);
-    carica(`/api/trips/${tripId}/bookings`).then(setPrenotazioni);
-    carica(`/api/trips/${tripId}/members`).then(setPersone);
-  }, [tripId, cambiato]);
+    carica(`/api/trips/${tripId}/allegati`).then(setLista).catch(fallisce);
+    carica(`/api/trips/${tripId}/bookings`).then(setPrenotazioni).catch(fallisce);
+    carica(`/api/trips/${tripId}/members`).then(setPersone).catch(fallisce);
+  }, [tripId, cambiato, fallisce]);
   if (!lista) return null;
 
   const delViaggio = lista.filter((a) => a.booking_id === null);

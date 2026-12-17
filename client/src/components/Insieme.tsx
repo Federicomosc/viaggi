@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { useViaggio } from "../lib/viaggio";
 import type { Member } from "../lib/types";
-import { carica, elimina, invia } from "../lib/api";
+import { carica, useFallisce, elimina, invia } from "../lib/api";
 import { copiaCodice } from "../lib/copia";
 import { contiAperti } from "../lib/spese";
 import Avatar from "./Avatar";
@@ -21,10 +21,11 @@ function Insieme() {
   const [invito, setInvito] = useState(trip.invito);   // cambia con "Nuovo link"
   const [copiato, setCopiato] = useState(false);
   const [aperto, setAperto] = useState<number | null>(null);   // la persona toccata (id)
+  const fallisce = useFallisce();
 
   useEffect(() => {
-    carica(`/api/trips/${trip.id}/members`).then(setMembers);
-  }, [trip.id, trip.cambiato]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
+    carica(`/api/trips/${trip.id}/members`).then(setMembers).catch(fallisce);
+  }, [trip.id, trip.cambiato, fallisce]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
 
   const link = `${window.location.origin}/invito/${invito}`;   // window: useLocation() non ha il dominio
 

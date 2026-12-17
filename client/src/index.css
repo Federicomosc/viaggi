@@ -185,4 +185,7 @@ textarea {
   background: var(--bianco);
   margin-top: 8px;
   padding: 22px 20px 24px;
+  animation: sezione-compare 0.35s ease-out;   /* compare sfumando, anche al posto delle sagome grigie (Sagome.tsx) */
 }
+@keyframes sezione-compare { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sezione { animation: none; } }

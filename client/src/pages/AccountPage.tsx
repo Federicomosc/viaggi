@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import type { Profilo, Trip } from "../lib/types";
 import Avatar from "../components/Avatar";
 import Icona from "../components/Icona";
-import { carica, invia, useModulo } from "../lib/api";
+import { carica, useFallisce, invia, useModulo } from "../lib/api";
 import { oggi } from "../lib/date";
 import { statistiche, testoStatistiche } from "../lib/statistiche";
 import { ACCENTI, TEMI, applicaAspetto, type Aspetto } from "../lib/aspetto";
@@ -31,9 +31,10 @@ function AccountPage({ profilo, onCambia }: Props) {
     setNotifiche("attendo");
     setNotifiche(await attivaNotifiche().catch((e) => { console.error(e); return "errore" as const; }));
   }
+  const fallisce = useFallisce();
   useEffect(() => {
-    carica("/api/trips").then(setTrips);
-  }, []);
+    carica("/api/trips").then(setTrips).catch(fallisce);
+  }, [fallisce]);
 
   const modulo = useModulo({ nome: profilo.nome, cognome: profilo.cognome, parto_da: profilo.parto_da });
   const [salvato, setSalvato] = useState(false);

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Routes, Route, Navigate } from "react-router";
+import { Routes, Route, Navigate, useLocation } from "react-router";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth, utenteLocale } from "./lib/firebase";
 import { carica } from "./lib/api";
@@ -12,6 +12,7 @@ import TripDetailPage from "./pages/TripDetailPage";
 import InvitoPage from "./pages/InvitoPage";
 import Benvenuto from "./components/Benvenuto";
 import Avvisi from "./components/Avvisi";
+import Protezione from "./components/Protezione";
 import Panoramica from "./schede/Panoramica";
 import Activities from "./schede/Activities";
 import Bookings from "./schede/Booking";
@@ -23,8 +24,10 @@ import PaginaCitta from "./components/PaginaCitta";
 // La mappa (con la libreria della cartina) si scarica solo quando la apri: il resto dell'app parte prima
 const Mappa = lazy(() => import("./schede/Mappa"));
 import "./App.css";
+import Sagome from "./components/Sagome";
 
 function App() {
+  const location = useLocation();
   // undefined = Firebase sta ancora controllando, null = non sei entrato
   // Con il login locale sei già dentro: niente Firebase da aspettare
   const [utente, setUtente] = useState<User | null | undefined>(utenteLocale ?? undefined);
@@ -68,6 +71,8 @@ function App() {
       <Benvenuto />
       {/* Gli avvisi in basso e i pannelli "Sei sicuro?" (lib/avvisi.ts) */}
       <Avvisi />
+      {/* Se una pagina si rompe: un riquadro con Ricarica invece della pagina nera (components/Protezione.tsx) */}
+      <Protezione percorso={location.pathname} pagina>
       <Routes>
         <Route path="/" element={<TripsPage profilo={profilo ?? null} />} />
         <Route
@@ -97,11 +102,12 @@ function App() {
           <Route path="spese/nuova" element={<ModuloSpesa />} />
           <Route path="spese/:spesaId" element={<ModuloSpesa />} />
           <Route path="altro" element={<Altro />} />
-          <Route path="mappa" element={<Suspense fallback={<p className="caricamento">Caricamento...</p>}><Mappa /></Suspense>} />
+          <Route path="mappa" element={<Suspense fallback={<Sagome righe={2} />}><Mappa /></Suspense>} />
           <Route path="altro/documenti" element={<PaginaDocumenti />} />
           <Route path="citta/:nome" element={<PaginaCitta />} />
         </Route>
       </Routes>
+      </Protezione>
     </>
   );
 }

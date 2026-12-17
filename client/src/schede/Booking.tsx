@@ -10,12 +10,13 @@ import "./Panoramica.css";
 import { Campo, nota } from "./Panoramica";
 import { giorniTra, giornoBreve, giornoDopo, giornoLungo, notti, oggi, oraAdesso, periodo } from "../lib/date";
 import { daVenire, momenti, type Momento } from "../lib/momenti";
-import { carica, elimina, invia, useModulo } from "../lib/api";
+import { carica, useFallisce, elimina, invia, useModulo } from "../lib/api";
 import { copiaCodice } from "../lib/copia";
 import { hotelDi } from "../lib/tappe";
 import "./Booking.css";
 import { eliminaConAnnulla } from "../lib/avvisi";
 import { indicazioni } from "../lib/posti";
+import Sagome from "../components/Sagome";
 
 // I tipi di prenotazione: il nome del filtro, quello del modulo e un esempio
 const TIPI: { tipo: BookingType; nome: string; uno: string; esempio: string }[] = [
@@ -32,6 +33,7 @@ type Riga = Momento;   // una riga della lista è un momento: partenza, check-in
 function Bookings() {
   const trip = useViaggio();
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [pronto, setPronto] = useState(false);   // false finché la lista non arriva: intanto le sagome grigie
   const [stops, setStops] = useState<Stop[]>([]);   // per sapere dove manca l'hotel
   const [allegati, setAllegati] = useState<Allegato[]>([]);   // i biglietti di tutte le prenotazioni
   const [filtro, setFiltro] = useState<BookingType | null>(null);    // null = Tutte
@@ -57,12 +59,13 @@ function Bookings() {
   };
   const [giaPrenotata, setGiaPrenotata] = useState(true);   // la spunta "Già prenotata" nel modulo
   const { valori, setValori, campo } = useModulo(vuoto);
+  const fallisce = useFallisce();
 
   useEffect(() => {
-    carica(`/api/trips/${trip.id}/bookings`).then(setBookings);
-    carica(`/api/trips/${trip.id}/stops`).then(setStops);
-    carica(`/api/trips/${trip.id}/allegati`).then(setAllegati);
-  }, [trip.id, trip.cambiato]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
+    carica(`/api/trips/${trip.id}/bookings`).then((b) => { setBookings(b); setPronto(true); }).catch(fallisce);
+    carica(`/api/trips/${trip.id}/stops`).then(setStops).catch(fallisce);
+    carica(`/api/trips/${trip.id}/allegati`).then(setAllegati).catch(fallisce);
+  }, [trip.id, trip.cambiato, fallisce]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
   // Quello che chiede la Panoramica vale una volta: se ricarichi la pagina, il modulo non si riapre
   useEffect(() => {
     if (location.state) navigate(location.pathname, { replace: true });
@@ -392,6 +395,8 @@ function Bookings() {
     </li>
     );
   };
+
+  if (!pronto) return <Sagome righe={3} />;
 
   return (
     <>

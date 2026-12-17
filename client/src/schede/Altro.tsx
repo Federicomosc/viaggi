@@ -4,7 +4,7 @@
 // questa scheda sta nel carosello, fuori dalla sua rotta, e "../" non funzionerebbe)
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { carica } from "../lib/api";
+import { carica, useFallisce } from "../lib/api";
 import type { Stop } from "../lib/types";
 import { periodo } from "../lib/date";
 import { useViaggio } from "../lib/viaggio";
@@ -22,9 +22,10 @@ const STRUMENTI: { path: string; nome: string; dettaglio: string; icona: NomeIco
 function Altro() {
   const trip = useViaggio();
   const [stops, setStops] = useState<Stop[]>([]);
+  const fallisce = useFallisce();
   useEffect(() => {
-    carica(`/api/trips/${trip.id}/stops`).then(setStops);
-  }, [trip.id, trip.cambiato]);
+    carica(`/api/trips/${trip.id}/stops`).then(setStops).catch(fallisce);
+  }, [trip.id, trip.cambiato, fallisce]);
   // Una riga per città, anche se ci passi due volte (le date: la prima volta)
   const citta = stops.filter((s, i) => stops.findIndex((x) => x.city === s.city) === i);
 

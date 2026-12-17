@@ -7,12 +7,13 @@ import { Apre } from "../components/Scende";
 import Copertina from "../components/Copertina";
 import CampiViaggio from "../components/CampiViaggio";
 import { oggi, periodo, durata, giorni, giorniTra } from "../lib/date";
-import { carica, invia, useModulo } from "../lib/api";
+import { carica, useFallisce, invia, useModulo } from "../lib/api";
 import { fotoCitta } from "../lib/posti";
 import { statistiche } from "../lib/statistiche";
 import Avatar from "../components/Avatar";
 import "../schede/Panoramica.css";   // le righe di "Prima di partire" sono quelle di "Da sistemare"
 import "./TripsPage.css";
+import Sagome from "../components/Sagome";
 
 // "ottobre 2026": sotto le foto dei viaggi fatti
 const meseAnno = new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric" });
@@ -22,6 +23,7 @@ function TripsPage({ profilo }: { profilo: Profilo | null }) {
   // Stato: la lista dei viaggi, all'inizio vuota
   const [trips, setTrips] = useState<Trip[]>([]);
   const [caricati, setCaricati] = useState(false);   // false finché il server non risponde: prima non dico "nessun viaggio"
+  const fallisce = useFallisce();
   // La foto di ogni viaggio, da Wikipedia: id del viaggio → indirizzo dell'immagine
   const [foto, setFoto] = useState<Record<number, string>>({});
   // Il modulo "nuovo viaggio" è aperto o chiuso?
@@ -39,8 +41,8 @@ function TripsPage({ profilo }: { profilo: Profilo | null }) {
       for (const t of lista) {
         fotoCitta(t.citta ?? t.name).then((url) => url && setFoto((f) => ({ ...f, [t.id]: url })));
       }
-    });
-  }, []);
+    }).catch(fallisce);
+  }, [fallisce]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -102,6 +104,7 @@ function TripsPage({ profilo }: { profilo: Profilo | null }) {
 
         {trips.length > 0 && !prossimo && <p className="nota">Nessun viaggio in programma. Tocca + per crearne uno.</p>}
         {/* Ancora nessun viaggio (e il modulo chiuso): un riquadro grande che lo apre, non solo una scritta */}
+        {!caricati && <Sagome righe={2} />}
         {caricati && trips.length === 0 && !showForm && (
           <button className="vuota primo-viaggio" onClick={() => setShowForm(true)}>
             <Icona nome="piu" size={20} />

@@ -9,11 +9,12 @@ import Consigli from "../components/Consigli";
 import GuideCitta from "../components/GuideCitta";
 import { giorniTra, giornoBreve, giornoDopo, giornoENumero, giornoLungo, notti, oggi, oraAdesso } from "../lib/date";
 import { daVenire, momenti } from "../lib/momenti";
-import { carica } from "../lib/api";
+import { carica, useFallisce } from "../lib/api";
 import { copiaCodice } from "../lib/copia";
 import { daSistemare } from "../lib/problemi";
 import { useLargo } from "../lib/useLargo";
 import "./Panoramica.css";
+import Sagome from "../components/Sagome";
 
 // Tutto quello che serve alla Panoramica, preso dalle altre tre schede
 type Dati = { bookings: Booking[]; activities: Activity[]; items: ChecklistItem[] };
@@ -35,6 +36,8 @@ function Panoramica() {
   const [stops, setStops] = useState<Stop[]>([]);       // a parte: il Percorso le può cambiare
   const [copiato, setCopiato] = useState(false);
 
+  const fallisce = useFallisce();
+
   // Chiedo al server le quattro liste insieme, e aspetto che arrivino tutte
   useEffect(() => {
     const chiedi = (cosa: string) => carica(`/api/trips/${trip.id}/${cosa}`);
@@ -42,8 +45,9 @@ function Panoramica() {
       .then(([bookings, activities, items, stops]) => {
         setDati({ bookings, activities, items });
         setStops(stops);
-      });
-  }, [trip.id, trip.cambiato]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
+      })
+      .catch(fallisce);
+  }, [trip.id, trip.cambiato, fallisce]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
 
   async function copia(codice: string) {
     if (await copiaCodice(codice)) {
@@ -52,13 +56,7 @@ function Panoramica() {
     }
   }
 
-  if (!dati) {
-    return (
-      <section className="sezione">
-        <p className="nota">Un attimo…</p>
-      </section>
-    );
-  }
+  if (!dati) return <Sagome righe={3} />;
 
   const adesso = oggi();
   const finito = trip.end < adesso;

@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { useViaggio } from "../lib/viaggio";
 import type { ChecklistItem, Gruppo, Member } from "../lib/types";
 import Icona from "../components/Icona";
-import { carica, elimina, invia } from "../lib/api";
+import { carica, useFallisce, elimina, invia } from "../lib/api";
 import "./Checklist.css";
+import Sagome from "../components/Sagome";
 
 // I gruppi della valigia, nell'ordine in cui compaiono
 const GRUPPI: { gruppo: Gruppo; nome: string }[] = [
@@ -17,16 +18,18 @@ const GRUPPI: { gruppo: Gruppo; nome: string }[] = [
 function Checklist() {
   const trip = useViaggio();   // il viaggio arriva dalla cornice
   const [items, setItems] = useState<ChecklistItem[]>([]);
+  const [pronto, setPronto] = useState(false);   // false finché la lista non arriva: intanto le sagome grigie
   const [text, setText] = useState("");
   const [gruppo, setGruppo] = useState<Gruppo>("altro");   // resta scelto tra un'aggiunta e l'altra
   const [modifico, setModifico] = useState(false);          // le X per eliminare si vedono solo qui
   const [members, setMembers] = useState<Member[]>([]);      // chi viaggia: per "Ci pensa Giulia"
   const [chi, setChi] = useState<number | null>(null);      // chi ci pensa alla cosa nuova (null = tu)
+  const fallisce = useFallisce();
 
   useEffect(() => {
-    carica(`/api/trips/${trip.id}/checklist`).then(setItems);
-    carica(`/api/trips/${trip.id}/members`).then(setMembers);
-  }, [trip.id, trip.cambiato]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
+    carica(`/api/trips/${trip.id}/checklist`).then((c) => { setItems(c); setPronto(true); }).catch(fallisce);
+    carica(`/api/trips/${trip.id}/members`).then(setMembers).catch(fallisce);
+  }, [trip.id, trip.cambiato, fallisce]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
 
   // Salva una cosa nuova; false se il server ha detto di no
   async function aggiungiCosa(testo: string, category: Gruppo, member_id: number | null) {
@@ -92,6 +95,8 @@ function Checklist() {
   // Quante voci sono pronte, e che percentuale fanno (per la barra)
   const pronte = items.filter((i) => i.done).length;
   const percentuale = items.length > 0 ? Math.round((pronte / items.length) * 100) : 0;
+
+  if (!pronto) return <Sagome righe={4} />;
 
   return (
     <>

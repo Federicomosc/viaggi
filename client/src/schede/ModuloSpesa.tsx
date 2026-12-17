@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useViaggio } from "../lib/viaggio";
 import type { CategoriaSpesa, Divisione, PersonaSpese, Spesa, SpeseViaggio } from "../lib/types";
-import { carica, elimina, invia } from "../lib/api";
+import { carica, useFallisce, elimina, invia } from "../lib/api";
 import { chiSono } from "../lib/firebase";
 import { oggi } from "../lib/date";
 import { VALUTE, decimali } from "../lib/valute";
@@ -15,6 +15,7 @@ import Avatar from "../components/Avatar";
 import Icona from "../components/Icona";
 import "./ModuloSpesa.css";
 import { conferma } from "../lib/avvisi";
+import Sagome from "../components/Sagome";
 
 const MODI: { id: Divisione; nome: string }[] = [
   { id: "uguale", nome: "Uguale" },
@@ -57,6 +58,7 @@ function ModuloSpesa() {
   const [valori, setValori] = useState<Record<string, string>>({});
   const [parti, setParti] = useState<Record<string, number>>({});
   const [salvo, setSalvo] = useState(false);
+  const fallisce = useFallisce();
 
   useEffect(() => {
     carica(`/api/trips/${trip.id}/spese`).then((d: SpeseViaggio) => {
@@ -86,10 +88,10 @@ function ModuloSpesa() {
       setDentro(Object.fromEntries(lista.map((p) => [p.uid, s.quote.some((q) => q.uid === p.uid)])));
       setParti(Object.fromEntries(lista.map((p) => [p.uid, s.quote.find((q) => q.uid === p.uid)?.valore ?? 0])));
       setValori(Object.fromEntries(s.quote.map((q) => [q.uid, testo(q.valore)])));
-    });
-  }, [trip.id, spesaId]);
+    }).catch(fallisce);
+  }, [trip.id, spesaId, fallisce]);
 
-  if (!dati) return <p className="caricamento">Caricamento...</p>;
+  if (!dati) return <Sagome righe={3} />;
   if (spesaId && !dati.spese.some((s) => String(s.id) === spesaId)) {
     return (
       <p className="caricamento">Spesa non trovata. <Link to="../spese">Torna alle spese</Link></p>

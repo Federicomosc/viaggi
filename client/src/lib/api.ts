@@ -23,12 +23,14 @@ async function chiedi(url: string, init: RequestInit = {}) {
   }
   segnaArchivio(res);
   if (res.status === 401 && token) {   // senza pass (rete assente) il 401 non vuol dire che devi uscire
-    alert((await res.clone().json()).error);
+    // Il motivo (es. "La sessione è scaduta: entra di nuovo") lo mostra la pagina di accesso, nel suo riquadro rosso
+    sessionStorage.setItem(PERCHE_FUORI, (await res.clone().json().catch(() => null))?.error ?? "Entra di nuovo per continuare.");
     await esci();
   }
   return res;
 }
 
+export const PERCHE_FUORI = "kippu-perche-fuori";   // perché sei stato fatto uscire: lo legge LoginPage
 const SEI_OFFLINE = "Sei offline: riprova quando torna la rete.";
 
 // Se la risposta è la copia salvata (ha l'ora "x-salvato", vedi public/sw.js), la striscia "Sei offline" lo dice
@@ -60,6 +62,14 @@ export function carica(url: string): Promise<any> {
   risposta.catch(() => memoria.delete(url));
   memoria.set(url, { quando: Date.now(), risposta });
   return risposta.then(structuredClone);
+}
+
+// Per una scheda: carica(url).then(setX).catch(fallisce). Se i dati non arrivano (niente rete e niente copia salvata),
+// la scheda si "rompe" apposta e components/Protezione mostra al suo posto "Non riesco a caricare" con Riprova.
+export function useFallisce() {
+  const [errore, setErrore] = useState<unknown>(null);
+  if (errore) throw errore;
+  return setErrore;
 }
 
 // Dimentica tutte le risposte ricordate: qualcun altro ha cambiato il viaggio

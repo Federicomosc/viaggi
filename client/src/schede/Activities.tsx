@@ -5,7 +5,7 @@ import type { Activity, Booking, Categoria, Stop } from "../lib/types";
 import CalendarioCitta from "../components/CalendarioCitta";
 import Icona, { type NomeIcona } from "../components/Icona";
 import { elencoGiorni, giorniTra, giornoLungo, giornoSettimana, oggi, oraAdesso } from "../lib/date";
-import { carica, elimina, invia, useModulo } from "../lib/api";
+import { carica, useFallisce, elimina, invia, useModulo } from "../lib/api";
 import CampoLuogo from "../components/CampoLuogo";
 import Scende, { Apre } from "../components/Scende";
 import Consigli from "../components/Consigli";
@@ -15,6 +15,7 @@ import MappaGiorno from "../components/MappaGiorno";
 import { useLargo } from "../lib/useLargo";
 import { eliminaConAnnulla } from "../lib/avvisi";
 import { indicazioni } from "../lib/posti";
+import Sagome from "../components/Sagome";
 
 // Le parti della giornata. Un'attività va nella parte in cui cade la sua ora:
 // "09:30" è tra "00:00" e "12:00", quindi Mattina.
@@ -37,6 +38,7 @@ function Activities() {
   const trip = useViaggio();
   const giorni = elencoGiorni(trip.start, trip.end);
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [pronto, setPronto] = useState(false);   // false finché la lista non arriva: intanto le sagome grigie
   const [hotels, setHotels] = useState<Booking[]>([]);   // per la riga "Notte" in fondo alla sera
   const location = useLocation();
   const largo = useLargo();
@@ -63,6 +65,7 @@ function Activities() {
   const [citta, setCitta] = useState<Punto[]>([]);   // le città del percorso, per cercare i posti vicino a dove sei
   const striscia = useRef<HTMLDivElement>(null);
   const [stops, setStops] = useState<Stop[]>([]);   // le città, per i colori del calendario
+  const fallisce = useFallisce();
   // Settimana (la striscia) o Mese (il calendario): la scelta resta anche cambiando pagina
   const [mese, setMese] = useState(() => localStorage.getItem("programma-vista") !== "settimana");
   function scegliVista(m: boolean) {
@@ -76,11 +79,11 @@ function Activities() {
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    carica(`/api/trips/${trip.id}/activities`).then(setActivities);
+    carica(`/api/trips/${trip.id}/activities`).then((a) => { setActivities(a); setPronto(true); }).catch(fallisce);
     carica(`/api/trips/${trip.id}/bookings`).then((data: Booking[]) => setHotels(data.filter((b) => b.type === "hotel")));
-    carica(`/api/trips/${trip.id}/stops`).then(setStops);
+    carica(`/api/trips/${trip.id}/stops`).then(setStops).catch(fallisce);
     carica(`/api/trips/${trip.id}/mappa?cerca=0`).then((d: { punti: Punto[] }) => setCitta(d.punti.filter((p) => p.tipo === "citta")));
-  }, [trip.id, trip.cambiato]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
+  }, [trip.id, trip.cambiato, fallisce]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
   const cittaDelGiorno = citta.find((c) => c.data <= giorno && giorno <= (c.fine ?? c.data)) ?? null;
 
   // Nei viaggi lunghi la striscia esce dallo schermo:
@@ -336,6 +339,8 @@ function Activities() {
       </Scende>
     );
   }
+  if (!pronto) return <Sagome righe={4} />;
+
   return (
     <>
       {/* Sul computer (da 1200 px) la mappa del giorno a destra */}

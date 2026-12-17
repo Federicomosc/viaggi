@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useViaggio } from "../lib/viaggio";
 import type { PersonaSpese, Rimborso, Spesa, SpeseViaggio, Trip } from "../lib/types";
-import { carica, elimina, invia } from "../lib/api";
+import { carica, useFallisce, elimina, invia } from "../lib/api";
 import { chiSono } from "../lib/firebase";
 import { elencoGiorni, giornoBreve, oggi } from "../lib/date";
 import { VALUTE } from "../lib/valute";
@@ -16,6 +16,7 @@ import Icona from "../components/Icona";
 import { Apre } from "../components/Scende";
 import "./Spese.css";
 import { conferma } from "../lib/avvisi";
+import Sagome from "../components/Sagome";
 
 const categoria = (id: string) => CATEGORIE.find((c) => c.id === id) ?? CATEGORIE[5];
 
@@ -23,18 +24,19 @@ function Spese() {
   const trip = useViaggio();
   const [dati, setDati] = useState<SpeseViaggio | null>(null);
   const [vista, setVista] = useState(() => localStorage.getItem(`vista-${trip.id}`) ?? "EUR");
+  const fallisce = useFallisce();
 
   const ricarica = () => carica(`/api/trips/${trip.id}/spese`).then(setDati);
   useEffect(() => {
-    carica(`/api/trips/${trip.id}/spese`).then(setDati);
-  }, [trip.id, trip.cambiato]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
+    carica(`/api/trips/${trip.id}/spese`).then(setDati).catch(fallisce);
+  }, [trip.id, trip.cambiato, fallisce]);   // cambiato: qualcuno ha modificato il viaggio → dati freschi (TripDetailPage)
 
   function cambiaVista(v: string) {
     setVista(v);
     localStorage.setItem(`vista-${trip.id}`, v);
   }
 
-  if (!dati) return <p className="caricamento">Caricamento...</p>;
+  if (!dati) return <Sagome righe={4} />;
   if ("error" in dati) return <p className="caricamento">{String(dati.error)}</p>;
 
   const io = chiSono()?.uid ?? "";
