@@ -5,7 +5,7 @@ import { una, esegui } from "./db";
 import { nuovoCodice } from "./invito";
 import { permesso } from "./viaggio";
 import { salvaAllegato, MASSIMO, SPAZIO, PIENO } from "./routes/allegati";
-import { contaLettura, LETTURE_AL_GIORNO } from "./routes/booking";
+import { contaLettura, lettureInTutto, LETTURE_AL_GIORNO } from "./routes/booking";
 
 if (process.env.DATABASE_URL?.includes("ep-rapid-boat-bj5pnn2c")) {
   throw new Error("Non sul database vero: metti in .env l'indirizzo del branch sviluppo");
@@ -76,4 +76,6 @@ test("le letture delle mail si contano per persona e per giorno", async () => {
   for (let i = 1; i <= LETTURE_AL_GIORNO + 1; i++) assert.equal(await contaLettura("al-a", "1999-04-10"), i);
   assert.equal(await contaLettura("al-a", "1999-04-11"), 1);   // il giorno dopo si riparte
   assert.equal(await contaLettura("al-c", "1999-04-10"), 1);   // gli altri hanno il loro conto
+  assert.equal(await lettureInTutto("1999-04-10"), LETTURE_AL_GIORNO + 2);   // il totale del giorno, di tutti
+  assert.equal(await lettureInTutto("1999-04-12"), 0);
 });

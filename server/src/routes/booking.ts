@@ -76,8 +76,15 @@ export function controllaPrenotazione(dati: any, trip: { start: string; end: str
   return null;
 }
 
-// Ogni lettura la paga la chiave di Gemini: al massimo 20 al giorno a testa
+// Ogni lettura la paga la chiave di Gemini: al massimo 20 al giorno a testa,
+// e 50 al giorno in tutto (anche con tanti account): circa 50 centesimi al giorno al massimo
 export const LETTURE_AL_GIORNO = 20;
+export const LETTURE_IN_TUTTO = 50;
+
+// Le letture di oggi di tutti insieme, comprese quelle appena contate
+export async function lettureInTutto(giorno: string) {
+  return (await una<{ n: number }>("SELECT coalesce(sum(n), 0)::int AS n FROM letture WHERE giorno = ?", giorno))!.n;
+}
 
 // Conta una lettura di oggi e dice quante sono, questa compresa.
 // Una query sola: anche due richieste nello stesso istante contano giusto
@@ -112,8 +119,14 @@ bookingsRouter.post("/trips/:id/bookings/leggi", corpoFile, async (req, res) => 
     res.status(404).json({ error: "Viaggio non trovato" });
     return;
   }
-  if ((await contaLettura(res.locals.utente.uid, new Date().toISOString().slice(0, 10))) > LETTURE_AL_GIORNO) {
+  // Prima conto, poi guardo il totale: così due richieste nello stesso istante non sforano mai il tetto
+  const giorno = new Date().toISOString().slice(0, 10);
+  if ((await contaLettura(res.locals.utente.uid, giorno)) > LETTURE_AL_GIORNO) {
     res.status(429).json({ error: `Per oggi hai già fatto leggere ${LETTURE_AL_GIORNO} mail: domani si riparte. Intanto puoi compilare a mano` });
+    return;
+  }
+  if ((await lettureInTutto(giorno)) > LETTURE_IN_TUTTO) {
+    res.status(429).json({ error: "Per oggi Kippu ha già letto tutte le mail che poteva: domani si riparte. Intanto puoi compilare a mano" });
     return;
   }
   try {
