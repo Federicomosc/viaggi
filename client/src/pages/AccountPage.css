@@ -84,3 +84,58 @@
   padding: 20px;
   text-align: center;
 }
+
+/* ---------- Elimina l'account: sotto Esci, discreto; la conferma si apre sotto ---------- */
+.account-elimina {
+  width: 100%;
+  height: 44px;
+  margin-top: 8px;
+  border: none;
+  background: none;
+  color: var(--grafite);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.account-conferma {
+  padding-top: 4px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.account-conferma p {
+  margin: 0 0 6px;
+}
+
+.account-conferma ul {
+  margin: 0 0 16px;
+  padding-left: 18px;
+  list-style: disc;
+  color: var(--grafite);
+}
+
+.account-conferma li + li {
+  margin-top: 6px;
+}
+
+.account-elimina-si,
+.account-annulla {
+  width: 100%;
+  height: 44px;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.account-elimina-si {
+  background: var(--rosso);
+  color: var(--su-rosso);
+  font-weight: 700;
+}
+
+.account-annulla {
+  margin-top: 8px;
+  background: none;
+  color: var(--nero);
+}

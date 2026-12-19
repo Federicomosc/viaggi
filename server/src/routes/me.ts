@@ -4,6 +4,7 @@
 //  GET /api/me  → il tuo profilo; al primo accesso lo crea dai dati Google
 //  PUT /api/me  → salva nome, cognome, "Parto da" e l'aspetto dell'app
 //  POST /api/me/notifiche → salva l'indirizzo di questo telefono per le notifiche
+//  DELETE /api/me → elimina il tuo account (vedi eliminaAccount)
 //
 //  Chi sei lo sa login.ts (res.locals.utente): nessun id nell'indirizzo,
 //  così nessuno può leggere o cambiare il profilo di un altro.
@@ -11,7 +12,8 @@
 
 import { Router } from "express";
 import { getMessaging } from "firebase-admin/messaging";
-import { una, esegui } from "../db";
+import { getAuth } from "firebase-admin/auth";
+import { una, esegui, transazione } from "../db";
 import { controllaProfilo, nomeDaGoogle } from "../profilo";
 
 export const meRouter = Router();
@@ -82,4 +84,31 @@ meRouter.post("/me/notifiche", async (req, res) => {
     return;
   }
   res.json({ ok: true });   // invia() nel client legge sempre un JSON
+});
+
+// Eliminare l'account. Il profilo non si cancella del tutto: le spese divise con gli amici puntano a te,
+// e i loro conti devono tornare. Diventi "Utente eliminato", senza email né foto.
+// I viaggi che hai creato: se ci sono altri passano al primo arrivato dopo di te, altrimenti si eliminano.
+export function eliminaAccount(uid: string) {
+  return transazione(async (q) => {
+    await q.esegui(
+      `UPDATE trips t SET creato_da = (SELECT m.uid FROM members m WHERE m.trip_id = t.id AND m.uid <> ? ORDER BY m.id LIMIT 1)
+       WHERE t.creato_da = ? AND EXISTS (SELECT 1 FROM members m WHERE m.trip_id = t.id AND m.uid <> ?)`, uid, uid, uid);
+    await q.esegui("DELETE FROM trips WHERE creato_da = ?", uid);
+    await q.esegui("DELETE FROM members WHERE uid = ?", uid);
+    await q.esegui("DELETE FROM notifiche_token WHERE uid = ?", uid);
+    await q.esegui("DELETE FROM letture WHERE uid = ?", uid);
+    await q.esegui(
+      "UPDATE utenti SET nome = 'Utente eliminato', cognome = '', email = '', parto_da = '', foto = NULL, ammesso = FALSE WHERE uid = ?", uid);
+  });
+}
+
+meRouter.delete("/me", async (_req, res) => {
+  const { uid } = res.locals.utente;
+  await eliminaAccount(uid);
+  // Anche l'accesso con Google a Kippu: se un giorno rientri, sei una persona nuova
+  await getAuth().deleteUser(uid).catch((err) => {
+    if (err?.code !== "auth/user-not-found") throw err;
+  });
+  res.status(204).end();
 });

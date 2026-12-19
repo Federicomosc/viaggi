@@ -4,12 +4,13 @@ import { Link } from "react-router";
 import type { Profilo, Trip } from "../lib/types";
 import Avatar from "../components/Avatar";
 import Icona from "../components/Icona";
-import { carica, useFallisce, invia, useModulo } from "../lib/api";
+import { carica, useFallisce, invia, useModulo, elimina, PERCHE_FUORI } from "../lib/api";
 import { oggi } from "../lib/date";
 import { statistiche, testoStatistiche } from "../lib/statistiche";
 import { ACCENTI, TEMI, applicaAspetto, type Aspetto } from "../lib/aspetto";
 import { esci } from "../lib/firebase";
 import { attivaNotifiche, notificheSupportate } from "../lib/notifiche";
+import { Apre } from "../components/Scende";
 import "./AccountPage.css";
 
 type Props = {
@@ -35,6 +36,19 @@ function AccountPage({ profilo, onCambia }: Props) {
   useEffect(() => {
     carica("/api/trips").then(setTrips).catch(fallisce);
   }, [fallisce]);
+
+  // Eliminare l'account: prima si apre la spiegazione, poi "Elimina per sempre"
+  const [chiedeConferma, setChiedeConferma] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
+  async function eliminaAccount() {
+    setEliminando(true);
+    if (await elimina("/api/me", "Non sono riuscito a eliminare l'account. Riprova.")) {
+      sessionStorage.setItem(PERCHE_FUORI, "Il tuo account è stato eliminato. Grazie per aver viaggiato con Kippu.");
+      await esci();
+    } else {
+      setEliminando(false);
+    }
+  }
 
   const modulo = useModulo({ nome: profilo.nome, cognome: profilo.cognome, parto_da: profilo.parto_da });
   const [salvato, setSalvato] = useState(false);
@@ -147,6 +161,23 @@ function AccountPage({ profilo, onCambia }: Props) {
 
       <section className="sezione">
         <button type="button" className="account-esci" onClick={esci}>Esci</button>
+        <button type="button" className="account-elimina" aria-expanded={chiedeConferma} onClick={() => setChiedeConferma(!chiedeConferma)}>
+          Elimina il mio account
+        </button>
+        <Apre aperta={chiedeConferma}>
+          <div className="account-conferma">
+            <p><b>Non si può tornare indietro.</b></p>
+            <ul>
+              <li>Esci da tutti i viaggi. Quelli che hai creato passano a chi c'è con te; se ci sei solo tu, si eliminano.</li>
+              <li>Spariscono nome, email, foto e le notifiche sui tuoi telefoni.</li>
+              <li>Nelle spese già divise resti come "Utente eliminato", così i conti degli altri tornano.</li>
+            </ul>
+            <button type="button" className="account-elimina-si" disabled={eliminando} onClick={eliminaAccount}>
+              {eliminando ? "Elimino…" : "Elimina per sempre"}
+            </button>
+            <button type="button" className="account-annulla" onClick={() => setChiedeConferma(false)}>Annulla</button>
+          </div>
+        </Apre>
       </section>
     </main>
   );
