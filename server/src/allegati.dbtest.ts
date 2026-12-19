@@ -1,10 +1,11 @@
-// Test col database degli allegati: `npm run test:db`, SOLO sul branch "sviluppo" di Neon.
+// Test col database degli allegati e del limite di letture delle mail: `npm run test:db`, SOLO sul branch "sviluppo" di Neon.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { una, esegui } from "./db";
 import { nuovoCodice } from "./invito";
 import { permesso } from "./viaggio";
-import { salvaAllegato, MASSIMO } from "./routes/allegati";
+import { salvaAllegato, MASSIMO, SPAZIO, PIENO } from "./routes/allegati";
+import { contaLettura, LETTURE_AL_GIORNO } from "./routes/booking";
 
 if (process.env.DATABASE_URL?.includes("ep-rapid-boat-bj5pnn2c")) {
   throw new Error("Non sul database vero: metti in .env l'indirizzo del branch sviluppo");
@@ -60,4 +61,19 @@ test("eliminare la prenotazione elimina anche il suo biglietto", async () => {
   assert.ok(typeof r === "object");
   await esegui("DELETE FROM bookings WHERE id = ?", voloAltrui);
   assert.equal(await una("SELECT 1 FROM allegati WHERE id = ?", r.id), undefined);
+});
+
+test("un viaggio pieno non accetta altri documenti, l'altro sì", async () => {
+  // Un file finto che dice di pesare quasi tutto lo spazio (la somma si fa su "dimensione")
+  await esegui("INSERT INTO allegati (trip_id, nome, tipo, dimensione, dati, creato_da) VALUES (?, 'grosso.pdf', 'application/pdf', ?, ?, 'al-a')",
+    viaggio, SPAZIO - 10, pdf);
+  const base = { nome: "x", tipo: "application/pdf", dati: pdf, bookingId: null };
+  assert.equal(await salvaAllegato(viaggio, "al-a", base), PIENO);
+  assert.ok(typeof (await salvaAllegato(altro, "al-c", base)) === "object");
+});
+
+test("le letture delle mail si contano per persona e per giorno", async () => {
+  for (let i = 1; i <= LETTURE_AL_GIORNO + 1; i++) assert.equal(await contaLettura("al-a", "1999-04-10"), i);
+  assert.equal(await contaLettura("al-a", "1999-04-11"), 1);   // il giorno dopo si riparte
+  assert.equal(await contaLettura("al-c", "1999-04-10"), 1);   // gli altri hanno il loro conto
 });

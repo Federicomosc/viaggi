@@ -205,3 +205,12 @@ CREATE TABLE IF NOT EXISTS idee (
   lng       DOUBLE PRECISION NOT NULL,
   creata_da TEXT NOT NULL REFERENCES utenti(uid)
 );
+
+-- Quante mail e biglietti ognuno ha fatto leggere a Gemini, giorno per giorno.
+-- Ogni lettura costa: al massimo 20 al giorno a testa (routes/booking.ts)
+CREATE TABLE IF NOT EXISTS letture (
+  uid    TEXT NOT NULL REFERENCES utenti(uid) ON DELETE CASCADE,
+  giorno TEXT NOT NULL,          -- "AAAA-MM-GG", il giorno di Greenwich
+  n      INTEGER NOT NULL,
+  PRIMARY KEY (uid, giorno)
+);

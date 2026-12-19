@@ -73,6 +73,18 @@ function controllaPrenotazione(dati: any, trip: { start: string; end: string }) 
   return null;
 }
 
+// Ogni lettura la paga la chiave di Gemini: al massimo 20 al giorno a testa
+export const LETTURE_AL_GIORNO = 20;
+
+// Conta una lettura di oggi e dice quante sono, questa compresa.
+// Una query sola: anche due richieste nello stesso istante contano giusto
+export async function contaLettura(uid: string, giorno: string) {
+  return (await una<{ n: number }>(
+    "INSERT INTO letture (uid, giorno, n) VALUES (?, ?, 1) ON CONFLICT (uid, giorno) DO UPDATE SET n = letture.n + 1 RETURNING n",
+    uid, giorno
+  ))!.n;
+}
+
 // -------------------------------------------------------------
 //  LEGGI: dalla mail incollata (text/plain), dal PDF o dalla foto del biglietto
 //  restituisce { prenotazioni: [...] } coi campi del modulo. Non salva niente.
@@ -95,6 +107,10 @@ bookingsRouter.post("/trips/:id/bookings/leggi", corpoFile, async (req, res) => 
   const trip = await trovaViaggio(Number(req.params.id));
   if (!trip) {
     res.status(404).json({ error: "Viaggio non trovato" });
+    return;
+  }
+  if ((await contaLettura(res.locals.utente.uid, new Date().toISOString().slice(0, 10))) > LETTURE_AL_GIORNO) {
+    res.status(429).json({ error: `Per oggi hai già fatto leggere ${LETTURE_AL_GIORNO} mail: domani si riparte. Intanto puoi compilare a mano` });
     return;
   }
   try {

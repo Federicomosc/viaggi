@@ -11,6 +11,9 @@ import { tutte, una, rottaElimina } from "../db";
 export const allegatiRouter = Router();
 
 export const MASSIMO = 4 * 1024 * 1024;   // 4 MB: sopra i 4,5 MB Vercel rifiuta la richiesta
+// I file stanno nel database, e quello gratuito di Neon tiene circa 500 MB in tutto: 50 MB a viaggio
+export const SPAZIO = 50 * 1024 * 1024;
+export const PIENO = "I documenti di questo viaggio hanno riempito lo spazio (50 MB): elimina quelli che non servono più";
 const TIPI = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
 const SENZA_DATI = "id, trip_id, booking_id, nome, tipo, dimensione, creato_da, creato_il";
 
@@ -25,6 +28,9 @@ export async function salvaAllegato(tripId: number, uid: string, a: NuovoAllegat
     const c = Number.isInteger(a.bookingId) && (await una("SELECT 1 FROM bookings WHERE id = ? AND trip_id = ?", a.bookingId, tripId));
     if (!c) return "Prenotazione non trovata";
   }
+  // shortcut: due caricamenti nello stesso istante possono sforare di un file (4 MB), va bene così
+  const usato = await una<{ n: number }>("SELECT coalesce(sum(dimensione), 0)::int AS n FROM allegati WHERE trip_id = ?", tripId);
+  if (usato!.n + a.dati.length > SPAZIO) return PIENO;
   const nome = a.nome.trim().slice(0, 120) || "documento";
   return (await una(
     `INSERT INTO allegati (trip_id, booking_id, nome, tipo, dimensione, dati, creato_da)
