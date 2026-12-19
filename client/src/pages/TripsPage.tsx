@@ -68,6 +68,8 @@ function TripsPage({ profilo }: { profilo: Profilo | null }) {
   // Il primo dei futuri va nella copertina, gli altri in "Più avanti"
   const [prossimo, ...piuAvanti] = futuri;
   const numeri = statistiche(trips, today);
+  // Kippu è su invito: crea viaggi chi è entrato da un link. trips.length: il profilo può essere di prima dell'invito
+  const puoCreare = !!profilo?.ammesso || trips.length > 0;
   const sfondo = (t: Trip) => (foto[t.id] ? { backgroundImage: `url(${foto[t.id]})` } : undefined);
 
   return (
@@ -76,14 +78,16 @@ function TripsPage({ profilo }: { profilo: Profilo | null }) {
         <header className="marchio">
           <Logo />
           <span className="marchio-nome">kippu</span>
-          <button
-            className="tondo"
-            aria-label="Nuovo viaggio"
-            aria-expanded={showForm}
-            onClick={() => setShowForm(!showForm)}
-          >
-            <Icona nome="piu" size={22} />
-          </button>
+          {puoCreare && (
+            <button
+              className="tondo"
+              aria-label="Nuovo viaggio"
+              aria-expanded={showForm}
+              onClick={() => setShowForm(!showForm)}
+            >
+              <Icona nome="piu" size={22} />
+            </button>
+          )}
           <Link to="/account" className="foto-account" aria-label="Il tuo account">
             <Avatar nome={profilo?.nome ?? ""} size={40} />
           </Link>
@@ -105,11 +109,17 @@ function TripsPage({ profilo }: { profilo: Profilo | null }) {
         {trips.length > 0 && !prossimo && <p className="nota">Nessun viaggio in programma. Tocca + per crearne uno.</p>}
         {/* Ancora nessun viaggio (e il modulo chiuso): un riquadro grande che lo apre, non solo una scritta */}
         {!caricati && <Sagome righe={2} />}
-        {caricati && trips.length === 0 && !showForm && (
+        {caricati && trips.length === 0 && !showForm && puoCreare && (
           <button className="vuota primo-viaggio" onClick={() => setShowForm(true)}>
             <Icona nome="piu" size={20} />
             Crea il tuo primo viaggio
           </button>
+        )}
+        {caricati && profilo && !puoCreare && (
+          <div className="vuota su-invito">
+            <Icona nome="invita" size={20} />
+            <p><b>Kippu è su invito</b>Per entrare in un viaggio ti serve il link: chiedilo a chi lo organizza.</p>
+          </div>
         )}
       </div>
 

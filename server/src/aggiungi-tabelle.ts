@@ -21,6 +21,9 @@ const comandi = [
   // Il tipo "trasporto" per le attività (voli, treni, trasferimenti): il controllo dei tipi ammessi si rifà
   "ALTER TABLE activities DROP CONSTRAINT IF EXISTS activities_category_check",
   "ALTER TABLE activities ADD CONSTRAINT activities_category_check CHECK (category IN ('visita', 'cibo', 'shopping', 'trasporto', 'altro'))",
+  // Kippu su invito: crea viaggi solo chi è entrato da un link. Chi è già in un viaggio lo è già
+  "ALTER TABLE utenti ADD COLUMN IF NOT EXISTS ammesso BOOLEAN NOT NULL DEFAULT FALSE",
+  "UPDATE utenti SET ammesso = TRUE WHERE NOT ammesso AND uid IN (SELECT uid FROM members)",
 ];
 
 (async () => {

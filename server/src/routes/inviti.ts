@@ -43,6 +43,7 @@ export async function unisciti(uid: string, codice: string): Promise<number | nu
   const trip = await una<{ id: number }>("SELECT id FROM trips WHERE invito = ?", codice);
   if (!trip) return null;
   const nuovo = await esegui("INSERT INTO members (trip_id, uid) VALUES (?, ?) ON CONFLICT (trip_id, uid) DO NOTHING", trip.id, uid);
+  await esegui("UPDATE utenti SET ammesso = TRUE WHERE uid = ? AND NOT ammesso", uid);   // ora può creare viaggi suoi
   if (nuovo) {   // è entrato adesso (non era già dentro): gli altri lo vedono subito e ricevono la notifica
     await segnaCambiato(trip.id, uid);
     await avvisaViaggio(trip.id, uid, "è entrato nel viaggio", `/trips/${trip.id}/panoramica`);

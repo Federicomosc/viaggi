@@ -71,8 +71,11 @@ test("l'invito mostra il viaggio a chi non c'è ancora", async () => {
   assert.deepEqual(trovato?.persone, [{ name: "Anna", foto: null }]);
 });
 
-test("col link si entra nel viaggio", async () => {
+test("col link si entra nel viaggio, e da lì si possono creare viaggi", async () => {
+  const ammesso = async () => (await una<{ ammesso: boolean }>("SELECT ammesso FROM utenti WHERE uid = 'test-b'"))?.ammesso;
+  assert.equal(await ammesso(), false);
   assert.equal(await unisciti("test-b", invito), viaggio);
+  assert.equal(await ammesso(), true);
   assert.notEqual(await permesso("test-b", "trips", viaggio), null);
   assert.equal((await trovaInvito(invito, "test-b"))?.ci_sei, true);
 });

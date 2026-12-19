@@ -405,3 +405,13 @@
   min-height: 64px;
   font-size: 16px;
 }
+
+/* "Kippu è su invito": chi è entrato senza un link non può creare viaggi */
+.vuota.su-invito {   /* .vuota: per vincere sul suo align-items: center */
+  margin-top: 16px;
+  padding: 14px;
+  align-items: flex-start;
+}
+.su-invito p { margin: 0; font-size: 14px; line-height: 1.4; }
+.su-invito b { display: block; font-size: 16px; font-weight: 700; margin-bottom: 2px; }
+.su-invito svg { flex: none; margin-top: 1px; }

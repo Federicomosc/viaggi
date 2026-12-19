@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS utenti (
   foto     TEXT,          -- la foto di Google, aggiornata a ogni accesso: la vedono gli altri del viaggio
   -- sfondo: non più usato dall'app (la scelta è stata tolta), resta solo nel database
   sfondo   TEXT NOT NULL DEFAULT 'nessuno'
-           CHECK (sfondo IN ('nessuno', 'puntini', 'righe', 'onde', 'griglia'))
+           CHECK (sfondo IN ('nessuno', 'puntini', 'righe', 'onde', 'griglia')),
+  ammesso  BOOLEAN NOT NULL DEFAULT FALSE   -- è entrato almeno una volta da un invito: può creare viaggi suoi
 );
 
 -- I viaggi

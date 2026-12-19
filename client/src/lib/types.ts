@@ -101,6 +101,7 @@ export type Profilo = {
   parto_da: string;   // es. "Milano · MXP"
   accento: "rosso" | "blu" | "verde" | "viola" | "arancio" | "rosa";
   tema: "chiaro" | "scuro" | "auto";
+  ammesso: boolean;   // entrato almeno una volta da un invito: può creare viaggi (Kippu è su invito)
 };
 
 // ---------- Spese (GET /api/trips/:id/spese) ----------

@@ -17,7 +17,7 @@ import { controllaProfilo, nomeDaGoogle } from "../profilo";
 export const meRouter = Router();
 
 // Tutte le colonne tranne uid (al client non serve)
-const COLONNE = "email, nome, cognome, parto_da, accento, tema";
+const COLONNE = "email, nome, cognome, parto_da, accento, tema, ammesso";
 
 // Il tuo profilo esiste sempre: al primo accesso lo crea dai dati Google.
 // Lo usano anche la creazione di un viaggio e l'accettazione di un invito
