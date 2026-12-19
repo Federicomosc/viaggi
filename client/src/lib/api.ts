@@ -95,7 +95,8 @@ export async function invia<T>(url: string, method: string, dati: object): Promi
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(dati),
   });
-  const risposta = await res.json();
+  // .catch: se risponde Vercel invece del server (es. troppo lento) arriva una pagina, non un JSON
+  const risposta = await res.json().catch(() => ({ error: "Qualcosa è andato storto. Riprova tra poco." }));
   if (!res.ok) {
     avvisa(risposta.error);
     return null;

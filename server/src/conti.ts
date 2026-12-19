@@ -44,7 +44,7 @@ export function controllaSpesa(d: DatiSpesa, ammessi: Set<string>): string | nul
   const quote = (d.quote ?? []).filter((q) => q.valore > 0);
 
   if (!(d.importo > 0)) return "Scrivi quanto hai speso";
-  if (!(d.valuta in VALUTE)) return "Valuta non valida";
+  if (!Object.hasOwn(VALUTE, d.valuta)) return "Valuta non valida";   // non "in": "constructor" in VALUTE è vero
   if (!CATEGORIE.includes(d.categoria)) return "Categoria non valida";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.data ?? "") || Number.isNaN(Date.parse(d.data))) return "Giorno non valido";
   if (!MODI.includes(d.divisione)) return "Scegli almeno una persona";

@@ -180,7 +180,7 @@ speseRouter.post("/trips/:id/rimborsi", async (req, res) => {
 
   let errore = null;
   if (!(importo > 0)) errore = "Scrivi quanto hai speso";
-  else if (!(valuta in VALUTE)) errore = "Valuta non valida";
+  else if (!Object.hasOwn(VALUTE, valuta)) errore = "Valuta non valida";
   else if (da === a || !ammessi.has(da) || !ammessi.has(a)) errore = "Questa persona non è nel viaggio";
   if (errore) {
     res.status(400).json({ error: errore });

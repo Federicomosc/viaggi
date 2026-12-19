@@ -31,6 +31,7 @@ test("i controlli, uno per uno", () => {
   assert.equal(prova({}), null);
   assert.equal(prova({ importo: 0 }), "Scrivi quanto hai speso");
   assert.equal(prova({ valuta: "XXX" }), "Valuta non valida");
+  assert.equal(prova({ valuta: "constructor" }), "Valuta non valida");   // parola di JavaScript, non una valuta
   assert.equal(prova({ categoria: "boh" }), "Categoria non valida");
   assert.equal(prova({ data: "12/04/2027" }), "Giorno non valido");
   assert.equal(prova({ pagatori: [{ uid: "a", importo: 50 }, { uid: "b", importo: 30 }] }), "Chi ha pagato deve fare il totale");

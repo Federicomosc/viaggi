@@ -59,5 +59,13 @@ app.use("/api", richiediLogin, controllaViaggio);
 
 app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter, meRouter, invitiRouter, speseRouter, allegatiRouter, mappaRouter, ideeRouter, ristorantiRouter);
 
+// Un errore che nessuna rotta ha previsto (database lento, un bug): senza questo Express risponde
+// con una pagina HTML che l'app non sa leggere, e tu non vedi niente. Così vedi l'avviso rosso.
+app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  console.error("Errore:", err);
+  if (res.headersSent) return next(err);
+  res.status(500).json({ error: "Qualcosa è andato storto. Riprova tra poco." });
+});
+
 // Avvia il server e lo mette in ascolto sulla porta
 app.listen(PORT, () => console.log(`Server su http://localhost:${PORT}`));
