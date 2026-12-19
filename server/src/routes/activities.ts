@@ -8,6 +8,7 @@
 
 import { Router } from "express";
 import { coordinate } from "../posto";
+import { troppoLungo } from "../testo";
 import { tutte, una, rottaElimina, trovaViaggio } from "../db";
 
 export const activitiesRouter = Router();
@@ -29,6 +30,8 @@ activitiesRouter.get("/trips/:id/activities", async (req, res) => {
 // Restituisce il messaggio d'errore, oppure null se va tutto bene.
 function controllaAttivita(dati: any, trip: { start: string; end: string }) {
   if (!dati.title || !dati.date) return "Titolo e giorno sono obbligatori";
+  const lungo = troppoLungo(dati, ["title", "place", "transfer", "booked", "transfer_after"]);
+  if (lungo) return lungo;
   if (dati.category && !CATEGORIES.includes(dati.category)) return "Categoria non valida";
   // "fino alle 10:30" ha senso solo se c'è anche l'ora d'inizio
   if (dati.end_time && !dati.time) return "Per l'ora di fine serve anche l'ora di inizio";

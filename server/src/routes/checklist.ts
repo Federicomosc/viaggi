@@ -9,6 +9,7 @@
 
 import { Router } from "express";
 import { tutte, una, rottaElimina, trovaViaggio } from "../db";
+import { troppoLungo } from "../testo";
 
 export const checklistRouter = Router();
 
@@ -31,6 +32,11 @@ checklistRouter.post("/trips/:id/checklist", async (req, res) => {
 
   if (!text) {
     res.status(400).json({ error: "Scrivi cosa portare" });
+    return;
+  }
+  const lungo = troppoLungo(req.body, ["text"]);
+  if (lungo) {
+    res.status(400).json({ error: lungo });
     return;
   }
 

@@ -13,6 +13,7 @@ import { tutte, una, trovaViaggio } from "../db";
 import { avvisaViaggio, quando } from "../notifiche";
 import { corpoFile } from "./allegati";
 import { leggiPrenotazioni, tipoAmmesso } from "../leggi";
+import { troppoLungo } from "../testo";
 
 const COSA: Record<string, string> = { volo: "il volo", hotel: "l'hotel", treno: "il treno", altro: "la prenotazione" };
 
@@ -39,8 +40,10 @@ bookingsRouter.get("/trips/:id/bookings", async (req, res) => {
 
 // Controlla i dati di una prenotazione, nuova o modificata.
 // Restituisce il messaggio d'errore, oppure null se va tutto bene.
-function controllaPrenotazione(dati: any, trip: { start: string; end: string }) {
+export function controllaPrenotazione(dati: any, trip: { start: string; end: string }) {
   if (!dati.type || !dati.title || !dati.date) return "Tipo, titolo e data sono obbligatori";
+  const lungo = troppoLungo(dati, ["title", "code", "origin", "destination", "place", "origin_city", "destination_city", "baggage", "duration"]);
+  if (lungo) return lungo;
 
   // Controllo io prima del database: così rispondo 400 con un messaggio chiaro
   if (!TYPES.includes(dati.type)) return "Tipo di prenotazione non valido";

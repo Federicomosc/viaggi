@@ -15,6 +15,7 @@
 import { Router } from "express";
 import { tutte, una, esegui, trovaViaggio } from "../db";
 import { nuovoCodice } from "../invito";
+import { troppoLungo } from "../testo";
 import { assicuraProfilo } from "./me";
 
 // Un Router è un "mini-app": raccoglie un gruppo di rotte,
@@ -31,6 +32,8 @@ function checkTripData(name: string, start: string, end: string, code?: string):
   if (!name || !start || !end) {
     return "Nome e date sono obbligatori";
   }
+  const lungo = troppoLungo({ name }, ["name"]);
+  if (lungo) return lungo;
 
   // La sigla è facoltativa, ma corta: deve stare nella testata
   if (code && code.length > 4) {

@@ -8,6 +8,7 @@
 
 import { Router } from "express";
 import { tutte, una, rottaElimina, trovaViaggio } from "../db";
+import { troppoLungo } from "../testo";
 
 export const stopsRouter = Router();
 
@@ -31,6 +32,12 @@ stopsRouter.post("/trips/:id/stops", async (req, res) => {
   }
 
   // Le date "AAAA-MM-GG" si confrontano come testo
+  const lungo = troppoLungo(req.body, ["city"]);
+  if (lungo) {
+    res.status(400).json({ error: lungo });
+    return;
+  }
+
   if (end < start) {
     res.status(400).json({ error: "Non puoi ripartire prima di arrivare" });
     return;
