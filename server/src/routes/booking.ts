@@ -77,9 +77,9 @@ export function controllaPrenotazione(dati: any, trip: { start: string; end: str
 }
 
 // Ogni lettura la paga la chiave di Gemini: al massimo 20 al giorno a testa,
-// e 50 al giorno in tutto (anche con tanti account): circa 50 centesimi al giorno al massimo
+// e 20 al giorno in tutto (anche con tanti account): circa 20 centesimi al giorno al massimo
 export const LETTURE_AL_GIORNO = 20;
-export const LETTURE_IN_TUTTO = 50;
+export const LETTURE_IN_TUTTO = 20;
 
 // Le letture di oggi di tutti insieme, comprese quelle appena contate
 export async function lettureInTutto(giorno: string) {
