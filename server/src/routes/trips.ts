@@ -200,7 +200,7 @@ tripsRouter.put("/trips/:id/copertina", corpoFile, async (req, res) => {
 // SEGNI: vedi la tabella in schema.sql
 tripsRouter.put("/trips/:id/segni", async (req, res) => {
   const { tipo, chiave, valore } = req.body;
-  if (!["risolto", "assegnato", "libero", "preferito"].includes(tipo) || typeof chiave !== "string" || !/^[\w-]{1,60}$/.test(chiave)) {
+  if (!["risolto", "assegnato", "libero", "preferito", "piano"].includes(tipo) || typeof chiave !== "string" || !/^[\w-]{1,60}$/.test(chiave)) {
     res.status(400).json({ error: "Segno non valido" });
     return;
   }

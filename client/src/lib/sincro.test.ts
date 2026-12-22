@@ -93,6 +93,18 @@ test("un biglietto eliminato aspetta l'Annulla, coi suoi file", async () => {
   assert.deepEqual(chiamate, ["DELETE /api/bookings/20", "DELETE /api/allegati/50"]);
 });
 
+test("un documento entra in un biglietto appena creato e poi torna nei Documenti, senza ricaricarlo", async () => {
+  const { T, s, chiamate, corpi } = prova();
+  T.docs.push(T.books[0].files.pop());
+  await s.salva();
+  assert.deepEqual([chiamate.at(-1), corpi.at(-1)!.nome], ["PATCH /api/allegati/50", "volo.pdf"]);
+  T.books.push({ ...T.books[0], id: "tmp", files: [T.docs.pop()] });
+  await s.salva();
+  assert.deepEqual(chiamate.slice(1), ["POST /api/trips/7/bookings", "PATCH /api/allegati/50"]);
+  assert.deepEqual(corpi.at(-1), { biglietto: 99 });
+  assert.equal(s.inSospeso, false);
+});
+
 test("senza rete la modifica resta in attesa; se il server rifiuta, avvisa", async () => {
   let rete = false;
   const a = prova(() => { if (!rete) throw new ErroreServer("offline", 0); });

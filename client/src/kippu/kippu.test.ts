@@ -1,6 +1,6 @@
 /// <reference types="node" />
 // Prova l'interfaccia (kippu.js) senza browser, col viaggio di esempio.json: conti, orari, calendario, ricerca,
-// gesti e copia offline. Nasce dai test di Kippu 2.4.4. Si lancia con `npm test` (cartella client/)
+// gesti ed export in PDF. Nasce dai test di Kippu 2.4.4. Si lancia con `npm test` (cartella client/)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -12,22 +12,23 @@ const read = (f: string) => fs.readFileSync(new URL(f, qui), "utf8");
 test("l'interfaccia col viaggio di esempio", async () => {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const handlers: any={};
-const salvati: any[]=[];
-const risorse={css:'kippu.css',icons:'icons.js',atlas:'atlas.js',valigia:'valigia.js',kippu:'kippu.js',maplibre:'assets/maplibre-gl.js',maplibreCss:'assets/maplibre-gl.css'};
+const salvati: any[]=[],schede: any[]=[];
+const risorse={css:'kippu.css',icons:'icons.js',atlas:'atlas.js',valigia:'valigia.js',guida:'guida.js',kippu:'kippu.js',maplibre:'assets/maplibre-gl.js',maplibreCss:'assets/maplibre-gl.css'};
 const esempio=JSON.parse(read('esempio.json'));
 const sandbox: any={
- console,assert,handlers,requestAnimationFrame(){},
+ console,assert,salvati:()=>salvati.length,handlers,requestAnimationFrame(){},
  window:{KIPPU:{stato:{trips:[esempio],selected:'1',theme:'light'},io:{nome:'Federico',email:'prova@example.org',foto:null},risorse,salva(t: any){salvati.push(t)},scelto(){},trattieni(){}},
-  addEventListener(k: string,f: any){handlers["win"+k]=f},scrollTo(){},innerWidth:390,innerHeight:844},
+  addEventListener(k: string,f: any){handlers["win"+k]=f},scrollTo(){},open(){const x={document:{write(){}},close(){},set location(f: any){this.testo=f},testo:null as any};schede.push(x);return x},innerWidth:390,innerHeight:844},
  document:{
   querySelectorAll(){return []},addEventListener(event: string,fn: any){handlers[event]=fn},
   querySelector(){return {addEventListener(){},close(){},getBoundingClientRect(){return {top:410}}}},
   documentElement:{dataset:{}}
  },
- Blob,structuredClone,URL,Intl,location:{pathname:'/trips/1/panoramica',href:'https://kippu.test/trips/1/panoramica',origin:'https://kippu.test'},history:{pushState(_: any,__: any,u: string){sandbox.location.pathname=u},replaceState(){}},
+ Blob,structuredClone,URL:Object.assign(class extends URL{},{createObjectURL:(b: Blob)=>b.text()}),Intl,AbortSignal,location:{pathname:'/trips/1/panoramica',href:'https://kippu.test/trips/1/panoramica',origin:'https://kippu.test'},history:{pushState(_: any,__: any,u: string){sandbox.location.pathname=u},replaceState(){}},
  fetch:async (p: any)=>({ok:true,text:()=>read(p),blob:()=>fs.readFileSync(typeof p==='string'?new URL(p,qui):new URL('.'+p.pathname.replace('/trips/1',''),qui))})
 };
-await vm.runInNewContext('(async()=>{'+read('atlas.js')+'\n'+read('icons.js')+'\n'+read('valigia.js')+'\n'+read('kippu.js')+`
+await vm.runInNewContext('(async()=>{'+read('atlas.js')+'\n'+read('icons.js')+'\n'+read('valigia.js')+'\n'+read('guida.js')+'\n'+read('kippu.js')+`
+cercaIdee=cercaFoto=async()=>{};   // qui non c'è rete
 assert.equal(tasks().length,3)
 assert.equal(duration(T.books[0]),'17 h 55 min');
 assert.equal(duration({date:'2027-07-16',dep:'17:00',zone:'Asia/Tokyo',end:'2027-07-16',arr:'11:00',toZone:'America/Los_Angeles'}),'10 h ');
@@ -45,6 +46,31 @@ T.books.pop()
 assert.ok(planPage().includes('11:15'))
 assert.ok(moneyPage().includes('4.000')&&moneyPage().includes('2.540'))
 assert.equal(packCount(),10);assert.ok(bagPage().includes('Kippu consiglia'))
+// La guida: capisce i nomi storpiati e legge le schede di Wikivoyage, anche con altre parentesi dentro
+assert.equal(lettereDiverse('lisbonna','lisbona'),1);assert.equal(nomiSimili('Lisbonna')[0].name,'Lisbona');assert.equal(nomiSimili('Barcelona')[0].name,'Barcellona')
+assert.ok(somiglia('Reikiavik','Reykjavík')&&somiglia('Porto','Porto (Portogallo)')&&!somiglia('Parigi','Madrid'))
+assert.equal(parolaMeta('Estate in Portogallo 2027'),'Portogallo');assert.equal(parolaMeta('Viaggio di Natale'),'')
+{
+ const l=guSchede("x {{Città| nome=[[Faro (Portogallo)|Faro]] | lat=37.01 | long=-7.93 | wikidata=Q159457 | descrizione={{simbolo|unesco}} capoluogo dell'[[Algarve]]}} {{see | nome=Torre [[Belém|di Belém]] | lat= | long= | prezzo=8€ | descrizione=,<b>bella</b>. }} {{seealso|nome=no}}")
+ assert.equal(l.length,2);assert.equal(JSON.stringify([l[0].nome,l[0].titolo,l[0].desc,l[0].xy,l[0].q]),JSON.stringify(['Faro','Faro (Portogallo)',"Capoluogo dell'Algarve",[37.01,-7.93],'Q159457']))
+ assert.equal([l[1].tipo,l[1].nome,l[1].desc,l[1].prezzo,l[1].xy].join('|'),'vedere|Torre di Belém|Bella.|8€|')
+}
+assert.ok(tripsPage().includes('Prossima partenza')||tripsPage().includes('In viaggio')||tripsPage().includes('Già fatti'))
+assert.ok(menuViaggi().includes('selecttrip:1')&&!menuViaggi().includes('go:plan'))
+// Le attività si consigliano anche prima di aggiungere una tappa, alternate alle cose da vedere e con le foto davanti
+{const veri=T.stops;T.stops=[];guMeta={stato:'ok',meta:'Portogallo',voci:[{tipo:'citta',nome:'Lisbona'},{tipo:'citta',nome:'Porto'}]};
+ guPosti={stato:'ok',voci:[{tipo:'vedere',nome:'Torre',dove:'',foto:'x'},{tipo:'fare',nome:'Giro in tram',dove:''},{tipo:'mangiare',nome:'Pasteis',dove:''}]};
+ assert.equal(guTappaOra().city,'Lisbona');assert.equal(guVociPosti().map(v=>v.nome).join(),'Torre,Giro in tram');assert.ok(ideeUI().includes('Cosa fare: Lisbona')&&ideeUI().includes('Dove andare: Portogallo'));T.stops=veri;guMeta={chiave:''};guPosti={chiave:''}}
+// Le altre città: senza quelle già nel viaggio, dalla più vicina al percorso
+guMeta={stato:'ok',meta:'Giappone',voci:[{tipo:'citta',nome:'Sapporo',xy:[43.06,141.35]},{tipo:'citta',nome:T.stops[0].city,xy:[34.69,135.5]},{tipo:'citta',nome:'Nara',xy:[34.68,135.8]},{tipo:'citta',nome:'Senza posto'}]};
+assert.equal(guAltre().map(v=>v.nome).join(),'Nara,Sapporo,Senza posto');assert.ok(altreUI().includes('idea:c2')&&altreUI().includes(' km da '));guMeta={chiave:''}
+assert.equal(guSchede('{{Destinationlist|1={{Destinazione|nome=[[Kamakura]]}}|2={{Destinazione|nome=Giardino}}}}').map(v=>v.tipo+v.nome).join(),'cittaKamakura')
+// Una guida occupata non è una guida vuota: deve dare errore, così non si ricorda "niente da vedere"
+{const vera=fetch,dice=d=>{fetch=async()=>({ok:true,status:200,headers:{get(){}},json:async()=>d})};
+ dice({error:{code:'cirrussearch-too-busy-error'}});let errore=false;try{await guChiedi('x',false)}catch{errore=true}assert.ok(errore);
+ dice({error:{code:'missingtitle'}});assert.ok((await guChiedi('x',false)).error);fetch=vera}
+// Da Wikipedia tengo i posti famosi, non le stazioni o la città stessa
+{const c=[{lat:1,lon:1}];assert.equal(guNoti([{title:'Tōji-in',length:5,coordinates:c},{title:'Stazione di Kyoto',length:9,coordinates:c},{title:'Kyoto',description:'città del Giappone',length:99,coordinates:c},{title:'Kinkaku-ji',description:'tempio buddista di Kyoto',length:7,coordinates:c}]).map(x=>x.title).join(),'Kinkaku-ji,Tōji-in')}
 // La valigia: smista, mette le scadenze, spunta da sola e consiglia solo quello che manca
 {
  const prima=[T.pack,T.resolved,T.docs,T.activities,meteo],v=name=>({id:name,name,cat:'Vestiario e altro',done:false,who:null});T.resolved={};T.docs=[]
@@ -59,6 +85,7 @@ assert.equal(packCount(),10);assert.ok(bagPage().includes('Kippu consiglia'))
  T.pack=[v('Crema solare e cappello')];assert.equal(mancanoDi('Mare').length,4)
  // Segue il viaggio: con l'auto consiglia la patente, se l'auto sparisce propone di toglierla
  {const b=T.books,auto={id:'au',type:'car',name:'Auto',date:T.start,end:T.end};T.pack=[];T.books=[...b.filter(x=>x.type!=='car'),auto];assert.ok(c().includes('patente'));metti('Patente internazionale','prima');T.books=b.filter(x=>x.type!=='car');assert.equal(consigli()[0].togli,T.pack[0].id);T.books=b}
+ T.pack=[{...v('Libro'),done:true}];{const n=salvati(),vera=ridisegnaValigia;ridisegnaValigia=()=>{};azioneValigia('toggle','Libro',{querySelector:()=>null});assert.equal(T.pack[0].done,false);assert.equal(salvati(),n+1);ridisegnaValigia=vera}
  // Le chiavi devono stare nella regola del server (routes/trips.ts)
  assert.ok(/^[\\w-]{1,60}$/.test('val-t-'+'a'.repeat(28)+'-'+slugV('Un nome lunghissimo, con accenti è virgole e molto altro ancora')))
  assert.ok(consigli().every(k=>doveVa({name:k.nome})===k.d),consigli().filter(k=>doveVa({name:k.nome})!==k.d).map(k=>k.nome).join())
@@ -102,7 +129,7 @@ T.fav=[]
 const original=T
 T=initTrip('Islanda','2027-05-01','2027-05-04')
 day=T.start
-assert.ok(homePage().includes('Organizza il viaggio'))
+assert.ok(homePage().includes('Hai già prenotato qualcosa?')&&homePage().includes('id="idee"'))
 assert.ok(hero().includes('design-polar'))
 T.stops=[{city:'Reykjavík',start:T.start,end:T.end,id:'ice',design:'trip'}]
 assert.equal(mapped('route')[0].xy[0],geo('Reykjavik')[0])
@@ -241,6 +268,67 @@ T.books[0].files=[{name:"ALLEGATO_PRIVATO.pdf"}]
 {
  const m=mapMode;mapMode='day';assert.ok(mapPage().includes('data-do="mapview:route"')&&mapPage().includes('Tutte le città'));mapMode=m
 }
+// La giornata: ogni cosa ha la sua forma, e le prenotazioni non si ripetono accanto alle attività
+{
+ const prima=T.activities,libri=T.books,oggi=day,citta=T.stops[1].city;day='2027-07-21'
+ const att=(id,time,until,name,kind='other',place=citta,xy=null)=>({id,date:day,time,until,name,kind,place,xy})
+ T.books=[{id:'h',type:'hotel',name:'Hotel Prova',b:citta,date:day,dep:'16:00',end:'2027-07-22',arr:'11:00'},{id:'n',type:'hotel',name:'Da fare',b:citta,date:day,dep:'17:00',end:'2027-07-22',arr:'10:00',booked:false}]
+ T.activities=[att('s','06:05','08:20','Scalo a Taipei Taoyuan (T2)'),att('v','08:20','12:10','BR132 Taipei → Osaka Kansai'),att('d','12:10','13:15','Immigrazione e dogana con il QR di Visit Japan Web, ICOCA e contanti'),
+  att('b','14:20','','Hotel: lasciare le valigie (check-in dalle 15)'),att('m','15:00','16:30','Mercato Kuromon: spiedini di wagyu e capesante','food','Mercato Kuromon, '+citta,[34.665,135.507]),att('r','16:30','','Check-in e riposo'),att('c','18:00','','Cena da Marco','food',citta,[34.6,135.5])]
+ const g=giornata(day),e=Object.fromEntries(g.map(a=>[a.id,aspetto(a)]))
+ assert.equal(g.map(a=>a.id).join(),'v,d,b,m,r,n,c')   // lo scalo sta nel volo, il check-in prenotato nelle attività; quello da prenotare resta
+ assert.equal([e.v.da,e.v.a,e.v.dettaglio].join('|'),'TPE|KIX|BR132 · 2 h 50 · Scalo dalle 06:05')
+ assert.equal([e.d.titolo,...e.d.cose].join('|'),'Immigrazione e dogana|QR di Visit Japan Web|ICOCA|Contanti')
+ assert.equal([e.b.titolo,e.b.dettaglio].join('|'),'Hotel Prova|Valigie ora · camera dalle 16:00')
+ assert.equal([e.m.titolo,e.m.dettaglio,e.m.posto.nome].join('|'),'Mercato Kuromon|Spiedini di wagyu · capesante|Mercato Kuromon')
+ assert.equal([e.r.tipo,e.c.posto].join('|'),'riposo|')   // a Wikipedia vanno solo nomi di posti, non i titoli scritti dalle persone
+ assert.equal(nomiPosto('Mercato Nishiki').join('|'),'Mercato Nishiki|Nishiki Market')
+ assert.ok(planPage().includes('Da prenotare'))
+ const vedi=(name,altro={})=>{const x=aspetto({...att('x','07:50','',name),...altro});return [x.tipo,x.mezzo,x.titolo,x.dettaglio].join('|')}
+ assert.equal(vedi('Treno Haruka fino all’aeroporto del Kansai (circa 1 ora e 20: controllare l’orario)'),'treno|Treno Haruka|Aeroporto del Kansai|Circa 1 ora e 20 · Controllare l’orario')
+ assert.equal(vedi('Ritiro valigie e Narita Express fino a Narita T2'),'treno|Narita Express|Narita T2|Ritiro valigie')
+ assert.equal(vedi('Ritiro dell’auto all’aeroporto del Kansai (TBC Rent A Car): chiedere la carta ETC'),'auto||Ritiro auto|Aeroporto del Kansai · TBC Rent A Car · Chiedere la carta ETC')
+ assert.equal(vedi('In auto verso Shimoda (circa 2 ore e mezza)'),'auto||Shimoda|Circa 2 ore e mezza')
+ assert.equal(vedi('Check-in al tempio Komyoin (solo 15:00–17:00), cena inclusa',{libro:T.books[0],time:'17:00'}),'hotel||Hotel Prova|Solo 15:00–17:00 · Cena inclusa')
+ // Il check-out si legge prima della partenza, e le cose da prenotare alla stessa ora stanno insieme
+ T.books=[{id:'h',type:'hotel',name:'Hotel Prova',b:citta,date:'2027-07-20',dep:'15:00',end:day,arr:'11:00'},...['p','q'].map(id=>({id,type:'other',name:id,b:'',date:day,dep:'08:00',end:day,arr:'',booked:false}))]
+ T.activities=[att('t','07:15','','Metro Karasuma fino alla stazione di Kyoto, con le valigie')]
+ assert.equal(giornata(day).map(a=>a.id).join(),'h,t,p')
+ assert.equal(giornata(day)[2].insieme.map(a=>a.id).join(),'p,q')
+ // Dove si dorme sta in cima, con la notte giusta; il giorno del check-out non c'è più
+ day='2027-07-20';assert.ok(planPage().indexOf('Una notte')<planPage().indexOf('agendaAdd')&&planPage().includes('Stanotte si dorme qui'))
+ day='2027-07-21';assert.ok(!planPage().includes('Stanotte'))
+ T.activities=prima;T.books=libri;day=oggi
+}
+// Un documento si collega al biglietto e torna indietro: il file resta uno solo
+{
+ const docs=T.docs,b=T.books[0],files=b.files,d=docs[0],vero=details,avviso=toast;details=toast=()=>{};
+ b.files=[];collega(b,d);
+ assert.ok(!T.docs.some(x=>x.id===d.id)&&b.files[0].id===d.id&&!b.files[0].priv)
+ assert.equal(records().filter(x=>x.id===d.id).length,1)
+ scollega(b.files);b.files=[];
+ assert.equal(T.docs.length,docs.length)
+ T.docs=docs;b.files=files;details=vero;toast=avviso
+}
+// Il PDF: tutti i giorni, le tappe e le prenotazioni, senza pulsanti, codici o note private
+{
+ const era=T.books[0].note;T.books[0].note='NOTA_PRIVATA'
+ const pdf=documento();T.books[0].note=era
+ assert.ok(T.stops.every(s=>pdf.includes('<h2>'+esc(s.city)+'</h2>'))&&pdf.includes('lb-mappa'))
+ assert.ok(!/<button|data-do|data-foto|NOTA_PRIVATA/.test(pdf))
+ assert.equal(pdf.split('class="pd-giorno"').length-1,days().length)
+ assert.ok(T.books.every(b=>pdf.includes(esc(b.name))&&(!b.code||!pdf.includes(b.code))))
+ assert.ok(T.activities.every(a=>!a.reserve||!pdf.includes(a.reserve)))
+}
+// Dove controllare: il sito della prenotazione, e mai i codici che possono stare nel link
+{
+ const vedi=b=>sitiDi({type:'hotel',name:'X',number:'',note:'',url:'',...b}).map(x=>(x.nome||'-')+' '+x.url).join('|')
+ assert.equal(vedi({note:'Booking · arrivo 16:00',url:'https://secure.booking.com/mytrips.html?pin=99'}),'Booking.com https://secure.booking.com/mytrips.html')
+ assert.equal(vedi({url:'https://hotel.it/r/12345678?pin=99'}),'- https://hotel.it/')
+ assert.equal(vedi({type:'flight',name:'BR96 + BR132'}),'EVA Air https://www.evaair.com/')
+ assert.equal(vedi({booked:false,url:'https://museo.it/en/?a=1'}),'- https://museo.it/en/?a=1')
+ assert.equal(vedi({url:'javascript:alert(1)'}),'')
+}
 // Un promemoria ha la città ma non è un luogo: sta nel programma, non sulla mappa
 {
  const prima=T.activities,libri=T.books,oggi=day,citta=T.stops[1].city;day='2027-07-21'
@@ -270,7 +358,7 @@ T.books[0].files=[{name:"ALLEGATO_PRIVATO.pdf"}]
 // Senza viaggi si vede solo l'invito a crearne uno
 {
  const tutti=state.trips;state.trips=[]
- assert.ok(tripsPage().includes('Nessun viaggio'))
+ assert.ok(tripsPage().includes('Crea il tuo primo viaggio'))
  state.trips=tutti
 }
 // 2.4 · Il calendario non esce dai limiti e conserva il giorno per viaggio.
@@ -373,18 +461,16 @@ go('home');day=T.start;calendarMode='month'
  const m=mapMode;mapMode='ideas';assert.ok(sheetHTML().includes('data-do="video"'));mapMode=m
 }
 
+// Il PDF si apre da solo in una scheda, con lo stile e le immagini già dentro
 fileData=async b=>'data:application/octet-stream;base64,'+b.toString('base64');
-download=(blob)=>{window.saved=blob};
-modal.querySelector=()=>({disabled:false});
-return portable()
+inJpeg=async u=>u;toast=()=>{};
+await exportPlan()
+await exportPlan(T.books[0])
 })()`,sandbox);
- const text=await sandbox.window.saved.text();
- assert.ok(text.includes('data:application/octet-stream;base64,'));
- assert.ok(!/url\((?!["']?(data:|#))/.test(text.match(/<style>[\s\S]*?<\/style>/)![0]),'nella copia offline non restano file esterni');
- assert.ok(!text.includes('ALLEGATO_PRIVATO.pdf'));
- const blocks=[...text.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)] as RegExpMatchArray[];
- assert.equal(blocks.length,6);assert.ok(blocks[0][1].includes('"docs":[]'));
- const second={...sandbox,window:{addEventListener(){}}};
- // senza la cartina (il blocco di MapLibre), che ha bisogno di un browser vero
- vm.runInNewContext(blocks.filter(x=>!x[1].includes('MapLibre GL JS')).map(x=>x[1]).join('\n')+'\nassert.equal(T.books.length,13);assert.equal(T.docs.length,0);assert.ok(homePage().includes("KPP2JP"))',second);
+ assert.equal(schede.length,2);
+ for(const x of schede){
+  const text=await x.testo;
+  assert.ok(!/url\((?!["']?(data:|#))/.test(text.match(/<style>[\s\S]*?<\/style>/)![0]),'nel PDF non restano file esterni');
+  assert.ok(!text.includes('ALLEGATO_PRIVATO.pdf'));
+ }
 });

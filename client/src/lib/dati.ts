@@ -45,6 +45,10 @@ export function daServer(t: Dati, io: string): Viaggio {
   for (const p of t.spese.persone) if (!persone.some((q) => q.uid === p.uid)) persone.push({ id: "", uid: p.uid, nome: p.name, foto: p.foto, ex: true });
   const chi = (uid: string) => persone.findIndex((p) => p.uid === uid);
   const segni = (tipo: string) => t.segni.filter((s: Dati) => s.tipo === tipo);
+  // Due piani per lo stesso viaggio (piani.ts): i nomi stanno sotto "a" e "b", poi una riga per ogni cosa che sta in uno solo
+  const segnati = Object.fromEntries(segni("piano").map((s: Dati) => [s.chiave, s.valore]));
+  const piani = segnati.a && segnati.b ? { a: segnati.a, b: segnati.b } : undefined;
+  const piano = (tabella: string, id: number) => (piani && segnati[tabella + id] ? { piano: segnati[tabella + id] } : {});
   const tasso = (giorno: string, valuta: string) => (valuta === "EUR" ? 1 : t.spese.cambi[giorno]?.[valuta] ?? t.spese.cambi.oggi?.[valuta] ?? 1);
   const file = (a: Dati) => ({
     id: String(a.id), name: a.nome, filename: a.nome, tipo: a.tipo, dimensione: a.dimensione, cat: a.categoria ?? undefined, priv: a.privato,
@@ -52,19 +56,20 @@ export function daServer(t: Dati, io: string): Viaggio {
   });
 
   return {
+    ...(piani ? { piani } : {}),
     id: String(t.trip.id), caricato: true, name: t.trip.name, start: t.trip.start, end: t.trip.end, code: t.trip.code,
     design: t.trip.design ?? "auto", target: t.trip.budget ?? 0, invito: t.trip.invito, creatore: t.trip.sei_creatore, fotoV: t.trip.foto_v,
     members: persone.map((p) => p.nome), people: persone, cambi: t.spese.cambi,
     stops: t.stops.map((s: Dati) => ({
-      id: String(s.id), city: s.city, start: s.start, end: s.end, xy: posizione(s), design: s.design ?? "original", motif: s.motivo ?? "auto", visited: s.visitata,
+      id: String(s.id), city: s.city, start: s.start, end: s.end, xy: posizione(s), design: s.design ?? "original", motif: s.motivo ?? "auto", visited: s.visitata, ...piano("stops", s.id),
     })),
     books: t.bookings.map((b: Dati) => ({
       ...prenotazione(b, t.stops.filter((s: Dati) => s.start <= b.date && b.date <= s.end).at(-1)?.city),
-      id: String(b.id), files: t.allegati.filter((a: Dati) => a.booking_id === b.id).map(file),
+      id: String(b.id), files: t.allegati.filter((a: Dati) => a.booking_id === b.id).map(file), ...piano("bookings", b.id),
     })),
     activities: t.activities.map((a: Dati) => ({
       id: String(a.id), name: a.title, date: a.date, time: a.time ?? "", until: a.end_time ?? "", place: a.place ?? "", kind: ATTIVITA[a.category] ?? "other",
-      via: a.transfer ?? "", reserve: a.booked ?? "", xy: posizione(a), dopo: a.transfer_after,
+      via: a.transfer ?? "", reserve: a.booked ?? "", xy: posizione(a), dopo: a.transfer_after, ...piano("activities", a.id),
     })),
     pack: t.checklist.map((c: Dati) => {
       const p = persone.findIndex((x) => x.id === String(c.member_id));
@@ -101,10 +106,14 @@ export function righe(T: Dati, idServer: (tabella: string, id: string) => string
   const promemoria = (k: string) => k.replace(/^(ride|stay|verify)(.+)$/, (_, p, id) => p + idServer(p === "verify" ? "bookings" : "stops", id));
   const segno = (tipo: string, chiave: string, valore = "") => ({ tabella: "segni", id: `${tipo}/${chiave}`, corpo: { tipo, chiave, valore } });
 
+  // Anche le cose dell'altro piano, che adesso non si vedono: per il server ci sono sempre
+  const tutte = (c: string): Dati[] => [...T[c], ...(T.nascoste?.[c] ?? [])];
+  const nelPiano = (c: string, tabella: string) => tutte(c).filter((x) => T.piani && x.piano).map((x) => segno("piano", tabella + idServer(tabella, x.id), x.piano));
+
   return [
     { tabella: "trips", id: T.id, corpo: { name: T.name, start: T.start, end: T.end, code: T.code ?? "", design: T.design, budget: T.target || null } },
-    ...T.stops.map((s: Dati) => ({ tabella: "stops", id: s.id, corpo: { city: s.city, start: s.start, end: s.end, ...latLng(s.xy), design: s.design, motivo: s.motif, visitata: !!s.visited } })),
-    ...T.books.map((b: Dati) => {
+    ...tutte("stops").map((s: Dati) => ({ tabella: "stops", id: s.id, corpo: { city: s.city, start: s.start, end: s.end, ...latLng(s.xy), design: s.design, motivo: s.motif, visitata: !!s.visited } })),
+    ...tutte("books").map((b: Dati) => {
       const volo = b.type === "flight", hotel = b.type === "hotel", v = b.vecchia ?? {};
       return { tabella: "bookings", id: b.id, corpo: {
         type: TIPI_S[b.type], title: b.name, date: b.date, end_date: b.end, depart_time: b.dep, arrive_time: b.arr, code: b.code,
@@ -115,7 +124,7 @@ export function righe(T: Dati, idServer: (tabella: string, id: string) => string
         zona_partenza: b.senzaFuso ? null : b.zone, zona_arrivo: b.senzaFuso ? null : b.toZone, ...latLng(b.xy),
       } };
     }),
-    ...T.activities.map((a: Dati) => ({ tabella: "activities", id: a.id, corpo: {
+    ...tutte("activities").map((a: Dati) => ({ tabella: "activities", id: a.id, corpo: {
       title: a.name, date: a.date, time: a.time, end_time: a.until, place: a.place, category: ATTIVITA_S[a.kind], transfer: a.via, booked: a.reserve, transfer_after: a.dopo ?? null, ...latLng(a.xy),
     } })),
     ...T.pack.map((c: Dati) => ({ tabella: "checklist", id: c.id, corpo: {
@@ -130,11 +139,13 @@ export function righe(T: Dati, idServer: (tabella: string, id: string) => string
     ...T.saldi.map((r: Dati) => ({ tabella: "rimborsi", id: r.id, corpo: { da: uid(r.da), a: uid(r.a), importo: r.value, valuta: r.cur, data: r.data } })),
     ...T.ideas.map((i: Dati) => ({ tabella: "idee", id: i.id, corpo: { nome: i.name, zona: i.place, foto: i.thumb ?? null, wiki: i.wiki ?? null, ...latLng(i.xy) } })),
     ...T.docs.map((d: Dati) => ({ tabella: "allegati", id: d.id, corpo: { nome: d.name, categoria: d.cat ?? null, titolare: d.holder === "group" ? "gruppo" : uid(Number(d.holder)), privato: !!d.priv } })),
-    ...T.books.flatMap((b: Dati) => (b.files ?? []).map((f: Dati) => ({ tabella: "allegati", id: f.id, corpo: { biglietto: b.id } }))),
+    ...tutte("books").flatMap((b: Dati) => (b.files ?? []).map((f: Dati) => ({ tabella: "allegati", id: f.id, corpo: { biglietto: b.id } }))),
     ...Object.entries(T.resolved).map(([k, v]) => segno("risolto", promemoria(k), String(v))),
     ...Object.entries(T.assign).map(([k, i]) => segno("assegnato", promemoria(k), uid(i as number) ?? "")),
     ...T.daysOff.map((d: string) => segno("libero", d)),
     ...T.fav.map((id: string) => segno("preferito", idServer("stops", id))),
+    ...(T.piani ? [segno("piano", "a", T.piani.a), segno("piano", "b", T.piani.b)] : []),
+    ...nelPiano("stops", "stops"), ...nelPiano("books", "bookings"), ...nelPiano("activities", "activities"),
     ...(T.design === "own" && T.picture ? [{ tabella: "copertina", id: "", corpo: { dati: T.picture } }] : []),
   ];
 }

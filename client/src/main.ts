@@ -9,10 +9,12 @@ import type { ErroreServer } from "./lib/errore";
 import { daServer, prenotazione, type Viaggio } from "./lib/dati";
 import { Sincro } from "./lib/sincro";
 import { fotogrammi, prepara } from "./lib/file";
+import { creaPiani, fotografa, mostraPiano, separa, tieniPiano, type Piano } from "./lib/piani";
 import { accesso, invito, testo } from "./accesso";
 import icons from "./kippu/icons.js?url";
 import atlas from "./kippu/atlas.js?url";
 import valigia from "./kippu/valigia.js?url";
+import guida from "./kippu/guida.js?url";
 import kippu from "./kippu/kippu.js?url";
 import maplibre from "./kippu/assets/maplibre-gl.js?url";
 import maplibreCss from "./kippu/assets/maplibre-gl.css?url";
@@ -20,6 +22,8 @@ import maplibreCss from "./kippu/assets/maplibre-gl.css?url";
 /* eslint-disable @typescript-eslint/no-explicit-any -- i viaggi di kippu.js, che è JavaScript */
 const CONTROLLA_OGNI = 10_000;   // quanto spesso si chiede se un compagno ha cambiato il viaggio
 const ULTIMO = "kippu-viaggio";  // l'ultimo viaggio aperto su questo dispositivo
+
+const PIANO = "kippu-piano-";     // quale dei due piani guardi, viaggio per viaggio: è una scelta tua, non del gruppo
 
 const stato = { trips: [] as Viaggio[], selected: "", theme: "auto" };
 const sincri = new Map<string, Sincro>();
@@ -50,6 +54,7 @@ const inElenco = (r: any): Viaggio => ({
 async function leggi(id: string, fresco = false) {
   const dati = await (fresco ? chiediFresco<any>(`/api/trips/${id}/tutto`) : chiedi<any>(`/api/trips/${id}/tutto`));
   const T = await conFoto(daServer(dati, mio));
+  mostraPiano(T, localStorage.getItem(PIANO + id) === "b" ? "b" : "a");
   const s = new Sincro(T, chiedi, (m) => rifiutata(id, m), () => {
     if (!avvisatoOffline) avvisa("Sei offline: salvo appena torna la rete. Tieni aperta l'app.");
     avvisatoOffline = true;
@@ -112,13 +117,14 @@ async function manda(T: Viaggio, file: File, dove: Record<string, string>) {
   await sincro(T).salva();   // prima le righe nuove: il file può appartenere a un biglietto appena scritto
   const { dati, nome } = await prepara(file);
   const a = await chiedi<any>(`/api/trips/${T.id}/allegati?${new URLSearchParams({ nome, ...dove })}`, "POST", dati);
-  return { id: String(a.id), name: a.nome, filename: a.nome, tipo: a.tipo, dimensione: a.dimensione, cat: a.categoria ?? undefined, priv: a.privato, mio: true };
+  return { id: String(a.id), name: a.nome, filename: a.nome, tipo: a.tipo, dimensione: a.dimensione, cat: a.categoria ?? undefined, priv: a.privato, mio: true, holder: "group" };
 }
 
 const K: any = {
   stato,
-  risorse: { icons, atlas, valigia, kippu, maplibre, maplibreCss, css: document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href },
+  risorse: { icons, atlas, valigia, guida, kippu, maplibre, maplibreCss, css: document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href },
   salva(T: Viaggio) {
+    separa(T);
     // l'errore vero arriva da rifiutata()
     void sincro(T).salva().then(() => { if (!sincro(T)?.inSospeso) avvisatoOffline = false; });
   },
@@ -143,8 +149,18 @@ const K: any = {
     // il viaggio può essere stato ricaricato nel frattempo: vale il biglietto che c'è adesso
     const ora = T.books.find((x: any) => x.id === b.id) ?? b;
     (ora.files ??= []).push(f);
+    fotografa(T);
     sincro(T).registra(`allegati:${f.id}`);
   },
+  mostraPiano(T: Viaggio, piano: Piano) {
+    mostraPiano(T, piano);
+    localStorage.setItem(PIANO + T.id, piano);
+  },
+  creaPiani(T: Viaggio, nomi: Record<Piano, string>) {
+    creaPiani(T, nomi);
+    localStorage.setItem(PIANO + T.id, "b");
+  },
+  tieniPiano,
   async documento(T: Viaggio, d: any, file: File) {
     const f = await manda(T, file, { categoria: d.cat ?? "", titolare: d.holder === "group" ? "gruppo" : T.people[Number(d.holder)]?.uid ?? "", privato: "1" });
     T.docs.push({ ...f, holder: d.holder });
@@ -230,7 +246,7 @@ async function avvia() {
 
   stato.trips = (await chiedi<any[]>("/api/trips")).map(inElenco);
   const primo = primoDaAprire(daInvito);
-  await Promise.all([primo && K.apri(primo.id).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(atlas), carica(valigia)]);
+  await Promise.all([primo && K.apri(primo.id).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(atlas), carica(valigia), carica(guida)]);
   if (primo) K.scelto(primo.id);
   (window as any).KIPPU = K;
   await carica(kippu);

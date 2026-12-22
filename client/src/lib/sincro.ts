@@ -82,7 +82,9 @@ export class Sincro {
       this.ancora = false;
       const { cambiate, tolte } = this.daMandare();
       try {
-        for (const [k, r] of cambiate) await this.manda(k, r);
+        // I segni per ultimi, riletti: parlano anche di righe nuove, che solo adesso hanno l'id del server
+        for (const [k, r] of cambiate) if (r.tabella !== "segni") await this.manda(k, r);
+        for (const [k, r] of this.daMandare().cambiate) if (r.tabella === "segni") await this.manda(k, r);
         for (const k of tolte) await this.togli(k);
       } catch (e) {
         const errore = e as ErroreServer;
@@ -94,6 +96,8 @@ export class Sincro {
         return;
       }
     } while (this.ancora);
+    const ora = this.adesso();   // chi è tornato con "Annulla" non aspetta più niente
+    for (const k of this.trattenute.keys()) if (ora.has(k)) this.trattenute.delete(k);
     const attese = [...this.trattenute.values()];
     if (attese.length) this.riprovaTra(Math.max(0, Math.min(...attese) - Date.now()));
   }
@@ -108,7 +112,7 @@ export class Sincro {
     if (r.tabella === "trips") await this.chiedi(viaggio, "PUT", r.corpo);
     else if (r.tabella === "segni") await this.chiedi(`${viaggio}/segni`, "PUT", r.corpo);
     else if (r.tabella === "copertina") await this.chiedi(`${viaggio}/copertina`, "PUT", new Blob([r.corpo.dati], { type: "text/plain" }));
-    else if (r.tabella === "allegati") await this.chiedi(`/api/allegati/${r.id}`, "PATCH", r.corpo);   // i file nuovi li manda main.ts
+    else if (r.tabella === "allegati") await this.chiedi(`/api/allegati/${r.id}`, "PATCH", r.corpo.biglietto ? { biglietto: Number(this.idServer("bookings", r.corpo.biglietto)) } : r.corpo);   // i file nuovi li manda main.ts
     else if (this.noto.has(k)) await this.chiedi(`/api/${r.tabella}/${this.idServer(r.tabella, r.id)}`, "PUT", r.corpo);
     else {
       const nuova = (await this.chiedi(`${viaggio}/${r.tabella}`, "POST", r.corpo)) as { id: number };

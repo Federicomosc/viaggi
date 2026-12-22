@@ -292,6 +292,7 @@ function ridisegnaValigia(){
 }
 // Salva e ridisegna; se `da` è un disegno sullo schermo, vola dentro la valigia
 function salvaValigia(msg,da){
+ da=da||null;   // togliendo una spunta arriva false, e false non ha un posto sullo schermo
  const bag=$('.vl-bagaglio'),r=da?.getBoundingClientRect(),copia=da?.querySelector('svg')?.cloneNode(true),prima=document.querySelectorAll('.vl-adesivi .preso').length;
  save(msg,true,false);ridisegnaValigia();
  if(reduced()||!bag)return;

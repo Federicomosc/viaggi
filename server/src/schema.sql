@@ -48,9 +48,10 @@ CREATE TABLE IF NOT EXISTS copertine (
 --   assegnato → chi pensa a un promemoria               (chiave: il promemoria, valore: uid)
 --   libero    → "Lascia la giornata libera"             (chiave: il giorno)
 --   preferito → il posto consigliato di una tappa       (chiave: l'id della tappa)
+--   piano     → due versioni dello stesso viaggio       (chiave "a" e "b": i nomi; "stops12": sta solo nel piano a o b)
 CREATE TABLE IF NOT EXISTS segni (
   trip_id INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
-  tipo    TEXT NOT NULL CHECK (tipo IN ('risolto', 'assegnato', 'libero', 'preferito')),
+  tipo    TEXT NOT NULL CHECK (tipo IN ('risolto', 'assegnato', 'libero', 'preferito', 'piano')),
   chiave  TEXT NOT NULL,
   valore  TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (trip_id, tipo, chiave)

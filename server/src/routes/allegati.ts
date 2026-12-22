@@ -84,16 +84,29 @@ allegatiRouter.get("/allegati/:id", async (req, res) => {
   res.type(a.tipo).set("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(a.nome)}`).send(a.dati);
 });
 
-// Nome, categoria, titolare e chi lo vede. Solo chi l'ha caricato può renderlo privato o condividerlo
+// { biglietto } = il documento entra in quella prenotazione, e da lì lo vede tutto il gruppo.
+// Altrimenti è un documento (se era in un biglietto, ne esce): nome, categoria, titolare e chi lo vede.
+// Solo chi l'ha caricato può renderlo privato o condividerlo
 allegatiRouter.patch("/allegati/:id", async (req, res) => {
   const { uid } = res.locals.utente;
+  if (req.body.biglietto !== undefined) {
+    const b = Number(req.body.biglietto);
+    if (!Number.isInteger(b) || !(await una("SELECT 1 FROM bookings WHERE id = ? AND trip_id = ?", b, res.locals.viaggio.id))) {
+      res.status(400).json({ error: "Prenotazione non trovata" });
+      return;
+    }
+    const messo = await una(`UPDATE allegati SET booking_id = ?, privato = FALSE WHERE id = ? AND ${LO_VEDI} RETURNING ${SENZA_DATI}`, b, Number(req.params.id), uid);
+    if (!messo) res.status(404).json({ error: "Allegato non trovato" });
+    else res.json(messo);
+    return;
+  }
   const nome = String(req.body.nome ?? "").trim().slice(0, 120);
   if (!nome) {
     res.status(400).json({ error: "Scrivi un nome per il documento" });
     return;
   }
   const a = await una(
-    `UPDATE allegati SET nome = ?, categoria = ?, titolare = ?, privato = CASE WHEN creato_da = ? AND booking_id IS NULL THEN ? ELSE privato END
+    `UPDATE allegati SET booking_id = NULL, nome = ?, categoria = ?, titolare = ?, privato = CASE WHEN creato_da = ? AND booking_id IS NULL THEN ? ELSE privato END
      WHERE id = ? AND ${LO_VEDI} RETURNING ${SENZA_DATI}`,
     nome, parola(req.body.categoria), await titolareValido(req.body.titolare, res.locals.viaggio.id), uid, req.body.privato === true, Number(req.params.id), uid
   );

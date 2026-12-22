@@ -35,6 +35,9 @@ const comandi = [
     "allegati categoria TEXT", "allegati titolare TEXT", "allegati privato BOOLEAN NOT NULL DEFAULT FALSE",
     "idee wiki TEXT",
   ].map((c) => c.replace(/^(\w+) /, "ALTER TABLE $1 ADD COLUMN IF NOT EXISTS ")),
+  // Due piani per lo stesso viaggio: un tipo di segno in più
+  "ALTER TABLE segni DROP CONSTRAINT IF EXISTS segni_tipo_check",
+  "ALTER TABLE segni ADD CONSTRAINT segni_tipo_check CHECK (tipo IN ('risolto', 'assegnato', 'libero', 'preferito', 'piano'))",
   // Kippu su invito: crea viaggi solo chi è entrato da un link. Chi è già in un viaggio lo è già
   "ALTER TABLE utenti ADD COLUMN IF NOT EXISTS ammesso BOOLEAN NOT NULL DEFAULT FALSE",
   "UPDATE utenti SET ammesso = TRUE WHERE NOT ammesso AND uid IN (SELECT uid FROM members)",

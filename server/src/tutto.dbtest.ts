@@ -72,6 +72,22 @@ test("un documento privato esiste solo per chi l'ha caricato", async () => {
   assert.equal((await chiedi(BEA, "PATCH", `/allegati/${d.id}`, { nome: "Passaporto", privato: true })).dati.privato, false);
 });
 
+test("un documento entra in un biglietto e ne esce, ma non in quello di un altro viaggio", async () => {
+  const nuovo = async (t: number) => (await chiedi(ADA, "POST", `/trips/${t}/bookings`, { type: "volo", title: "Andata", date: "2027-07-16" })).dati.id;
+  const { dati: d } = await chiedi(ADA, "POST", `/trips/${viaggio}/allegati?nome=volo.pdf&privato=1&categoria=ride`, { tipo: "application/pdf", dati: "%PDF-1.4 volo" });
+  const { dati: t } = await chiedi(ADA, "POST", "/trips", { name: "Altro", start: "2027-07-15", end: "2027-08-01" });
+  const b = await nuovo(viaggio);
+  assert.ok(Number.isInteger(b));
+  assert.equal((await chiedi(ADA, "PATCH", `/allegati/${d.id}`, { biglietto: await nuovo(t.id) })).stato, 400);
+  assert.equal((await chiedi(BEA, "PATCH", `/allegati/${d.id}`, { biglietto: b })).stato, 404);   // privato di Ada
+  const { dati: dentro } = await chiedi(ADA, "PATCH", `/allegati/${d.id}`, { biglietto: b });
+  assert.deepEqual([dentro.booking_id, dentro.privato, dentro.categoria], [b, false, "ride"]);
+  // Fuori dal biglietto: eliminarlo non porta via il documento
+  await chiedi(ADA, "PATCH", `/allegati/${d.id}`, { nome: "volo.pdf", categoria: "ride", privato: false });
+  assert.equal((await chiedi(ADA, "DELETE", `/bookings/${b}`)).stato, 204);
+  assert.equal((await chiedi(BEA, "GET", `/allegati/${d.id}`)).stato, 200);
+});
+
 test("chi non è nel viaggio non legge niente", async () => {
   for (const url of ["tutto", "copertina"]) assert.ok((await chiedi("estraneo", "GET", `/trips/${viaggio}/${url}`)).stato >= 403);
   assert.ok((await chiedi("estraneo", "PUT", `/trips/${viaggio}/segni`, { tipo: "libero", chiave: "2027-07-20", valore: "" })).stato >= 403);
