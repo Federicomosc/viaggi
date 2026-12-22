@@ -10,7 +10,6 @@ test("il giorno prima: si parte domani", () => {
 
 test("tre giorni prima: solo se in valigia manca qualcosa", () => {
   assert.equal(promemoria({ ...tokyo, giorni: 3 }), null);
-  assert.equal(promemoria({ ...tokyo, giorni: 3, mancano: 1 })?.corpo, "In valigia manca ancora 1 cosa.");
   assert.equal(promemoria({ ...tokyo, giorni: 3, mancano: 4 })?.link, "/trips/7/valigia");
 });
 

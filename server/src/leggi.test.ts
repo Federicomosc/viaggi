@@ -1,7 +1,7 @@
 // Quello che risponde Claude va ripulito prima di arrivare al modulo
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pulisci, testoDi, tipoAmmesso } from "./leggi";
+import { FOTOGRAMMI, pulisci, pulisciPosti, testoDi, tipoAmmesso, videoValido } from "./leggi";
 
 const volo = {
   type: "volo", title: "ITA Airways AZ784", date: "2027-04-02", end_date: "2027-04-09", code: "XK7P2Q",
@@ -42,4 +42,23 @@ test("testoDi prende il testo dei passi model_output, solo se completato", () =>
   assert.equal(testoDi({ status: "incomplete", steps }), null);
   assert.equal(testoDi({ status: "completed", steps: [] }), null);
   assert.equal(testoDi({}), null);
+});
+
+test("videoValido accetta solo JPEG e una descrizione, entro i limiti", () => {
+  const v = (x: unknown) => videoValido(Buffer.from(JSON.stringify(x)));
+  assert.deepEqual(v({ foto: ["/9j/AAAA"], descrizione: " ciao " }), { foto: ["/9j/AAAA"], descrizione: "ciao" });
+  assert.deepEqual(v({ descrizione: "Fuunji, Shinjuku" }), { foto: [], descrizione: "Fuunji, Shinjuku" });
+  assert.equal(v({ foto: [], descrizione: "" }), null);
+  assert.equal(v({ foto: ["https://example.org/a.jpg"] }), null);
+  assert.equal(v({ foto: Array(FOTOGRAMMI + 1).fill("/9j/AAAA") }), null);
+  assert.equal(v(null), null);
+  assert.equal(videoValido(Buffer.from("non è JSON")), null);
+});
+
+test("pulisciPosti toglie vuoti e doppioni, e regge risposte senza senso", () => {
+  const p = (nome: unknown) => ({ nome, zona: "Shinjuku", citta: "Tokyo" });
+  assert.deepEqual(pulisciPosti({ posti: [p("Fuunji"), p("fuunji"), p(""), p(3), null] }), [p("Fuunji")]);
+  assert.deepEqual(pulisciPosti({ posti: "ciao" }), []);
+  assert.deepEqual(pulisciPosti(null), []);
+  assert.equal(pulisciPosti({ posti: Array.from({ length: 40 }, (_, i) => p("Posto " + i)) }).length, 15);
 });

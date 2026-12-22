@@ -3,12 +3,16 @@
 //
 //  GET    /api/trips/:id/idee  → le idee di un viaggio
 //  POST   /api/trips/:id/idee  → salva un posto trovato nella mappa
+//  POST   /api/trips/:id/idee/video → legge i fotogrammi di un video e restituisce i posti (non salva)
 //  DELETE /api/idee/:id        → toglie un'idea (anche quando la metti nel programma)
 // =============================================================
 
 import { Router } from "express";
 import { tutte, una, rottaElimina } from "../db";
 import { coordinate, fotoConsentita } from "../posto";
+import { leggiPosti, videoValido } from "../leggi";
+import { corpoFile } from "./allegati";
+import { puoLeggere } from "./booking";
 
 export const ideeRouter = Router();
 
@@ -32,6 +36,26 @@ ideeRouter.post("/trips/:id/idee", async (req, res) => {
     /^https:\/\/[a-z]+\.wikipedia\.org\/\S{1,400}$/.test(req.body.wiki) ? req.body.wiki : null
   );
   res.status(201).json(idea);
+});
+
+// Il corpo è un JSON mandato come file: quelli normali si fermano a 100 KB
+ideeRouter.post("/trips/:id/idee/video", corpoFile, async (req, res) => {
+  const video = Buffer.isBuffer(req.body) ? videoValido(req.body) : null;
+  if (!video) {
+    res.status(400).json({ error: "Scegli un video o degli screenshot, oppure incolla la descrizione" });
+    return;
+  }
+  if (!(await puoLeggere(res))) return;
+  try {
+    const tappe = await tutte<{ city: string }>("SELECT DISTINCT city FROM stops WHERE trip_id = ? LIMIT 20", res.locals.viaggio.id);
+    const posti = await leggiPosti(video, tappe.map((t) => t.city));
+    if (!posti) res.status(422).json({ error: "Non sono riuscito a leggerlo. Riprova, o aggiungi la descrizione del post" });
+    else if (posti.length === 0) res.status(422).json({ error: "Non ho trovato nomi di posti. Prova a incollare anche la descrizione del post, o uno screenshot dove si legge il nome" });
+    else res.json({ posti });
+  } catch (err) {
+    console.error("Lettura del video:", err);
+    res.status(502).json({ error: "Non sono riuscito a leggerlo. Riprova tra poco" });
+  }
 });
 
 ideeRouter.delete("/idee/:id", rottaElimina("idee", "Idea non trovata"));

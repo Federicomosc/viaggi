@@ -2,7 +2,8 @@
 //  NOTIFICHE: avvisare gli altri del viaggio
 //  Es. Anna aggiunge una spesa → a Bruno arriva "Tokyo · Anna ha aggiunto "Cena" · 84,00 €".
 //  Chi ha fatto la cosa non riceve niente. Gli indirizzi dei telefoni stanno in notifiche_token.
-//  E ogni mattina i promemoria: "Domani si parte", "In valigia mancano 4 cose" (mandaPromemoria).
+//  E ogni mattina i promemoria: "Domani si parte", "Dai un'occhiata alla valigia" (mandaPromemoria).
+//  Senza un numero: le spunte "a testa" e quelle automatiche le conosce solo l'app.
 // =============================================================
 
 import { getMessaging } from "firebase-admin/messaging";
@@ -40,8 +41,7 @@ export function promemoria(t: { id: number; name: string; giorni: number; mancan
     return { titolo: `Domani si parte per ${t.name}!`, corpo: "Controlla biglietti e documenti.", link: `/trips/${t.id}/panoramica` };
   }
   if (t.giorni === 3 && t.mancano > 0) {
-    const cose = t.mancano === 1 ? "manca ancora 1 cosa" : `mancano ancora ${t.mancano} cose`;
-    return { titolo: `${t.name}: si parte tra 3 giorni`, corpo: `In valigia ${cose}.`, link: `/trips/${t.id}/valigia` };
+    return { titolo: `${t.name}: si parte tra 3 giorni`, corpo: "Dai un'occhiata alla valigia: c'è ancora qualcosa da spuntare.", link: `/trips/${t.id}/valigia` };
   }
   return null;
 }

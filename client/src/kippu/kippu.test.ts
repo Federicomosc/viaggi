@@ -13,7 +13,7 @@ test("l'interfaccia col viaggio di esempio", async () => {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const handlers: any={};
 const salvati: any[]=[];
-const risorse={css:'kippu.css',icons:'icons.js',atlas:'atlas.js',kippu:'kippu.js'};
+const risorse={css:'kippu.css',icons:'icons.js',atlas:'atlas.js',valigia:'valigia.js',kippu:'kippu.js',maplibre:'assets/maplibre-gl.js',maplibreCss:'assets/maplibre-gl.css'};
 const esempio=JSON.parse(read('esempio.json'));
 const sandbox: any={
  console,assert,handlers,requestAnimationFrame(){},
@@ -27,7 +27,7 @@ const sandbox: any={
  Blob,structuredClone,URL,Intl,location:{pathname:'/trips/1/panoramica',href:'https://kippu.test/trips/1/panoramica',origin:'https://kippu.test'},history:{pushState(_: any,__: any,u: string){sandbox.location.pathname=u},replaceState(){}},
  fetch:async (p: any)=>({ok:true,text:()=>read(p),blob:()=>fs.readFileSync(typeof p==='string'?new URL(p,qui):new URL('.'+p.pathname.replace('/trips/1',''),qui))})
 };
-await vm.runInNewContext(read('atlas.js')+'\n'+read('icons.js')+'\n'+read('kippu.js')+`
+await vm.runInNewContext('(async()=>{'+read('atlas.js')+'\n'+read('icons.js')+'\n'+read('valigia.js')+'\n'+read('kippu.js')+`
 assert.equal(tasks().length,3)
 assert.equal(duration(T.books[0]),'17 h 55 min');
 assert.equal(duration({date:'2027-07-16',dep:'17:00',zone:'Asia/Tokyo',end:'2027-07-16',arr:'11:00',toZone:'America/Los_Angeles'}),'10 h ');
@@ -43,10 +43,36 @@ T.books.push({type:'bus',date:'2027-07-19',end:'2027-07-19',a:'Osaka',b:'Kyoto'}
 assert.equal(tasks().length,2)
 T.books.pop()
 assert.ok(planPage().includes('11:15'))
-assert.ok(moneyPage().includes('6540'))
-assert.ok(bagPage().includes('10 di 16'))
+assert.ok(moneyPage().includes('4.000')&&moneyPage().includes('2.540'))
+assert.equal(packCount(),10);assert.ok(bagPage().includes('Kippu consiglia'))
+// La valigia: smista, mette le scadenze, spunta da sola e consiglia solo quello che manca
+{
+ const prima=[T.pack,T.resolved,T.docs,T.activities,meteo],v=name=>({id:name,name,cat:'Vestiario e altro',done:false,who:null});T.resolved={};T.docs=[]
+ assert.deepEqual(['Power bank (nel bagaglio a mano)','Ombrello pieghevole','Museo Ghibli: biglietti il 10 giugno alle 3:00 italiane','Prenotare i voli','Passaporto valido per tutto il soggiorno'].map(n=>doveVa(v(n))).join(),'mano,stiva,prima,prima,prima')
+ assert.equal(scadenza(v('Museo Ghibli: biglietti il 10 giugno alle 3:00')),'2027-06-10');assert.equal(scadenza(v('Sumo: biglietti (maggio)')),'2027-05-31');assert.equal(scadenza(v('Tour per venerdì 30 luglio')),'')
+ assert.equal(scadenza(v('Assicurazione sanitaria')),'2027-06-16')
+ T.pack=[v('Assicurazione sanitaria')];assert.equal(packCount(),0);T.docs=[{id:'d',name:'Polizza',filename:'x.pdf',cat:'medical'}];assert.equal(packCount(),1)
+ T.resolved['val-m-'+slugV('Assicurazione sanitaria')]='1';assert.equal(packCount(),0)
+ const c=()=>consigli().map(k=>k.k);meteo=[];assert.ok(c().includes('presa')&&!c().includes('crema')&&!c().includes('assicurazione'))
+ meteo=[{tappa:'x',max:35,min:24,pioggia:0}];assert.ok(c().includes('crema'));T.resolved['val-n-crema']='1';assert.ok(!c().includes('crema'))
+ metti('Coltellino','mano');assert.equal(doveVa(T.pack.at(-1)),'mano')
+ T.pack=[v('Crema solare e cappello')];assert.equal(mancanoDi('Mare').length,4)
+ // Segue il viaggio: con l'auto consiglia la patente, se l'auto sparisce propone di toglierla
+ {const b=T.books,auto={id:'au',type:'car',name:'Auto',date:T.start,end:T.end};T.pack=[];T.books=[...b.filter(x=>x.type!=='car'),auto];assert.ok(c().includes('patente'));metti('Patente internazionale','prima');T.books=b.filter(x=>x.type!=='car');assert.equal(consigli()[0].togli,T.pack[0].id);T.books=b}
+ // Le chiavi devono stare nella regola del server (routes/trips.ts)
+ assert.ok(/^[\\w-]{1,60}$/.test('val-t-'+'a'.repeat(28)+'-'+slugV('Un nome lunghissimo, con accenti è virgole e molto altro ancora')))
+ assert.ok(consigli().every(k=>doveVa({name:k.nome})===k.d),consigli().filter(k=>doveVa({name:k.nome})!==k.d).map(k=>k.nome).join())
+ ;[T.pack,T.resolved,T.docs,T.activities,meteo]=prima
+}
 assert.ok(mapPage().includes('Osaka'))
 assert.ok(docsPage().includes('Solo io'))
+// "Cosa vede il gruppo" mostra solo quelli condivisi; toccato di nuovo li rimostra tutti
+{
+ const prima=T.docs,d=n=>({...prima[0],id:n,name:n});T.docs=[{...d('Mio segreto'),priv:true},{...d('Del gruppo'),priv:false}]
+ const vede=n=>docsPage().includes(n)
+ assert.ok(vede('Mio segreto')&&vede('Del gruppo'));docScope='shared';assert.ok(!vede('Mio segreto')&&vede('Del gruppo')&&vede('Mostra tutti'))
+ docScope='all';T.docs=prima
+}
 assert.ok(tripsPage().includes('Giappone'))
 // Mobile agenda, route and non-Japan trips.
 assert.equal(themeFor('Islanda'),'polar')
@@ -132,7 +158,8 @@ assert.equal((planPage().match(/Check-in · Namba House/g)||[]).length,1)
 day=T.start
 const prior=T.books
 T.books=Array.from({length:100},(_,i)=>({...prior[i%prior.length],id:'test'+i,code:'CODE'+String(i).padStart(3,'0'),booked:i%4!==0}))
-assert.equal(compact(),true)
+assert.equal((bookingResults().match(/class="coupon /g)||[]).length,100) // si parte sempre dalle schede
+layoutMode='rows'
 assert.equal((bookingResults().match(/class="compactRow"/g)||[]).length,100)
 {
  const originalSelector=document.querySelector
@@ -161,6 +188,8 @@ query=freshQuery();query.on='2027-07-20';query.city='Kyoto';bookFilter='hotel'
 assert.ok(bookingResults().includes('Higashiyama Inn'))
 assert.ok(!bookingResults().includes('Namba House'))
 query=freshQuery();bookFilter='all';T.books=prior
+layoutMode='cards'
+assert.ok(!ticketGraphic({type:'other',name:'eSIM',date:T.start,end:T.start,dep:'',b:''}).includes('·'))
 assert.equal(compact(),false)
 T.books[0].files=[{name:"ALLEGATO_PRIVATO.pdf"}]
 // Spese divise in parti diverse (dalla versione di prima) e rimborsi: i centesimi tornano sempre
@@ -173,11 +202,70 @@ T.books[0].files=[{name:"ALLEGATO_PRIVATO.pdf"}]
  assert.ok(moneyPage().includes('Rimborsi'))
  T.money=prima;T.saldi=[]
 }
+// Come si divide una spesa: ogni modo fa il totale, e se non torna dice cosa manca
+{
+ const j=x=>JSON.stringify(x),tre=[[0,1],[1,1],[2,1]]
+ assert.equal(j(dividi(100,'EUR','uguale',tre).quote),'[[0,33.34],[1,33.33],[2,33.33]]')
+ assert.equal(j(dividi(1000,'JPY','quote',[[0,2],[1,1],[2,0]]).quote),'[[0,667],[1,333]]')
+ assert.equal(j(dividi(80,'EUR','percentuali',[[0,25],[1,75]]).quote),'[[0,20],[1,60]]')
+ assert.equal(j(dividi(0.3,'EUR','importi',[[0,0.1],[1,0.2]]).quote),'[[0,0.1],[1,0.2]]')
+ assert.ok(dividi(50,'EUR','importi',[[0,20],[1,20]]).no.startsWith('Mancano 10'))
+ assert.equal(dividi(50,'EUR','percentuali',[[0,60],[1,60]]).no,'È di troppo il 20%')
+ assert.ok(dividi(50,'EUR','uguale',[[0,0]]).no&&dividi(50,'EUR','importi',[[0,60],[1,-10]]).no)
+}
+// Chi deve a chi: pochi giri, i miei per primi, e alla fine sono tutti in pari
+{
+ assert.equal(JSON.stringify(pagamenti([10,-30,40,-20])),'[[3,0,1000],[1,2,3000],[3,2,1000]]')
+ assert.equal(pagamenti([0,0]).length,0)
+ const s=balance();for(const [da,a,c] of pagamenti()){s[da]+=c/100;s[a]-=c/100}
+ assert.ok(s.every(v=>Math.abs(v)<.001))
+}
+// La pagina: la mia parte, un'altra valuta, un giorno e una categoria
+{
+ const prima=T.money
+ T.money=[...prima,{id:'c',name:'Cena in yen',cat:'Cibo',data:T.start,value:16500,cur:'JPY',rate:165,paid:true,who:1,parts:[0,1]}]
+ assert.ok(moneyPage().includes('Prima di partire')&&moneyPage().includes('16.500'))
+ costMember='p0';spVal='JPY';assert.ok(moneyPage().includes('8.250')&&moneyPage().includes('I tuoi conti'))
+ costMember='all';spCat='Cibo';spDay=T.start
+ assert.equal((moneyPage().match(/class="sp-mov"/g)||[]).length,1)
+ spReset();T.money=[];assert.ok(moneyPage().includes('Nessuna spesa')&&!/NaN|undefined|Infinity/.test(moneyPage()))
+ T.money=prima
+}
 // Nomi con dentro del codice: si vedono come testo, non si eseguono
 {
  const nome=T.members[1];T.members[1]='<img src=x onerror=1>'
  assert.ok(![homePage(),moneyPage(),bagPage(),docsPage()].join('').includes('<img src=x'))
  T.members[1]=nome
+}
+// Dalla mappa di un giorno si torna sempre a tutte le città
+{
+ const m=mapMode;mapMode='day';assert.ok(mapPage().includes('data-do="mapview:route"')&&mapPage().includes('Tutte le città'));mapMode=m
+}
+// Un promemoria ha la città ma non è un luogo: sta nel programma, non sulla mappa
+{
+ const prima=T.activities,libri=T.books,oggi=day,citta=T.stops[1].city;day='2027-07-21'
+ T.books=[...libri,{id:'esim',type:'other',name:'eSIM',date:day,end:day,dep:'',arr:'',b:citta}]
+ T.activities=[{id:'pp',name:'Ricordarsi il passaporto',kind:'other',date:day,time:'10:00',place:citta},{id:'pv',name:'Rinnovare il passaporto',kind:'visit',date:day,time:'10:30',place:citta},{id:'vv',name:'Posto vero',kind:'other',date:day,time:'11:00',place:citta,xy:[35,135.7]}]
+ const nomi=mapped('day').map(p=>p.name)
+ assert.ok(planPage().includes('Ricordarsi il passaporto')&&planPage().includes('eSIM'))
+ assert.ok(nomi.includes('Posto vero')&&!nomi.some(n=>/passaporto|eSIM/.test(n)))
+ T.activities=prima;T.books=libri;day=oggi
+}
+// Come ci arrivi: il tempo parte dal posto prima, o dall'hotel della notte; gli appunti vecchi restano interi
+{
+ const prima=T.activities,libri=T.books,g='2027-07-21'
+ T.books=[{id:'h',type:'hotel',name:'Hotel K',b:'Kyoto',xy:[35.01,135.754],date:'2027-07-19',end:'2027-07-23',dep:'15:00',arr:'10:00'}]
+ const a={id:'a',name:'Primo',kind:'visit',date:g,time:'09:00',place:'x',xy:[34.9671,135.7727],via:'Mezzi · linea Keihan'},b={id:'b',name:'Secondo',kind:'visit',date:g,time:'11:00',place:'x',xy:[34.9949,135.785],via:'A piedi'}
+ T.activities=[b,a]
+ assert.equal(postoPrima(a).nome,'Hotel K');assert.equal(postoPrima(b).nome,'Primo');assert.equal(postoPrima({...a,time:''}),null)
+ const min=m=>minutiDi(m,a.xy,b.xy)
+ assert.ok(min('A piedi')>=50&&min('A piedi')<=65&&min('Auto o taxi')<min('Mezzi')&&min('Mezzi')<min('A piedi'),[min('A piedi'),min('Mezzi')].join())
+ assert.equal(inOre(60)+'|'+inOre(75)+'|'+inOre(5),'1 h|1 h 15 min|5 min')
+ assert.ok(arrivo(b).includes('A piedi · circa '))
+ assert.equal(leggiVia('Metro Tozai, poi Keihan').nota,'Metro Tozai, poi Keihan');assert.equal(leggiVia(a.via).nota,'linea Keihan')
+ T.books.push({id:'t',type:'train',name:'',a:'Kyoto',b:'Osaka',date:g,end:g,dep:'09:30',arr:'10:15'})
+ assert.equal(postoPrima(b).nome,'Osaka')
+ T.activities=prima;T.books=libri
 }
 // Senza viaggi si vede solo l'invito a crearne uno
 {
@@ -214,6 +302,14 @@ assert.equal(draft.dep,'16:34')
 assert.equal(draft.files[0].id,'p1')
 assert.equal(draft.booked,true)
 assert.equal(draft.url,'https://example.org')
+// I fusi si ricavano dal luogo; un arrivo "prima" della partenza è il giorno dopo
+assert.equal(fusoDi('mxp'),'Europe/Rome')
+assert.equal(fusoDi('','Kyoto'),'Asia/Tokyo')
+assert.equal(fusoDi('Paesino'),undefined)
+const volo={date:'2027-07-16',dep:'11:15',zone:'Europe/Rome',toZone:'Asia/Tokyo'}
+assert.equal(giornoArrivo({...volo,arr:'12:10'}),'2027-07-17')
+assert.equal(giornoArrivo({...volo,arr:'23:50'}),'2027-07-16')
+assert.equal(giornoArrivo({...volo,dep:'17:00',arr:'11:00',zone:'Asia/Tokyo',toZone:'America/Los_Angeles'}),'2027-07-16')
 T=initTrip('Venezia','2028-02-29','2028-02-29')
 day=T.start
 assert.equal((monthGrid().match(/data-do="day:/g)||[]).length,1)
@@ -265,17 +361,30 @@ swipe(true,-70);assert.equal(day,T.end)
 swipe(true,-70);assert.equal(day,T.end)
 go('home');day=T.start;calendarMode='month'
 
+// Posti da un video: uno omonimo lontano non vale; se si trova solo la zona, o solo la città, lo si dice
+{
+ const tokyo=T.stops.find(s=>s.city==='Tokyo').xy||geo('Tokyo')
+ const finta=async q=>q.startsWith('Fuunji')?[{name:'Fuunji',xy:[45,9]},{name:'Fuunji',xy:[35.6869,139.6966]}]:q.startsWith('Shibuya')?[{name:'Shibuya',xy:[35.66,139.7]}]:q==='Rotto'?Promise.reject(Error()):[]
+ const r=await suMappa([{nome:'Fuunji',zona:'Shinjuku',citta:'Tokyo'},{nome:'Bar X',zona:'Shibuya',citta:'Tokyo'},{nome:'Bar Y',zona:'',citta:'Tokyo'},{nome:'Rotto',zona:'',citta:''}],finta)
+ assert.deepEqual([r[0].xy,r[0].vago],[[35.6869,139.6966],false])
+ assert.deepEqual([r[1].xy,r[1].vago],[[35.66,139.7],true])
+ assert.deepEqual([r[2].xy,r[2].vago],[tokyo,true])
+ assert.equal(r[3].xy,null)
+ const m=mapMode;mapMode='ideas';assert.ok(sheetHTML().includes('data-do="video"'));mapMode=m
+}
+
 fileData=async b=>'data:application/octet-stream;base64,'+b.toString('base64');
 download=(blob)=>{window.saved=blob};
 modal.querySelector=()=>({disabled:false});
-portable();
-`,sandbox);
+return portable()
+})()`,sandbox);
  const text=await sandbox.window.saved.text();
  assert.ok(text.includes('data:application/octet-stream;base64,'));
  assert.ok(!/url\((?!["']?(data:|#))/.test(text.match(/<style>[\s\S]*?<\/style>/)![0]),'nella copia offline non restano file esterni');
  assert.ok(!text.includes('ALLEGATO_PRIVATO.pdf'));
  const blocks=[...text.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)] as RegExpMatchArray[];
- assert.equal(blocks.length,4);assert.ok(blocks[0][1].includes('"docs":[]'));
+ assert.equal(blocks.length,6);assert.ok(blocks[0][1].includes('"docs":[]'));
  const second={...sandbox,window:{addEventListener(){}}};
- vm.runInNewContext(blocks.map(x=>x[1]).join('\n')+'\nassert.equal(T.books.length,13);assert.equal(T.docs.length,0);assert.ok(homePage().includes("KPP2JP"))',second);
+ // senza la cartina (il blocco di MapLibre), che ha bisogno di un browser vero
+ vm.runInNewContext(blocks.filter(x=>!x[1].includes('MapLibre GL JS')).map(x=>x[1]).join('\n')+'\nassert.equal(T.books.length,13);assert.equal(T.docs.length,0);assert.ok(homePage().includes("KPP2JP"))',second);
 });

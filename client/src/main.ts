@@ -8,12 +8,12 @@ import { chiedi, chiediFile, chiediFresco } from "./lib/api";
 import type { ErroreServer } from "./lib/errore";
 import { daServer, prenotazione, type Viaggio } from "./lib/dati";
 import { Sincro } from "./lib/sincro";
-import { prepara } from "./lib/file";
+import { fotogrammi, prepara } from "./lib/file";
 import { accesso, invito, testo } from "./accesso";
 import icons from "./kippu/icons.js?url";
 import atlas from "./kippu/atlas.js?url";
+import valigia from "./kippu/valigia.js?url";
 import kippu from "./kippu/kippu.js?url";
-import strade from "./kippu/assets/strade.js?url";
 import maplibre from "./kippu/assets/maplibre-gl.js?url";
 import maplibreCss from "./kippu/assets/maplibre-gl.css?url";
 
@@ -117,7 +117,7 @@ async function manda(T: Viaggio, file: File, dove: Record<string, string>) {
 
 const K: any = {
   stato,
-  risorse: { icons, atlas, kippu, strade, maplibre, maplibreCss, css: document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href },
+  risorse: { icons, atlas, valigia, kippu, maplibre, maplibreCss, css: document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href },
   salva(T: Viaggio) {
     // l'errore vero arriva da rifiutata()
     void sincro(T).salva().then(() => { if (!sincro(T)?.inSospeso) avvisatoOffline = false; });
@@ -154,12 +154,18 @@ const K: any = {
       K.salva(T);
     }
   },
+  valigia: (id: string) => chiedi<any[]>(`/api/trips/${id}/checklist`),   // quella di un altro viaggio, per i consigli
   file: (f: { id: string }) => chiediFile(`/api/allegati/${f.id}`),
   async leggi(T: Viaggio, cosa: File | string) {
     const corpo = typeof cosa === "string" ? new Blob([cosa], { type: "text/plain" }) : (await prepara(cosa)).dati;
     const { prenotazioni } = await chiedi<{ prenotazioni: any[] }>(`/api/trips/${T.id}/bookings/leggi`, "POST", corpo);
     // senzaFuso: il modulo chiede i fusi e, salvando, li fissa
     return prenotazioni.map((p) => ({ ...prenotazione(p), zone: undefined, toZone: undefined, vecchia: undefined }));
+  },
+  // I posti che Gemini legge nei fotogrammi di un video: [{ nome, zona, citta }]
+  async video(T: Viaggio, files: File[], descrizione: string) {
+    const corpo = await fotogrammi(files, descrizione);
+    return (await chiedi<{ posti: { nome: string; zona: string; citta: string }[] }>(`/api/trips/${T.id}/idee/video`, "POST", corpo)).posti;
   },
   async profilo(nuovo: object) {
     profilo = await chiedi("/api/me", "PUT", { ...profilo, ...nuovo });
@@ -215,7 +221,7 @@ async function avvia() {
   if (!utenteLocale) onAuthStateChanged(auth, (u) => { if (u?.uid !== mio) location.reload(); });
 
   profilo = await chiedi("/api/me");
-  stato.theme = profilo.tema;
+  stato.theme = ({ chiaro: "light", scuro: "dark" } as Record<string, string>)[profilo.tema] ?? "auto";
   K.io = { nome: profilo.nome, cognome: profilo.cognome, email: profilo.email, foto: utente.photoURL ?? null };
 
   const codice = location.pathname.match(/^\/invito\/([^/]+)/)?.[1];
@@ -224,10 +230,12 @@ async function avvia() {
 
   stato.trips = (await chiedi<any[]>("/api/trips")).map(inElenco);
   const primo = primoDaAprire(daInvito);
-  await Promise.all([primo && K.apri(primo.id).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(atlas)]);
+  await Promise.all([primo && K.apri(primo.id).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(atlas), carica(valigia)]);
   if (primo) K.scelto(primo.id);
   (window as any).KIPPU = K;
   await carica(kippu);
+  // La libreria della mappa si scarica con calma: così la mappa si apre subito, e anche senza rete
+  setTimeout(() => { for (const u of [maplibre, maplibreCss]) fetch(u).catch(() => {}); }, 3000);
 
   Promise.all(stato.trips.map(conFoto)).then(() => { if (stato.trips.some((t) => !t.caricato && t.picture) && !K.occupato()) K.aggiorna(); });
   setInterval(controlla, CONTROLLA_OGNI);

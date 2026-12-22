@@ -1,18 +1,24 @@
 // I file che partono dal telefono: le foto si rimpiccioliscono qui prima di partire, così stanno nei 4 MB
 import { ErroreServer } from "./api";
+import { momenti, piuDiversi } from "./momenti";
 
 const MASSIMO = 4 * 1024 * 1024;
+
+// Un'immagine (o il fotogramma fermo di un video) come JPEG, col lato lungo di al massimo `lato` pixel
+function jpeg(cosa: CanvasImageSource, larga: number, alta: number, lato: number, qualita: number) {
+  const scala = Math.min(1, lato / Math.max(larga, alta));
+  const tela = document.createElement("canvas");
+  tela.width = Math.round(larga * scala);
+  tela.height = Math.round(alta * scala);
+  tela.getContext("2d")!.drawImage(cosa, 0, 0, tela.width, tela.height);
+  return new Promise<Blob>((ok, no) => tela.toBlob((b) => (b ? ok(b) : no(new Error("foto"))), "image/jpeg", qualita));
+}
 
 // Una foto del telefono (anche HEIC) diventa un JPEG di al massimo 2000 pixel
 async function rimpicciolisci(file: File): Promise<{ dati: Blob; nome: string }> {
   if (!file.type.startsWith("image/")) return { dati: file, nome: file.name };
   const foto = await createImageBitmap(file);
-  const scala = Math.min(1, 2000 / Math.max(foto.width, foto.height));
-  const tela = document.createElement("canvas");
-  tela.width = Math.round(foto.width * scala);
-  tela.height = Math.round(foto.height * scala);
-  tela.getContext("2d")!.drawImage(foto, 0, 0, tela.width, tela.height);
-  const dati = await new Promise<Blob>((ok, no) => tela.toBlob((b) => (b ? ok(b) : no(new Error("foto"))), "image/jpeg", 0.85));
+  const dati = await jpeg(foto, foto.width, foto.height, 2000, 0.85);
   return { dati, nome: file.name.replace(/\.[^.]*$/, "") + ".jpg" };
 }
 
@@ -21,4 +27,66 @@ export async function prepara(file: File) {
   const pronto = await rimpicciolisci(file).catch(() => ({ dati: file as Blob, nome: file.name }));
   if (pronto.dati.size > MASSIMO) throw new ErroreServer("Il file è troppo grande: massimo 4 MB", 400);
   return pronto;
+}
+
+// Un evento del video, o un errore se non arriva: un formato che il telefono non conosce può restare muto
+const evento = (v: HTMLVideoElement, nome: string) => new Promise<void>((ok, no) => {
+  const fine = setTimeout(() => no(new Error(nome)), 15_000);
+  v.addEventListener(nome, () => { clearTimeout(fine); ok(); }, { once: true });
+  v.addEventListener("error", () => { clearTimeout(fine); no(new Error("video")); }, { once: true });
+});
+
+const FOTOGRAMMI = 30;   // lo stesso limite di server/src/leggi.ts
+const LATO = 800;   // le scritte sui video si leggono ancora
+async function daVideo(file: File, posti: number): Promise<Blob[]> {
+  const v = document.createElement("video");
+  Object.assign(v, { muted: true, playsInline: true, preload: "auto", src: URL.createObjectURL(file) });
+  try {
+    const pronto = evento(v, "loadeddata");
+    v.load();   // sull'iPhone senza questo non parte
+    await pronto;
+    if (!v.videoWidth || !Number.isFinite(v.duration)) throw new Error("video");
+    const foto: Blob[] = [], impronte: Uint8ClampedArray[] = [];
+    const mini = Object.assign(document.createElement("canvas"), { width: 24, height: 24 }).getContext("2d", { willReadFrequently: true })!;
+    for (const t of momenti(v.duration)) {
+      const arrivato = evento(v, "seeked");
+      v.currentTime = t;
+      await arrivato;
+      foto.push(await jpeg(v, v.videoWidth, v.videoHeight, LATO, 0.65));
+      mini.drawImage(v, 0, 0, 24, 24);
+      impronte.push(mini.getImageData(0, 0, 24, 24).data);
+    }
+    return piuDiversi(impronte, posti).map((i) => foto[i]);
+  } catch {
+    throw new ErroreServer("Non riesco ad aprire questo video. Prova con un altro formato (MP4) o con qualche screenshot", 400);
+  } finally {
+    URL.revokeObjectURL(v.src);
+    v.removeAttribute("src");
+  }
+}
+
+const base64 = (b: Blob) => new Promise<string>((ok, no) => {
+  const r = new FileReader();
+  r.onload = () => ok(String(r.result).split(",")[1]);
+  r.onerror = () => no(r.error);
+  r.readAsDataURL(b);
+});
+
+// Video e screenshot → il corpo da mandare al server: al massimo 30 JPEG in base64, più la descrizione.
+// Il video non parte mai dal telefono, solo i fotogrammi
+export async function fotogrammi(files: File[], descrizione: string) {
+  let foto: Blob[] = [];
+  for (const [i, f] of files.entries()) {
+    const posti = Math.floor((FOTOGRAMMI - foto.length) / (files.length - i));   // il posto si divide tra i file che restano
+    if (posti < 1) break;
+    if (f.type.startsWith("video/")) foto.push(...(await daVideo(f, posti)));
+    else {
+      const img = await createImageBitmap(f).catch(() => { throw new ErroreServer("Non riesco ad aprire questa foto", 400); });
+      foto.push(await jpeg(img, img.width, img.height, 1400, 0.8));
+    }
+  }
+  // Un video molto dettagliato può sforare i 4 MB (il base64 pesa un terzo in più): se ne lascia uno sì e uno no
+  while (foto.length > 1 && foto.reduce((t, f) => t + f.size, 0) * 1.4 > MASSIMO) foto = foto.filter((_, i) => i % 2 === 0);
+  const corpo = new Blob([JSON.stringify({ descrizione, foto: await Promise.all(foto.map(base64)) })], { type: "application/octet-stream" });
+  return corpo;
 }

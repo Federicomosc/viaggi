@@ -8,7 +8,7 @@
 //  POST   /api/trips/:id/bookings/leggi → legge una mail o un biglietto e restituisce i campi (non salva)
 // =============================================================
 
-import { Router } from "express";
+import { Router, type Response } from "express";
 import { tutte, una, trovaViaggio } from "../db";
 import { avvisaViaggio, quando } from "../notifiche";
 import { corpoFile } from "./allegati";
@@ -111,6 +111,17 @@ export async function contaLettura(uid: string, giorno: string) {
   ))!.n;
 }
 
+// Prima di ogni chiamata a Gemini (mail, biglietti, video): c'è la chiave e il tetto di oggi non è finito.
+// Se no risponde lui col motivo. Prima conto, poi guardo il totale: così due richieste nello stesso istante non sforano mai
+export async function puoLeggere(res: Response): Promise<boolean> {
+  const no = (stato: number, error: string) => (res.status(stato).json({ error }), false);
+  if (!process.env.GEMINI_API_KEY) return no(503, "La lettura con l'intelligenza artificiale non è ancora attiva su questo server");
+  const giorno = new Date().toISOString().slice(0, 10);
+  if ((await contaLettura(res.locals.utente.uid, giorno)) > LETTURE_AL_GIORNO) return no(429, `Per oggi hai già usato le tue ${LETTURE_AL_GIORNO} letture tra mail, biglietti e video: domani si riparte. Intanto puoi aggiungere a mano`);
+  if ((await lettureInTutto(giorno)) > LETTURE_IN_TUTTO) return no(429, "Per oggi Kippu ha finito le letture tra mail, biglietti e video: domani si riparte. Intanto puoi aggiungere a mano");
+  return true;
+}
+
 // -------------------------------------------------------------
 //  LEGGI: dalla mail incollata (text/plain), dal PDF o dalla foto del biglietto
 //  restituisce { prenotazioni: [...] } coi campi del modulo. Non salva niente.
@@ -126,25 +137,12 @@ bookingsRouter.post("/trips/:id/bookings/leggi", corpoFile, async (req, res) => 
     res.status(400).json({ error: "Non c'è niente da leggere" });
     return;
   }
-  if (!process.env.GEMINI_API_KEY) {
-    res.status(503).json({ error: "La lettura delle mail non è ancora attiva su questo server" });
-    return;
-  }
   const trip = await trovaViaggio(Number(req.params.id));
   if (!trip) {
     res.status(404).json({ error: "Viaggio non trovato" });
     return;
   }
-  // Prima conto, poi guardo il totale: così due richieste nello stesso istante non sforano mai il tetto
-  const giorno = new Date().toISOString().slice(0, 10);
-  if ((await contaLettura(res.locals.utente.uid, giorno)) > LETTURE_AL_GIORNO) {
-    res.status(429).json({ error: `Per oggi hai già fatto leggere ${LETTURE_AL_GIORNO} mail: domani si riparte. Intanto puoi compilare a mano` });
-    return;
-  }
-  if ((await lettureInTutto(giorno)) > LETTURE_IN_TUTTO) {
-    res.status(429).json({ error: "Per oggi Kippu ha già letto tutte le mail che poteva: domani si riparte. Intanto puoi compilare a mano" });
-    return;
-  }
+  if (!(await puoLeggere(res))) return;
   try {
     const prenotazioni = await leggiPrenotazioni(tipo, dati, trip);
     if (!prenotazioni) res.status(422).json({ error: "Non sono riuscito a leggerla: compila il modulo a mano" });
