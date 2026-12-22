@@ -95,6 +95,7 @@ export function eliminaAccount(uid: string) {
       `UPDATE trips t SET creato_da = (SELECT m.uid FROM members m WHERE m.trip_id = t.id AND m.uid <> ? ORDER BY m.id LIMIT 1)
        WHERE t.creato_da = ? AND EXISTS (SELECT 1 FROM members m WHERE m.trip_id = t.id AND m.uid <> ?)`, uid, uid, uid);
     await q.esegui("DELETE FROM trips WHERE creato_da = ?", uid);
+    await q.esegui("DELETE FROM allegati WHERE creato_da = ? AND privato", uid);   // nessun altro potrebbe più vederli
     await q.esegui("DELETE FROM members WHERE uid = ?", uid);
     await q.esegui("DELETE FROM notifiche_token WHERE uid = ?", uid);
     await q.esegui("DELETE FROM letture WHERE uid = ?", uid);

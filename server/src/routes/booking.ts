@@ -14,13 +14,14 @@ import { avvisaViaggio, quando } from "../notifiche";
 import { corpoFile } from "./allegati";
 import { leggiPrenotazioni, tipoAmmesso } from "../leggi";
 import { troppoLungo } from "../testo";
+import { coordinate } from "../posto";
 
-const COSA: Record<string, string> = { volo: "il volo", hotel: "l'hotel", treno: "il treno", altro: "la prenotazione" };
+const COSA: Record<string, string> = { volo: "il volo", hotel: "l'hotel", treno: "il treno", bus: "il bus", auto: "l'auto", altro: "la prenotazione" };
 
 export const bookingsRouter = Router();
 
 // I tipi ammessi (gli stessi del CHECK nella tabella)
-const TYPES = ["volo", "hotel", "treno", "altro"];
+const TYPES = ["volo", "hotel", "treno", "bus", "auto", "altro"];
 
 // Il link alla prenotazione online: solo http/https (niente "javascript:"), al massimo 500 caratteri
 export function linkValido(link: unknown): boolean {
@@ -38,12 +39,25 @@ bookingsRouter.get("/trips/:id/bookings", async (req, res) => {
   ));
 });
 
+const giorniDopo = (data: string, n: number) => new Date(Date.parse(data + "T12:00:00Z") + n * 86_400_000).toISOString().slice(0, 10);
+
+function fusoValido(z: unknown) {
+  try {
+    new Intl.DateTimeFormat("it", { timeZone: String(z) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Controlla i dati di una prenotazione, nuova o modificata.
 // Restituisce il messaggio d'errore, oppure null se va tutto bene.
 export function controllaPrenotazione(dati: any, trip: { start: string; end: string }) {
   if (!dati.type || !dati.title || !dati.date) return "Tipo, titolo e data sono obbligatori";
-  const lungo = troppoLungo(dati, ["title", "code", "origin", "destination", "place", "origin_city", "destination_city", "baggage", "duration"]);
+  const lungo = troppoLungo(dati, ["title", "code", "origin", "destination", "place", "origin_city", "destination_city", "baggage", "duration", "numero", "scalo", "posto"]);
   if (lungo) return lungo;
+  if (dati.note && String(dati.note).length > 1000) return "Le note sono troppo lunghe: al massimo 1000 caratteri";
+  if ([dati.zona_partenza, dati.zona_arrivo].some((z) => z && !fusoValido(z))) return "Fuso orario non valido";
 
   // Controllo io prima del database: così rispondo 400 con un messaggio chiaro
   if (!TYPES.includes(dati.type)) return "Tipo di prenotazione non valido";
@@ -55,9 +69,7 @@ export function controllaPrenotazione(dati: any, trip: { start: string; end: str
   }
 
   // Il volo di andata può partire il giorno prima: spesso arrivi il giorno dopo
-  const giornoPrima = new Date(trip.start + "T12:00:00Z");
-  giornoPrima.setUTCDate(giornoPrima.getUTCDate() - 1);
-  const inizio = dati.type === "volo" ? giornoPrima.toISOString().slice(0, 10) : trip.start;
+  const inizio = dati.type === "volo" ? giorniDopo(trip.start, -1) : trip.start;
 
   if (dati.date < inizio || dati.date > trip.end) {
     return dati.type === "volo"
@@ -65,9 +77,13 @@ export function controllaPrenotazione(dati: any, trip: { start: string; end: str
       : "La data deve essere dentro le date del viaggio";
   }
 
-  // Il check-out: dopo il check-in, e non dopo la fine del viaggio
-  if (dati.end_date && (dati.end_date < dati.date || dati.end_date > trip.end)) {
-    return "Il check-out deve stare tra il check-in e la fine del viaggio";
+  // Il check-out: dopo il check-in, e non dopo la fine del viaggio.
+  // Un volo o un treno di notte può arrivare il giorno dopo la fine
+  const fine = dati.type === "hotel" ? trip.end : giorniDopo(trip.end, 1);
+  if (dati.end_date && (dati.end_date < dati.date || dati.end_date > fine)) {
+    return dati.type === "hotel"
+      ? "Il check-out deve stare tra il check-in e la fine del viaggio"
+      : "L'arrivo deve stare tra la partenza e la fine del viaggio";
   }
 
   if (dati.link && !linkValido(dati.link)) return "Il link deve iniziare con https:// (o http://)";
@@ -141,15 +157,22 @@ bookingsRouter.post("/trips/:id/bookings/leggi", corpoFile, async (req, res) => 
   }
 });
 
+// Le colonne che si salvano, e i loro valori presi dalla richiesta nello stesso ordine.
+// Tranne tipo, titolo e data sono facoltative: se sono vuote ("") salvo null
+const TESTI = ["type", "title", "date", "code", "origin", "destination", "depart_time", "arrive_time", "end_date", "place",
+  "origin_city", "destination_city", "baggage", "duration", "numero", "scalo", "posto", "note", "zona_partenza", "zona_arrivo"];
+const COLONNE = [...TESTI, "prenotato", "link", "lat", "lng"];
+function valori(dati: any) {
+  const dove = coordinate(dati.lat, dati.lng);
+  return [...TESTI.map((c) => dati[c] || null), dati.prenotato ?? true, dati.link?.trim() || null, dove?.lat ?? null, dove?.lng ?? null];
+}
+
 // -------------------------------------------------------------
 //  CREA: aggiunge una prenotazione a un viaggio
 // -------------------------------------------------------------
 bookingsRouter.post("/trips/:id/bookings", async (req, res) => {
   const tripId = Number(req.params.id);
-  const {
-    type, title, date, code, origin, destination, depart_time, arrive_time,
-    end_date, place, origin_city, destination_city, baggage, duration, prenotato = true, link,
-  } = req.body;
+  const { type, title } = req.body;
 
   // Leggo il viaggio: mi servono le sue date per i controlli
   const trip = await trovaViaggio(tripId);
@@ -164,15 +187,9 @@ bookingsRouter.post("/trips/:id/bookings", async (req, res) => {
     return;
   }
 
-  // code, tratta e orari sono facoltativi: se sono vuoti ("") salvo null
   const booking = await una(
-    `INSERT INTO bookings (trip_id, type, title, date, code, origin, destination, depart_time, arrive_time,
-                           end_date, place, origin_city, destination_city, baggage, duration, prenotato, link)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
-    tripId, type, title, date, code || null,
-    origin || null, destination || null, depart_time || null, arrive_time || null,
-    end_date || null, place || null, origin_city || null, destination_city || null,
-    baggage || null, duration || null, prenotato, link?.trim() || null
+    `INSERT INTO bookings (trip_id, ${COLONNE.join(", ")}) VALUES (?, ${COLONNE.map(() => "?").join(", ")}) RETURNING *`,
+    tripId, ...valori(req.body)
   );
   await avvisaViaggio(tripId, res.locals.utente.uid, `ha aggiunto ${COSA[type]} "${title}"`, `/trips/${tripId}/prenotazioni`);
   res.status(201).json(booking);
@@ -183,10 +200,7 @@ bookingsRouter.post("/trips/:id/bookings", async (req, res) => {
 // -------------------------------------------------------------
 bookingsRouter.put("/bookings/:id", async (req, res) => {
   const id = Number(req.params.id);
-  const {
-    type, title, date, code, origin, destination, depart_time, arrive_time,
-    end_date, place, origin_city, destination_city, baggage, duration, prenotato = true, link,
-  } = req.body;
+  const { type, title, date, depart_time } = req.body;
 
   // Leggo la prenotazione com'è adesso: mi serve sapere di quale viaggio è
   const vecchia = await una<{ trip_id: number; date: string; depart_time: string | null }>(
@@ -211,15 +225,8 @@ bookingsRouter.put("/bookings/:id", async (req, res) => {
   }
 
   const booking = await una(
-    `UPDATE bookings
-     SET type = ?, title = ?, date = ?, code = ?, origin = ?, destination = ?, depart_time = ?, arrive_time = ?,
-         end_date = ?, place = ?, origin_city = ?, destination_city = ?, baggage = ?, duration = ?,
-         prenotato = ?, link = ?
-     WHERE id = ? RETURNING *`,
-    type, title, date, code || null,
-    origin || null, destination || null, depart_time || null, arrive_time || null,
-    end_date || null, place || null, origin_city || null, destination_city || null,
-    baggage || null, duration || null, prenotato, link?.trim() || null, id
+    `UPDATE bookings SET ${COLONNE.map((c) => `${c} = ?`).join(", ")} WHERE id = ? RETURNING *`,
+    ...valori(req.body), id
   );
   // Cambiano giorno o ora: è importante (chi arriva in aeroporto all'ora vecchia?), avviso gli altri
   if (date !== vecchia.date || (depart_time || null) !== vecchia.depart_time) {

@@ -4,8 +4,9 @@
 import { readFileSync } from "node:fs";
 import { esegui } from "./db";
 
-const NUOVE = ["cambi", "spese", "spese_pagatori", "spese_quote", "rimborsi", "allegati", "notifiche_token", "luoghi", "idee", "letture"];
-const schema = readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
+const NUOVE = ["cambi", "spese", "spese_pagatori", "spese_quote", "rimborsi", "allegati", "notifiche_token", "luoghi", "idee", "letture", "copertine", "segni"];
+// via i commenti: un ";" scritto lì dentro spezzerebbe il comando
+const schema = readFileSync(new URL("./schema.sql", import.meta.url), "utf8").replace(/--.*$/gm, "");
 const comandi = [
   ...schema.split(";").filter((c) => NUOVE.some((t) => c.includes(`CREATE TABLE IF NOT EXISTS ${t} (`))),
   // Le colonne arrivate dopo, in tabelle che c'erano già
@@ -20,7 +21,20 @@ const comandi = [
   "ALTER TABLE trips ADD COLUMN IF NOT EXISTS cambiato_da TEXT",
   // Il tipo "trasporto" per le attività (voli, treni, trasferimenti): il controllo dei tipi ammessi si rifà
   "ALTER TABLE activities DROP CONSTRAINT IF EXISTS activities_category_check",
-  "ALTER TABLE activities ADD CONSTRAINT activities_category_check CHECK (category IN ('visita', 'cibo', 'shopping', 'trasporto', 'altro'))",
+  "ALTER TABLE activities ADD CONSTRAINT activities_category_check CHECK (category IN ('visita', 'cibo', 'escursione', 'shopping', 'trasporto', 'altro'))",
+  // Kippu 2.4.4: i campi che servono alla nuova interfaccia. Le colonne nuove sono facoltative:
+  // l'app vecchia ancora online continua a funzionare anche dopo questo script
+  "ALTER TABLE bookings DROP CONSTRAINT IF EXISTS bookings_type_check",
+  "ALTER TABLE bookings ADD CONSTRAINT bookings_type_check CHECK (type IN ('volo', 'hotel', 'treno', 'bus', 'auto', 'altro'))",
+  ...["trips design TEXT", "trips budget NUMERIC(14,2)",
+    "bookings numero TEXT", "bookings scalo TEXT", "bookings posto TEXT", "bookings note TEXT",
+    "bookings zona_partenza TEXT", "bookings zona_arrivo TEXT", "bookings lat DOUBLE PRECISION", "bookings lng DOUBLE PRECISION",
+    "stops lat DOUBLE PRECISION", "stops lng DOUBLE PRECISION", "stops design TEXT", "stops motivo TEXT",
+    "stops visitata BOOLEAN NOT NULL DEFAULT FALSE",
+    "spese pagata BOOLEAN NOT NULL DEFAULT TRUE",
+    "allegati categoria TEXT", "allegati titolare TEXT", "allegati privato BOOLEAN NOT NULL DEFAULT FALSE",
+    "idee wiki TEXT",
+  ].map((c) => c.replace(/^(\w+) /, "ALTER TABLE $1 ADD COLUMN IF NOT EXISTS ")),
   // Kippu su invito: crea viaggi solo chi è entrato da un link. Chi è già in un viaggio lo è già
   "ALTER TABLE utenti ADD COLUMN IF NOT EXISTS ammesso BOOLEAN NOT NULL DEFAULT FALSE",
   "UPDATE utenti SET ammesso = TRUE WHERE NOT ammesso AND uid IN (SELECT uid FROM members)",

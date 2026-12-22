@@ -3,12 +3,14 @@
 //
 //  GET    /api/trips/:id/stops  → le tappe di un viaggio, in ordine di data
 //  POST   /api/trips/:id/stops  → aggiunge una tappa a un viaggio
+//  PUT    /api/stops/:id        → modifica una tappa
 //  DELETE /api/stops/:id        → elimina una tappa
 // =============================================================
 
 import { Router } from "express";
 import { tutte, una, rottaElimina, trovaViaggio } from "../db";
-import { troppoLungo } from "../testo";
+import { parola, troppoLungo } from "../testo";
+import { coordinate } from "../posto";
 
 export const stopsRouter = Router();
 
@@ -19,46 +21,50 @@ stopsRouter.get("/trips/:id/stops", async (req, res) => {
   res.json(await tutte(`SELECT * FROM stops WHERE trip_id = ? ORDER BY start, "end"`, Number(req.params.id)));
 });
 
+// Il messaggio d'errore, oppure null se va tutto bene
+function controllaTappa(dati: any, trip: { start: string; end: string } | undefined) {
+  if (!trip) return "Viaggio non trovato";
+  if (!dati.city || !dati.start || !dati.end) return "Città, arrivo e partenza sono obbligatori";
+  const lungo = troppoLungo(dati, ["city"]);
+  if (lungo) return lungo;
+  // Le date "AAAA-MM-GG" si confrontano come testo
+  if (dati.end < dati.start) return "Non puoi ripartire prima di arrivare";
+  if (dati.start < trip.start || dati.end > trip.end) return "La tappa deve stare dentro le date del viaggio";
+  return null;
+}
+
+function valori(d: any) {
+  const dove = coordinate(d.lat, d.lng);
+  return [d.city, d.start, d.end, dove?.lat ?? null, dove?.lng ?? null, parola(d.design), parola(d.motivo), d.visitata === true];
+}
+
 // -------------------------------------------------------------
 //  CREA: aggiunge una tappa a un viaggio
 // -------------------------------------------------------------
 stopsRouter.post("/trips/:id/stops", async (req, res) => {
   const tripId = Number(req.params.id);
-  const { city, start, end } = req.body;
-
-  if (!city || !start || !end) {
-    res.status(400).json({ error: "Città, arrivo e partenza sono obbligatori" });
+  const error = controllaTappa(req.body, await trovaViaggio(tripId));
+  if (error) {
+    res.status(400).json({ error });
     return;
   }
+  res.status(201).json(await una(
+    `INSERT INTO stops (trip_id, city, start, "end", lat, lng, design, motivo, visitata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+    tripId, ...valori(req.body)
+  ));
+});
 
-  // Le date "AAAA-MM-GG" si confrontano come testo
-  const lungo = troppoLungo(req.body, ["city"]);
-  if (lungo) {
-    res.status(400).json({ error: lungo });
+// MODIFICA: una tappa (città, date, posizione, immagine, timbro)
+stopsRouter.put("/stops/:id", async (req, res) => {
+  const error = controllaTappa(req.body, await trovaViaggio(res.locals.viaggio.id));
+  if (error) {
+    res.status(400).json({ error });
     return;
   }
-
-  if (end < start) {
-    res.status(400).json({ error: "Non puoi ripartire prima di arrivare" });
-    return;
-  }
-
-  const trip = await trovaViaggio(tripId);
-  if (!trip) {
-    res.status(404).json({ error: "Viaggio non trovato" });
-    return;
-  }
-
-  if (start < trip.start || end > trip.end) {
-    res.status(400).json({ error: "La tappa deve stare dentro le date del viaggio" });
-    return;
-  }
-
-  const stop = await una(
-    `INSERT INTO stops (trip_id, city, start, "end") VALUES (?, ?, ?, ?) RETURNING *`,
-    tripId, city, start, end
-  );
-  res.status(201).json(stop);
+  res.json(await una(
+    `UPDATE stops SET city = ?, start = ?, "end" = ?, lat = ?, lng = ?, design = ?, motivo = ?, visitata = ? WHERE id = ? RETURNING *`,
+    ...valori(req.body), Number(req.params.id)
+  ));
 });
 
 // ELIMINA: una tappa dato il suo id

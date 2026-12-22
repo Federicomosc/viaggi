@@ -9,13 +9,20 @@
 //                                     se ne va tutto quello che gli appartiene)
 //  POST   /api/trips/:id/nuovo-link → nuovo codice d'invito: il link vecchio non vale più
 //
+//  GET    /api/trips/:id/tutto      → il viaggio con tutto quello che contiene, in una richiesta sola
+//  GET/PUT /api/trips/:id/copertina → la foto di copertina
+//  PUT    /api/trips/:id/segni      → un segno (promemoria risolto, giorno libero...); valore null = lo toglie
+//
 //  Che tu sia nel viaggio :id l'ha già controllato viaggio.ts (res.locals.viaggio).
 // =============================================================
 
 import { Router } from "express";
 import { tutte, una, esegui, trovaViaggio } from "../db";
 import { nuovoCodice } from "../invito";
-import { troppoLungo } from "../testo";
+import { parola, troppoLungo } from "../testo";
+import { corpoFile, leggiAllegati } from "./allegati";
+import { leggiSpese } from "./spese";
+import { leggiMembri } from "./members";
 import { assicuraProfilo } from "./me";
 
 // Un Router è un "mini-app": raccoglie un gruppo di rotte,
@@ -55,7 +62,8 @@ function checkTripData(name: string, start: string, end: string, code?: string):
 tripsRouter.get("/trips", async (_req, res) => {
   res.json(await tutte(
     // citta: la prima tappa del percorso, per la foto della Home (null se non ci sono tappe)
-    `SELECT t.*, (SELECT s.city FROM stops s WHERE s.trip_id = t.id ORDER BY s.start, s.id LIMIT 1) AS citta
+    `SELECT t.*, (SELECT s.city FROM stops s WHERE s.trip_id = t.id ORDER BY s.start, s.id LIMIT 1) AS citta,
+            t.budget::float8 AS budget, (SELECT md5(c.dati) FROM copertine c WHERE c.trip_id = t.id) AS foto_v
      FROM trips t JOIN members m ON m.trip_id = t.id WHERE m.uid = ? ORDER BY t.start`,
     res.locals.utente.uid
   ));
@@ -65,7 +73,7 @@ tripsRouter.get("/trips", async (_req, res) => {
 //  LEGGI UNO: un viaggio dato il suo id
 // -------------------------------------------------------------
 // Quando è cambiato il viaggio l'ultima volta, e da chi: il telefono lo chiede ogni pochi secondi
-// e, se l'ha cambiato qualcun altro, ricarica i dati (TripDetailPage). Una domanda piccola e veloce.
+// e, se l'ha cambiato qualcun altro, ricarica i dati (client/src/main.ts). Una domanda piccola e veloce.
 tripsRouter.get("/trips/:id/cambiato", async (_req, res) => {
   const r = await una<{ cambiato: Date; cambiato_da: string | null; nome: string | null }>(
     `SELECT t.cambiato, t.cambiato_da, u.nome FROM trips t LEFT JOIN utenti u ON u.uid = t.cambiato_da WHERE t.id = ?`,
@@ -129,9 +137,11 @@ tripsRouter.put("/trips/:id", async (req, res) => {
     return;
   }
 
+  const budget = Number(req.body.budget);
   const trip = await una(
-    `UPDATE trips SET name = ?, start = ?, "end" = ?, code = ? WHERE id = ? RETURNING *`,
-    name, start, end, code ? code.toUpperCase() : null, id
+    // design e budget: chi non li manda (l'app vecchia) non li cancella
+    `UPDATE trips SET name = ?, start = ?, "end" = ?, code = ?, design = coalesce(?, design), budget = coalesce(?, budget) WHERE id = ? RETURNING *`,
+    name, start, end, code ? code.toUpperCase() : null, parola(req.body.design), budget > 0 && budget < 1e9 ? budget : null, id
   );
 
   // Nessuna riga modificata = non esiste un viaggio con quell'id
@@ -142,6 +152,67 @@ tripsRouter.put("/trips/:id", async (req, res) => {
 
   // sei_creatore come GET /trips/:id: il client rimpiazza il viaggio con questa risposta
   res.json({ ...trip, sei_creatore: res.locals.viaggio.seiCreatore });
+});
+
+// TUTTO: quello che serve per disegnare il viaggio. Le domande partono insieme, così si aspetta una volta sola
+export async function leggiTutto(tripId: number, uid: string) {
+  const [trip, members, stops, bookings, activities, checklist, allegati, spese, idee, segni] = await Promise.all([
+    una(`SELECT t.*, t.budget::float8 AS budget, t.creato_da = ? AS sei_creatore,
+           (SELECT md5(c.dati) FROM copertine c WHERE c.trip_id = t.id) AS foto_v FROM trips t WHERE t.id = ?`, uid, tripId),
+    leggiMembri(tripId, uid),
+    tutte(`SELECT * FROM stops WHERE trip_id = ? ORDER BY start, "end", id`, tripId),
+    tutte("SELECT * FROM bookings WHERE trip_id = ? ORDER BY date, depart_time NULLS FIRST, id", tripId),
+    tutte("SELECT * FROM activities WHERE trip_id = ? ORDER BY date, time IS NULL, time, id", tripId),
+    tutte("SELECT * FROM checklist WHERE trip_id = ? ORDER BY id", tripId),
+    leggiAllegati(tripId, uid),
+    leggiSpese(tripId),
+    tutte("SELECT * FROM idee WHERE trip_id = ? ORDER BY id DESC", tripId),
+    tutte("SELECT tipo, chiave, valore FROM segni WHERE trip_id = ? ORDER BY tipo, chiave", tripId),
+  ]);
+  return { trip, members, stops, bookings, activities, checklist, allegati, spese, idee, segni };
+}
+
+tripsRouter.get("/trips/:id/tutto", async (_req, res) => {
+  res.json(await leggiTutto(res.locals.viaggio.id, res.locals.utente.uid));
+});
+
+// COPERTINA: la foto come testo "data:image/..." (corpo vuoto = la toglie)
+tripsRouter.get("/trips/:id/copertina", async (_req, res) => {
+  res.json(await una("SELECT dati FROM copertine WHERE trip_id = ?", res.locals.viaggio.id) ?? { dati: null });
+});
+
+tripsRouter.put("/trips/:id/copertina", corpoFile, async (req, res) => {
+  const dati = Buffer.isBuffer(req.body) ? req.body.toString("utf8") : "";
+  if (!dati) {
+    await esegui("DELETE FROM copertine WHERE trip_id = ?", res.locals.viaggio.id);
+  } else if (dati.length > 1_500_000 || !/^data:image\/(jpeg|webp|png);base64,[\w+/=]+$/.test(dati)) {
+    res.status(400).json({ error: "Questa foto non va bene per la copertina: provane un'altra" });
+    return;
+  } else {
+    await esegui(
+      "INSERT INTO copertine (trip_id, dati) VALUES (?, ?) ON CONFLICT (trip_id) DO UPDATE SET dati = EXCLUDED.dati",
+      res.locals.viaggio.id, dati
+    );
+  }
+  res.status(204).end();
+});
+
+// SEGNI: vedi la tabella in schema.sql
+tripsRouter.put("/trips/:id/segni", async (req, res) => {
+  const { tipo, chiave, valore } = req.body;
+  if (!["risolto", "assegnato", "libero", "preferito"].includes(tipo) || typeof chiave !== "string" || !/^[\w-]{1,60}$/.test(chiave)) {
+    res.status(400).json({ error: "Segno non valido" });
+    return;
+  }
+  if (valore === null) {
+    await esegui("DELETE FROM segni WHERE trip_id = ? AND tipo = ? AND chiave = ?", res.locals.viaggio.id, tipo, chiave);
+  } else {
+    await esegui(
+      "INSERT INTO segni (trip_id, tipo, chiave, valore) VALUES (?, ?, ?, ?) ON CONFLICT (trip_id, tipo, chiave) DO UPDATE SET valore = EXCLUDED.valore",
+      res.locals.viaggio.id, tipo, chiave, String(valore ?? "").slice(0, 200)
+    );
+  }
+  res.status(204).end();
 });
 
 // ELIMINA: un viaggio dato il suo id, solo da chi l'ha creato

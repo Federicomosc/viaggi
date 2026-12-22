@@ -13,15 +13,18 @@ import { puoTogliere } from "../permessi";
 
 export const membersRouter = Router();
 
-membersRouter.get("/trips/:id/members", async (_req, res) => {
-  res.json(await tutte(
+export const leggiMembri = (tripId: number, uid: string) =>
+  tutte(
     `SELECT m.id, m.trip_id, m.uid, u.nome AS name, u.foto,
             m.uid = ? AS is_me, m.uid = t.creato_da AS creatore
      FROM members m JOIN utenti u ON u.uid = m.uid JOIN trips t ON t.id = m.trip_id
      WHERE m.trip_id = ?
      ORDER BY m.uid = ? DESC, m.id`,
-    res.locals.utente.uid, res.locals.viaggio.id, res.locals.utente.uid
-  ));
+    uid, tripId, uid
+  );
+
+membersRouter.get("/trips/:id/members", async (_req, res) => {
+  res.json(await leggiMembri(res.locals.viaggio.id, res.locals.utente.uid));
 });
 
 membersRouter.delete("/members/:id", async (req, res) => {
@@ -32,6 +35,8 @@ membersRouter.delete("/members/:id", async (req, res) => {
     res.status(403).json({ error: errore });
     return;
   }
+  // Se ne vanno anche i suoi documenti privati: nessun altro potrebbe più vederli
+  await esegui("DELETE FROM allegati WHERE trip_id = ? AND creato_da = ? AND privato", res.locals.viaggio.id, riga!.uid);
   await esegui("DELETE FROM members WHERE id = ?", Number(req.params.id));
   res.status(204).end();
 });

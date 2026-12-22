@@ -32,7 +32,28 @@ CREATE TABLE IF NOT EXISTS trips (
   creato_da TEXT NOT NULL REFERENCES utenti(uid),          -- solo lui può eliminarlo e togliere qualcuno
   invito    TEXT NOT NULL UNIQUE,                          -- il codice nel link d'invito (invito.ts)
   cambiato    TIMESTAMPTZ NOT NULL DEFAULT now(),          -- l'ultima modifica, di chiunque (viaggio.ts)
-  cambiato_da TEXT                                         -- chi l'ha fatta: gli altri telefoni si aggiornano
+  cambiato_da TEXT,                                        -- chi l'ha fatta: gli altri telefoni si aggiornano
+  design    TEXT,                                          -- la copertina: "fuji", "med"... "own" = la foto in copertine
+  budget    NUMERIC(14,2)                                  -- quanto pensate di spendere a testa, in euro
+);
+
+-- La foto di copertina di un viaggio, già rimpicciolita dal telefono ("data:image/webp;base64,...")
+CREATE TABLE IF NOT EXISTS copertine (
+  trip_id INTEGER PRIMARY KEY REFERENCES trips(id) ON DELETE CASCADE,
+  dati    TEXT NOT NULL
+);
+
+-- I piccoli segni di un viaggio, uno per riga così due persone non si cancellano a vicenda:
+--   risolto   → "Già organizzato" su un promemoria      (chiave: il promemoria, valore: il suo nome)
+--   assegnato → chi pensa a un promemoria               (chiave: il promemoria, valore: uid)
+--   libero    → "Lascia la giornata libera"             (chiave: il giorno)
+--   preferito → il posto consigliato di una tappa       (chiave: l'id della tappa)
+CREATE TABLE IF NOT EXISTS segni (
+  trip_id INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  tipo    TEXT NOT NULL CHECK (tipo IN ('risolto', 'assegnato', 'libero', 'preferito')),
+  chiave  TEXT NOT NULL,
+  valore  TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (trip_id, tipo, chiave)
 );
 
 -- Chi è nel viaggio: un account (uid) per riga. Nome e foto stanno in utenti
@@ -52,7 +73,7 @@ CREATE TABLE IF NOT EXISTS activities (
   end_time       TEXT,
   title          TEXT NOT NULL,
   place          TEXT,
-  category       TEXT CHECK (category IN ('visita', 'cibo', 'shopping', 'trasporto', 'altro')),
+  category       TEXT CHECK (category IN ('visita', 'cibo', 'escursione', 'shopping', 'trasporto', 'altro')),
   transfer       TEXT,          -- come ci arrivi dall'attività prima
   booked         TEXT,          -- cosa hai prenotato, es. "4 posti"
   transfer_after TEXT,          -- dopo l'ultima: come torni in hotel
@@ -74,7 +95,7 @@ CREATE TABLE IF NOT EXISTS checklist (
 CREATE TABLE IF NOT EXISTS bookings (
   id               SERIAL PRIMARY KEY,
   trip_id          INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
-  type             TEXT NOT NULL CHECK (type IN ('volo', 'hotel', 'treno', 'altro')),
+  type             TEXT NOT NULL CHECK (type IN ('volo', 'hotel', 'treno', 'bus', 'auto', 'altro')),
   title            TEXT NOT NULL,
   date             TEXT NOT NULL,
   code             TEXT,
@@ -82,14 +103,22 @@ CREATE TABLE IF NOT EXISTS bookings (
   destination      TEXT,        -- es. "HND"
   depart_time      TEXT,        -- hotel: check-in
   arrive_time      TEXT,        -- hotel: check-out
-  end_date         TEXT,        -- hotel: il giorno del check-out
+  end_date         TEXT,        -- il giorno di arrivo (hotel: del check-out)
   place            TEXT,        -- hotel: la zona
   origin_city      TEXT,
   destination_city TEXT,
   baggage          TEXT,        -- es. "23 kg"
   duration         TEXT,        -- es. "13h 25m"
   prenotato        BOOLEAN NOT NULL DEFAULT TRUE,   -- false = ancora da prenotare
-  link             TEXT         -- la prenotazione online (solo http/https)
+  link             TEXT,        -- la prenotazione online (solo http/https)
+  numero           TEXT,        -- volo: es. "BR96"
+  scalo            TEXT,        -- volo: es. "Taipei"
+  posto            TEXT,        -- treno: carrozza e posto
+  note             TEXT,
+  zona_partenza    TEXT,        -- il fuso, es. "Europe/Rome" (vuoto nelle prenotazioni vecchie)
+  zona_arrivo      TEXT,
+  lat              DOUBLE PRECISION,
+  lng              DOUBLE PRECISION
 );
 
 -- Le tappe del percorso: Tokyo, poi Kyoto...
@@ -98,7 +127,12 @@ CREATE TABLE IF NOT EXISTS stops (
   trip_id INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
   city    TEXT NOT NULL,
   start   TEXT NOT NULL,
-  "end"   TEXT NOT NULL
+  "end"   TEXT NOT NULL,
+  lat     DOUBLE PRECISION,
+  lng     DOUBLE PRECISION,
+  design  TEXT,                              -- l'immagine della tappa
+  motivo  TEXT,                              -- il disegno del timbro nel passaporto
+  visitata BOOLEAN NOT NULL DEFAULT FALSE    -- timbro raccolto
 );
 
 -- ---------------------------------------------------------------
@@ -125,7 +159,8 @@ CREATE TABLE IF NOT EXISTS spese (
   valuta     TEXT NOT NULL,
   divisione  TEXT NOT NULL CHECK (divisione IN ('uguale', 'importi', 'percentuali', 'quote')),
   cambio_del TEXT NOT NULL,          -- il giorno dei cambi usati davvero (per una data futura: l'ultimo che c'era)
-  creata_da  TEXT NOT NULL REFERENCES utenti(uid)
+  creata_da  TEXT NOT NULL REFERENCES utenti(uid),
+  pagata     BOOLEAN NOT NULL DEFAULT TRUE    -- false = prevista: conta nel budget, non nei saldi
 );
 
 -- Chi ha pagato e quanto (uno o più)
@@ -169,7 +204,10 @@ CREATE TABLE IF NOT EXISTS allegati (
   dimensione  INTEGER NOT NULL,       -- in byte
   dati        BYTEA NOT NULL,
   creato_da   TEXT NOT NULL REFERENCES utenti(uid),
-  creato_il   TIMESTAMPTZ NOT NULL DEFAULT now()
+  creato_il   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  categoria   TEXT,                             -- "id", "visa"... (vuota: la indovina l'app dal nome)
+  titolare    TEXT,                             -- di chi è il documento: un uid, o "gruppo"
+  privato     BOOLEAN NOT NULL DEFAULT FALSE    -- true = lo vede solo chi l'ha caricato
 );
 
 -- Notifiche: l'indirizzo di ogni telefono o browser dove hai attivato le notifiche (lo dà Firebase).
@@ -203,7 +241,8 @@ CREATE TABLE IF NOT EXISTS idee (
   foto      TEXT,                                   -- un'immagine di Wikipedia, se c'è
   lat       DOUBLE PRECISION NOT NULL,
   lng       DOUBLE PRECISION NOT NULL,
-  creata_da TEXT NOT NULL REFERENCES utenti(uid)
+  creata_da TEXT NOT NULL REFERENCES utenti(uid),
+  wiki      TEXT                                    -- la voce di Wikipedia, per autore e licenza della foto
 );
 
 -- Quante mail e biglietti ognuno ha fatto leggere a Gemini, giorno per giorno.

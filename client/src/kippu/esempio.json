@@ -1,0 +1,833 @@
+{
+ "id": "1",
+ "name": "Giappone",
+ "start": "2027-07-16",
+ "end": "2027-08-02",
+ "members": [
+  "Federico",
+  "Giulia",
+  "Matteo",
+  "Elena"
+ ],
+ "stops": [
+  {
+   "city": "Osaka",
+   "id": "s0",
+   "start": "2027-07-17",
+   "end": "2027-07-19"
+  },
+  {
+   "city": "Kyoto",
+   "id": "s1",
+   "start": "2027-07-19",
+   "end": "2027-07-23"
+  },
+  {
+   "city": "Nagoya",
+   "id": "s2",
+   "start": "2027-07-23",
+   "end": "2027-07-25"
+  },
+  {
+   "city": "Kawaguchiko",
+   "id": "s3",
+   "start": "2027-07-25",
+   "end": "2027-07-27"
+  },
+  {
+   "city": "Hakone",
+   "id": "s4",
+   "start": "2027-07-27",
+   "end": "2027-07-28"
+  },
+  {
+   "city": "Yokohama",
+   "id": "s5",
+   "start": "2027-07-28",
+   "end": "2027-07-29"
+  },
+  {
+   "city": "Tokyo",
+   "id": "s6",
+   "start": "2027-07-29",
+   "end": "2027-08-02"
+  }
+ ],
+ "books": [
+  {
+   "id": "f1",
+   "type": "flight",
+   "name": "EVA Air",
+   "number": "BR96 + BR132",
+   "code": "KPP2JP",
+   "date": "2027-07-16",
+   "end": "2027-07-17",
+   "dep": "11:15",
+   "arr": "12:10",
+   "from": "MXP",
+   "to": "KIX",
+   "a": "Milano",
+   "b": "Osaka",
+   "zone": "Europe/Rome",
+   "toZone": "Asia/Tokyo",
+   "via": "Taipei",
+   "note": "Bagaglio in stiva · 23 kg",
+   "status": "paid"
+  },
+  {
+   "id": "f2",
+   "type": "flight",
+   "name": "Volo di ritorno",
+   "number": "KPP 21",
+   "code": "KPP2IT",
+   "date": "2027-08-02",
+   "end": "2027-08-02",
+   "dep": "09:40",
+   "arr": "18:05",
+   "from": "HND",
+   "to": "MXP",
+   "a": "Tokyo",
+   "b": "Milano",
+   "zone": "Asia/Tokyo",
+   "toZone": "Europe/Rome",
+   "via": "",
+   "note": "Bagaglio in stiva · 23 kg",
+   "status": "paid"
+  },
+  {
+   "id": "h0",
+   "type": "hotel",
+   "stop": "s0",
+   "name": "Namba House",
+   "date": "2027-07-17",
+   "end": "2027-07-19",
+   "dep": "15:00",
+   "arr": "10:00",
+   "zone": "Asia/Tokyo",
+   "toZone": "Asia/Tokyo",
+   "code": "DEMO01",
+   "b": "Osaka",
+   "status": "paid"
+  },
+  {
+   "id": "h1",
+   "type": "hotel",
+   "stop": "s1",
+   "name": "Higashiyama Inn",
+   "date": "2027-07-19",
+   "end": "2027-07-23",
+   "dep": "15:00",
+   "arr": "10:00",
+   "zone": "Asia/Tokyo",
+   "toZone": "Asia/Tokyo",
+   "code": "DEMO02",
+   "b": "Kyoto",
+   "status": "paid"
+  },
+  {
+   "id": "t2",
+   "type": "train",
+   "stop": "s2",
+   "name": "Nozomi 22",
+   "date": "2027-07-23",
+   "end": "2027-07-23",
+   "dep": "10:00",
+   "arr": "11:40",
+   "zone": "Asia/Tokyo",
+   "toZone": "Asia/Tokyo",
+   "code": "TRIP2",
+   "a": "Kyoto",
+   "b": "Nagoya",
+   "status": "paid"
+  },
+  {
+   "id": "h3",
+   "type": "hotel",
+   "stop": "s3",
+   "name": "Fuji Lake Lodge",
+   "date": "2027-07-25",
+   "end": "2027-07-27",
+   "dep": "15:00",
+   "arr": "10:00",
+   "zone": "Asia/Tokyo",
+   "toZone": "Asia/Tokyo",
+   "code": "DEMO04",
+   "b": "Kawaguchiko",
+   "status": "paid"
+  },
+  {
+   "id": "t3",
+   "type": "bus",
+   "stop": "s3",
+   "name": "Bus Fuji",
+   "date": "2027-07-25",
+   "end": "2027-07-25",
+   "dep": "10:00",
+   "arr": "11:40",
+   "zone": "Asia/Tokyo",
+   "toZone": "Asia/Tokyo",
+   "code": "TRIP3",
+   "a": "Nagoya",
+   "b": "Kawaguchiko",
+   "status": "paid"
+  },
+  {
+   "id": "h4",
+   "type": "hotel",
+   "stop": "s4",
+   "name": "Ryokan Mori",
+   "date": "2027-07-27",
+   "end": "2027-07-28",
+   "dep": "15:00",
+   "arr": "10:00",
+   "zone": "Asia/Tokyo",
+   "toZone": "Asia/Tokyo",
+   "code": "DEMO05",
+   "b": "Hakone",
+   "status": "paid"
+  },
+  {
+   "id": "t4",
+   "type": "bus",
+   "stop": "s4",
+   "name": "Hakone Express",
+   "date": "2027-07-27",
+   "end": "2027-07-27",
+   "dep": "10:00",
+   "arr": "11:40",
+   "zone": "Asia/Tokyo",
+   "toZone": "Asia/Tokyo",
+   "code": "TRIP4",
+   "a": "Kawaguchiko",
+   "b": "Hakone",
+   "status": "paid"
+  },
+  {
+   "id": "h5",
+   "type": "hotel",
+   "stop": "s5",
+   "name": "Bay Hotel",
+   "date": "2027-07-28",
+   "end": "2027-07-29",
+   "dep": "15:00",
+   "arr": "10:00",
+   "zone": "Asia/Tokyo",
+   "toZone": "Asia/Tokyo",
+   "code": "DEMO06",
+   "b": "Yokohama",
+   "status": "paid"
+  },
+  {
+   "id": "t5",
+   "type": "train",
+   "stop": "s5",
+   "name": "Odoriko",
+   "date": "2027-07-28",
+   "end": "2027-07-28",
+   "dep": "10:00",
+   "arr": "11:40",
+   "zone": "Asia/Tokyo",
+   "toZone": "Asia/Tokyo",
+   "code": "TRIP5",
+   "a": "Hakone",
+   "b": "Yokohama",
+   "status": "paid"
+  },
+  {
+   "id": "h6",
+   "type": "hotel",
+   "stop": "s6",
+   "name": "Shibuya Stay",
+   "date": "2027-07-29",
+   "end": "2027-08-02",
+   "dep": "15:00",
+   "arr": "10:00",
+   "zone": "Asia/Tokyo",
+   "toZone": "Asia/Tokyo",
+   "code": "DEMO07",
+   "b": "Tokyo",
+   "status": "paid"
+  },
+  {
+   "id": "t6",
+   "type": "train",
+   "stop": "s6",
+   "name": "Linea JR",
+   "date": "2027-07-29",
+   "end": "2027-07-29",
+   "dep": "10:00",
+   "arr": "11:40",
+   "zone": "Asia/Tokyo",
+   "toZone": "Asia/Tokyo",
+   "code": "TRIP6",
+   "a": "Yokohama",
+   "b": "Tokyo",
+   "status": "paid"
+  }
+ ],
+ "activities": [
+  {
+   "id": "x01ea1ll7",
+   "name": "Arrivo a Malpensa",
+   "date": "2027-07-16",
+   "time": "08:15",
+   "place": "Terminal 1",
+   "kind": "visit"
+  },
+  {
+   "id": "o6qcqny9m",
+   "name": "Dōtonbori al tramonto",
+   "date": "2027-07-17",
+   "time": "18:30",
+   "place": "Osaka",
+   "kind": "visit"
+  },
+  {
+   "id": "b493kh6iy",
+   "name": "Castello di Osaka",
+   "date": "2027-07-18",
+   "time": "09:00",
+   "place": "Osaka",
+   "kind": "visit"
+  },
+  {
+   "id": "qrn3gbc6j",
+   "name": "Mercato di Nishiki",
+   "date": "2027-07-19",
+   "time": "13:00",
+   "place": "Kyoto",
+   "kind": "food"
+  },
+  {
+   "id": "oc2ef4278",
+   "name": "Fushimi Inari",
+   "date": "2027-07-20",
+   "time": "07:15",
+   "place": "Kyoto",
+   "kind": "visit"
+  },
+  {
+   "id": "nz0ungev9",
+   "name": "Bambù di Arashiyama",
+   "date": "2027-07-21",
+   "time": "08:20",
+   "place": "Kyoto",
+   "kind": "visit"
+  },
+  {
+   "id": "lrg6rarfv",
+   "name": "Kiyomizu-dera",
+   "date": "2027-07-22",
+   "time": "10:00",
+   "place": "Kyoto",
+   "kind": "visit"
+  },
+  {
+   "id": "vtyrwl1x1",
+   "name": "Oasis 21",
+   "date": "2027-07-23",
+   "time": "17:30",
+   "place": "Nagoya",
+   "kind": "visit"
+  },
+  {
+   "id": "7fm9lmn1x",
+   "name": "Castello di Nagoya",
+   "date": "2027-07-24",
+   "time": "09:30",
+   "place": "Nagoya",
+   "kind": "visit"
+  },
+  {
+   "id": "nouaab5om",
+   "name": "Passeggiata sul lago",
+   "date": "2027-07-25",
+   "time": "17:00",
+   "place": "Kawaguchiko",
+   "kind": "visit"
+  },
+  {
+   "id": "ay0lxrd2i",
+   "name": "Oishi Park",
+   "date": "2027-07-26",
+   "time": "08:00",
+   "place": "Kawaguchiko",
+   "kind": "visit"
+  },
+  {
+   "id": "xnrz4duya",
+   "name": "Santuario di Hakone",
+   "date": "2027-07-27",
+   "time": "14:30",
+   "place": "Hakone",
+   "kind": "visit"
+  },
+  {
+   "id": "b2ltbf756",
+   "name": "Minato Mirai",
+   "date": "2027-07-28",
+   "time": "16:00",
+   "place": "Yokohama",
+   "kind": "visit"
+  },
+  {
+   "id": "1h6zo4ufb",
+   "name": "Shibuya Crossing",
+   "date": "2027-07-29",
+   "time": "17:30",
+   "place": "Tokyo",
+   "kind": "visit"
+  },
+  {
+   "id": "6c29noyd9",
+   "name": "Tempio Sensō-ji",
+   "date": "2027-07-30",
+   "time": "08:30",
+   "place": "Tokyo",
+   "kind": "visit"
+  },
+  {
+   "id": "esqcyazfo",
+   "name": "Tokyo Tower",
+   "date": "2027-07-31",
+   "time": "14:30",
+   "place": "Tokyo",
+   "kind": "visit"
+  },
+  {
+   "id": "qtczspikr",
+   "name": "Cena a Shinjuku",
+   "date": "2027-08-01",
+   "time": "19:30",
+   "place": "Tokyo",
+   "kind": "food"
+  },
+  {
+   "id": "2pwxh547v",
+   "name": "Partenza per Haneda",
+   "date": "2027-08-02",
+   "time": "06:00",
+   "place": "Tokyo",
+   "kind": "visit"
+  },
+  {
+   "id": "jgm1u5uny",
+   "name": "Check-in al banco EVA Air",
+   "date": "2027-07-16",
+   "time": "09:00",
+   "place": "Malpensa · Terminal 1",
+   "kind": "other"
+  },
+  {
+   "id": "y257r87t5",
+   "time": "12:30",
+   "name": "Takoyaki a Namba",
+   "kind": "food",
+   "until": "13:30",
+   "via": "Metro fino a Namba",
+   "date": "2027-07-18",
+   "place": "Osaka"
+  },
+  {
+   "id": "02slh30g2",
+   "time": "17:00",
+   "name": "Umeda Sky Building",
+   "kind": "visit",
+   "until": "18:30",
+   "via": "Metro fino a Umeda",
+   "reserve": "4 ingressi",
+   "date": "2027-07-18",
+   "place": "Osaka"
+  },
+  {
+   "id": "90syxqztp",
+   "time": "12:30",
+   "name": "Pranzo al mercato",
+   "kind": "food",
+   "until": "13:30",
+   "via": "Treno per Kawaramachi",
+   "date": "2027-07-20",
+   "place": "Kyoto"
+  },
+  {
+   "id": "hdp6973uc",
+   "time": "15:30",
+   "name": "Cerimonia del tè",
+   "kind": "visit",
+   "until": "16:30",
+   "via": "A piedi, 20 min",
+   "reserve": "4 posti",
+   "date": "2027-07-20",
+   "place": "Kyoto"
+  },
+  {
+   "id": "93d6q05kj",
+   "time": "18:30",
+   "name": "Gion al tramonto",
+   "kind": "tour",
+   "until": "",
+   "via": "A piedi, 5 min",
+   "date": "2027-07-20",
+   "place": "Kyoto"
+  },
+  {
+   "id": "dwmcncb14",
+   "time": "10:00",
+   "name": "Tenryū-ji",
+   "kind": "visit",
+   "until": "11:30",
+   "via": "A piedi, 10 min",
+   "date": "2027-07-21",
+   "place": "Kyoto"
+  },
+  {
+   "id": "32a7m47zd",
+   "time": "15:00",
+   "name": "Kinkaku-ji",
+   "kind": "visit",
+   "until": "16:30",
+   "date": "2027-07-21",
+   "place": "Kyoto"
+  },
+  {
+   "id": "a106zsxxu",
+   "time": "19:45",
+   "name": "Sushi a Pontocho",
+   "kind": "food",
+   "until": "21:00",
+   "via": "",
+   "reserve": "4 posti",
+   "date": "2027-07-22",
+   "place": "Kyoto"
+  },
+  {
+   "id": "v6fa8dmga",
+   "time": "17:00",
+   "name": "Quartiere di Sakae",
+   "kind": "shop",
+   "date": "2027-07-24",
+   "place": "Nagoya"
+  },
+  {
+   "id": "ns7gkq8yh",
+   "time": "15:00",
+   "name": "Sentiero del Monte Tenjō",
+   "kind": "tour",
+   "date": "2027-07-26",
+   "place": "Kawaguchiko"
+  },
+  {
+   "id": "lhiam9nhw",
+   "time": "18:00",
+   "name": "Onsen a Hakone",
+   "kind": "other",
+   "date": "2027-07-27",
+   "place": "Hakone"
+  },
+  {
+   "id": "i998yx6pa",
+   "time": "20:00",
+   "name": "Chinatown di Yokohama",
+   "kind": "food",
+   "date": "2027-07-28",
+   "place": "Yokohama"
+  },
+  {
+   "id": "c3e3jamzg",
+   "time": "11:00",
+   "name": "Parco di Ueno",
+   "kind": "tour",
+   "until": "12:00",
+   "via": "Metro, linea Ginza",
+   "date": "2027-07-30",
+   "place": "Tokyo"
+  },
+  {
+   "id": "u7he03kh3",
+   "time": "16:00",
+   "name": "Akihabara",
+   "kind": "shop",
+   "date": "2027-07-30",
+   "place": "Tokyo"
+  },
+  {
+   "id": "zehk1qenz",
+   "time": "09:00",
+   "name": "Mercato di Tsukiji",
+   "kind": "food",
+   "date": "2027-07-31",
+   "place": "Tokyo"
+  }
+ ],
+ "pack": [
+  {
+   "id": "3cxmncd08",
+   "name": "Passaporto",
+   "cat": "Documenti",
+   "done": true,
+   "who": 0
+  },
+  {
+   "id": "7t72wv055",
+   "name": "Assicurazione",
+   "cat": "Documenti",
+   "done": true,
+   "who": 0
+  },
+  {
+   "id": "rwb527j2d",
+   "name": "Biglietti aerei",
+   "cat": "Documenti",
+   "done": true,
+   "who": 0
+  },
+  {
+   "id": "y2vile4k8",
+   "name": "Patente",
+   "cat": "Documenti",
+   "done": true,
+   "who": 0
+  },
+  {
+   "id": "7mh9f70xi",
+   "name": "Caricatore",
+   "cat": "Elettronica",
+   "done": true,
+   "who": 0
+  },
+  {
+   "id": "vrcofz4r9",
+   "name": "Power bank",
+   "cat": "Elettronica",
+   "done": true,
+   "who": 2
+  },
+  {
+   "id": "13ioqkpm5",
+   "name": "Cavo USB-C",
+   "cat": "Elettronica",
+   "done": true,
+   "who": 0
+  },
+  {
+   "id": "rx7y8ex3b",
+   "name": "Cuffie",
+   "cat": "Elettronica",
+   "done": true,
+   "who": 0
+  },
+  {
+   "id": "q1hhy1l3h",
+   "name": "Adattatore tipo A",
+   "cat": "Elettronica",
+   "done": true,
+   "who": 1
+  },
+  {
+   "id": "tsg75kw3i",
+   "name": "eSIM",
+   "cat": "Elettronica",
+   "done": true,
+   "who": 0
+  },
+  {
+   "id": "a4glkreww",
+   "name": "Kit da viaggio",
+   "cat": "Vestiario e altro",
+   "done": false,
+   "who": 0
+  },
+  {
+   "id": "xlfwkev73",
+   "name": "Felpa",
+   "cat": "Vestiario e altro",
+   "done": false,
+   "who": 0
+  },
+  {
+   "id": "o2q8bh8dr",
+   "name": "Scarpe comode",
+   "cat": "Vestiario e altro",
+   "done": false,
+   "who": 0
+  },
+  {
+   "id": "4n1i8ufrj",
+   "name": "Giacca leggera",
+   "cat": "Vestiario e altro",
+   "done": false,
+   "who": 0
+  },
+  {
+   "id": "7ehvhtco5",
+   "name": "Ombrello",
+   "cat": "Vestiario e altro",
+   "done": false,
+   "who": 0
+  },
+  {
+   "id": "yoaypkf9d",
+   "name": "Zaino",
+   "cat": "Vestiario e altro",
+   "done": false,
+   "who": 0
+  }
+ ],
+ "docs": [
+  {
+   "id": "p1",
+   "name": "Passaporto · Federico",
+   "priv": true
+  },
+  {
+   "id": "p2",
+   "name": "Polizza viaggio",
+   "priv": true
+  },
+  {
+   "id": "p3",
+   "name": "Guida del gruppo",
+   "priv": false
+  }
+ ],
+ "money": [
+  {
+   "id": "5v14egm5v",
+   "name": "Voli andata e ritorno",
+   "value": 3400,
+   "cat": "Trasporti",
+   "paid": true,
+   "who": 0,
+   "parts": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "cur": "EUR",
+   "rate": 1
+  },
+  {
+   "id": "l7c42h9xb",
+   "name": "Soggiorno a Osaka",
+   "value": 420,
+   "cat": "Alloggi",
+   "paid": true,
+   "who": 1,
+   "parts": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "cur": "EUR",
+   "rate": 1
+  },
+  {
+   "id": "aprgi5t90",
+   "name": "Ryokan a Hakone",
+   "value": 620,
+   "cat": "Alloggi",
+   "paid": false,
+   "who": 2,
+   "parts": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "cur": "EUR",
+   "rate": 1
+  },
+  {
+   "id": "27ppdo7k4",
+   "name": "Treni e bus",
+   "value": 720,
+   "cat": "Trasporti",
+   "paid": false,
+   "who": 0,
+   "parts": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "cur": "EUR",
+   "rate": 1
+  },
+  {
+   "id": "dilwkefb7",
+   "name": "Ingressi e musei",
+   "value": 180,
+   "cat": "Attività",
+   "paid": true,
+   "who": 2,
+   "parts": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "cur": "EUR",
+   "rate": 1
+  },
+  {
+   "id": "v94mx6hoz",
+   "name": "Pranzi e cene",
+   "value": 1200,
+   "cat": "Cibo",
+   "paid": false,
+   "who": 3,
+   "parts": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "cur": "EUR",
+   "rate": 1
+  }
+ ],
+ "resolved": {},
+ "assign": {},
+ "daysOff": [],
+ "fav": [],
+ "target": 2400,
+ "demoEdition": 21,
+ "caricato": true,
+ "saldi": [],
+ "ideas": [],
+ "cambi": {
+  "oggi": {
+   "JPY": 165
+  }
+ },
+ "invito": "codice",
+ "creatore": true,
+ "people": [
+  {
+   "id": "1",
+   "uid": "u0",
+   "foto": null,
+   "creatore": true
+  },
+  {
+   "id": "2",
+   "uid": "u1",
+   "foto": null,
+   "creatore": false
+  },
+  {
+   "id": "3",
+   "uid": "u2",
+   "foto": null,
+   "creatore": false
+  },
+  {
+   "id": "4",
+   "uid": "u3",
+   "foto": null,
+   "creatore": false
+  }
+ ]
+}

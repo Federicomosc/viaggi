@@ -1,0 +1,103 @@
+// Le due pagine prima dell'app: l'accesso (email o Google) e il link d'invito (/invito/<codice>).
+import { creaAccount, entra, entraConEmail, erroreAccesso, recuperaPassword } from "./lib/firebase";
+import { chiedi, PERCHE_FUORI } from "./lib/api";
+import type { ErroreServer } from "./lib/errore";
+
+export const testo = (s: unknown) => String(s ?? "").replace(/[<>"'&]/g, (c) => `&#${c.charCodeAt(0)};`);
+const app = () => document.querySelector("#app")!;
+const MARCHIO = `<div class="logo"><i class="logoart"></i>kippu</div>`;
+
+type Modo = "entra" | "crea" | "recupera";
+const TITOLI = { entra: "Entra", crea: "Crea un account", recupera: "Password dimenticata" };
+const BOTTONI = { entra: "Entra", crea: "Crea account", recupera: "Mandami la mail" };
+
+// Mostra l'accesso; finisce quando sei dentro
+export function accesso(): Promise<void> {
+  const perche = sessionStorage.getItem(PERCHE_FUORI) ?? "";
+  sessionStorage.removeItem(PERCHE_FUORI);   // detto una volta: ricaricando non torna
+  return new Promise((dentro) => disegna("entra", perche, dentro));
+}
+
+function disegna(modo: Modo, avviso: string, dentro: () => void) {
+  const campo = (nome: string, etichetta: string, resto: string) => `<label>${etichetta}<input name="${nome}" required ${resto}></label>`;
+  const cambia = (m: Modo, t: string) => `<button type="button" class="textbtn" data-modo="${m}">${t}</button>`;
+  app().innerHTML = `<main class="accesso">${MARCHIO}<p>I tuoi viaggi, in un posto solo.</p>
+    <form><h1>${TITOLI[modo]}</h1>
+      ${modo === "recupera" ? "<small>Scrivi la tua email: ti mando un link per sceglierne una nuova.</small>" : ""}
+      ${modo === "crea" ? campo("nome", "Come ti chiami?", 'autocomplete="name" maxlength="40"') : ""}
+      ${campo("email", "Email", 'type="email" autocomplete="email"')}
+      ${modo === "recupera" ? "" : campo("password", modo === "crea" ? "Password (almeno 6 caratteri)" : "Password", `type="password" autocomplete="${modo === "crea" ? "new-password" : "current-password"}" ${modo === "crea" ? 'minlength="6"' : ""}`)}
+      <div role="alert"></div>${avviso ? `<div role="status">${testo(avviso)}</div>` : ""}
+      <button class="btn redbtn">${BOTTONI[modo]}</button>
+      ${modo === "entra" ? cambia("recupera", "Password dimenticata?") + cambia("crea", "Non hai un account? Creane uno") : cambia("entra", "Torna ad Entra")}
+    </form>
+    <p class="oppure">oppure</p><button type="button" class="btn subtle" data-google>Entra con Google</button></main>`;
+
+  const form = app().querySelector("form")!, bottone = form.querySelector<HTMLButtonElement>(".redbtn")!;
+  const errore = (t: string) => (form.querySelector("[role=alert]")!.textContent = t);
+  form.querySelectorAll<HTMLElement>("[data-modo]").forEach((b) => (b.onclick = () => disegna(b.dataset.modo as Modo, "", dentro)));
+  app().querySelector<HTMLElement>("[data-google]")!.onclick = async () => {
+    try {
+      await entra();
+      dentro();
+    } catch (e) {
+      // Chiudere la finestra di Google non è un errore da mostrare
+      if ((e as { code?: string }).code !== "auth/popup-closed-by-user") errore("Non sono riuscito a farti entrare con Google. Riprova.");
+    }
+  };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const dati = new FormData(form), email = String(dati.get("email")), password = String(dati.get("password"));
+    errore("");
+    bottone.disabled = true;
+    try {
+      if (modo === "recupera") {
+        await recuperaPassword(email);
+        return disegna("entra", `Ti ho mandato una mail a ${email.trim()} per scegliere una nuova password. Guarda anche nella posta indesiderata.`, dentro);
+      }
+      if (modo === "entra") await entraConEmail(email, password);
+      else {
+        await creaAccount(String(dati.get("nome")), email, password);
+        await salvaNome(String(dati.get("nome"))).catch(() => {});   // l'account c'è già: il nome si cambia anche dopo
+      }
+      dentro();
+    } catch (err) {
+      errore(erroreAccesso(err));
+      bottone.disabled = false;
+    }
+  };
+}
+
+// Al primo accesso il server prende il nome dall'email: ci metto quello appena scritto
+async function salvaNome(nome: string) {
+  const [primo, ...resto] = nome.trim().split(/\s+/);
+  await chiedi("/api/me", "PUT", { ...(await chiedi<object>("/api/me")), nome: primo, cognome: resto.join(" ") });
+}
+
+type Invito = { trip: { id: number; name: string; start: string; end: string }; persone: { name: string }[]; ci_sei: boolean };
+
+// Il link d'invito: che viaggio è, chi c'è già, e il bottone per entrare. Finisce col viaggio da aprire (null = nessuno)
+export async function invito(codice: string): Promise<string | null> {
+  const pagina = (dentro: string) => (app().innerHTML = `<main class="accesso">${MARCHIO}<form>${dentro}<div role="alert"></div></form></main>`);
+  const premuto = () => new Promise<void>((ok) => (app().querySelector("form")!.onsubmit = (e) => { e.preventDefault(); ok(); }));
+  let i: Invito;
+  try {
+    i = await chiedi<Invito>(`/api/inviti/${encodeURIComponent(codice)}`);
+  } catch (e) {
+    pagina(`<h1>Invito</h1><p>${testo((e as ErroreServer).message)}</p><button class="btn redbtn">Vai ai tuoi viaggi</button>`);
+    await premuto();
+    return null;
+  }
+  if (i.ci_sei) return String(i.trip.id);
+  const giorno = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" });
+  pagina(`<small>Sei invitato a</small><h1>${testo(i.trip.name)}</h1><div>${giorno(i.trip.start)} – ${giorno(i.trip.end)}</div>
+    <small>Ci sono già: ${testo(i.persone.map((p) => p.name).join(", "))}</small><button class="btn redbtn">Unisciti</button>`);
+  for (;;) {
+    await premuto();
+    try {
+      return String((await chiedi<{ trip_id: number }>(`/api/inviti/${encodeURIComponent(codice)}`, "POST", {})).trip_id);
+    } catch (e) {
+      app().querySelector("[role=alert]")!.textContent = (e as ErroreServer).message;
+    }
+  }
+}

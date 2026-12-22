@@ -27,8 +27,9 @@ ideeRouter.post("/trips/:id/idee", async (req, res) => {
   // Solo foto di Wikipedia: un indirizzo qualsiasi farebbe sapere a chiunque quando gli altri aprono il viaggio
   const foto = fotoConsentita(req.body.foto);
   const idea = await una(
-    "INSERT INTO idee (trip_id, nome, zona, tipo, foto, lat, lng, creata_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
-    res.locals.viaggio.id, nome, testo(req.body.zona), testo(req.body.tipo), foto, dove.lat, dove.lng, res.locals.utente.uid
+    "INSERT INTO idee (trip_id, nome, zona, tipo, foto, lat, lng, creata_da, wiki) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
+    res.locals.viaggio.id, nome, testo(req.body.zona), testo(req.body.tipo), foto, dove.lat, dove.lng, res.locals.utente.uid,
+    /^https:\/\/[a-z]+\.wikipedia\.org\/\S{1,400}$/.test(req.body.wiki) ? req.body.wiki : null
   );
   res.status(201).json(idea);
 });

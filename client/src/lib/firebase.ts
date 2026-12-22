@@ -5,7 +5,6 @@ import {
   createUserWithEmailAndPassword, getAuth, GoogleAuthProvider, sendPasswordResetEmail,
   signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile, type User,
 } from "firebase/auth";
-import { dimenticaAspetto } from "./aspetto";
 
 export const app = initializeApp({
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -22,8 +21,6 @@ auth.languageCode = "it";   // le mail di Firebase (es. "cambia la password") in
 // (il server deve avere lo stesso uid in LOGIN_LOCALE). Online non vale: lì DEV è false.
 const uidLocale = import.meta.env.DEV ? import.meta.env.VITE_LOGIN_LOCALE : undefined;
 export const utenteLocale = uidLocale ? ({ uid: uidLocale } as User) : null;
-// Chi sei: l'utente di Firebase, o quello finto in locale
-export const chiSono = () => auth.currentUser ?? utenteLocale;
 
 export const entra = () => signInWithPopup(auth, new GoogleAuthProvider());
 
@@ -52,10 +49,9 @@ export function erroreAccesso(err: unknown): string {
   if (codice === "auth/operation-not-allowed") return "L'accesso con email non è ancora attivo.";
   return "Non sono riuscito a farti entrare. Riprova.";
 }
-// All'uscita torna anche l'aspetto predefinito, e si svuota l'archivio dei dati salvati per quando non c'è rete
-// (public/sw.js): chi entra dopo non vede i tuoi colori né i tuoi viaggi
+// All'uscita si svuota l'archivio dei dati salvati per quando non c'è rete
+// (public/sw.js): chi entra dopo non vede i tuoi viaggi
 export const esci = async () => {
-  dimenticaAspetto();
   await globalThis.caches?.delete("kippu-dati");   // caches manca se la pagina non è https (es. dal telefono in sviluppo)
   return signOut(auth);
 };

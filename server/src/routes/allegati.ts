@@ -6,7 +6,8 @@
 // =============================================================
 
 import express, { Router, type Request, type Response, type NextFunction } from "express";
-import { tutte, una, rottaElimina } from "../db";
+import { tutte, una, esegui } from "../db";
+import { parola } from "../testo";
 
 export const allegatiRouter = Router();
 
@@ -15,9 +16,11 @@ export const MASSIMO = 4 * 1024 * 1024;   // 4 MB: sopra i 4,5 MB Vercel rifiuta
 export const SPAZIO = 50 * 1024 * 1024;
 export const PIENO = "I documenti di questo viaggio hanno riempito lo spazio (50 MB): elimina quelli che non servono più";
 const TIPI = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
-const SENZA_DATI = "id, trip_id, booking_id, nome, tipo, dimensione, creato_da, creato_il";
+const SENZA_DATI = "id, trip_id, booking_id, nome, tipo, dimensione, creato_da, creato_il, categoria, titolare, privato";
+// Un documento privato esiste solo per chi l'ha caricato: ogni domanda su un allegato passa da qui
+const LO_VEDI = "(NOT privato OR creato_da = ?)";
 
-export type NuovoAllegato = { nome: string; tipo: string; dati: Buffer; bookingId: number | null };
+export type NuovoAllegato = { nome: string; tipo: string; dati: Buffer; bookingId: number | null; categoria?: string | null; titolare?: string | null; privato?: boolean };
 
 // Salva un allegato; restituisce la riga (senza il file) o il messaggio d'errore
 export async function salvaAllegato(tripId: number, uid: string, a: NuovoAllegato) {
@@ -33,9 +36,10 @@ export async function salvaAllegato(tripId: number, uid: string, a: NuovoAllegat
   if (usato!.n + a.dati.length > SPAZIO) return PIENO;
   const nome = a.nome.trim().slice(0, 120) || "documento";
   return (await una(
-    `INSERT INTO allegati (trip_id, booking_id, nome, tipo, dimensione, dati, creato_da)
-     VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING ${SENZA_DATI}`,
-    tripId, a.bookingId, nome, a.tipo, a.dati.length, a.dati, uid
+    `INSERT INTO allegati (trip_id, booking_id, nome, tipo, dimensione, dati, creato_da, categoria, titolare, privato)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING ${SENZA_DATI}`,
+    tripId, a.bookingId, nome, a.tipo, a.dati.length, a.dati, uid,
+    a.categoria ?? null, a.titolare ?? null, a.privato === true && a.bookingId === null   // i biglietti sono sempre del gruppo
   ))!;
 }
 
@@ -49,8 +53,11 @@ export function corpoFile(req: Request, res: Response, next: NextFunction) {   /
 }
 
 // L'elenco, senza i file (si scaricano uno alla volta)
-allegatiRouter.get("/trips/:id/allegati", async (req, res) => {
-  res.json(await tutte(`SELECT ${SENZA_DATI} FROM allegati WHERE trip_id = ? ORDER BY id`, Number(req.params.id)));
+export const leggiAllegati = (tripId: number, uid: string) =>
+  tutte(`SELECT ${SENZA_DATI} FROM allegati WHERE trip_id = ? AND ${LO_VEDI} ORDER BY id`, tripId, uid);
+
+allegatiRouter.get("/trips/:id/allegati", async (_req, res) => {
+  res.json(await leggiAllegati(res.locals.viaggio.id, res.locals.utente.uid));
 });
 
 allegatiRouter.post("/trips/:id/allegati", corpoFile, async (req, res) => {
@@ -59,6 +66,9 @@ allegatiRouter.post("/trips/:id/allegati", corpoFile, async (req, res) => {
     tipo: String(req.get("content-type") ?? "").split(";")[0].trim(),
     dati: Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0),
     bookingId: req.query.prenotazione ? Number(req.query.prenotazione) : null,
+    categoria: parola(req.query.categoria),
+    titolare: await titolareValido(req.query.titolare, res.locals.viaggio.id),
+    privato: req.query.privato === "1",
   });
   if (typeof r === "string") res.status(400).json({ error: r });
   else res.status(201).json(r);
@@ -66,7 +76,7 @@ allegatiRouter.post("/trips/:id/allegati", corpoFile, async (req, res) => {
 
 // Il file vero e proprio, da aprire nel telefono
 allegatiRouter.get("/allegati/:id", async (req, res) => {
-  const a = await una<{ nome: string; tipo: string; dati: Buffer }>("SELECT nome, tipo, dati FROM allegati WHERE id = ?", Number(req.params.id));
+  const a = await una<{ nome: string; tipo: string; dati: Buffer }>(`SELECT nome, tipo, dati FROM allegati WHERE id = ? AND ${LO_VEDI}`, Number(req.params.id), res.locals.utente.uid);
   if (!a) {
     res.status(404).json({ error: "Allegato non trovato" });
     return;
@@ -74,4 +84,31 @@ allegatiRouter.get("/allegati/:id", async (req, res) => {
   res.type(a.tipo).set("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(a.nome)}`).send(a.dati);
 });
 
-allegatiRouter.delete("/allegati/:id", rottaElimina("allegati", "Allegato non trovato"));
+// Nome, categoria, titolare e chi lo vede. Solo chi l'ha caricato può renderlo privato o condividerlo
+allegatiRouter.patch("/allegati/:id", async (req, res) => {
+  const { uid } = res.locals.utente;
+  const nome = String(req.body.nome ?? "").trim().slice(0, 120);
+  if (!nome) {
+    res.status(400).json({ error: "Scrivi un nome per il documento" });
+    return;
+  }
+  const a = await una(
+    `UPDATE allegati SET nome = ?, categoria = ?, titolare = ?, privato = CASE WHEN creato_da = ? AND booking_id IS NULL THEN ? ELSE privato END
+     WHERE id = ? AND ${LO_VEDI} RETURNING ${SENZA_DATI}`,
+    nome, parola(req.body.categoria), await titolareValido(req.body.titolare, res.locals.viaggio.id), uid, req.body.privato === true, Number(req.params.id), uid
+  );
+  if (!a) res.status(404).json({ error: "Allegato non trovato" });
+  else res.json(a);
+});
+
+allegatiRouter.delete("/allegati/:id", async (req, res) => {
+  const tolti = await esegui(`DELETE FROM allegati WHERE id = ? AND ${LO_VEDI}`, Number(req.params.id), res.locals.utente.uid);
+  if (!tolti) res.status(404).json({ error: "Allegato non trovato" });
+  else res.status(204).end();
+});
+
+// Di chi è: "gruppo" o una persona del viaggio
+async function titolareValido(v: unknown, tripId: number) {
+  if (v === "gruppo") return v;
+  return (await una<{ uid: string }>("SELECT uid FROM members WHERE trip_id = ? AND uid = ?", tripId, String(v ?? "")))?.uid ?? null;
+}

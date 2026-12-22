@@ -1,0 +1,258 @@
+// =============================================================
+//  L'avvio di Kippu: ti fa entrare, carica i viaggi e accende l'interfaccia (kippu/kippu.js).
+//  L'interfaccia parla col server solo attraverso window.KIPPU, preparato qui.
+// =============================================================
+import { onAuthStateChanged, type User } from "firebase/auth";
+import { auth, esci, utenteLocale } from "./lib/firebase";
+import { chiedi, chiediFile, chiediFresco } from "./lib/api";
+import type { ErroreServer } from "./lib/errore";
+import { daServer, prenotazione, type Viaggio } from "./lib/dati";
+import { Sincro } from "./lib/sincro";
+import { prepara } from "./lib/file";
+import { accesso, invito, testo } from "./accesso";
+import icons from "./kippu/icons.js?url";
+import atlas from "./kippu/atlas.js?url";
+import kippu from "./kippu/kippu.js?url";
+import strade from "./kippu/assets/strade.js?url";
+import maplibre from "./kippu/assets/maplibre-gl.js?url";
+import maplibreCss from "./kippu/assets/maplibre-gl.css?url";
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- i viaggi di kippu.js, che è JavaScript */
+const CONTROLLA_OGNI = 10_000;   // quanto spesso si chiede se un compagno ha cambiato il viaggio
+const ULTIMO = "kippu-viaggio";  // l'ultimo viaggio aperto su questo dispositivo
+
+const stato = { trips: [] as Viaggio[], selected: "", theme: "auto" };
+const sincri = new Map<string, Sincro>();
+const versioni = new Map<string, string>();   // quando è cambiato l'ultima volta il viaggio che vedi
+const foto = new Map<string, string>();       // le copertine già scaricate, per versione
+let mio = "", profilo: any, avvisatoOffline = false;
+
+const sincro = (T: Viaggio) => sincri.get(T.id)!;
+const avvisa = (m: string) => K.toast?.(m);
+
+// ---- Viaggi
+async function conFoto(T: Viaggio) {
+  if (T.design !== "own" || !T.fotoV) return T;
+  if (!foto.has(T.fotoV)) {
+    const r = await chiedi<{ dati: string | null }>(`/api/trips/${T.id}/copertina`).catch(() => null);
+    if (r?.dati) foto.set(T.fotoV, r.dati);
+  }
+  T.picture = foto.get(T.fotoV);
+  return T;
+}
+
+// Un viaggio dell'elenco, non ancora aperto: basta per la sua copertina
+const inElenco = (r: any): Viaggio => ({
+  id: String(r.id), caricato: false, name: r.name, start: r.start, end: r.end, design: r.design ?? "auto", fotoV: r.foto_v, members: [], people: [], stops: [], books: [],
+  activities: [], pack: [], docs: [], money: [], saldi: [], ideas: [], resolved: {}, assign: {}, daysOff: [], fav: [], target: 0, cambi: {},
+});
+
+async function leggi(id: string, fresco = false) {
+  const dati = await (fresco ? chiediFresco<any>(`/api/trips/${id}/tutto`) : chiedi<any>(`/api/trips/${id}/tutto`));
+  const T = await conFoto(daServer(dati, mio));
+  const s = new Sincro(T, chiedi, (m) => rifiutata(id, m), () => {
+    if (!avvisatoOffline) avvisa("Sei offline: salvo appena torna la rete. Tieni aperta l'app.");
+    avvisatoOffline = true;
+  });
+  return { T, s, versione: String(dati.trip.cambiato) };
+}
+
+function metti({ T, s, versione }: Awaited<ReturnType<typeof leggi>>) {
+  sincri.set(T.id, s);
+  versioni.set(T.id, versione);
+  const i = stato.trips.findIndex((t) => t.id === T.id);
+  if (i < 0) stato.trips.push(T);
+  else stato.trips[i] = T;
+  return T;
+}
+
+function togliViaggio(id: string) {
+  stato.trips.splice(stato.trips.findIndex((t) => t.id === id), 1);
+  sincri.delete(id);
+}
+
+// Il server ha detto di no a una modifica: lo dico, e rimetto sullo schermo quello che c'è davvero
+async function rifiutata(id: string, messaggio: string) {
+  avvisa(messaggio);
+  try {
+    K.aggiorna?.(metti(await leggi(id, true)));
+  } catch (e) {
+    if ([403, 404].includes((e as ErroreServer).stato)) location.assign("/");   // non è più tuo, o non c'è più
+  }
+}
+
+// ---- I cambiamenti dei compagni
+let controllando = false;
+async function controlla() {
+  const s = sincri.get(stato.selected);
+  if (!s || controllando || document.hidden || s.inSospeso || K.occupato?.()) return;
+  controllando = true;
+  try {
+    const id = stato.selected;
+    const c = await chiediFresco<{ cambiato: string; tu: boolean; nome: string }>(`/api/trips/${id}/cambiato`);
+    if (c.cambiato === versioni.get(id)) return;
+    const nuovo = await leggi(id, true);
+    // Mentre aspettavo hai toccato qualcosa: ci riprovo al prossimo giro
+    if (s.inSospeso || K.occupato?.() || sincri.get(id) !== s) return;
+    // Spesso è solo l'eco di una modifica tua: lo schermo è già giusto
+    if (nuovo.s.impronta() === s.impronta()) versioni.set(id, nuovo.versione);
+    else {
+      K.aggiorna?.(metti(nuovo));
+      if (!c.tu && c.nome) avvisa(`${c.nome} ha aggiornato il viaggio`);
+    }
+  } catch (e) {
+    if ([403, 404].includes((e as ErroreServer).stato)) location.assign("/");
+  } finally {
+    controllando = false;
+  }
+}
+
+// ---- I file
+async function manda(T: Viaggio, file: File, dove: Record<string, string>) {
+  await sincro(T).salva();   // prima le righe nuove: il file può appartenere a un biglietto appena scritto
+  const { dati, nome } = await prepara(file);
+  const a = await chiedi<any>(`/api/trips/${T.id}/allegati?${new URLSearchParams({ nome, ...dove })}`, "POST", dati);
+  return { id: String(a.id), name: a.nome, filename: a.nome, tipo: a.tipo, dimensione: a.dimensione, cat: a.categoria ?? undefined, priv: a.privato, mio: true };
+}
+
+const K: any = {
+  stato,
+  risorse: { icons, atlas, kippu, strade, maplibre, maplibreCss, css: document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href },
+  salva(T: Viaggio) {
+    // l'errore vero arriva da rifiutata()
+    void sincro(T).salva().then(() => { if (!sincro(T)?.inSospeso) avvisatoOffline = false; });
+  },
+  libero: () => void controlla(),
+  trattieni: (T: Viaggio, chiave: string, ms: number) => sincro(T).trattieni(chiave, ms),
+  async apri(id: string) {
+    return metti(await leggi(id));
+  },
+  scelto: (id: string) => localStorage.setItem(ULTIMO, id),
+  async crea(d: { name: string; start: string; end: string; design: string; picture: string }) {
+    const { id } = await chiedi<{ id: number }>("/api/trips", "POST", { name: d.name, start: d.start, end: d.end });
+    const T = await K.apri(String(id));
+    K.scelto(T.id);
+    T.design = d.design;
+    if (d.picture) T.picture = d.picture;
+    K.salva(T);
+    return T;
+  },
+  async allega(T: Viaggio, b: any, file: File) {
+    await sincro(T).salva();
+    const f = await manda(T, file, { prenotazione: sincro(T).idServer("bookings", b.id) });
+    // il viaggio può essere stato ricaricato nel frattempo: vale il biglietto che c'è adesso
+    const ora = T.books.find((x: any) => x.id === b.id) ?? b;
+    (ora.files ??= []).push(f);
+    sincro(T).registra(`allegati:${f.id}`);
+  },
+  async documento(T: Viaggio, d: any, file: File) {
+    const f = await manda(T, file, { categoria: d.cat ?? "", titolare: d.holder === "group" ? "gruppo" : T.people[Number(d.holder)]?.uid ?? "", privato: "1" });
+    T.docs.push({ ...f, holder: d.holder });
+    sincro(T).registra(`allegati:${f.id}`);
+    if (d.name && d.name !== f.name) {   // il nome scelto da te al posto di quello del file
+      T.docs.at(-1).name = d.name;
+      K.salva(T);
+    }
+  },
+  file: (f: { id: string }) => chiediFile(`/api/allegati/${f.id}`),
+  async leggi(T: Viaggio, cosa: File | string) {
+    const corpo = typeof cosa === "string" ? new Blob([cosa], { type: "text/plain" }) : (await prepara(cosa)).dati;
+    const { prenotazioni } = await chiedi<{ prenotazioni: any[] }>(`/api/trips/${T.id}/bookings/leggi`, "POST", corpo);
+    // senzaFuso: il modulo chiede i fusi e, salvando, li fissa
+    return prenotazioni.map((p) => ({ ...prenotazione(p), zone: undefined, toZone: undefined, vecchia: undefined }));
+  },
+  async profilo(nuovo: object) {
+    profilo = await chiedi("/api/me", "PUT", { ...profilo, ...nuovo });
+    Object.assign(K.io, { nome: profilo.nome, cognome: profilo.cognome });
+  },
+  notifiche: async () => (await import("./lib/notifiche")).attivaNotifiche(),
+  async esci() {
+    await esci();
+    location.assign("/");
+  },
+  async eliminaAccount() {
+    await chiedi("/api/me", "DELETE");
+    await K.esci();
+  },
+  async nuovoLink(T: Viaggio) {
+    T.invito = (await chiedi<{ invito: string }>(`/api/trips/${T.id}/nuovo-link`, "POST", {})).invito;
+  },
+  async togli(T: Viaggio, id: string) {
+    await chiedi(`/api/members/${id}`, "DELETE");
+    if (T.people[0].id === id) togliViaggio(T.id);
+    else K.aggiorna(metti(await leggi(T.id, true)));
+  },
+  async eliminaViaggio(T: Viaggio) {
+    await chiedi(`/api/trips/${T.id}`, "DELETE");
+    togliViaggio(T.id);
+  },
+};
+
+// ---- Avvio
+const carica = (src: string) => new Promise<void>((ok, no) => {
+  const s = document.createElement("script");
+  s.src = src;
+  s.onload = () => ok();
+  s.onerror = () => no(new Error("Non riesco a caricare Kippu: controlla la connessione."));
+  document.head.append(s);
+});
+
+// Il viaggio da aprire: quello dell'indirizzo, l'ultimo visto, quello in corso o il prossimo
+function primoDaAprire(daInvito: string | null) {
+  const cercato = [daInvito, location.pathname.match(/^\/trips\/(\d+)/)?.[1], localStorage.getItem(ULTIMO)];
+  const oggi = new Date().toLocaleDateString("sv-SE");
+  return cercato.map((id) => stato.trips.find((t) => t.id === id)).find(Boolean) ?? stato.trips.find((t) => t.end >= oggi) ?? stato.trips.at(-1);
+}
+
+async function avvia() {
+  let utente = utenteLocale ?? (await new Promise<User | null>((ok) => { const smetti = onAuthStateChanged(auth, (u) => { smetti(); ok(u); }); }));
+  if (!utente) {
+    await accesso();
+    utente = auth.currentUser!;
+  }
+  mio = utente.uid;
+  // Se esci (o cambi account) da un'altra scheda, questa non deve restare con i tuoi viaggi
+  if (!utenteLocale) onAuthStateChanged(auth, (u) => { if (u?.uid !== mio) location.reload(); });
+
+  profilo = await chiedi("/api/me");
+  stato.theme = profilo.tema;
+  K.io = { nome: profilo.nome, cognome: profilo.cognome, email: profilo.email, foto: utente.photoURL ?? null };
+
+  const codice = location.pathname.match(/^\/invito\/([^/]+)/)?.[1];
+  const daInvito = codice ? await invito(decodeURIComponent(codice)) : null;
+  if (codice) history.replaceState(null, "", daInvito ? `/trips/${daInvito}/panoramica` : "/");
+
+  stato.trips = (await chiedi<any[]>("/api/trips")).map(inElenco);
+  const primo = primoDaAprire(daInvito);
+  await Promise.all([primo && K.apri(primo.id).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(atlas)]);
+  if (primo) K.scelto(primo.id);
+  (window as any).KIPPU = K;
+  await carica(kippu);
+
+  Promise.all(stato.trips.map(conFoto)).then(() => { if (stato.trips.some((t) => !t.caricato && t.picture) && !K.occupato()) K.aggiorna(); });
+  setInterval(controlla, CONTROLLA_OGNI);
+  document.addEventListener("visibilitychange", () => void controlla());
+  window.addEventListener("online", () => sincri.forEach((s) => void s.salva()));
+  // shortcut: quello che non è ancora partito vive solo finché l'app è aperta; per tenerlo anche dopo servirebbe salvarlo sul telefono
+  window.addEventListener("beforeunload", (e) => { if ([...sincri.values()].some((s) => s.inSospeso)) e.preventDefault(); });
+  await archivia();
+}
+
+// Il postino-archivista (public/sw.js): così l'app si apre anche senza rete. Solo online: in sviluppo darebbe copie vecchie.
+// La prima volta si accende dopo che i pezzi sono già arrivati: glieli faccio mettere da parte adesso
+async function archivia() {
+  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+  await navigator.serviceWorker.register("/sw.js");
+  await navigator.serviceWorker.ready;
+  const cassetto = await caches.open("kippu-app");
+  const pezzi = performance.getEntriesByType("resource").map((r) => r.name).filter((u) => u.startsWith(location.origin + "/assets/"));
+  for (const u of new Set(pezzi)) if (!(await cassetto.match(u, { ignoreVary: true }))) await cassetto.add(u).catch(() => {});
+}
+
+avvia().catch((e) => {
+  console.error(e);
+  const app = document.querySelector("#app")!;
+  if (app.querySelector(".stage")) return;   // l'app è già accesa: il problema è solo dell'archivio
+  app.innerHTML = `<main class="accesso"><form><h1>Kippu non si apre</h1><p>${testo(e.message)}</p><button class="btn redbtn">Riprova</button></form></main>`;
+  app.querySelector("form")!.onsubmit = (ev) => { ev.preventDefault(); location.reload(); };
+});

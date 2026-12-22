@@ -16,6 +16,7 @@ export type DatiSpesa = {
   valuta: string;
   divisione: Modo;
   pagatori: { uid: string; importo: number }[];
+  pagata?: boolean;   // false = prevista, non ancora pagata
   quote: { uid: string; valore: number }[];   // uguale: 1 a chi c'entra; importi: la cifra; %: la percentuale; quote: le parti
 };
 

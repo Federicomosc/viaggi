@@ -1,12 +1,10 @@
 // I file che partono dal telefono: le foto si rimpiccioliscono qui prima di partire, così stanno nei 4 MB
-// (li usano components/Allegati e components/LeggiPrenotazione)
-import { inviaFile } from "./api";
-import { avvisa } from "./avvisi";
+import { ErroreServer } from "./api";
 
 const MASSIMO = 4 * 1024 * 1024;
 
 // Una foto del telefono (anche HEIC) diventa un JPEG di al massimo 2000 pixel
-export async function rimpicciolisci(file: File): Promise<{ dati: Blob; nome: string }> {
+async function rimpicciolisci(file: File): Promise<{ dati: Blob; nome: string }> {
   if (!file.type.startsWith("image/")) return { dati: file, nome: file.name };
   const foto = await createImageBitmap(file);
   const scala = Math.min(1, 2000 / Math.max(foto.width, foto.height));
@@ -18,14 +16,9 @@ export async function rimpicciolisci(file: File): Promise<{ dati: Blob; nome: st
   return { dati, nome: file.name.replace(/\.[^.]*$/, "") + ".jpg" };
 }
 
-// Rimpicciolisce e invia un file; false se non è partito (troppo grande o errore)
-export async function mandaFile(file: File, tripId: number, bookingId: number | null) {
-  const { dati, nome } = await rimpicciolisci(file).catch(() => ({ dati: file as Blob, nome: file.name }));
-  if (dati.size > MASSIMO) {
-    avvisa("Il file è troppo grande: massimo 4 MB");
-    return false;
-  }
-  const dove = `/api/trips/${tripId}/allegati?nome=${encodeURIComponent(nome)}${bookingId ? `&prenotazione=${bookingId}` : ""}`;
-  return !!(await inviaFile(dove, dati));
+// Il file pronto da mandare: rimpicciolito se è una foto, mai oltre i 4 MB
+export async function prepara(file: File) {
+  const pronto = await rimpicciolisci(file).catch(() => ({ dati: file as Blob, nome: file.name }));
+  if (pronto.dati.size > MASSIMO) throw new ErroreServer("Il file è troppo grande: massimo 4 MB", 400);
+  return pronto;
 }
-

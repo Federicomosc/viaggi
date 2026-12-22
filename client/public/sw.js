@@ -25,15 +25,15 @@ self.addEventListener("fetch", (e) => {
   if (req.mode === "navigate") e.respondWith(primaLaRete(req, APP, "/"));   // ogni pagina dell'app è la stessa index.html
   else if (url.origin === location.origin && url.pathname.startsWith("/api/")) e.respondWith(primaLaRete(req, DATI));
   // shortcut: i pezzi delle versioni vecchie restano nell'archivio; se diventa pesante, svuotare APP quando cambia la pagina
-  else if (url.pathname.startsWith("/assets/") || url.hostname.startsWith("fonts.g")) e.respondWith(primaLaCopia(req));
+  else if (url.pathname.startsWith("/assets/")) e.respondWith(primaLaCopia(req));
 });
 
-// Il codice (/assets/...) ha un nome nuovo a ogni versione e i caratteri non cambiano: se c'è la copia, vale quella
+// I pezzi in /assets/ (codice, immagini, caratteri) hanno un nome nuovo a ogni versione: se c'è la copia, vale quella
 async function primaLaCopia(req) {
-  const copia = await caches.match(req);
+  const copia = await caches.match(req, { ignoreVary: true });   // certi server aggiungono "Vary: Origin": il pezzo è lo stesso
   if (copia) return copia;
   const res = await fetch(req);
-  if (res.ok || res.type === "opaque") (await caches.open(APP)).put(req, res.clone());   // opaque: i caratteri di Google
+  if (res.ok) (await caches.open(APP)).put(req, res.clone());
   return res;
 }
 

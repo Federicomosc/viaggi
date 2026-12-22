@@ -54,6 +54,7 @@ function leggiDati(b: any): DatiSpesa {
     importo: Number(b.importo),
     valuta: String(b.valuta ?? ""),
     divisione: b.divisione,
+    pagata: b.pagata !== false,
     pagatori: lista(b.pagatori).map((p: any) => ({ uid: String(p.uid), importo: Number(p.importo) })).filter((p) => p.importo > 0),
     quote: lista(b.quote).map((q: any) => ({ uid: String(q.uid), valore: Number(q.valore) })).filter((q) => q.valore > 0),
   };
@@ -78,14 +79,14 @@ export async function salvaSpesa(tripId: number, uid: string, d: DatiSpesa, id?:
     let spesaId = id;
     if (spesaId === undefined) {
       spesaId = (await q.una<{ id: number }>(
-        `INSERT INTO spese (trip_id, titolo, categoria, data, importo, valuta, divisione, cambio_del, creata_da)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-        tripId, d.titolo, d.categoria, d.data, d.importo, d.valuta, d.divisione, cambi.giorno, uid
+        `INSERT INTO spese (trip_id, titolo, categoria, data, importo, valuta, divisione, cambio_del, creata_da, pagata)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+        tripId, d.titolo, d.categoria, d.data, d.importo, d.valuta, d.divisione, cambi.giorno, uid, d.pagata !== false
       ))!.id;
     } else {
       await q.esegui(
-        "UPDATE spese SET titolo = ?, categoria = ?, data = ?, importo = ?, valuta = ?, divisione = ?, cambio_del = ? WHERE id = ?",
-        d.titolo, d.categoria, d.data, d.importo, d.valuta, d.divisione, cambi.giorno, spesaId
+        "UPDATE spese SET titolo = ?, categoria = ?, data = ?, importo = ?, valuta = ?, divisione = ?, cambio_del = ?, pagata = ? WHERE id = ?",
+        d.titolo, d.categoria, d.data, d.importo, d.valuta, d.divisione, cambi.giorno, d.pagata !== false, spesaId
       );
       await q.esegui("DELETE FROM spese_pagatori WHERE spesa_id = ?", spesaId);
       await q.esegui("DELETE FROM spese_quote WHERE spesa_id = ?", spesaId);
@@ -107,7 +108,7 @@ export async function leggiSpese(tripId: number) {
   // Le domande partono tutte insieme: ognuna è un viaggio fino al database, così si aspetta una volta sola
   const [spese, pagatori, quote, rimborsi, righeCambi, diOggi, membri, comparsiNelleSpese] = await Promise.all([
     tutte(
-      `SELECT id, trip_id, titolo, categoria, data, importo::float8 AS importo, valuta, divisione, cambio_del, creata_da
+      `SELECT id, trip_id, titolo, categoria, data, importo::float8 AS importo, valuta, divisione, cambio_del, creata_da, pagata
        FROM spese WHERE trip_id = ? ORDER BY data DESC, id DESC`, tripId),
     tutte(
       "SELECT p.spesa_id, p.uid, p.importo::float8 AS importo FROM spese_pagatori p JOIN spese s ON s.id = p.spesa_id WHERE s.trip_id = ?", tripId),
