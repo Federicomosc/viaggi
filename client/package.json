@@ -10,7 +10,9 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --test src/*/*.test.ts",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:ordinaria": "playwright test --config e2e/ordinaria.config.ts",
+    "test:passaggio": "node strumenti/passaggio.mts"
   },
   "dependencies": {
     "firebase": "^13.5.1",

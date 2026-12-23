@@ -15,7 +15,25 @@ jobs:
       - run: npm ci
       - run: npm run controlla
       - run: npm test
-      - run: npm run test:db
+      - run: npm run test:db   # in memoria: una connessione sola
+  # Lo stesso database del sito, ma vuoto e buttato via alla fine: due richieste insieme si aspettano davvero
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: server } }
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: prova, POSTGRES_DB: prova }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: server/package-lock.json }
+      - run: npm ci
+      - run: npm run test:postgres
+        env: { POSTGRES_PROVA: "postgresql://postgres:prova@127.0.0.1:5432/prova" }
   client:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -32,3 +50,19 @@ jobs:
       - run: npm test
       - run: npx playwright install chrome
       - run: npm run test:browser
+      - run: npm run test:ordinaria   # la build ordinaria, quella che va sul sito
+  # Da una versione all'altra e ritorno: serve la storia di Git, per prendere quella di prima
+  versioni:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --prefix server
+      - run: npm ci --prefix client
+      - run: npm run prova:transizione --prefix server
+      - run: npx playwright install chrome
+        working-directory: client
+      - run: npm run test:passaggio --prefix client
