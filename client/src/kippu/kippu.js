@@ -22,7 +22,7 @@ const fmt=(s,opts)=>{
  return labelFormats.get(k).format(dt(s))
 };
 const cap=s=>s[0].toUpperCase()+s.slice(1), short=s=>fmt(s,{day:'numeric',month:'short'}), long=s=>cap(fmt(s,{weekday:'long',day:'numeric',month:'long'}));
-const range=(a,b,year=false)=>short(a)+(a===b?'':' – '+short(b))+(year?' '+b.slice(0,4):'');
+const range=(a,b,year=false)=>short(a)+(year&&a.slice(0,4)<b.slice(0,4)?' '+a.slice(0,4):'')+(a===b?'':' – '+short(b))+(year?' '+b.slice(0,4):'');
 const money=(n,c='EUR')=>Number(n).toLocaleString('it-IT',{style:'currency',currency:c,currencyDisplay:c==='JPY'?'narrowSymbol':'symbol',useGrouping:'always',maximumFractionDigits:n%1===0?0:2,minimumFractionDigits:n%1===0?0:2});
 const cities=['Osaka','Kyoto','Nagoya','Kawaguchiko','Hakone','Yokohama','Tokyo'];
 const sights=['Castello di Osaka','Kiyomizu-dera','Oasis 21','Lago Kawaguchi','Santuario di Hakone','Minato Mirai','Tokyo Tower'];

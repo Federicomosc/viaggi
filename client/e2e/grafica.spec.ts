@@ -5,7 +5,7 @@
 // Quello che si guarda e quello che si salta finisce in test-results/grafica/*.json: i numeri del registro vengono da lì
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { serverFinto } from "./finto.ts";
+import { serverFinto, viaggioPieno } from "./finto.ts";
 
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" } as object);
 const js = (page: Page, codice: string) => page.evaluate((c) => (0, eval)(c), codice);
@@ -251,3 +251,26 @@ for (const w of [390, 1440]) test(`togliere un compagno: la × sta al bordo dest
   await x.scrollIntoViewIfNeeded();
   expect(await x.evaluate((e) => { const riga = e.parentElement!; return Math.round(riga.getBoundingClientRect().right - parseFloat(getComputedStyle(riga).paddingRight) - e.getBoundingClientRect().right); })).toBe(0);
 });
+
+// Gli estremi: un viaggio appena creato, senza niente, uno di sei giorni, e uno di un anno intero
+for (const [nome, w, h] of ["vuoto", "breve", "di 366 giorni"].flatMap((n) => [[n, 320, 640], [n, 390, 844], [n, 1440, 900]] as [string, number, number][]))
+  test(`viaggio ${nome}, ${w}×${h}: ogni pagina si legge e non dà errori`, async ({ page }) => {
+    const errori: string[] = [], guai = new Set<string>();
+    page.on("pageerror", (e) => errori.push(e.message));
+    await page.setViewportSize({ width: w, height: h });
+    const f = await serverFinto(page);
+    if (nome === "vuoto") Object.assign(f.viaggio, { stops: [], bookings: [], activities: [], allegati: [], idee: [] });
+    else if (nome !== "breve") f.viaggio = viaggioPieno(366, 60, 300);
+    await page.clock.install({ time: new Date("2027-07-10T09:00:00+02:00") });
+    await page.goto("/trips/7/panoramica");
+    await page.locator("#app h1").first().waitFor();
+    for (const [p, titolo] of Object.entries(NOMI)) {
+      await vai(page, p);
+      const alto = await page.evaluate(() => document.documentElement.scrollHeight);
+      for (let y = 0; y < Math.min(alto, 4000); y += h - 190) { await page.evaluate((v) => scrollTo(0, v), y); (await page.evaluate(testi, titolo)).guai.forEach((g) => guai.add(g)); }
+      expect(await page.locator("#app").innerText(), titolo).not.toMatch(/undefined|NaN|Invalid|\bnull\b/);
+    }
+    if (process.env.FOTO) for (const p of Object.keys(NOMI)) { await vai(page, p); await page.screenshot({ path: `${process.env.FOTO}/${nome.slice(0, 5)}-${w}-${p}.png` }); }
+    expect([...guai]).toEqual([]);
+    expect(errori).toEqual([]);
+  });

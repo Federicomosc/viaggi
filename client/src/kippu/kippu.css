@@ -1808,4 +1808,4 @@ dialog .row+.piani{margin:10px 0 12px}
 }
 /* Schermo basso, di lato o con lo zoom: due righe coprirebbero mezza pagina. Ne resta una, e lì le voci si fermano a quello che ci sta */
 @media(max-width:860px) and (max-height:480px){:root{--troppo:0px}.tabs .navitem{font-size:clamp(12px,.79rem,3.9vw)}}
-@media(max-width:350px){.mobileBrand{gap:6px}.tripswitch{padding:3px 0 3px 7px;gap:2px}.logo.moblogo{font-size:min(1.16rem,5.8vw);gap:4px}.utility{margin-right:-4px}}
+@media(max-width:350px){.mobileBrand{gap:6px}.tripswitch{padding:3px 0 3px 7px;gap:2px}.logo.moblogo{font-size:min(1.16rem,5.8vw);gap:4px}.utility{margin-right:-4px}.poster:not(.mini):has(h1.shrink) .dates{margin-top:16px}}   /* il timbro accanto al nome resta sopra i compagni */
