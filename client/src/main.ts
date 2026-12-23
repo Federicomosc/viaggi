@@ -25,6 +25,7 @@ import aeroporti from "./kippu/aeroporti.json?url";
 const CONTROLLA_OGNI = 10_000;   // quanto spesso si chiede se un compagno ha cambiato il viaggio
 const ULTIMO = "kippu-viaggio";  // l'ultimo viaggio aperto su questo dispositivo
 
+const CHI = "kippu-chi";          // di chi sono le copie salvate su questo dispositivo
 const PIANO = "kippu-piano-";     // quale dei piani guardi, viaggio per viaggio: è una scelta tua, non del gruppo
 
 const stato = { trips: [] as Viaggio[], selected: "", theme: "auto" };
@@ -262,6 +263,9 @@ async function avvia() {
     utente = auth.currentUser!;
   }
   mio = utente.uid;
+  // Le copie per quando non c'è rete sono di chi è entrato per ultimo: se sei un altro, si buttano
+  if ((localStorage.getItem(CHI) ?? mio) !== mio) await globalThis.caches?.delete("kippu-dati");
+  localStorage.setItem(CHI, mio);
   // Se esci (o cambi account) da un'altra scheda, questa non deve restare con i tuoi viaggi
   if (!utenteLocale) onAuthStateChanged(auth, (u) => { if (u?.uid !== mio) location.reload(); });
 

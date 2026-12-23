@@ -23,6 +23,11 @@ initializeApp({ credential: chiave ? cert(JSON.parse(chiave)) : applicationDefau
 const uidLocale = !process.env.VERCEL && process.env.LOGIN_LOCALE;
 let utenteLocale: ReturnType<ReturnType<typeof getAuth>["getUser"]> | undefined;   // chiesto a Firebase una volta sola
 
+// Per controllare il pass servono le chiavi pubbliche di Google. Se non si scaricano, firebase-admin usa lo stesso codice
+// di un pass falso: si distinguono solo dal messaggio (login.test.ts lo prova con la libreria vera)
+export const googleNonRisponde = (err: unknown) =>
+  (err as { code?: string }).code === "auth/argument-error" && /Error while making request|Error fetching public keys|timeout|timed out/i.test((err as Error).message);
+
 export async function richiediLogin(req: Request, res: Response, next: NextFunction) {
   // Solo per richieste dal Mac stesso: il server ascolta anche sul Wi-Fi, e chi sta lì non deve entrare come te
   if (uidLocale && ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "")) {
@@ -43,7 +48,12 @@ export async function richiediLogin(req: Request, res: Response, next: NextFunct
   try {
     utente = await getAuth().verifyIdToken(token);
   } catch (err) {
-    // Pass scaduto o falso → 401. Altri errori (chiave sbagliata, niente rete) → 500
+    // Pass scaduto o falso → 401. Altri errori (chiave sbagliata) → 500
+    if (googleNonRisponde(err)) {
+      console.error("Chiavi di Google:", err);
+      res.status(503).json({ error: "Non riesco a controllare il tuo accesso: riprova tra poco." });
+      return;
+    }
     if ((err as { code?: string }).code?.startsWith("auth/")) {
       res.status(401).json({ error: "La sessione è scaduta: entra di nuovo" });
       return;
