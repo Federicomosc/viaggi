@@ -8,6 +8,8 @@
     "aggiungi-tabelle": "tsx --env-file=.env src/aggiungi-tabelle.ts",
     "aggiungi-tabelle:sito": "DATABASE_URL=\"$(node --env-file=.env -p process.env.POSTGRES_URL_NON_POOLING)\" npm run aggiungi-tabelle",
     "dev:prova": "tsx --env-file=.env strumenti/db-prova.mts .db-prova tsx watch src/index.ts",
+    "prova:vera": "tsx strumenti/db-prova.mts memoria tsx strumenti/prova-vera.mts",
+    "prova:transizione": "tsx strumenti/transizione.mts",
     "controlla": "tsc -p tsconfig.controllo.json",
     "lint": "../client/node_modules/.bin/eslint -c ../client/eslint.config.js --rule '{\"@typescript-eslint/no-explicit-any\":\"warn\"}' src",
     "copia": "tsx --env-file=.env src/copia.ts",

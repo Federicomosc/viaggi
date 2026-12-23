@@ -13,7 +13,8 @@ let stato = { modo: "su", viaggio: viaggioFinto(), arrivate: [] as object[], chi
 export default defineConfig({
   envDir: false,   // i file .env del computer non si leggono
   cacheDir: "node_modules/.vite-prove-finale",
-  build: { outDir: quiDi("../test-results/finale"), emptyOutDir: true },
+  // VERSIONE=b: la stessa app con un segno in più, per provare un aggiornamento coi nomi dei file che cambiano davvero
+  build: { outDir: quiDi(`../test-results/finale${process.env.VERSIONE ? "-" + process.env.VERSIONE : ""}`), emptyOutDir: true, rolldownOptions: { output: { banner: process.env.VERSIONE && `/*! ${process.env.VERSIONE} */` } } },
   preview: { headers: Object.fromEntries(headers.map((h: { key: string; value: string }) => [h.key, h.value])) },
   plugins: [pezzi(), {
     name: "prova-finale",
@@ -38,7 +39,7 @@ export default defineConfig({
         if (url === "/sw.js" && stato.postino) { res.setHeader("content-type", "text/javascript"); return res.end(readFileSync(quiDi("../test-results/finale/sw.js"), "utf8") + `\n// ${stato.postino}`); }
         if (!url.startsWith("/api/")) return next();
         if (stato.modo === "muto") return;   // la connessione resta aperta e non arriva niente
-        if (stato.modo === "scaduto" && req.headers.authorization !== "Bearer nuovo") return json({ error: "La sessione è scaduta: entra di nuovo" }, 401);
+        if (stato.modo === "scaduto" && !req.headers.authorization?.endsWith("|nuovo")) return json({ error: "La sessione è scaduta: entra di nuovo" }, 401);
         if (stato.modo === "rifiuta") return json({ error: "La sessione è scaduta: entra di nuovo" }, 401);
         if (stato.modo === "pagina") { res.statusCode = 404; res.setHeader("content-type", "text/html"); return res.end("<h1>404: NOT_FOUND</h1>"); }
         stato.chieste.push(url);

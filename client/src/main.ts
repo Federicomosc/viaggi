@@ -5,7 +5,7 @@
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth, esci, utenteLocale } from "./lib/firebase";
 import { chiedi, chiediConCopia, chiediFile, chiediFresco, copia } from "./lib/api";
-import { cassetto, copiaDi, nonVoluto, salvaCopia, svuotaCopie, togliCopia } from "./lib/copie";
+import { cassetto, copiaDi, nonVoluto, potaCopie, salvaCopia, travasaCopie, svuotaCopie, togliCopia } from "./lib/copie";
 import { ErroreServer } from "./lib/errore";
 import type { Impegno } from "./lib/calendario";
 import { daServer, prenotazione, type Viaggio } from "./lib/dati";
@@ -42,6 +42,14 @@ const alSicuro = new Set<string>();            // i viaggi con modifiche in atte
 const scoperti = new Set<string>();            // quelli che il telefono non ha lasciato scrivere
 const daRicaricare = new Set<string>();        // il server ha una versione diversa: si prende appena non stai scrivendo
 let mio = "", profilo: any, avvisatoOffline = false;
+const senzaCopia = new Set<string>();         // quello che il telefono non è riuscito a mettere da parte: lo dice il postino (public/sw.js)
+navigator.serviceWorker?.addEventListener("message", (e) => {
+  if (!e.data?.copia) return;
+  if (e.data.salvata) senzaCopia.delete(e.data.copia);
+  else senzaCopia.add(e.data.copia);
+  striscia();
+});
+navigator.serviceWorker?.startMessages();
 
 const sincro = (T: Viaggio) => sincri.get(T.id)!;
 const avvisa = (m: string) => K.toast?.(m);
@@ -161,6 +169,7 @@ function striscia() {
   const pezzi = [
     quando || (ferme && tutti.some(([, s]) => s.fermo === 0) && "Offline"),
     nonSalvate ? "Modifica non salvata · Tieni aperta questa pagina" : ferme > 0 && (ferme === 1 ? "1 modifica da inviare" : `${ferme} modifiche da inviare`),
+    senzaCopia.has(`/api/trips/${stato.selected}/tutto`) && "Memoria piena: il viaggio non è stato salvato per l'uso senza rete",
     scelte > 0 && "Ci sono due versioni di una modifica", bozze > 0 && (bozze === 1 ? "Una modifica da correggere" : `${bozze} modifiche da correggere`),
   ].filter(Boolean).join(" · ");
   const html = pezzi && `<span>${testo(pezzi)}</span>${scelte ? bottone("conflitti", "Scegli") : ""}${bozze ? bottone("bozze", "Correggi") : ""}${ferme || nonSalvate ? bottone("riprova", "Riprova") : ""}`;
@@ -180,10 +189,11 @@ function togliViaggio(id: string) {
   stato.trips.splice(stato.trips.findIndex((t) => t.id === id), 1);
   sincri.delete(id);
 }
+const fileDi = (T: Viaggio): { id: string }[] => [...T.docs, ...[...T.books, ...(T.nascoste?.books ?? [])].flatMap((b: any) => b.files ?? [])];
 // Il viaggio non è più tuo, o non c'è più: via anche le copie, poi si torna all'elenco
 async function fuori(id: string) {
   const T = stato.trips.find((t) => t.id === id), c = await cassetto(mio);
-  const file = T ? [...T.docs, ...T.books.flatMap((b: any) => b.files ?? [])].map((f: any) => `/api/allegati/${f.id}`) : [];
+  const file = T ? fileDi(T).map((f) => `/api/allegati/${f.id}`) : [];
   for (const u of [`/api/trips/${id}/tutto`, `/api/trips/${id}/copertina`, `/api/trips/${id}/checklist`, "/api/trips", ...file]) await c?.delete(u, { ignoreVary: true });
   sincri.get(id)?.ferma();
   await dimentica(id);
@@ -243,7 +253,9 @@ async function manda(T: Viaggio, file: File, dove: Record<string, string>) {
   return { id: String(a.id), name: a.nome, filename: a.nome, tipo: a.tipo, dimensione: a.dimensione, cat: a.categoria ?? undefined, priv: a.privato, mio: true, holder: "group" };
 }
 
-let daCreare = "";   // il codice del viaggio che stai creando: se riprovi dopo un errore non ne nascono due
+// Il viaggio che stai creando. Se riprovi dopo un errore (lo stesso modulo, o uno nuovo con gli stessi dati) il codice resta e non ne nascono due;
+// un altro viaggio ha un codice suo
+let daCreare: { codice: string; modulo: unknown; dati: string } | undefined;
 const K: any = {
   stato,
   tempo,
@@ -285,12 +297,15 @@ const K: any = {
     await Promise.all([K.mappa().catch(() => {}), archiviaPezzi().catch(() => {})]);
     return !!(await K.datiInCopia(T));
   },
-  async crea(d: { name: string; start: string; end: string; design: string; picture: string }) {
-    const { id } = await chiedi<{ id: number }>("/api/trips", "POST", { name: d.name, start: d.start, end: d.end }, (daCreare ||= crypto.randomUUID()));
-    daCreare = "";
+  async crea(d: { name: string; start: string; end: string; design: string; picture: string }, modulo?: unknown) {
+    const viaggio = { name: d.name, start: d.start, end: d.end }, dati = JSON.stringify(viaggio);
+    if (!daCreare || (daCreare.modulo !== modulo && daCreare.dati !== dati)) daCreare = { codice: crypto.randomUUID(), modulo, dati };
+    const { id } = await chiedi<{ id: number }>("/api/trips", "POST", viaggio, daCreare.codice);
+    daCreare = undefined;
     const T = await K.apri(String(id));
     K.scelto(T.id);
-    T.design = d.design;
+    void chiediFile("/api/trips").catch(() => {});   // la copia dell'elenco deve avere anche questo
+    Object.assign(T, viaggio, { design: d.design });   // il nome può essere stato corretto dopo una risposta persa
     if (d.picture) T.picture = d.picture;
     K.salva(T);
     return T;
@@ -426,6 +441,7 @@ async function accountAMeta(e: ErroreServer): Promise<never> {
 async function avvia() {
   let utente = utenteLocale ?? (await new Promise<User | null>((ok) => { const smetti = onAuthStateChanged(auth, (u) => { smetti(); ok(u); }); }));
   if (!utente) {
+    await globalThis.caches?.delete("kippu-dati");   // una scatola di una volta, rimasta dopo un'uscita: non è di nessuno
     await accesso();
     utente = auth.currentUser!;
   }
@@ -437,11 +453,12 @@ async function avvia() {
   }
   localStorage.setItem(CHI, mio);
   await cassetto(mio);   // la scatola c'è solo mentre sei dentro: dopo l'uscita il postino non può rifarla
+  await travasaCopie(mio).catch(() => {});
   // Se esci (o cambi account) da un'altra scheda, questa non deve restare con i tuoi viaggi
   if (!utenteLocale) onAuthStateChanged(auth, (u) => { if (u?.uid !== mio) location.reload(); });
 
   const codice = location.pathname.match(/^\/invito\/([^/]+)/)?.[1];
-  const [io, elenco] = await Promise.all([chiedi<any>("/api/me").catch(accountAMeta), codice ? null : chiedi<any[]>("/api/trips").catch((e) => { if (e.stato === 410) return []; throw e; })]);
+  const [io, elenco] = await Promise.all([chiedi<any>("/api/me").catch(accountAMeta), codice ? null : chiediConCopia<any[]>("/api/trips").catch((e) => { if (e.stato === 410) return { dati: [], copia: true }; throw e; })]);
   profilo = io;
   stato.theme = ({ chiaro: "light", scuro: "dark" } as Record<string, string>)[profilo.tema] ?? "auto";
   K.io = { nome: profilo.nome, cognome: profilo.cognome, email: profilo.email, foto: utente.photoURL ?? null };
@@ -449,7 +466,13 @@ async function avvia() {
   const daInvito = codice ? await invito(decodeURIComponent(codice)) : null;
   if (codice) history.replaceState(null, "", daInvito ? `/trips/${daInvito}/panoramica` : "/");
 
-  stato.trips = (elenco ?? (await chiedi<any[]>("/api/trips"))).map(inElenco);
+  const { dati, copia: vecchio } = elenco ?? (await chiediConCopia<any[]>("/api/trips"));
+  stato.trips = dati.map(inElenco);
+  // L'elenco in copia può non avere un viaggio appena creato: se ci sono modifiche in attesa, quel viaggio c'è
+  if (vecchio) for (const id of await viaggiSospesi(mio)) {
+    const r = stato.trips.some((t) => t.id === id) ? undefined : await riprendi(mio, id);
+    if (r) stato.trips.push(inElenco({ id, name: r.T.name, start: r.T.start, end: r.T.end, design: r.T.design, foto_v: r.T.fotoV }));
+  }
   const primo = primoDaAprire(daInvito);
   await Promise.all([primo && K.apri(primo.id).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(citta), carica(valigia), carica(guida), carica(salvataggi)]);
   if (primo) K.scelto(primo.id);
@@ -476,6 +499,7 @@ async function avvia() {
     else if (sincri.has(id) || (await K.apri(id).then(() => true, () => false))) void spedisci(id);
   }
   K.daDecidere?.(stato.selected);
+  if (!vecchio) await potaCopie(mio, stato.trips.map((t) => t.id), new Map(stato.trips.filter((t) => t.books && sincri.has(t.id)).map((t) => [t.id, fileDi(t).map((f) => f.id)])));
   await archivia();
 }
 

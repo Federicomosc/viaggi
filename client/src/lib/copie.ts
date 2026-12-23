@@ -14,6 +14,34 @@ export async function svuotaCopie(mio = "") {
   for (const k of (await globalThis.caches?.keys()) ?? []) if (k.startsWith(SCATOLA) && k !== `${SCATOLA}-${mio}`) await caches.delete(k);
 }
 
+// Fino a dicembre 2026 la scatola era una sola, senza nome: quello che c'è dentro passa in quella di chi la usava (main.ts lo controlla).
+// La butta il postino nuovo, quando glielo si dice: finché comanda quello vecchio è da lì che l'app si apre senza rete
+export async function travasaCopie(uid: string) {
+  if (!(await globalThis.caches?.has(SCATOLA))) return;
+  const da = await caches.open(SCATOLA), a = (await cassetto(uid))!, quando = (r?: Response) => Number(r?.headers.get("x-salvato") ?? 0);
+  for (const k of await da.keys()) {
+    const u = new URL(k.url).pathname;
+    if (!/^\/api\/(me|trips|trips\/\d+\/(tutto|copertina|checklist)|allegati\/\d+)$/.test(u)) continue;
+    const r = await da.match(k, { ignoreVary: true }), gia = await a.match(u, { ignoreVary: true });
+    if (r && (!gia || quando(gia) < quando(r))) await a.put(u, r);   // niente spazio: errore, e la scatola vecchia resta
+  }
+  navigator.serviceWorker?.controller?.postMessage("travasate");
+}
+
+// Le copie di viaggi che non sono più tuoi, e dei file tolti o sostituiti, non devono restare. Solo con l'elenco appena arrivato dal server.
+// `aperti`: i file dei viaggi che hai davanti; per gli altri fa fede la copia del viaggio
+export async function potaCopie(uid: string, viaggi: string[], aperti: Map<string, string[]>) {
+  const c = await cassetto(uid);
+  if (!c) return;
+  const chiavi = (await c.keys()).map((r) => new URL(r.url).pathname), via = (u: string) => c.delete(u, { ignoreVary: true }), vivi = new Set([...aperti.values()].flat());
+  for (const u of chiavi) {
+    const id = u.match(/^\/api\/trips\/(\d+)\//)?.[1];
+    if (id && !viaggi.includes(id)) await via(u);
+    else if (id && u.endsWith("/tutto") && !aperti.has(id)) for (const a of (await (await c.match(u, { ignoreVary: true }))?.json())?.allegati ?? []) vivi.add(String(a.id));
+  }
+  for (const u of chiavi) if (u.startsWith("/api/allegati/") && !vivi.has(u.slice(14))) await via(u);
+}
+
 const intero = (b: Blob, f: File) => b.size > 0 && (!f.dimensione || b.size === f.dimensione) && !b.type.startsWith("text/html");
 
 // Si rilegge davvero: il telefono può averla buttata, o averne scritta metà

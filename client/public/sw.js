@@ -14,14 +14,22 @@ self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
     const pagina = await fetch("/").then((r) => r.text());
     const pezzi = [...pagina.matchAll(/\/assets\/[^"']+/g)].map((m) => m[0]);
-    await (await caches.open(APP)).addAll(["/", ...pezzi]);
+    const scatola = await caches.open(APP);
+    // È un aggiornamento: la prima apertura potrebbe essere senza rete, quindi servono già anche il resto del codice
+    // e la versione nuova di quello che si usava (mappa, foto). Se manca un pezzo non si installa, e si riprova dopo
+    if (self.registration.active) {
+      const elenco = await fetch("/pezzi.json").then((r) => r.json()), ci = (await scatola.keys()).map((r) => new URL(r.url).pathname);
+      const senzaSigla = (u) => u.replace(/-[\w-]{8}(\.\w+)$/, "$1"), usati = new Set(ci.map(senzaSigla));
+      pezzi.push(...elenco.filter((u) => !ci.includes(u) && !pezzi.includes(u) && (usati.has(senzaSigla(u)) || (/\.(js|css)$/.test(u) && !u.includes("maplibre")))));
+    }
+    await scatola.addAll(["/", ...pezzi]);
   })());
 });
-self.addEventListener("message", (e) => { if (e.data === "subito") self.skipWaiting(); });
-self.addEventListener("activate", (e) => e.waitUntil((async () => {
-  await caches.delete(DATI);   // la scatola di una volta, senza nome: non si sa di chi è
-  await self.clients.claim();
-})()));
+self.addEventListener("message", (e) => {
+  if (e.data === "subito") self.skipWaiting();
+  if (e.data === "travasate") e.waitUntil(caches.delete(DATI));   // la scatola di una volta, senza nome: l'app l'ha già divisa (src/lib/copie.ts)
+});
+self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -60,7 +68,8 @@ async function primaLaRete(e, archivio, chiave, soloLeggi = false) {
   const dalServer = fetch(e.request).then((res) => {
     // Al posto dei dati è arrivata una pagina (l'hosting che si aggiorna, il Wi-Fi di un albergo): non è Kippu che risponde, vale come un guasto
     if (archivio !== APP && (res.headers.get("content-type") ?? "").startsWith("text/html")) return new Response(null, { status: 503 });
-    if (res.ok && !soloLeggi) e.waitUntil(metti(archivio, chiave, res.clone()).catch(() => {}));
+    // La risposta vale lo stesso, ma se la copia non si è scritta (telefono pieno) la persona deve saperlo prima di restare senza rete
+    if (res.ok && !soloLeggi) e.waitUntil(metti(archivio, chiave, res.clone()).then(() => true, () => false).then((salvata) => archivio !== APP && avvisaCopia(chiave, salvata)));
     // Non è più tuo, o non c'è più: la copia di prima non deve restare
     if ([403, 404, 410].includes(res.status) && archivio !== APP) e.waitUntil(caches.open(archivio).then((c) => c.delete(chiave)));
     return res;
@@ -70,6 +79,9 @@ async function primaLaRete(e, archivio, chiave, soloLeggi = false) {
   const lento = new Promise((ok) => setTimeout(() => ok(copia), ASPETTA));
   // il server che risponde con un errore suo (500, 503…) vale come niente rete: meglio la copia
   return Promise.race([dalServer.then((res) => (res.status >= 500 ? copia : res), () => copia), lento]);
+}
+async function avvisaCopia(chiave, salvata) {
+  for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ copia: chiave, salvata });
 }
 async function metti(archivio, chiave, res) {
   // La scatola di una persona la crea l'app quando entra: se è uscita mentre si aspettava la risposta, non si rifà

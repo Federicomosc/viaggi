@@ -58,9 +58,9 @@ async function avvia() {
       await ripristina(db, gunzipSync(readFileSync(file)).toString());
       return console.log("Ripristinato.");
     }
-    const testo = await copia(db), nome = `copie/${new Date().toISOString().slice(0, 16).replace(":", "-")}.gz`;
+    const testo = await copia(db), nome = `copie/${new Date().toISOString().slice(0, 23).replace(/[:.]/g, "-")}.gz`;
     mkdirSync("copie", { recursive: true });
-    writeFileSync(nome, gzipSync(testo), { mode: 0o600 });
+    writeFileSync(nome, gzipSync(testo), { mode: 0o600, flag: "wx" });   // "wx": mai sopra a un'altra copia
     if (gunzipSync(readFileSync(nome)).toString() !== testo) throw new Error("La copia non si rilegge uguale");
     console.log(`Copiate ${testo ? testo.split("\n").length : 0} righe in server/${nome}`);
   } finally {

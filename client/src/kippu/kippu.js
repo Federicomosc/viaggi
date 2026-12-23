@@ -45,6 +45,8 @@ function toast(text){statusBox.textContent=text;statusBox.classList.add('visible
 const fusoTelefono=Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Rome';
 // Mentre si disegna una pagina i dati non cambiano: quello che costa si calcola una volta sola. Fuori dal disegno, sempre da capo
 let inDisegno=null;
+// Dentro `disegnando` i conti che valgono per tutta la pagina (dove sei, i fusi) si fanno una volta
+const disegnando=fn=>{if(inDisegno)return fn();inDisegno=new Map();try{return fn()}finally{inDisegno=null}};
 const unaVolta=(k,fn)=>{if(!inDisegno)return fn();if(!inDisegno.has(k))inDisegno.set(k,fn());return inDisegno.get(k)};
 const aiutiTempo=t=>unaVolta('aiuti'+t.id,()=>({fusoDi,telefono:fusoTelefono,scelta:JSON.parse(localStorage.getItem('kippu-fuso-'+t.id)||'null'),gia:{}}));
 const doveSei=(t=T)=>unaVolta('dove'+t.id,()=>K.tempo.doveSei(t,Date.now(),aiutiTempo(t)));
@@ -262,7 +264,7 @@ const menuViaggi=()=>{
  return `<nav class="nt" aria-label="I tuoi viaggi">${gruppo('In programma',per.filter(t=>t.end>=oggi))}${gruppo('Già fatti',per.filter(t=>t.end<oggi).reverse())}</nav>`
 };
 function render(){
- inDisegno=new Map();try{disegna()}finally{inDisegno=null}
+ disegnando(disegna)
 }
 function disegna(){
  const oldtab=shownScreen&&shownScreen.nav!==nav?$('.tabs .navitem.active')?.getBoundingClientRect?.():null;
@@ -376,7 +378,7 @@ function tripForm(create=false,scheda='viaggio',nome='',bozza){
  if(v.end<v.start)return err('Il ritorno viene prima della partenza.','end');
  if(diff(v.start,v.end)>365)return err('Un viaggio può durare al massimo 366 giorni.','end');
  if(create){
-  const nuovo=await K.crea({name:v.name.trim(),start:v.start,end:v.end,design,picture:design==='own'?picture:''});
+  const nuovo=await K.crea({name:v.name.trim(),start:v.start,end:v.end,design,picture:design==='own'?picture:''},era);
   timbra('Si parte!');
   T=nuovo;state.selected=T.id;spReset();mapMode='route';stopIndex=0;go('home');toast('Viaggio creato');return
  }
@@ -869,6 +871,7 @@ const hasEvent=d=>T.activities.some(a=>a.date===d)||T.books.some(b=>[b.date,b.en
 function scheduleFor(d){
  let rows=T.activities.filter(a=>a.date===d).map(a=>({...a,ref:'activity:'+a.id,icon:acts[a.kind][0],tone:acts[a.kind][2],tag:a.kind==='food'&&a.time?(a.time<'11'?'Colazione':a.time<'17'?'Pranzo':'Cena'):acts[a.kind][1]}));
  for(const b of T.books){
+ if(d!==b.date&&d!==b.end)continue;
  const obj={...b,ref:'ticket:'+b.id,icon:types[b.type][0],tone:types[b.type][2],tag:types[b.type][1],booking:true},hotel=b.type==='hotel';
  if(d===b.date)rows.push({...obj,time:b.dep,name:hotel?'Check-in · '+b.name:miniTitle(b),place:hotel?b.b:b.name+' '+(b.number||''),point:hotel?b.b:b.from||b.a,until:d===b.end?b.arr:null});
  if(d===b.end&&b.end!==b.date)rows.push({...obj,time:b.arr,name:hotel?'Check-out · '+b.name:isTransport(b)?'Arrivo · '+b.b:'Fine · '+b.name,place:hotel?b.b:b.name,point:b.to||b.b})
@@ -2969,7 +2972,7 @@ async function fai(el){
    const focus=el===document.activeElement;
    calendarMode=id;localStorage.setItem('kippu-vista-'+T.id,id);
    $('.plantitle').outerHTML=planHeading();
-   $('.fieldCalendar').outerHTML=monthGrid();
+   $('.fieldCalendar').outerHTML=disegnando(monthGrid);
    afterNavigation(null);
    if(focus)$('.calmode .current').focus({preventScroll:true});
    return
@@ -2980,7 +2983,7 @@ async function fai(el){
    const vecchi=$('.event.opened .eventtools'),rigaVecchia=vecchi?.parentElement.querySelector('.eventrow').dataset.do;
    opened=opened===id?'':id;
    const target=$('.dayAgenda'),tpl=document.createElement('template');
-   tpl.innerHTML=planPage();
+   tpl.innerHTML=disegnando(planPage);
    const nuova=tpl.content.querySelector('.dayAgenda'),su=target.scrollTop;
    target.replaceWith(nuova);nuova.scrollTop=su;
    // Le foto già sullo schermo passano nella pagina nuova: rifarle le farebbe ricaricare tutte.

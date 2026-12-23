@@ -176,7 +176,7 @@ test("esce una versione nuova mentre scrivi: aspetta, e la prende solo alla riap
   expect(await inAttesa()).toBe(true);
   await page.locator("dialog .redbtn").last().click();
   await expect.poll(async () => (await server(page)).arrivate.at(-1)?.corpo.title).toBe("Castello, bozza a metà");
-  await page.waitForTimeout(1500);   // col salvataggio ancora in corso il cambio slitta alla riapertura dopo
+  await expect.poll(() => page.evaluate(() => (0, eval)("KIPPU.statoDi(T).quante"))).toBe(0);   // il caso ordinario: salvataggio finito. Quelli in volo sono in vero.spec.ts
   await page.goto("/trips/7/panoramica");
   await expect.poll(inAttesa, { timeout: 10_000 }).toBe(false);
   // e con la versione nuova il viaggio si apre ancora senza rete

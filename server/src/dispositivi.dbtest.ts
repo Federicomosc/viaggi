@@ -1,4 +1,5 @@
-// Due telefoni veri a metà: la sincronizzazione dell'app (client/src/lib) contro il server e il database usa e getta di `npm run test:db`.
+// Due telefoni simulati: la sincronizzazione vera dell'app (client/src/lib) che gira in Node, contro il server e il database usa e getta di `npm run test:db`.
+// Nessun telefono e nessun browser: quelli stanno in client/e2e/vero.spec.ts (Chrome) e nel collaudo a mano (doc/qualita/collaudo-e-rilascio.md).
 // Scenari F (collaborazione) e G (telefono perso) della revisione di qualità
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";

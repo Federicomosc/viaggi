@@ -5,7 +5,7 @@ const utente: Utente = {
   uid: localStorage.getItem("prova-chi") ?? "io",
   async getIdToken(nuovo) {
     if (nuovo && localStorage.getItem("prova-revocato")) throw Object.assign(new Error("finita"), { code: "auth/user-token-expired" });
-    return nuovo ? "nuovo" : "vecchio";
+    return `${utente.uid}|${nuovo ? "nuovo" : "vecchio"}`;
   },
 };
 export const auth = {
