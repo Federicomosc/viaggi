@@ -22,7 +22,10 @@ async function apri(pagina = "panoramica") {
   let byte = 0;
   cdp.on("Network.loadingFinished", (e) => { byte += e.encodedDataLength; });
   await page.addInitScript(() => {
-    const w = window as unknown as { lunghi: number[]; pronta?: number };
+    const w = window as unknown as { lunghi: number[]; pronta?: number; grande: number; salti: number };
+    w.grande = w.salti = 0;
+    new PerformanceObserver((l) => l.getEntries().forEach((e) => { w.grande = e.startTime; })).observe({ type: "largest-contentful-paint", buffered: true });
+    new PerformanceObserver((l) => (l.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]).forEach((e) => { if (!e.hadRecentInput) w.salti += e.value; })).observe({ type: "layout-shift", buffered: true });
     w.lunghi = [];
     new PerformanceObserver((l) => l.getEntries().forEach((e) => w.lunghi.push(e.duration))).observe({ type: "longtask", buffered: true });
     // l'orologio finto ferma Date, non le prestazioni
@@ -34,14 +37,19 @@ async function apri(pagina = "panoramica") {
   return { context, page, pronta, byte: () => byte };
 }
 
-const esiti: Record<string, unknown> = {}, aperture: number[] = [], subito: number[] = [], dopo: number[] = [];
+const esiti: Record<string, unknown> = {}, aperture: number[] = [], subito: number[] = [], dopo: number[] = [], grande: number[] = [], salti: number[] = [];
 for (let i = 0; i < 5; i++) {
   const { context, page, pronta, byte } = await apri();
   aperture.push(pronta);
   subito.push(byte() / 1024);
   if (!i) { await page.waitForTimeout(4500); dopo.push(byte() / 1024); }   // la mappa, se si scarica da sola, parte entro 3 secondi. I byte non cambiano: basta una volta
+  else await page.waitForTimeout(1500);
+  const v = await page.evaluate(() => { const w = window as unknown as { grande: number; salti: number }; return [w.grande, w.salti]; });
+  grande.push(v[0]); salti.push(v[1] * 1000);
   await context.close();
 }
+esiti["elemento più grande disegnato, LCP di laboratorio (ms)"] = riga(grande);
+esiti["spostamenti da soli, CLS di laboratorio (millesimi)"] = riga(salti);
 esiti["apertura a freddo (ms)"] = riga(aperture);
 esiti["KB scaricati all'apertura"] = riga(subito);
 esiti["KB dopo 4,5 s senza toccare niente"] = riga(dopo);
