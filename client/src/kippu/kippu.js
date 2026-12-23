@@ -253,7 +253,7 @@ function render(){
  ${click('go:trips','<span class="logoart"></span>kippu','logo','aria-label="Kippu, tutti i viaggi"')}
  ${fuori?menuViaggi():`<nav aria-label="Viaggio"><div class="eyebrow">Il viaggio</div>${['home','plan','map','book'].map(k=>navbutton(k)).join('')}
  <div class="eyebrow tools">Strumenti</div>${['money','bag','docs'].map(k=>navbutton(k)).join('')}</nav>`}
- <div class="sidefoot">${fuori?'':btn('planpdf','Scarica PDF','Download','navitem offline')+btn('settings','Impostazioni','Settings','navitem')}
+ <div class="sidefoot">${fuori?'':(inGiappone()?btn('emergenze','Emergenze','CircleAlert','navitem'):'')+btn('planpdf','Scarica PDF','Download','navitem offline')+btn('settings','Impostazioni','Settings','navitem')}
  ${click('settings:tu',faccia(io().nome,io().foto,38)+'<span><b>'+esc(io().nome)+'</b><small>'+esc(io().email)+'</small></span>'+ico('ChevronsUpDown',17),'profile')}</div>
  </aside>
  <div class="stage">

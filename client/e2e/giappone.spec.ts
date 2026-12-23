@@ -52,7 +52,7 @@ test("l'indirizzo in giapponese si scrive nell'hotel e si mostra al tassista", a
 test("i numeri d'emergenza si chiamano con un tocco", async ({ page }) => {
   await apri(page);
   await page.locator('.tabs [data-do="more"]').click();
-  await page.locator('[data-do="emergenze"]').click();
+  await page.locator('dialog [data-do="emergenze"]').click();
   await expect(page.locator('dialog a[href="tel:119"]')).toBeVisible();
   await expect(page.locator('dialog a[href="tel:110"]')).toBeVisible();
   await expect(page.locator('dialog a[href="tel:+815038162787"]')).toBeVisible();
@@ -81,4 +81,14 @@ test("due persone, lo stesso campo: si sceglie quale tenere", async ({ page }) =
   await expect.poll(() => corpi.length).toBe(2);
   expect([corpi[1].time, corpi[1].prima]).toEqual(["09:00", { time: "15:00" }]);
   expect(finto.rete).toBe(true);
+});
+
+test("anche sul computer, dove non c'è Altro, si arriva alle emergenze", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await serverFinto(page);
+  await page.goto("/trips/7/panoramica");
+  await page.locator('.sidebar [data-do="emergenze"]').click();
+  await expect(page.locator('dialog a[href="tel:119"]')).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.screenshot({ path: "test-results/computer.png" });
 });
