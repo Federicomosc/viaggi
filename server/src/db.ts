@@ -18,7 +18,11 @@ if (!process.env.DATABASE_URL) {
 }
 
 // Un gruppo di collegamenti aperti, riusati da una richiesta all'altra
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  connectionTimeoutMillis: 10_000, query_timeout: 20_000,   // un database bloccato dà un errore, non un'attesa infinita
+  allowExitOnIdle: true,                                    // finiti i test si esce subito; il server resta acceso per conto suo
+});
 // Neon chiude ogni tanto i collegamenti fermi: senza questo, l'errore spegnerebbe tutto il server.
 // Il collegamento rotto lo butta via il pool da solo, e la prossima richiesta ne apre uno nuovo
 pool.on("error", (e) => console.warn("Collegamento al database caduto (ne apro un altro):", e.message));
@@ -70,6 +74,14 @@ export async function transazione<T>(fn: (q: { tutte: typeof tutte; una: typeof 
 // Il viaggio con quell'id, o undefined se non esiste.
 export function trovaViaggio(id: number) {
   return una<{ start: string; end: string }>("SELECT * FROM trips WHERE id = ?", id);
+}
+
+// Cambia una riga e la restituisce. Con `soli` scrive solo quelle colonne (vedi unione.ts).
+// I nomi delle colonne li scrive la rotta, mai chi manda la richiesta
+export function aggiorna(tabella: string, id: number, valori: Record<string, unknown>, soli?: string[]) {
+  const colonne = Object.keys(valori).filter((c) => !soli || soli.includes(c));
+  if (!colonne.length) return una(`SELECT * FROM ${tabella} WHERE id = ?`, id);
+  return una(`UPDATE ${tabella} SET ${colonne.map((c) => `"${c}" = ?`).join(", ")} WHERE id = ? RETURNING *`, ...colonne.map((c) => valori[c]), id);
 }
 
 // La rotta DELETE di una tabella: elimina la riga con l'id dell'indirizzo.

@@ -33,10 +33,12 @@ import { richiediLogin } from "./login";
 import { controllaViaggio } from "./viaggio";
 import { mandaPromemoria } from "./notifiche";
 import { nienteDoppioni } from "./richieste";
+import { unisciModifiche } from "./unione";
 
 const PORT = 3001;
 
 const app = express();
+app.disable("x-powered-by");
 
 // Insegna al server a leggere i dati JSON che arrivano nelle richieste
 // (senza questa riga, req.body sarebbe undefined)
@@ -56,15 +58,18 @@ app.get("/api/cron/promemoria", async (req, res) => {
   res.json({ viaggi_avvisati: await mandaPromemoria(new Date().toISOString().slice(0, 10)) });
 });
 
-app.use("/api", richiediLogin, controllaViaggio, nienteDoppioni);
+app.use("/api", richiediLogin, controllaViaggio, nienteDoppioni, unisciModifiche);
 
 app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter, meRouter, invitiRouter, speseRouter, allegatiRouter, mappaRouter, ideeRouter, ristorantiRouter);
 
 // Un errore che nessuna rotta ha previsto (database lento, un bug): senza questo Express risponde
 // con una pagina HTML che l'app non sa leggere, e tu non vedi niente. Così vedi l'avviso rosso.
 app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
-  console.error("Errore:", err);
+  console.error("Errore:", err);   // si legge su Vercel → progetto → Logs
   if (res.headersSent) return next(err);
+  // Una richiesta scritta male o troppo grande: la colpa non è del server
+  const stato = (err as { status?: number }).status;
+  if (stato === 400 || stato === 413) return void res.status(stato).json({ error: "Dati non validi" });
   res.status(500).json({ error: "Qualcosa è andato storto. Riprova tra poco." });
 });
 

@@ -4,6 +4,7 @@
 //  GET /api/me  → il tuo profilo; al primo accesso lo crea dai dati Google
 //  PUT /api/me  → salva nome, cognome, "Parto da" e l'aspetto dell'app
 //  POST /api/me/notifiche → salva l'indirizzo di questo telefono per le notifiche
+//  POST /api/me/esci-ovunque → chiude l'accesso su tutti i dispositivi (telefono perso)
 //  DELETE /api/me → elimina il tuo account (vedi eliminaAccount)
 //
 //  Chi sei lo sa login.ts (res.locals.utente): nessun id nell'indirizzo,
@@ -84,6 +85,14 @@ meRouter.post("/me/notifiche", async (req, res) => {
     return;
   }
   res.json({ ok: true });   // invia() nel client legge sempre un JSON
+});
+
+// Telefono perso: nessun dispositivo può più rinnovare il pass. Quello che hanno in mano dura al massimo un'ora
+meRouter.post("/me/esci-ovunque", async (_req, res) => {
+  const { uid } = res.locals.utente;
+  await getAuth().revokeRefreshTokens(uid);
+  await esegui("DELETE FROM notifiche_token WHERE uid = ?", uid);
+  res.status(204).end();
 });
 
 // Eliminare l'account. Il profilo non si cancella del tutto: le spese divise con gli amici puntano a te,

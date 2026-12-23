@@ -9,7 +9,7 @@
 // =============================================================
 
 import { Router } from "express";
-import { tutte, una, rottaElimina } from "../db";
+import { aggiorna, tutte, una, rottaElimina } from "../db";
 import { troppoLungo } from "../testo";
 
 export const checklistRouter = Router();
@@ -66,10 +66,7 @@ checklistRouter.put("/checklist/:id", async (req, res) => {
     res.status(400).json({ error });
     return;
   }
-  res.json(await una(
-    "UPDATE checklist SET text = ?, category = ?, member_id = ?, done = ? WHERE id = ? RETURNING *",
-    text, category || null, member_id || null, done ? 1 : 0, Number(req.params.id)
-  ));
+  res.json(await aggiorna("checklist", Number(req.params.id), { text, category: category || null, member_id: member_id || null, done: done ? 1 : 0 }, res.locals.cambiati));
 });
 
 // -------------------------------------------------------------

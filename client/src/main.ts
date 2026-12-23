@@ -64,7 +64,7 @@ async function leggi(id: string, fresco = false) {
     if (!avvisatoOffline) avvisa(alSicuro.has(id) ? "Sei offline: tengo le modifiche sul telefono e le mando appena torna la rete." : "Sei offline: salvo appena torna la rete. Tieni aperta l'app.");
     avvisatoOffline = true;
     contaSospese();
-  }, sospeso);
+  }, sospeso, (r, adesso) => K.scegli(r, adesso));
   if (sospeso) alSicuro.add(id);
   return { T, s, versione: sospeso?.versione ?? String(dati.trip.cambiato) };
 }

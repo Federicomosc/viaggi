@@ -2561,6 +2561,20 @@ async function apriFile(f){
  if(!scheda)return toast(BLOCCATA);
  try{scheda.location=URL.createObjectURL(await leggiFile(f))}catch(x){scheda.close();toast(x.message||'Non sono riuscito ad aprirlo. Riprova.')}
 }
+// Tu e un compagno avete cambiato la stessa cosa: si sceglie, e finché non si sceglie la domanda resta
+const CAMPI={title:'Nome',name:'Nome',titolo:'Nome',text:'Nome',city:'Città',date:'Giorno',data:'Giorno',start:'Inizio',end:'Fine',end_date:'Fino al',time:'Ora',end_time:'Fino alle',depart_time:'Ora di inizio',arrive_time:'Ora di fine',place:'Luogo',
+ code:'Codice',link:'Link',note:'Note',posto:'Posto',numero:'Numero',scalo:'Scalo',origin:'Da',destination:'A',origin_city:'Da',destination_city:'A',transfer:'Come arrivare',booked:'Prenotazione',importo:'Importo',valuta:'Valuta',budget:'Budget',pagatori:'Chi ha pagato',quote:'Divisione',member_id:'Chi ci pensa',category:'Tipo',categoria:'Tipo'};
+async function scegli(r,adesso){
+ const dice=(c,v)=>v==null||v===''?'vuoto':Array.isArray(v)?v.map(x=>(T.members[T.people.findIndex(p=>p.uid===x.uid)]||'?')+' '+(x.importo??x.valore)).join(', '):c==='member_id'?T.people.find(p=>p.id===String(v))?.nome||'?':/^\d{4}-\d\d-\d\d$/.test(v)?short(v):String(v);
+ while(modal.open)await new Promise(ok=>modal.addEventListener('close',ok,{once:true}));   // non chiude quello che stai scrivendo
+ for(;;){
+  show('Avete cambiato la stessa cosa',`<p><b>${esc(r.corpo.title||r.corpo.name||r.corpo.titolo||r.corpo.text||r.corpo.city||'')}</b>: quale versione teniamo?</p>
+  <table class="scelta"><thead><tr><th></th><th>La tua</th><th>Del tuo compagno</th></tr></thead><tbody>${Object.entries(adesso).map(([c,v])=>`<tr><th>${CAMPI[c]||'Altro'}</th><td>${esc(dice(c,r.corpo[c]))}</td><td>${esc(dice(c,v))}</td></tr>`).join('')}</tbody></table>
+  <div class="actions"><button type="button" class="btn subtle" value="sua">Tieni la sua</button><button type="button" class="btn redbtn" value="mia">Tieni la mia</button></div>`);
+  const v=await new Promise(ok=>{for(const b of modal.querySelectorAll('.actions button'))b.onclick=()=>ok(b.value);modal.addEventListener('close',()=>ok(''),{once:true})});
+  if(v){close();return v==='mia'}
+ }
+}
 // Un'azione che aspetta il server: se dice di no, mostra il motivo
 const chiediServer=async fn=>{try{return await fn()}catch(x){toast(x.message)}};
 document.addEventListener('click',async e=>{
@@ -2783,6 +2797,7 @@ if(!OFF){
  K.occupato=()=>modal.open||!!gesture||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
  K.aggiorna=t=>{if(t&&t.id===T.id)T=t;if(nav!=='trips')day=boundDay(day);render()};
  K.toast=toast;
+ K.scegli=scegli;
  modal.addEventListener('close',()=>{if(!modal.open)K.libero()});
  window.matchMedia?.('(prefers-color-scheme: dark)')?.addEventListener?.('change',()=>{document.documentElement.dataset.theme=temaVero()});
  const {id,pagina}=daIndirizzo();

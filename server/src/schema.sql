@@ -119,7 +119,8 @@ CREATE TABLE IF NOT EXISTS bookings (
   zona_partenza    TEXT,        -- il fuso, es. "Europe/Rome" (vuoto nelle prenotazioni vecchie)
   zona_arrivo      TEXT,
   lat              DOUBLE PRECISION,
-  lng              DOUBLE PRECISION
+  lng              DOUBLE PRECISION,
+  locale           TEXT         -- nome e indirizzo nella lingua del posto, da mostrare al tassista
 );
 
 -- Le tappe del percorso: Tokyo, poi Kyoto...
@@ -199,7 +200,7 @@ CREATE TABLE IF NOT EXISTS rimborsi (
 CREATE TABLE IF NOT EXISTS allegati (
   id          SERIAL PRIMARY KEY,
   trip_id     INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
-  booking_id  INTEGER REFERENCES bookings(id) ON DELETE CASCADE,
+  booking_id  INTEGER REFERENCES bookings(id) ON DELETE SET NULL,   -- eliminato il biglietto, il file torna nei Documenti
   nome        TEXT NOT NULL,
   tipo        TEXT NOT NULL,          -- application/pdf, image/jpeg ...
   dimensione  INTEGER NOT NULL,       -- in byte
@@ -264,3 +265,15 @@ CREATE TABLE IF NOT EXISTS richieste (
   creata_il TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (chiave, trip_id)
 );
+
+-- Ogni pagina chiede "le righe di questo viaggio": gli indici evitano di leggere quelle di tutti
+CREATE INDEX IF NOT EXISTS activities_viaggio ON activities (trip_id);
+CREATE INDEX IF NOT EXISTS bookings_viaggio ON bookings (trip_id);
+CREATE INDEX IF NOT EXISTS checklist_viaggio ON checklist (trip_id);
+CREATE INDEX IF NOT EXISTS stops_viaggio ON stops (trip_id);
+CREATE INDEX IF NOT EXISTS spese_viaggio ON spese (trip_id);
+CREATE INDEX IF NOT EXISTS rimborsi_viaggio ON rimborsi (trip_id);
+CREATE INDEX IF NOT EXISTS allegati_viaggio ON allegati (trip_id);
+CREATE INDEX IF NOT EXISTS idee_viaggio ON idee (trip_id);
+CREATE INDEX IF NOT EXISTS members_persona ON members (uid);
+CREATE INDEX IF NOT EXISTS notifiche_persona ON notifiche_token (uid);

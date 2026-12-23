@@ -56,11 +56,12 @@ test("niente file sbagliati, troppo grandi o nella prenotazione di un altro viag
   assert.equal(await salvaAllegato(viaggio, "al-a", { ...base, bookingId: NaN }), "Prenotazione non trovata");
 });
 
-test("eliminare la prenotazione elimina anche il suo biglietto", async () => {
+test("eliminare la prenotazione non elimina il suo file: torna nei Documenti", async () => {
   const r = await salvaAllegato(altro, "al-c", { nome: "b.jpg", tipo: "image/jpeg", dati: pdf, bookingId: voloAltrui });
   assert.ok(typeof r === "object");
   await esegui("DELETE FROM bookings WHERE id = ?", voloAltrui);
-  assert.equal(await una("SELECT 1 FROM allegati WHERE id = ?", r.id), undefined);
+  assert.deepEqual(await una("SELECT booking_id FROM allegati WHERE id = ?", r.id), { booking_id: null });
+  await esegui("DELETE FROM allegati WHERE id = ?", r.id);
 });
 
 test("un viaggio pieno non accetta altri documenti, l'altro sì", async () => {

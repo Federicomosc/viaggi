@@ -10,6 +10,8 @@ import { righe, type Riga, type Viaggio } from "./dati.ts";
 import { ErroreServer } from "./errore.ts";
 
 export type Chiedi = (url: string, metodo?: string, corpo?: object | Blob, codice?: string) => Promise<unknown>;
+// Tu e un compagno avete cambiato gli stessi campi: true = vale la tua. `adesso`: i valori che ci sono nel viaggio
+export type Scegli = (r: Riga, adesso: Record<string, unknown>) => Promise<boolean>;
 // Tutto quello che serve per riprendere da dove si era rimasti
 export type Ripresa = { T: Viaggio; noto: [string, string][]; ids: [string, string][] };
 // Non è un no: la rete manca, il pass è scaduto o il server è occupato. Si riprova
@@ -25,16 +27,19 @@ export class Sincro {
   private noto = new Map<string, string>();         // le righe come le conosce il server
   private ids = new Map<string, string>();          // id provvisorio → id del server
   private trattenute = new Map<string, number>();   // eliminazioni da mandare solo dopo quest'ora ("Annulla")
+  private forse = new Map<string, Riga["corpo"][]>();   // mandate ma senza risposta: il server potrebbe averle salvate
+  private scegli: Scegli;
   private rifiuti: string[] = [];                   // i no del server: gli altri cambiamenti partono lo stesso
   private corsa: Promise<void> | null = null;
   private ancora = false;
   private sveglia?: ReturnType<typeof setTimeout>;
 
-  constructor(T: Viaggio, chiedi: Chiedi, rifiutata: (m: string) => void, inAttesa: () => void, ripresa?: Ripresa) {
+  constructor(T: Viaggio, chiedi: Chiedi, rifiutata: (m: string) => void, inAttesa: () => void, ripresa?: Ripresa, scegli: Scegli = async () => false) {
     this.T = T;
     this.chiedi = chiedi;
     this.rifiutata = rifiutata;
     this.inAttesa = inAttesa;
+    this.scegli = scegli;
     if (ripresa) {
       this.noto = new Map(ripresa.noto);
       this.ids = new Map(ripresa.ids);
@@ -154,16 +159,42 @@ export class Sincro {
 
   private async spedisci(k: string, r: Riga) {
     const viaggio = `/api/trips/${this.T.id}`, corpo = JSON.stringify(r.corpo);
-    if (r.tabella === "trips") await this.chiedi(viaggio, "PUT", r.corpo);
+    if (r.tabella === "trips") await this.modifica(viaggio, k, r);
     else if (r.tabella === "segni") await this.chiedi(`${viaggio}/segni`, "PUT", r.corpo);
     else if (r.tabella === "copertina") await this.chiedi(`${viaggio}/copertina`, "PUT", new Blob([r.corpo.dati], { type: "text/plain" }));
     else if (r.tabella === "allegati") await this.chiedi(`/api/allegati/${r.id}`, "PATCH", r.corpo.biglietto ? { biglietto: Number(this.idServer("bookings", r.corpo.biglietto)) } : r.corpo);   // i file nuovi li manda main.ts
-    else if (this.noto.has(k)) await this.chiedi(`/api/${r.tabella}/${this.idServer(r.tabella, r.id)}`, "PUT", r.corpo);
+    else if (this.noto.has(k)) await this.modifica(`/api/${r.tabella}/${this.idServer(r.tabella, r.id)}`, k, r);
     else {
       const nuova = (await this.chiedi(`${viaggio}/${r.tabella}`, "POST", r.corpo, `${r.tabella}:${r.id}`)) as { id: number };
       this.ids.set(k, String(nuova.id));
     }
     this.noto.set(k, corpo);
+  }
+
+  // Con la riga vanno anche i valori di prima dei campi cambiati: il server lascia stare gli altri (server/src/unione.ts)
+  private async modifica(url: string, k: string, r: Riga) {
+    const noto = JSON.parse(this.noto.get(k) ?? "{}"), uguale = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+    let corpo = r.corpo, prima = Object.fromEntries(Object.keys(corpo).filter((c) => !uguale(corpo[c], noto[c])).map((c) => [c, noto[c] ?? null]));
+    for (;;) {
+      try {
+        await this.chiedi(url, "PUT", { ...corpo, prima });
+        this.forse.delete(k);
+        return;
+      } catch (e) {
+        const { stato, conflitti } = e as ErroreServer;
+        if (PER_ORA.includes(stato ?? 0)) this.forse.set(k, [...(this.forse.get(k) ?? []), corpo]);
+        if (stato !== 409 || !conflitti) throw e;
+        // Se quello che c'è adesso è una modifica mia di cui non avevo saputo la risposta, non c'è niente da chiedere
+        const mia = Object.entries(conflitti).every(([c, v]) => this.forse.get(k)?.some((f) => uguale(f[c] || null, v || null)));
+        if (mia || (await this.scegli(r, conflitti))) prima = { ...prima, ...conflitti };
+        else {   // vale la sua: mando il resto, e alla fine si ricarica il viaggio
+          this.rifiuti.push("Ho tenuto la modifica del tuo compagno");
+          corpo = { ...corpo, ...conflitti };
+          prima = Object.fromEntries(Object.entries(prima).filter(([c]) => !(c in conflitti)));
+          if (!Object.keys(prima).length) return;
+        }
+      }
+    }
   }
 
   private async togli(k: string) {

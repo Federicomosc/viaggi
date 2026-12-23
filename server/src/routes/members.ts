@@ -10,6 +10,7 @@
 import { Router } from "express";
 import { tutte, una, esegui } from "../db";
 import { puoTogliere } from "../permessi";
+import { nuovoCodice } from "../invito";
 
 export const membersRouter = Router();
 
@@ -38,5 +39,7 @@ membersRouter.delete("/members/:id", async (req, res) => {
   // Se ne vanno anche i suoi documenti privati: nessun altro potrebbe più vederli
   await esegui("DELETE FROM allegati WHERE trip_id = ? AND creato_da = ? AND privato", res.locals.viaggio.id, riga!.uid);
   await esegui("DELETE FROM members WHERE id = ?", Number(req.params.id));
+  // Chi è stato tolto ha ancora il link d'invito: si cambia, se no rientrerebbe da solo
+  if (riga!.uid !== res.locals.utente.uid) await esegui("UPDATE trips SET invito = ? WHERE id = ?", nuovoCodice(), res.locals.viaggio.id);
   res.status(204).end();
 });

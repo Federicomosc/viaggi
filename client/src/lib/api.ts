@@ -48,7 +48,7 @@ async function richiesta(url: string, metodo: string, corpo?: object | Blob, cod
   if (metodo === "GET") segnaArchivio(res);
   if (res.ok) return res;
   // .catch: se risponde Vercel invece del server (es. troppo lento) arriva una pagina, non un JSON
-  const messaggio = (await res.json().catch(() => null))?.error ?? "Qualcosa è andato storto. Riprova tra poco.";
+  const no = await res.json().catch(() => null), messaggio = no?.error ?? "Qualcosa è andato storto. Riprova tra poco.";
   if (res.status === 401 && token) {   // senza pass (rete assente) il 401 non vuol dire che devi uscire
     const altro = nuovo ? undefined : await passNuovo();
     if (altro) return richiesta(url, metodo, corpo, codice, altro);
@@ -57,7 +57,7 @@ async function richiesta(url: string, metodo: string, corpo?: object | Blob, cod
       await signOut(auth);
     }
   }
-  throw new ErroreServer(messaggio, res.status);
+  throw new ErroreServer(messaggio, res.status, no?.conflitti);
 }
 
 // Chiede o manda dei dati: chiedi("/api/trips"), chiedi("/api/stops/3", "PUT", {...}). Se va male lancia ErroreServer.

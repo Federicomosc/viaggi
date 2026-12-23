@@ -28,7 +28,7 @@ const comandi = [
   "ALTER TABLE bookings ADD CONSTRAINT bookings_type_check CHECK (type IN ('volo', 'hotel', 'treno', 'bus', 'auto', 'altro'))",
   ...["trips design TEXT", "trips budget NUMERIC(14,2)",
     "bookings numero TEXT", "bookings scalo TEXT", "bookings posto TEXT", "bookings note TEXT",
-    "bookings zona_partenza TEXT", "bookings zona_arrivo TEXT", "bookings lat DOUBLE PRECISION", "bookings lng DOUBLE PRECISION",
+    "bookings zona_partenza TEXT", "bookings zona_arrivo TEXT", "bookings lat DOUBLE PRECISION", "bookings lng DOUBLE PRECISION", "bookings locale TEXT",
     "stops lat DOUBLE PRECISION", "stops lng DOUBLE PRECISION", "stops design TEXT", "stops motivo TEXT",
     "stops visitata BOOLEAN NOT NULL DEFAULT FALSE",
     "spese pagata BOOLEAN NOT NULL DEFAULT TRUE",
@@ -38,6 +38,11 @@ const comandi = [
   // Due piani per lo stesso viaggio: un tipo di segno in più
   "ALTER TABLE segni DROP CONSTRAINT IF EXISTS segni_tipo_check",
   "ALTER TABLE segni ADD CONSTRAINT segni_tipo_check CHECK (tipo IN ('risolto', 'assegnato', 'libero', 'preferito', 'piano'))",
+  // Eliminare un biglietto non elimina più i suoi file: tornano nei Documenti
+  "ALTER TABLE allegati DROP CONSTRAINT IF EXISTS allegati_booking_id_fkey",
+  "ALTER TABLE allegati ADD CONSTRAINT allegati_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE SET NULL",
+  // Dopo le tabelle e le colonne, gli indici
+  ...schema.split(";").filter((c) => c.includes("CREATE INDEX IF NOT EXISTS")),
   // Kippu su invito: crea viaggi solo chi è entrato da un link. Chi è già in un viaggio lo è già
   "ALTER TABLE utenti ADD COLUMN IF NOT EXISTS ammesso BOOLEAN NOT NULL DEFAULT FALSE",
   "UPDATE utenti SET ammesso = TRUE WHERE NOT ammesso AND uid IN (SELECT uid FROM members)",

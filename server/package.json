@@ -4,8 +4,9 @@
   "scripts": {
     "dev": "tsx watch --env-file=.env src/index.ts",
     "test": "tsx --env-file-if-exists=.env --test src/*.test.ts",
-    "test:db": "tsx --env-file=.env --test src/*.dbtest.ts",
-    "aggiungi-tabelle": "tsx --env-file=.env src/aggiungi-tabelle.ts"
+    "test:db": "tsx strumenti/db-prova.mts memoria tsx --test --test-concurrency=1 src/*.dbtest.ts",
+    "aggiungi-tabelle": "tsx --env-file=.env src/aggiungi-tabelle.ts",
+    "dev:prova": "tsx --env-file=.env strumenti/db-prova.mts .db-prova tsx watch --env-file=.env src/index.ts"
   },
   "license": "ISC",
   "type": "commonjs",
@@ -15,6 +16,8 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-socket": "^0.3.5",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",

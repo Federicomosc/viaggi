@@ -8,8 +8,8 @@
 // =============================================================
 
 import { Router } from "express";
-import { tutte, una, rottaElimina, trovaViaggio } from "../db";
-import { parola, troppoLungo } from "../testo";
+import { aggiorna, tutte, una, rottaElimina, trovaViaggio } from "../db";
+import { dateStorte, parola, troppoLungo } from "../testo";
 import { coordinate } from "../posto";
 
 export const stopsRouter = Router();
@@ -26,7 +26,8 @@ function controllaTappa(dati: any, trip: { start: string; end: string } | undefi
   if (!trip) return "Viaggio non trovato";
   if (!dati.city || !dati.start || !dati.end) return "Città, arrivo e partenza sono obbligatori";
   const lungo = troppoLungo(dati, ["city"]);
-  if (lungo) return lungo;
+  const storte = dateStorte([dati.start, dati.end]);
+  if (lungo || storte) return lungo ?? storte;
   // Le date "AAAA-MM-GG" si confrontano come testo
   if (dati.end < dati.start) return "Non puoi ripartire prima di arrivare";
   if (dati.start < trip.start || dati.end > trip.end) return "La tappa deve stare dentro le date del viaggio";
@@ -35,7 +36,7 @@ function controllaTappa(dati: any, trip: { start: string; end: string } | undefi
 
 function valori(d: any) {
   const dove = coordinate(d.lat, d.lng);
-  return [d.city, d.start, d.end, dove?.lat ?? null, dove?.lng ?? null, parola(d.design), parola(d.motivo), d.visitata === true];
+  return { city: d.city, start: d.start, end: d.end, lat: dove?.lat ?? null, lng: dove?.lng ?? null, design: parola(d.design), motivo: parola(d.motivo), visitata: d.visitata === true };
 }
 
 // -------------------------------------------------------------
@@ -50,7 +51,7 @@ stopsRouter.post("/trips/:id/stops", async (req, res) => {
   }
   res.status(201).json(await una(
     `INSERT INTO stops (trip_id, city, start, "end", lat, lng, design, motivo, visitata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
-    tripId, ...valori(req.body)
+    tripId, ...Object.values(valori(req.body))
   ));
 });
 
@@ -61,10 +62,7 @@ stopsRouter.put("/stops/:id", async (req, res) => {
     res.status(400).json({ error });
     return;
   }
-  res.json(await una(
-    `UPDATE stops SET city = ?, start = ?, "end" = ?, lat = ?, lng = ?, design = ?, motivo = ?, visitata = ? WHERE id = ? RETURNING *`,
-    ...valori(req.body), Number(req.params.id)
-  ));
+  res.json(await aggiorna("stops", Number(req.params.id), valori(req.body), res.locals.cambiati));
 });
 
 // ELIMINA: una tappa dato il suo id

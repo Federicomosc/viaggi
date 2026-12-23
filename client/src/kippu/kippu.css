@@ -990,6 +990,7 @@ dialog .tripinfo small{font-size:.8rem}
  .dispatch.ora .deck:before,.dispatch.ora .deck:after{top:auto;bottom:-9px}
  .dispatch.ora .deck>header:before{inset:auto 9px 0 9px}
 }
+.scelta{width:100%;border-collapse:collapse;margin:14px 0}.scelta th,.scelta td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;vertical-align:top}.scelta thead th{font-size:.875rem;color:var(--muted)}
 /* Guida di una città */
 .reader .dbody{padding:0 0 calc(18px + env(safe-area-inset-bottom))}
 .reader .dhead{padding:10px 17px}

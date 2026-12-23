@@ -8,8 +8,8 @@
 
 import { Router } from "express";
 import { coordinate } from "../posto";
-import { troppoLungo } from "../testo";
-import { tutte, una, rottaElimina, trovaViaggio } from "../db";
+import { dateStorte, troppoLungo } from "../testo";
+import { aggiorna, tutte, una, rottaElimina, trovaViaggio } from "../db";
 
 export const activitiesRouter = Router();
 
@@ -31,7 +31,8 @@ activitiesRouter.get("/trips/:id/activities", async (req, res) => {
 function controllaAttivita(dati: any, trip: { start: string; end: string }) {
   if (!dati.title || !dati.date) return "Titolo e giorno sono obbligatori";
   const lungo = troppoLungo(dati, ["title", "place", "transfer", "booked", "transfer_after"]);
-  if (lungo) return lungo;
+  const storte = dateStorte([dati.date], [dati.time, dati.end_time]);
+  if (lungo || storte) return lungo ?? storte;
   if (dati.category && !CATEGORIES.includes(dati.category)) return "Categoria non valida";
   // "fino alle 10:30" ha senso solo se c'è anche l'ora d'inizio
   if (dati.end_time && !dati.time) return "Per l'ora di fine serve anche l'ora di inizio";
@@ -100,14 +101,10 @@ activitiesRouter.put("/activities/:id", async (req, res) => {
   }
 
   const dove = coordinate(req.body.lat, req.body.lng);
-  const activity = await una(
-    `UPDATE activities
-     SET date = ?, time = ?, end_time = ?, title = ?, place = ?, category = ?, transfer = ?, booked = ?, transfer_after = ?, lat = ?, lng = ?
-     WHERE id = ? RETURNING *`,
-    date, time || null, end_time || null, title, place || null, category || null,
-    transfer || null, booked || null, transfer_after || null, dove?.lat ?? null, dove?.lng ?? null, id
-  );
-  res.json(activity);
+  res.json(await aggiorna("activities", id, {
+    date, time: time || null, end_time: end_time || null, title, place: place || null, category: category || null,
+    transfer: transfer || null, booked: booked || null, transfer_after: transfer_after || null, lat: dove?.lat ?? null, lng: dove?.lng ?? null,
+  }, res.locals.cambiati));
 });
 
 // ELIMINA: un'attività dato il suo id

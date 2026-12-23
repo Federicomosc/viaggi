@@ -9,11 +9,11 @@
 // =============================================================
 
 import { Router, type Response } from "express";
-import { tutte, una, trovaViaggio } from "../db";
+import { aggiorna, tutte, una, trovaViaggio } from "../db";
 import { avvisaViaggio, quando } from "../notifiche";
 import { corpoFile } from "./allegati";
 import { leggiPrenotazioni, tipoAmmesso } from "../leggi";
-import { troppoLungo } from "../testo";
+import { dateStorte, troppoLungo } from "../testo";
 import { coordinate } from "../posto";
 
 const COSA: Record<string, string> = { volo: "il volo", hotel: "l'hotel", treno: "il treno", bus: "il bus", auto: "l'auto", altro: "la prenotazione" };
@@ -55,7 +55,9 @@ function fusoValido(z: unknown) {
 export function controllaPrenotazione(dati: any, trip: { start: string; end: string }) {
   if (!dati.type || !dati.title || !dati.date) return "Tipo, titolo e data sono obbligatori";
   const lungo = troppoLungo(dati, ["title", "code", "origin", "destination", "place", "origin_city", "destination_city", "baggage", "duration", "numero", "scalo", "posto"]);
-  if (lungo) return lungo;
+  const storte = dateStorte([dati.date, dati.end_date], [dati.depart_time, dati.arrive_time]);
+  if (lungo || storte) return lungo ?? storte;
+  if (dati.locale && String(dati.locale).length > 300) return "L'indirizzo per il taxi è troppo lungo: al massimo 300 caratteri";
   if (dati.note && String(dati.note).length > 1000) return "Le note sono troppo lunghe: al massimo 1000 caratteri";
   if ([dati.zona_partenza, dati.zona_arrivo].some((z) => z && !fusoValido(z))) return "Fuso orario non valido";
 
@@ -158,7 +160,7 @@ bookingsRouter.post("/trips/:id/bookings/leggi", corpoFile, async (req, res) => 
 // Le colonne che si salvano, e i loro valori presi dalla richiesta nello stesso ordine.
 // Tranne tipo, titolo e data sono facoltative: se sono vuote ("") salvo null
 const TESTI = ["type", "title", "date", "code", "origin", "destination", "depart_time", "arrive_time", "end_date", "place",
-  "origin_city", "destination_city", "baggage", "duration", "numero", "scalo", "posto", "note", "zona_partenza", "zona_arrivo"];
+  "origin_city", "destination_city", "baggage", "duration", "numero", "scalo", "posto", "note", "zona_partenza", "zona_arrivo", "locale"];
 const COLONNE = [...TESTI, "prenotato", "link", "lat", "lng"];
 function valori(dati: any) {
   const dove = coordinate(dati.lat, dati.lng);
@@ -222,10 +224,8 @@ bookingsRouter.put("/bookings/:id", async (req, res) => {
     return;
   }
 
-  const booking = await una(
-    `UPDATE bookings SET ${COLONNE.map((c) => `${c} = ?`).join(", ")} WHERE id = ? RETURNING *`,
-    ...valori(req.body), id
-  );
+  const nuovi = valori(req.body);
+  const booking = await aggiorna("bookings", id, Object.fromEntries(COLONNE.map((c, i) => [c, nuovi[i]])), res.locals.cambiati);
   // Cambiano giorno o ora: è importante (chi arriva in aeroporto all'ora vecchia?), avviso gli altri
   if (date !== vecchia.date || (depart_time || null) !== vecchia.depart_time) {
     await avvisaViaggio(vecchia.trip_id, res.locals.utente.uid,

@@ -17,9 +17,9 @@
 // =============================================================
 
 import { Router } from "express";
-import { tutte, una, esegui, trovaViaggio } from "../db";
+import { aggiorna, tutte, una, esegui, trovaViaggio } from "../db";
 import { nuovoCodice } from "../invito";
-import { parola, troppoLungo } from "../testo";
+import { dateStorte, parola, troppoLungo } from "../testo";
 import { corpoFile, leggiAllegati } from "./allegati";
 import { leggiSpese } from "./spese";
 import { leggiMembri } from "./members";
@@ -40,7 +40,8 @@ function checkTripData(name: string, start: string, end: string, code?: string):
     return "Nome e date sono obbligatori";
   }
   const lungo = troppoLungo({ name }, ["name"]);
-  if (lungo) return lungo;
+  const storte = dateStorte([start, end]);
+  if (lungo || storte) return lungo ?? storte;
 
   // La sigla è facoltativa, ma corta: deve stare nella testata
   if (code && code.length > 4) {
@@ -137,12 +138,12 @@ tripsRouter.put("/trips/:id", async (req, res) => {
     return;
   }
 
-  const budget = Number(req.body.budget);
-  const trip = await una(
-    // design e budget: chi non li manda (l'app vecchia) non li cancella
-    `UPDATE trips SET name = ?, start = ?, "end" = ?, code = ?, design = coalesce(?, design), budget = coalesce(?, budget) WHERE id = ? RETURNING *`,
-    name, start, end, code ? code.toUpperCase() : null, parola(req.body.design), budget > 0 && budget < 1e9 ? budget : null, id
-  );
+  const importo = Number(req.body.budget), budget = importo > 0 && importo < 1e9 ? importo : null, design = parola(req.body.design);
+  const trip = await aggiorna("trips", id, {
+    name, start, end, code: code ? code.toUpperCase() : null,
+    // chi non dice cosa ha cambiato (l'app vecchia) non li cancella; gli altri possono anche togliere il budget
+    ...(design ? { design } : {}), ...(budget || res.locals.cambiati ? { budget } : {}),
+  }, res.locals.cambiati);
 
   // Nessuna riga modificata = non esiste un viaggio con quell'id
   if (!trip) {
