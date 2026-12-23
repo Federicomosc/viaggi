@@ -46,7 +46,7 @@ const testi = (dove: string) => {
   for (const e of radice.querySelectorAll<HTMLElement>("*")) {
     const nodi = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent!.trim());
     if (!nodi.length || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true } as object) || (!modale && e.closest("dialog"))) continue;
-    if (e.closest("[aria-hidden=true],svg,.maplibregl-map,option") || (e.closest("#geo") && document.querySelector("#geo .globo"))) { conto.disegni++; continue; }   // figure, la mappa che dispone da sola i nomi, e i suoi crediti quando al suo posto c'è il globo
+    if (e.closest("svg,.maplibregl-map,option") || (e.closest("#geo") && document.querySelector("#geo .globo"))) { conto.disegni++; continue; }   // figure, la mappa che dispone da sola i nomi, e i suoi crediti quando al suo posto c'è il globo
     conto.testi++;
     const riquadri = nodi.flatMap((n) => { const r = document.createRange(); r.selectNodeContents(n); const riga = parseFloat(getComputedStyle(e).lineHeight); return [...r.getClientRects()].map((q) => { const t = Math.max(0, (q.height - riga) / 2 || 0); return new DOMRect(q.x, q.y + t, q.width, q.height - 2 * t); }); }).filter((r) => r.width > 1 && r.height > 1);
     if (!riquadri.length) continue;
@@ -114,6 +114,11 @@ for (const [w, h, testo, come] of [
         conti[nome] = r.conto;
       }
     };
+    if (testo > 1) {   // le voci della barra crescono quanto il resto, si toccano tutte e «Altro» resta raggiungibile (UI-08)
+      const voci = await page.locator(".tabs .navitem").evaluateAll((l) => l.map((v) => { const r = v.getBoundingClientRect(); return { px: parseFloat(getComputedStyle(v).fontSize), dentro: r.bottom <= innerHeight && r.height >= 44 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest(".navitem") === v }; }));
+      expect(voci).toHaveLength(5);
+      for (const v of voci) { expect(v.px).toBeGreaterThanOrEqual(12.64 * testo - 0.1); expect(v.dentro).toBe(true); }
+    }
     for (const [p, nome] of Object.entries(NOMI)) { await vai(page, p); await guarda(nome); }
     for (const [p, codice, nome] of FINESTRE) { await vai(page, p); await js(page, codice); await ferma(page); await expect(page.locator("dialog[open]"), nome).toBeVisible(); await guarda("finestra " + nome); }
     // La striscia senza rete e un «Annulla» insieme, sul Programma
