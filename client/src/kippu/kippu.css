@@ -1689,3 +1689,5 @@ dialog .row+.piani{margin:10px 0 12px}
  :is(.fieldCalendar,.dayTools,.dayband) :is(.periodButton,.turnDay),.maplayout .icon.icon{width:44px;height:44px}
  .grab.grab{height:30px}
 }
+/* le note tengono gli a capo */
+.righe{white-space:pre-line}

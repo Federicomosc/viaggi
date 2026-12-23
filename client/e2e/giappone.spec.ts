@@ -96,3 +96,20 @@ test("anche sul computer, dove non c'è Altro, si arriva alle emergenze", async 
   await voce.hover();
   expect(await voce.evaluate((e) => getComputedStyle(e, "::after").content)).toBe('"Emergenze"');
 });
+
+test("le note su più righe restano su più righe", async ({ page }) => {
+  const nota = "Arrivo 16:00–22:00\nTel. +81 6 0000 0000\nCancellazione gratuita";
+  const finto = await serverFinto(page);
+  Object.assign(finto.viaggio.bookings[1], { note: nota });
+  await page.goto("/trips/7/prenotazioni");
+  await page.locator(".tabs").waitFor();
+  await page.evaluate(() => (0, eval)("details(T.books.find((b) => b.type === 'hotel'))"));
+  expect(await page.locator("dialog .righe").innerText()).toBe(nota);
+  await page.locator('dialog [data-do^="editbook:"]').last().click();
+  const campo = page.locator('dialog textarea[name="note"]');
+  expect(await campo.inputValue()).toBe(nota);
+  // si cambia un'altra cosa: la nota non si tocca
+  await page.locator('dialog input[name="code"]').fill("NUOVO1");
+  await page.locator("#edit .redbtn").click();
+  await expect.poll(() => finto.arrivate.find((a) => a.url.endsWith("/bookings/21"))?.corpo.note).toBe(nota);
+});
