@@ -50,6 +50,20 @@ function daDecidere(id){
  if(!K.occupato()&&K.conflitti(T).some(c=>!rimandate.has(c.chiave)))void scegliVersione()
 }
 
+// ---- Un viaggio di cui si è persa la risposta: forse c'è già, forse no. Riprendere non ne crea due; volerne un altro uguale si può
+function creazioneUI(nome=''){
+ const c=K.creazione(),n=esc(c.vuole.name);
+ show('Un viaggio rimasto a metà',`<p>Non so se <b>${n}</b> è stato creato: la risposta non è arrivata. Se riprendi, non ne nascono due.</p><div class="formerr" role="alert"></div><div class="actions scelte">${btn('close','Decidi dopo','','btn subtle')}${btn('creaaltro:'+c.codice+':'+nome.replaceAll(':',' '),'Lascia stare e creane un altro','','btn subtle')}${btn('riprendicrea:'+c.codice,'Riprendi','','btn redbtn')}</div>`)
+}
+async function riprendiCreazione(codice){
+ const b=modal.querySelector('.redbtn');if(b)b.disabled=true;
+ try{apriNuovo(await K.riprendiCreazione(codice))}
+ catch(x){
+  if(x.creato){close();return toast(x.message+' Lo trovi nell’elenco dei viaggi.')}   // c'è: basta toccarlo
+  err(x.message);if(b)b.disabled=false
+ }
+}
+
 // ---- «Annulla»: una riga per ogni cosa tolta, sopra la barra. Un altro avviso non la copre, e per i biglietti resta anche se riapri l'app
 const PER_ANNULLARE=8000;
 let annulli=[],annullaTimer;

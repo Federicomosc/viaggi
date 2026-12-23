@@ -13,8 +13,10 @@ const { headers: [{ headers }] } = JSON.parse(readFileSync(new URL("../../vercel
 
 // quando: "prima" = la richiesta resta fuori dalla porta; "dopo" = il server ha già salvato, ma la risposta non esce
 type Barriera = { metodo: string; indirizzo: string; quando: "prima" | "dopo" };
-type Stato = { giu: boolean; pagina: boolean; versione: "a" | "b"; pieno: boolean; barriera?: Barriera; arrivate: string[] };
-const nuovo = (): Stato => ({ giu: false, pagina: false, versione: "a", pieno: false, arrivate: [] });
+// Una risposta che non viene da Kippu (l'hosting, il Wi-Fi di un albergo) o un guasto suo, per `volte` volte (vuoto = sempre)
+type Guasto = { metodo?: string; indirizzo: string; stato: number; tipo?: string; corpo?: string; volte?: number };
+type Stato = { guasto?: Guasto; codici: string[]; giu: boolean; pagina: boolean; versione: "a" | "b"; pieno: boolean; barriera?: Barriera; arrivate: string[] };
+const nuovo = (): Stato => ({ giu: false, pagina: false, versione: "a", pieno: false, arrivate: [], codici: [] });
 let stato = nuovo(), fermi: { vai: () => void; perdi: () => void }[] = [];
 const libera = (come: "vai" | "perdi") => { const f = fermi; fermi = []; delete stato.barriera; f.forEach((x) => x[come]()); };
 
@@ -44,15 +46,23 @@ app.post("/prova", express.json(), async (req, res) => {
   const c = req.body, r: Record<string, unknown> = {};
   if (c.daCapo) Object.assign(r, await daCapo());
   if (c.libera || c.perdi) libera(c.perdi ? "perdi" : "vai");
-  for (const k of ["giu", "pagina", "versione", "pieno", "barriera"] as const) if (k in c) Object.assign(stato, { [k]: c[k] });
+  for (const k of ["giu", "pagina", "versione", "pieno", "barriera", "guasto"] as const) if (k in c) Object.assign(stato, { [k]: c[k] });
   if (c.sql) r.righe = await tutte(c.sql, ...(c.valori ?? []));
-  res.json({ ...r, arrivate: stato.arrivate, fermi: fermi.length });
+  res.json({ ...r, arrivate: stato.arrivate, codici: stato.codici, fermi: fermi.length });
 });
 app.use((req, res, next) => {
   if (stato.giu) return void req.socket.destroy();
   if (stato.pagina && req.path.startsWith("/api/")) return void res.status(404).type("html").send("<h1>404: NOT_FOUND</h1>");
   if (req.path.startsWith("/api/") && req.method !== "GET") stato.arrivate.push(`${req.method} ${req.path}`);
-  const b = stato.barriera;
+  if (req.path === "/api/trips" && req.method === "POST") stato.codici.push(req.get("x-richiesta") ?? "");
+  const b = stato.barriera, g = stato.guasto;
+  if (g && (g.metodo ?? "GET") === req.method && new RegExp(g.indirizzo).test(req.path) && g.volte !== 0) {
+    if (g.volte) g.volte--;
+    const rispondi = () => (g.stato ? void res.status(g.stato).type(g.tipo ?? "json").send(g.corpo ?? "{}") : void req.socket.destroy());   // 0 = la rete cade, ogni volta che ci riprova
+    // con una barriera sullo stesso indirizzo arriva quando lo dice la prova
+    if (b && b.metodo === req.method && new RegExp(b.indirizzo).test(req.path)) return void fermi.push({ vai: rispondi, perdi: () => req.socket.destroy() });
+    return rispondi();
+  }
   if (!b || b.metodo !== req.method || !new RegExp(b.indirizzo).test(req.path)) return next();
   const perdi = () => req.socket.destroy();
   if (b.quando === "prima") return void fermi.push({ vai: next, perdi });

@@ -18,7 +18,7 @@ const risorse={css:'kippu.css',icons:'icons.js',atlas:'atlas.js',valigia:'valigi
 const esempio=JSON.parse(read('esempio.json'));
 const sandbox: any={
  console,assert,setTimeout:()=>0,clearTimeout(){},localStorage:{getItem:()=>null,setItem(){},removeItem(){}},salvati:()=>salvati.length,handlers,requestAnimationFrame(){},
- window:{KIPPU:{tempo,ammesso:()=>true,annullabili:()=>[],conflitti:()=>[],bozze:()=>[],statoDi:()=>({testo:'',quante:0}),mostraPiano(){},notificheAttive:()=>false,stato:{trips:[esempio],selected:'1',theme:'light'},io:{nome:'Federico',email:'prova@example.org',foto:null},risorse,salva(t: any){salvati.push(t)},scelto(){},async atlante(){},trattieni(){},occupato:()=>false},
+ window:{KIPPU:{tempo,ammesso:()=>true,annullabili: () => [], creazione: () => undefined,conflitti:()=>[],bozze:()=>[],statoDi:()=>({testo:'',quante:0}),mostraPiano(){},notificheAttive:()=>false,stato:{trips:[esempio],selected:'1',theme:'light'},io:{nome:'Federico',email:'prova@example.org',foto:null},risorse,salva(t: any){salvati.push(t)},scelto(){},async atlante(){},trattieni(){},occupato:()=>false},
   addEventListener(k: string,f: any){handlers["win"+k]=f},scrollTo(){},open(){const x={document:{write(){}},close(){},set location(f: any){this.testo=f},testo:null as any};schede.push(x);return x},innerWidth:390,innerHeight:844},
  document:{
   querySelectorAll(){return []},addEventListener(event: string,fn: any){handlers[event]=fn},

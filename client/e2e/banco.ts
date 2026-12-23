@@ -4,7 +4,7 @@ import { expect, test, type APIRequestContext, type BrowserContext, type Page } 
 type Dati = { viaggio: number; visita: number; treno: number; file: number[] };
 export let d: Dati;
 let req: APIRequestContext;
-export const banco = async (corpo: object) => (await (await req.post("/prova", { data: corpo })).json()) as { righe: Record<string, unknown>[]; arrivate: string[]; fermi: number };
+export const banco = async (corpo: object) => (await (await req.post("/prova", { data: corpo })).json()) as { righe: Record<string, unknown>[]; arrivate: string[]; codici: string[]; fermi: number };
 export const sql = async (q: string, ...valori: unknown[]) => (await banco({ sql: q, valori })).righe;
 export const visite = () => sql("SELECT title, time, place FROM activities ORDER BY id");
 // Ogni file di prove la chiama una volta: un banco nuovo per ogni prova

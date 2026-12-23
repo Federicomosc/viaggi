@@ -363,10 +363,12 @@ function posterize(image,print){
 // Chi è entrato senza un invito lo sa prima di compilare
 const SUINVITO='Per creare un viaggio devi prima entrare in quello di qualcuno: chiedi il suo link d’invito e aprilo qui, con questo account. Poi potrai crearne quanti ne vuoi.';
 const suInvito=()=>show('Kippu è su invito',`<p>${SUINVITO}</p><div class="actions">${btn('close','Ho capito','','btn ink')}</div>`);
+function apriNuovo(t){close();T=t;state.selected=T.id;spReset();mapMode='route';stopIndex=0;go('home');toast('Viaggio creato')}
 function tripForm(create=false,scheda='viaggio',nome='',bozza){
  const era={...T,...bozza};
  let design=create?'auto':era.design||'auto',picture=create?'':T.picture,image,loading=false;
  if(create&&!K.ammesso())return suInvito();
+ if(create&&K.creazione())return creazioneUI(nome);
  const {form:f,timbra,values}=modulo(create?'Nuovo viaggio':'Impostazioni',`${create?'':schedeImpostazioni(scheda)}<div class="scheda" data-scheda="viaggio"><article class="coupon locandina"><div id="previewArt"><span id="quadro"></span>${campo('Nome del viaggio','name',create?nome:era.name,'text','data-citta maxlength="40" placeholder="Dove si va?"',true)}</div>
  <div class="mezzi">${sotto('Partenza',campo('Partenza','start',create?oggiQui():era.start,'date','',true))}${sotto('Ritorno',campo('Ritorno','end',create?plus(oggiQui(),3):era.end,'date','',true))}</div><small id="durata"></small></article><b class="sp-tit">Copertina</b><div class="coverchoices"></div>
  <input id="artfile" type="file" accept="image/*" hidden><label id="printlab" hidden><input type="checkbox" id="print" checked> Effetto poster</label><small id="artnote"></small>${create?'</div>':`${T.piani?'<b class="sp-tit">Quale piano vuoi vedere?</b>'+barraPiani():''}<b class="sp-tit">Chi viene con te</b>
@@ -378,9 +380,11 @@ function tripForm(create=false,scheda='viaggio',nome='',bozza){
  if(v.end<v.start)return err('Il ritorno viene prima della partenza.','end');
  if(diff(v.start,v.end)>365)return err('Un viaggio può durare al massimo 366 giorni.','end');
  if(create){
-  const nuovo=await K.crea({name:v.name.trim(),start:v.start,end:v.end,design,picture:design==='own'?picture:''},era);
+  let nuovo;
+  try{nuovo=await K.crea({name:v.name.trim(),start:v.start,end:v.end,design,picture:design==='own'?picture:''},era)}
+  catch(x){if(x.creato)f.querySelector('.redbtn').textContent='Riprova ad aprire';throw x}
   timbra('Si parte!');
-  T=nuovo;state.selected=T.id;spReset();mapMode='route';stopIndex=0;go('home');toast('Viaggio creato');return
+  return apriNuovo(nuovo)
  }
  const fuori=[...T.stops,...T.activities,...(T.nascoste?[...T.nascoste.stops,...T.nascoste.activities]:[]),...T.books.concat(T.nascoste?.books||[]).map(b=>b.type==='hotel'?b:{nome:bookLabel(b),date:b.type==='flight'?plus(b.date,1):b.date,end:b.end>b.date?plus(b.end,-1):b.end})].filter(x=>(x.start||x.date)<v.start||(x.end||x.date)>v.end);
  if(fuori.length)return err('Restano fuori dalle nuove date: '+fuori.slice(0,4).map(x=>x.city||x.nome||x.name).join(', ')+(fuori.length>4?' e altri '+(fuori.length-4):'')+'. Prima spostali o toglili.','end');
@@ -2920,6 +2924,8 @@ async function fai(el){
  case 'pianoscelto':K.tieniPiano(T);annulli=[];return save('Hai scelto il piano');
  case 'trips':return show('I miei viaggi',state.trips.map(t=>row('selecttrip:'+t.id,dot(t.id===T.id?'Check':'Luggage','red'),t.name,range(t.start,t.end,true))+(t.id===T.id?barraPiani():'')).join('')+`<div class="actions">${T.id&&!T.piani?btn('piani','Crea un’alternativa','Route','btn subtle'):''}${btn('newtrip','Nuovo viaggio','Plus','btn ink')}</div>`);
  case 'selecttrip':return goTrip(id);
+ case 'riprendicrea':return riprendiCreazione(id);
+ case 'creaaltro':K.lasciaCreazione(id);return tripForm(true,'viaggio',x||'');
  case 'newtrip':return tripForm(true,'viaggio',id||'');
  case 'custom':return tripForm();
  case 'more':return show('Altri strumenti',menu([['go:money','Wallet','Spese'],['go:bag','Backpack','Valigia'],['go:docs','Files','Documenti'],['planpdf','Download','Scarica PDF'],['calendario','CalendarPlus','Calendario'],['passport','Stamp','Passaporto'],...(inGiappone()?[['emergenze','CircleAlert','Emergenze']]:[]),['settings','Settings','Impostazioni']]));
@@ -3099,3 +3105,4 @@ modal.addEventListener('input',segnaToccato);modal.addEventListener('change',seg
  K.aeroporti?.().then(a=>{AEROPORTI=a;rinfrescaOggi()}).catch(()=>{})
 }
 render();riprendiAnnulli();
+if(K.creazione()&&!modal.open)creazioneUI();

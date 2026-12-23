@@ -4,7 +4,7 @@ import { chromium, expect, test, type Page } from "@playwright/test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { arrivaLaB, banco, cambia, copie, d, daCapo, daInviare, entra, inAttesa, js, nuovaVisita, postino, riapri, scatole, sql, tuttoInviato, visite } from "./banco";
+import { arrivaLaB, banco, cambia, copie, d, daCapo, daInviare, entra, inAttesa, js, nuovaVisita, postino, riapri, scatole, sql, tuttoInviato, visite } from "./banco.ts";
 
 test.describe.configure({ mode: "default" });
 test.use({ viewport: { width: 390, height: 844 }, actionTimeout: 8_000 });
@@ -247,7 +247,9 @@ test("un'operazione un viaggio, due operazioni due viaggi: doppio tocco, rispost
   await crea.click();
   await risposta({ perdi: true });
   await js(page, "close()");
-  await compila("Atene");
+  await js(page, "tripForm(true)");
+  await page.locator('dialog [data-do^="creaaltro:"]').click();   // «Madrid» è rimasto incerto: si chiede, e qui se ne vuole un altro
+  await page.locator("dialog [name=name]").fill("Atene");
   await crea.click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect.poll(nomi).toEqual(["Parigi", "Londra", "Londra", "Berlino", "Madrid", "Atene"]);

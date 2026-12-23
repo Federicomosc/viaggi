@@ -10,7 +10,8 @@ import { ErroreServer } from "./lib/errore";
 import type { Impegno } from "./lib/calendario";
 import { daServer, prenotazione, type Viaggio } from "./lib/dati";
 import { mappa } from "./lib/mappa";
-import { riporta, Sincro, type Ripresa } from "./lib/sincro";
+import { completa, confermata, creazioni, finita, incerte, segna } from "./lib/creazione";
+import { riporta, Sincro, temporaneo, type Ripresa } from "./lib/sincro";
 import { scollegaNotifiche } from "./lib/scollega";
 import * as tempo from "./lib/tempo";
 import { riprendi, scorda, scordaTutto, tieni, viaggiSospesi } from "./lib/sospesi";
@@ -253,9 +254,8 @@ async function manda(T: Viaggio, file: File, dove: Record<string, string>) {
   return { id: String(a.id), name: a.nome, filename: a.nome, tipo: a.tipo, dimensione: a.dimensione, cat: a.categoria ?? undefined, priv: a.privato, mio: true, holder: "group" };
 }
 
-// Il viaggio che stai creando. Se riprovi dopo un errore (lo stesso modulo, o uno nuovo con gli stessi dati) il codice resta e non ne nascono due;
-// un altro viaggio ha un codice suo
-let daCreare: { codice: string; modulo: unknown; dati: string } | undefined;
+// Il viaggio che stai creando (lib/creazione.ts). Lo stesso modulo è la stessa operazione, un altro modulo un'altra; la foto resta solo qui, è troppo grande per il record
+let modulo: { chi: unknown; codice: string; foto: string } | undefined;
 const K: any = {
   stato,
   tempo,
@@ -279,7 +279,14 @@ const K: any = {
     await finito(T.id, sincro(T));
   },
   async apri(id: string) {
-    return metti(await leggi(id));
+    const T = metti(await leggi(id)), c = creazioni(mio).find((x) => x.id === id);
+    if (c) {   // è la prima volta che si apre dopo la creazione: ci va la copertina scelta, e il nome se l'avevi corretto
+      completa(T, c);
+      if (modulo?.codice === c.codice && modulo.foto) T.picture = modulo.foto;
+      finita(mio, c.codice);
+      K.salva(T);
+    }
+    return T;
   },
   scelto(id: string) {
     localStorage.setItem(ULTIMO, id);
@@ -297,18 +304,38 @@ const K: any = {
     await Promise.all([K.mappa().catch(() => {}), archiviaPezzi().catch(() => {})]);
     return !!(await K.datiInCopia(T));
   },
-  async crea(d: { name: string; start: string; end: string; design: string; picture: string }, modulo?: unknown) {
-    const viaggio = { name: d.name, start: d.start, end: d.end }, dati = JSON.stringify(viaggio);
-    if (!daCreare || (daCreare.modulo !== modulo && daCreare.dati !== dati)) daCreare = { codice: crypto.randomUUID(), modulo, dati };
-    const { id } = await chiedi<{ id: number }>("/api/trips", "POST", viaggio, daCreare.codice);
-    daCreare = undefined;
-    const T = await K.apri(String(id));
-    K.scelto(T.id);
-    void chiediFile("/api/trips").catch(() => {});   // la copia dell'elenco deve avere anche questo
-    Object.assign(T, viaggio, { design: d.design });   // il nome può essere stato corretto dopo una risposta persa
-    if (d.picture) T.picture = d.picture;
-    K.salva(T);
-    return T;
+  async crea(d: { name: string; start: string; end: string; design: string; picture: string }, chi?: unknown) {
+    if (!modulo || modulo.chi !== chi) modulo = { chi, codice: crypto.randomUUID(), foto: "" };
+    modulo.foto = d.picture;
+    segna(mio, modulo.codice, { name: d.name, start: d.start, end: d.end }, d.design);
+    return K.riprendiCreazione(modulo.codice);
+  },
+  creazione: () => incerte(mio).at(-1),   // una creazione di cui si è persa la risposta: kippu.js chiede che farne
+  lasciaCreazione: (codice: string) => finita(mio, codice),
+  // Finché non c'è l'id si rimanda la stessa richiesta; quando c'è, resta solo da aprirlo
+  async riprendiCreazione(codice: string): Promise<Viaggio> {
+    const c = creazioni(mio).find((x) => x.codice === codice)!;
+    let { id } = c;
+    if (!id) {
+      try {
+        id = String((await chiedi<{ id: number }>("/api/trips", "POST", c.vuole, codice)).id);
+      } catch (e) {
+        if (!temporaneo((e as ErroreServer).stato)) finita(mio, codice);   // un no è un no: non è nato niente
+        throw e;
+      }
+      confermata(mio, codice, id);
+      if (!stato.trips.some((t) => t.id === id)) stato.trips.push(inElenco({ id, name: c.vuole.name, start: c.vuole.start, end: c.vuole.end, design: c.design }));
+      void chiediFile("/api/trips").catch(() => {});   // la copia dell'elenco deve avere anche questo
+    }
+    try {
+      const T = await K.apri(id);
+      K.scelto(T.id);
+      return T;
+    } catch (e) {
+      K.aggiorna?.();   // nell'elenco c'è già
+      if ([403, 404].includes((e as ErroreServer).stato)) { finita(mio, codice); throw e; }
+      throw Object.assign(new ErroreServer("Viaggio creato. Non riesco ad aprirlo: controlla la rete.", (e as ErroreServer).stato), { creato: true });
+    }
   },
   async allega(T: Viaggio, b: any, file: File) {
     await sincro(T).salva();
@@ -472,6 +499,11 @@ async function avvia() {
   if (vecchio) for (const id of await viaggiSospesi(mio)) {
     const r = stato.trips.some((t) => t.id === id) ? undefined : await riprendi(mio, id);
     if (r) stato.trips.push(inElenco({ id, name: r.T.name, start: r.T.start, end: r.T.end, design: r.T.design, foto_v: r.T.fotoV }));
+  }
+  // Un viaggio creato e mai aperto: con l'elenco fresco si sa se c'è ancora, con la copia lo si aggiunge
+  for (const c of creazioni(mio)) if (c.id && !stato.trips.some((t) => t.id === c.id)) {
+    if (vecchio) stato.trips.push(inElenco({ ...c.vuole, id: c.id, design: c.design }));
+    else finita(mio, c.codice);
   }
   const primo = primoDaAprire(daInvito);
   await Promise.all([primo && K.apri(primo.id).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(citta), carica(valigia), carica(guida), carica(salvataggi)]);

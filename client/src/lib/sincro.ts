@@ -35,7 +35,7 @@ export type Avvisi = {
 
 // Non è un no: si riprova. Con i primi non parte niente, con gli altri è ferma solo quella riga
 const FERMI = [0, 401, 429, 503];
-const temporaneo = (s = 0) => FERMI.includes(s) || s === 408 || s === 425 || s >= 500;
+export const temporaneo = (s = 0) => FERMI.includes(s) || s === 408 || s === 425 || s >= 500;
 // Campi che hanno senso solo insieme: se due persone ne cambiano due diversi, si chiede
 const INSIEME: Record<string, string[]> = {
   trips: ["start", "end"], stops: ["start", "end"], activities: ["date", "time", "end_time"],
