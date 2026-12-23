@@ -89,3 +89,16 @@ test("E: treno saltato, due visite insieme a un altro giorno; gli acquisti resta
   expect(await js(page, "T.activities.map(a=>a.date).join()")).toBe("2027-07-17,2027-07-17");
   io.basta("E treno e due visite", 14);
 });
+
+test("quanti giorni mancano è lo stesso numero in Home, in Valigia e nell'elenco, anche la sera tardi e senza un volo d'andata", async ({ page }) => {
+  const f = await serverFinto(page), b = f.viaggio.bookings;
+  f.viaggio.bookings = [{ ...b.find((x) => x.type === "hotel")!, id: 30, type: "treno", title: "Shinkansen", date: "2027-07-18", end_date: "2027-07-18", depart_time: "10:00", arrive_time: "10:30", origin_city: "Osaka", destination_city: "Kyoto", zona_partenza: "Asia/Tokyo", zona_arrivo: "Asia/Tokyo" }] as never;
+  await page.clock.install({ time: new Date("2027-07-05T23:30:00+02:00") });   // in Giappone è già il 6
+  await page.goto("/trips/7/panoramica");
+  await expect(page.locator(".bagtag").first()).toHaveText(/Tra 10 giorni/i);
+  await page.goto("/trips/7/valigia");
+  await expect(page.locator(".vl-testo p")).toHaveText("Si parte tra 10 giorni");
+  await page.evaluate(() => (0, eval)("go('trips')"));
+  await expect(page.locator(".pr-conto > b")).toHaveText("10");
+  await expect(page.locator(".prossimo .bagtag")).toHaveText(/Tra 10 giorni/i);
+});

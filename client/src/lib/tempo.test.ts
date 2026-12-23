@@ -106,3 +106,10 @@ test("la mattina della partenza sei ancora a Milano, anche se la tappa comincia 
   assert.equal(fusoAlle(T, "2027-04-06", "05:00", aiuti), "Europe/Rome");
   assert.equal(doveSei(T, istante("2027-04-06", "23:55", TOKYO), aiuti).zona, TOKYO);
 });
+
+test("prima di partire vale il posto da cui si parte; se il primo mezzo è già laggiù, vale il telefono", () => {
+  const osaka = tappa("Osaka", "2027-04-04", "2027-04-08"), sera = alle("2027-03-01", "23:30", ROMA);
+  const volo = mezzo("flight", "Milano", ROMA, "2027-04-03", "11:15", "Osaka", TOKYO, "2027-04-04", "08:10"), treno = mezzo("train", "Osaka", TOKYO, "2027-04-06", "10:00", "Kyoto", TOKYO, "2027-04-06", "11:00");
+  assert.equal(doveSei(viaggio([osaka], [treno]), sera, aiuti).zona, ROMA);
+  assert.equal(doveSei(viaggio([osaka], [volo, treno]), sera, aiuti).certezza, "partenza");
+});

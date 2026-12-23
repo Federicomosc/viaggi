@@ -279,8 +279,8 @@ document.addEventListener('paste',e=>{
 // ---- La pagina con tutti i viaggi
 const METE=[['Islanda','Aurore, cascate e ghiaccio'],['Grecia','Isole bianche e mare'],['Marocco','Deserto e mercati'],['New York','Grattacieli e musei'],['Thailandia','Templi e spiagge'],['Dolomiti','Cime, laghi e rifugi'],['Giappone','Templi, neon e ciliegi']];
 function viaggiUI(){
- const oggi=oggiQui(),vivi=state.trips.filter(t=>t.end>=oggi).sort((a,b)=>a.start.localeCompare(b.start)),fatti=state.trips.filter(t=>t.end<oggi).sort((a,b)=>b.end.localeCompare(a.end)),[primo,...altri]=vivi;
- const nome=io().nome?.trim().split(' ')[0],manca=primo?diff(oggi,primo.start):0;
+ const vivi=state.trips.filter(t=>t.end>=oggiLi(t)).sort((a,b)=>a.start.localeCompare(b.start)),fatti=state.trips.filter(t=>t.end<oggiLi(t)).sort((a,b)=>b.end.localeCompare(a.end)),[primo,...altri]=vivi;
+ const nome=io().nome?.trim().split(' ')[0],manca=primo?diff(oggiLi(primo),primo.start):0;
  const copertina=t=>click('selecttrip:'+t.id,hero(t,true),'tripcover');
  let prossimo='';
  if(primo){

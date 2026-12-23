@@ -72,7 +72,9 @@ export function doveSei(T: Viaggio, ora: number, aiuti: Aiuti): Dove {
   if (scelta && !punti.some((p) => p.ms > scelta.quando && p.ms <= ora)) return { zona: scelta.zona, certezza: "scelta", luogo: qui?.luogo ?? "", inViaggio };
   if (inViaggio) return { zona: inViaggio.zone, certezza: "biglietto", luogo: inViaggio.a, inViaggio };
   if (qui) return { zona: qui.zona, certezza: qui.certezza, luogo: qui.luogo };
-  return tutti[0] ? { zona: tutti[0].b.zone, certezza: "partenza", luogo: tutti[0].b.a } : { zona: telefono, certezza: "telefono", luogo: "" };
+  // Il primo mezzo dice da dove si parte, a meno che non sia già laggiù: un treno Osaka–Kyoto dopo l'inizio della tappa di Osaka
+  const primo = tutti[0], laggiu = !!primo && punti[0].ms < primo.da && punti[0].zona === primo.b.zone;
+  return primo && !laggiu ? { zona: primo.b.zone, certezza: "partenza", luogo: primo.b.a } : { zona: telefono, certezza: "telefono", luogo: "" };
 }
 
 // Il fuso di un'ora scritta nel programma ("il 7 aprile alle 09:00"): quello del posto dove sei a quell'ora

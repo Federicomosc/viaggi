@@ -1849,7 +1849,7 @@ function moneyPage(){
  const giorni=[],senzaCambio=[...T.money,...T.saldi].filter(x=>!x.rate);for(let d=T.start;d<=T.end;d=plus(d,1))giorni.push(d);
  const filtrate=pagate.filter(x=>!spCat||x.cat===spCat),inViaggio=pagate.filter(x=>giorni.includes(quando(x)));
  // La media conta i giorni già passati, non quelli che devono ancora venire
- const ultimo=[inViaggio.map(x=>x.data).sort().at(-1)||'',during(),oggiQui()>T.end?T.end:''].sort().at(-1),passati=ultimo?diff(T.start,ultimo)+1:0;
+ const ultimo=[inViaggio.map(x=>x.data).sort().at(-1)||'',during(),oggiLi()>T.end?T.end:''].sort().at(-1),passati=ultimo?diff(T.start,ultimo)+1:0;
  const fatti=[inViaggio.length?['Al giorno',somma(inViaggio)/passati]:null,['Da pagare',resta],soli?null:io?['Hai anticipato',inVista(pagate.reduce((t,x)=>t+(pagato(x).find(p=>p[0]===0)?.[1]||0),0)/100)]:['A testa',fatto/presenti().length]].filter(Boolean);
  const pc=n=>limite?Math.max(0,Math.min(100,n/limite*100)):0;
  const conto=`<article class="coupon sp-conto"><div class="flytop"><span>${ico('Wallet',18)} ${io?'I tuoi conti':'I conti del viaggio'}</span><i>${range(T.start,T.end)}</i></div>

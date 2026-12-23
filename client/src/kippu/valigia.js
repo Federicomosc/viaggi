@@ -234,7 +234,7 @@ const mancanoDi=n=>{const ho=T.pack.map(x=>clean(x.name));return (PRONTI[n]?.[1]
 let listaV='',chiV='tutti';
 // Le cose ancora da rimettere in valigia, a viaggio finito
 const daRiportare=()=>T.pack.filter(x=>doveVa(x)!=='prima'&&!segnoV(x,'r')).length;
-const inRitorno=()=>oggiQui()>=T.start&&oggiQui()<=plus(T.end,1);
+const inRitorno=()=>{const oggi=oggiLi();return oggi>=T.start&&oggi<=plus(T.end,1)};
 const CONTROLLI=['Caricatori rimasti nelle prese','Cassaforte e comodini','Bagno e doccia','Peso della valigia'];
 const DISCONTROLLI=['cavo','passaporto','beauty','borsa'];
 const segnoR=n=>'val-r-'+slugV(n);   // i controlli prima di lasciare l'hotel, che hanno nomi fissi
@@ -278,12 +278,12 @@ function compitiV(lista,c){
 const fattoR=v=>!!(typeof v==='string'?T.resolved[segnoR(v)]:segnoV(v,'r'));
 function valigiaUI(){
  const c=conosco(),ritorno=inRitorno();
- if(!listaV||listaV==='ritorno'&&!ritorno)listaV=ritorno&&oggiQui()>=plus(T.end,-1)?'ritorno':'dentro';
+ if(!listaV||listaV==='ritorno'&&!ritorno)listaV=ritorno&&oggiLi()>=plus(T.end,-1)?'ritorno':'dentro';
  const mia=x=>chiV==='tutti'||x.who===+chiV||aTesta(x)&&chiV==='0';
  const tutte=T.pack.map(x=>({x,d:doveVa(x)})),oggetti=tutte.filter(o=>o.d!=='prima'),compiti=tutte.filter(o=>o.d==='prima').map(o=>o.x);
  const base=listaV==='ritorno'?[...oggetti.map(o=>o.x),...CONTROLLI]:(listaV==='prima'?compiti:oggetti.map(o=>o.x));
  const pronti=listaV==='ritorno'?base.filter(fattoR).length:base.filter(x=>pronta(x,c)).length,quota=base.length?pronti/base.length:0;
- const manca=diff(oggiQui(),T.start);
+ const manca=diff(oggiLi(),T.start);
  // Dalla valigia spuntano gli ultimi oggetti messi dentro
  const dentro=oggetti.filter(o=>listaV==='ritorno'?fattoR(o.x):pronta(o.x,c)).map(o=>regola(o.x.name)?.g||'borsa');
  const scena=`<section class="vl-scena">${artwork(T)}<div class="vl-testo"><h1>Valigia</h1><p>${manca>0?'Si parte tra '+manca+(manca===1?' giorno':' giorni'):ritorno?'In viaggio':'Viaggio concluso'}</p>${base.length?`<div class="vl-conto"><b>${pronti}</b><span>di ${base.length}<br>${listaV==='prima'?'fatte':listaV==='ritorno'?'a posto':'dentro'}</span></div>`:''}</div>${valigiaDisegnata(quota,[...new Set(dentro)].slice(-6))}</section>`;
