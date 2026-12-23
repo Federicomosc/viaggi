@@ -411,10 +411,11 @@
 <p>Kippu controlla ogni 10 secondi se un compagno ha cambiato il viaggio e aggiorna la pagina (una volta al minuto se il viaggio è finito). Se stai scrivendo o hai una finestra aperta, aspetta che tu abbia finito. Partono solo le righe cambiate, quindi due persone possono modificare cose diverse nello stesso momento. Se cambiate la stessa riga in due punti diversi, per esempio tu l'ora e lui il luogo, restano tutti e due. Se cambiate <b>lo stesso campo</b>, Kippu mostra le due versioni e chiede quale tenere. Se dici <b>Decidi dopo</b>, la scelta resta nella striscia in alto.</p>
 <h3>Senza rete</h3>
 <ul>
-<li><b>Leggere</b>: si apre la copia dell'ultima volta. Con la rete lenta la copia arriva dopo 4 secondi.</li>
+<li><b>Leggere</b>: si apre la copia dell'ultima volta. Con la rete lenta la copia arriva dopo 4 secondi. Se il telefono è pieno e la copia non si salva, la striscia in alto lo dice.</li>
 <li><b>Modificare</b>: <q>Sei offline: tengo le modifiche su questo dispositivo e le mando appena torna la rete.</q> Restano anche chiudendo l'app: ripartono alla prossima apertura. La striscia in alto dice quante sono.</li>
 <li><b>Prepararsi</b>: da Impostazioni → <b>Prepara per l'uso offline</b> vedi quali file ci sono e quali no, e con un tocco scarichi dati, titoli e mappa. Fallo prima di partire: il telefono può cancellare le copie se manca spazio.</li>
 <li><b>I biglietti</b>: i file allegati si scaricano da soli quando apri il viaggio, uno alla volta, così in stazione ci sono anche senza rete. Con il risparmio dati no.</li>
+<li><b>Quando esce una versione nuova</b>: Kippu non cambia mentre lo usi. Chiudilo del tutto e riaprilo: le copie e le modifiche in attesa restano.</li>
 <li><b>Niente doppioni</b>: se la rete cade a metà di un salvataggio, Kippu riprova e il server riconosce la riga già arrivata.</li>
 <li><b>Se il server dice di no</b> a una modifica, quello che avevi scritto non si perde: con <b>Correggi</b> si riapre il modulo.</li>
 <li><b>Se perdi il telefono</b>: su quello nuovo ritrovi tutto quello che era arrivato al gruppo. Le modifiche ancora da inviare erano solo sul telefono perso.</li>
@@ -519,8 +520,9 @@
 <tr><td><code>npm run dev</code></td><td>client e server</td><td>accende Kippu sul Mac (porte 5173 e 3001)</td></tr>
 <tr><td><code>npm run dev:telefono</code></td><td>client</td><td>la stessa cosa, raggiungibile dal telefono</td></tr>
 <tr><td><code>npm test</code></td><td>client e server</td><td>i test delle regole</td></tr>
-<tr><td><code>npm run test:browser</code></td><td>client</td><td>usa l'app in un browser vero, con dati finti</td></tr>
+<tr><td><code>npm run test:browser</code></td><td>client</td><td>usa l'app in un browser vero, con dati finti; una parte anche con il server vero</td></tr>
 <tr><td><code>npm run test:db</code></td><td>server</td><td>prova le regole del database su uno vuoto in memoria, che poi sparisce: quello vero non si tocca</td></tr>
+<tr><td><code>npm run prova:transizione</code></td><td>server</td><td>prova il passaggio dalla versione sul sito a questa, sempre in memoria</td></tr>
 <tr><td><code>npm run dev:prova</code></td><td>server</td><td>accende il server su un database di prova sul Mac, con un viaggio inventato</td></tr>
 <tr><td><code>npm run copia:sito</code></td><td>server</td><td>salva tutto il database del sito in <code>server/copie/</code> (contiene dati veri: resta sul Mac)</td></tr>
 <tr><td><code>npm run ripristina -- file</code></td><td>server</td><td>rimette una copia in un database vuoto</td></tr>
