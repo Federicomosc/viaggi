@@ -25,7 +25,7 @@ export const viaggioFinto = () => ({
   ],
 });
 
-export async function serverFinto(page: Page, opzioni: { fuori?: boolean } = {}) {
+export async function serverFinto(page: Page, opzioni: { fuori?: boolean; tema?: string } = {}) {
   const finto = {
     rete: true,                                                              // false = le modifiche non partono
     arrivate: [] as { metodo: string; url: string; corpo: Record<string, unknown>; codice?: string }[],
@@ -44,7 +44,7 @@ export async function serverFinto(page: Page, opzioni: { fuori?: boolean } = {})
       if (url.endsWith("/activities")) finto.viaggio.activities.push({ ...corpo, id });
       return r.fulfill({ status: 201, json: { id } });
     }
-    if (url === "/api/me") return r.fulfill({ json: { nome: "Ada", cognome: "Prova", email: "ada@test.it", tema: "chiaro" } });
+    if (url === "/api/me") return r.fulfill({ json: { nome: "Ada", cognome: "Prova", email: "ada@test.it", tema: opzioni.tema ?? "chiaro" } });
     if (url === "/api/trips") return r.fulfill({ json: [finto.viaggio.trip] });
     if (url.endsWith("/tutto")) return r.fulfill({ json: finto.viaggio });
     if (url.endsWith("/cambiato")) return r.fulfill({ json: { cambiato: "1", tu: true, nome: "Ada" } });

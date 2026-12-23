@@ -1395,7 +1395,7 @@ html{overscroll-behavior-y:contain;scroll-behavior:auto}
 #valigia{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}#valigia h2{font:400 1.12rem/1.2 Kippu;letter-spacing:-.04em;margin:0;display:flex;align-items:center;gap:9px}
 .dis{stroke:#15263b;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;overflow:visible}.vl-vola{position:fixed;z-index:60;pointer-events:none}
 .vl-dis{position:relative;display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:12px;background:#fffefa}.vl-dis .dis{width:36px;height:36px}
-.vl-scena{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;min-height:264px;color:#fff;margin-top:12px}.vl-scena>.painting{z-index:-2}.vl-scena:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#101a2bd9,#101a2b70 46%,transparent 78%),linear-gradient(0deg,#101a2b80,transparent 45%)}
+.vl-scena{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;min-height:264px;color:#fff;margin-top:12px}.vl-scena>.painting{z-index:-2}.vl-scena:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#101a2be6,#101a2ba6 50%,transparent 82%),linear-gradient(0deg,#101a2b80,transparent 45%)}
 .vl-testo{padding:26px 26px 22px;display:flex;flex-direction:column;min-height:264px}.vl-testo h1{font:400 clamp(1.9rem,4vw,2.7rem)/1 Kippu;letter-spacing:-.05em;color:#fff;margin:0}.vl-testo p{margin:9px 0 0;color:#fff;font:400 .88rem Code}
 .vl-conto{margin-top:auto;display:flex;align-items:flex-end;gap:10px}.vl-conto b{font:400 4.1rem/.82 Kippu;letter-spacing:-.07em}.vl-conto span{font-weight:600;line-height:1.25;font-size:.95rem}
 .vl-bagaglio{position:absolute;right:clamp(10px,6vw,90px);bottom:9px;width:clamp(178px,25vw,238px);transform-origin:50% 100%;filter:drop-shadow(0 9px 9px #0008)}.vl-bagaglio>svg{display:block;width:100%}
@@ -1667,3 +1667,25 @@ html{overscroll-behavior-y:contain;scroll-behavior:auto}
 .piani>div .current{background:var(--ink);color:var(--page)}
 .tripswitch span{max-width:28vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 dialog .row+.piani{margin:10px 0 12px}
+
+/* ---- Leggere e toccare (misurato da e2e/misure.spec.ts) */
+.redbtn{background:#d6371a;color:#fff}.redbtn:hover{background:#c33014}
+:is(button,a,input,select,textarea,summary):focus-visible{outline-color:var(--accentText)}
+.modebar button:not(.current){color:#5b5953}[data-theme=dark] .modebar button:not(.current){color:var(--muted)}
+/* Il bordo dice dove si scrive: 3:1 con lo sfondo */
+.dbody :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea),.prenota .coupon :is(input:not([type=checkbox]),select){border-color:#8a857b}
+.prenota .scuro input:not([type=checkbox]){border-color:#ffffff99}
+/* Titoli in Kippu: meno stretti, e le parole staccate */
+:is(.pagehead h1,.plantitle h1,.walletTitle h1,.passhead h2,.dhead h2,.drawerTitle h2,.dayband h2,.innwords b,.dispatch .deck>header>b,.passinside b,#valigia h2){letter-spacing:-.02em;word-spacing:.12em}
+/* 44 px da toccare: i campi crescono, i pulsanti hanno intorno un bordo che non si vede. :where non batte le regole di sopra */
+:where(.icon,.textbtn,.btn,.typeTab,.daychip,.bookstate,.copyref,.stubcopy,.companions,.fusi,.mapDay,.modebar button){position:relative}
+:is(.icon,.textbtn,.btn,.typeTab,.daychip,.bookstate,.copyref,.stubcopy,.companions,.fusi,.mapDay,.modebar button)::before{content:'';position:absolute;inset:-6px 0}
+.icon.icon.icon::before{inset:-6px}
+.daychip.daychip{min-height:44px}
+.id-fonte a{padding-block:13px;margin-block:-13px}
+.fieldCalendar .mutedday{color:#74716a}
+@media(max-width:860px){
+ .prenota .coupon input:not([type=checkbox]),.altro>button,.id-schede.id-schede button,.id-tipi.id-tipi button,.lg-altri.lg-altri button{min-height:44px}
+ :is(.fieldCalendar,.dayTools,.dayband) :is(.periodButton,.turnDay),.maplayout .icon.icon{width:44px;height:44px}
+ .grab.grab{height:30px}
+}
