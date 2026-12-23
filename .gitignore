@@ -9,4 +9,6 @@ firebase-chiave.json
 # Dati veri dei viaggi: il progetto su GitHub è pubblico, questi restano solo sul Mac
 doc/prenotazioni.md
 server/copia-*.json
+server/copie/
+server/.db-prova/
 server/*.mjs

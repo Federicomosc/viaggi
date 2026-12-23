@@ -134,7 +134,7 @@ export async function leggiPrenotazioni(tipo: string, dati: Buffer, viaggio: { s
     documento,
     { type: "text", text: `Il viaggio va dal ${viaggio.start} al ${viaggio.end}.` },
   ], FORMA);
-  return letto && pulisci(letto);
+  return letto ? pulisci(letto) : null;
 }
 
 // -------------------------------------------------------------
@@ -202,5 +202,5 @@ export async function leggiPosti(video: Video, tappe: string[]) {
     ...(video.descrizione ? [{ type: "text", text: `<descrizione>\n${video.descrizione}\n</descrizione>` }] : []),
     ...(tappe.length ? [{ type: "text", text: `Il viaggio passa da: ${tappe.join(", ")}. Serve solo a capire la città quando è dubbia.` }] : []),
   ], FORMA_POSTI);
-  return letto && pulisciPosti(letto);
+  return letto ? pulisciPosti(letto) : null;
 }

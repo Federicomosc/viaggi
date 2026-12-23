@@ -1,14 +1,18 @@
 // La versione finale (compilata, con l'archivista acceso) e un server finto che può sparire, restare muto o rifiutare il pass
 import { defineConfig } from "vite";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { viaggioFinto } from "./finto.ts";
 
 const quiDi = (f: string) => fileURLToPath(new URL(f, import.meta.url));
+// Le stesse intestazioni di quella online: se bloccano qualcosa, si vede qui
+const { headers: [{ headers }] } = JSON.parse(readFileSync(quiDi("../../vercel.json"), "utf8"));
 let stato = { modo: "su", viaggio: viaggioFinto(), arrivate: [] as object[], chieste: [] as string[] };
 
 export default defineConfig({
   cacheDir: "node_modules/.vite-prove-finale",
   build: { outDir: quiDi("../test-results/finale"), emptyOutDir: true },
+  preview: { headers: Object.fromEntries(headers.map((h: { key: string; value: string }) => [h.key, h.value])) },
   plugins: [{
     name: "prova-finale",
     enforce: "pre",

@@ -2,7 +2,8 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
-import type { AddressInfo, Server } from "node:net";
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { esegui, una } from "./db";
 import { controllaViaggio } from "./viaggio";
 import { unisciModifiche } from "./unione";

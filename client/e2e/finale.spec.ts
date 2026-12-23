@@ -72,3 +72,17 @@ test("sessione chiusa da un altro telefono: si esce e le copie spariscono", asyn
   await expect(page.locator(".accesso")).toBeVisible();
   expect(await copie(page)).toEqual([]);
 });
+
+test("le intestazioni di sicurezza non bloccano niente: mappa, foto e PDF", async ({ page }) => {
+  const bloccati: string[] = [];
+  page.on("console", (m) => { if (/Content Security Policy/.test(m.text())) bloccati.push(m.text()); });
+  const risposta = await page.goto("/trips/7/panoramica");
+  expect(risposta!.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
+  await page.locator('.tabs [data-do="go:map"]').click();
+  await expect(page.locator("#geo canvas")).toBeVisible();
+  await page.locator('.tabs [data-do="more"]').click();
+  const [foglio] = await Promise.all([page.waitForEvent("popup"), page.locator('dialog [data-do="planpdf"]').click().then(() => page.locator('dialog [data-do="planpdf:senza"]').click())]);
+  await expect(foglio.locator("body")).toContainText("Giappone di prova");
+  await expect(foglio.locator(".pd")).toHaveCSS("font-family", /DM|Arial/);
+  expect(bloccati).toEqual([]);
+});
