@@ -24,7 +24,7 @@ Tutti e dodici sono stati **riprodotti**. Nessuno è «non riprodotto».
 | **Q09** Notifiche «disattivate» | Lo diceva anche se server e telefono avevano fallito; con il server muto non si usciva. 2 prove fallite | Lo dice solo con una conferma; altrimenti spiega che è incerto e lascia riprovare. Si esce comunque | `client/src/lib/scollega.ts:25`, `client/src/accesso.ts:33` | «Q09…» (2) | Una notifica vera non è mai stata mandata |
 | **Q10** Ripristino | Partiva anche su un database con utenti o altre tabelle, e accettava un archivio vuoto. 3 prove fallite | Controlla prima l'archivio e la destinazione; se c'è qualcosa di Kippu si rifiuta; se cade a metà non resta niente | `server/src/copia.ts:32` | «Q10…» (3) | Provato in memoria, non su Neon |
 | **Q11** Controlli grafici | A 320 px e 200% uscivano dallo schermo o si tagliavano 35 cose; fino a 36 segnalazioni di comandi sotto i 44 px, che il vecchio controllo non dava; il test del movimento ridotto passava anche senza osservare niente | Tutto dentro lo schermo; 44 px pieni; un gesto osservato. Vedi la parte 3 | `client/src/kippu/kippu.css:1766` in poi, `client/e2e/grafica.spec.ts` | `grafica.spec.ts` (16) | Ingrandimenti di sistema di iPhone e Android, VoiceOver e TalkBack: **non provati** |
-| **Q12** Fluidità | «54 ms» era il solo lavoro del tocco, non l'apertura; nessuno scorrimento era misurato fuori dal Programma | Nomi giusti, scorrimenti veri con dito sintetico, campioni salvati. Vedi la parte 4 | `client/strumenti/confronto.ts`, `client/strumenti/passaggio.mts`, `.github/workflows/controlli.yml` | parte 4: **misura completa ancora da allegare** | Un dito vero su un telefono vero: **non provato**. I controlli su GitHub non sono mai girati |
+| **Q12** Fluidità | «54 ms» era il solo lavoro del tocco, non l'apertura; nessuno scorrimento era misurato fuori dal Programma | Nomi giusti, scorrimenti veri con dito sintetico, campioni salvati. Vedi la parte 4 | `client/strumenti/confronto.ts`, `client/strumenti/passaggio.mts`, `.github/workflows/controlli.yml` | parte 4: due viaggi, 20 ripetizioni a turno | Un dito vero su un telefono vero: **non provato**. I controlli su GitHub non sono mai girati |
 
 **Trovati lungo la strada**, e corretti: Chrome teneva nella propria memoria un errore estraneo e lo ripeteva a guasto finito; un file mancante a cui l'hosting risponde con la pagina iniziale finiva fra i pezzi dell'app; un telefono già pieno all'avvio dava «manca la rete» invece di «spazio insufficiente».
 
@@ -93,17 +93,80 @@ L'aspetto col testo normale è stato confrontato con 39 foto prima e dopo a 320,
 
 ## 4. Fluidità (Q12)
 
-**Stato: strumento pronto, misura completa non ancora disponibile.** Quella con 4 riscaldamenti e 20 ripetizioni, sul viaggio piccolo e su quello grande, era in corso quando è stato preparato questo documento. Finché non è allegata, **la fluidità di questa versione è NV**.
+**Risultato: la versione nuova è veloce come quella dello ZIP precedente**, e in nessuno scorrimento misurato c'è un fotogramma oltre 50 ms o un salto visibile.
 
-**I nomi.** `calcolo` ora è `lavoroSincrono`: quanto dura il JavaScript del tocco. `primo` è `rispostaApprossimata`: due fotogrammi dopo il tocco, una stima di quando si vede qualcosa. `fine` è `tuttoFermo`. Il conto è lo stesso, quindi i file vecchi si confrontano ancora (`nomiStorici`). **54 ms non era l'apertura dei Biglietti**: era il solo lavoro sincrono. Fino a tutto fermo erano 356 ms, sul viaggio grande e col processore rallentato 4 volte.
+Le due build (`dbdd7f5` e `cf7f21e`) nello stesso Chrome, a turno: 4 giri di riscaldamento e 20 misurati, processore rallentato 4 volte, service worker spento per tutte e due. I numeri sono mediana / 95° percentile / massimo, in millisecondi. Con 20 ripetizioni il 95° percentile è quasi il massimo: va letto come tale.
 
-**Gli scorrimenti.** Dito sintetico, andata e ritorno, su Biglietti a schede e a elenco, Programma, elenco dei luoghi della Mappa, e la mappa trascinata. Si registrano distanza percorsa, righe attraversate, fotogrammi lenti, blocchi, immagini arrivate, ritorno al punto di partenza, cambi di altezza e salti visibili. Se niente si muove la misura è invalida e il comando esce con errore: è successo davvero con la mappa, in una prova breve, ed è stato corretto.
+**I nomi.** `calcolo` ora è `lavoroSincrono`: quanto dura il JavaScript del tocco. `primo` è `rispostaApprossimata`: due fotogrammi dopo il tocco, una stima di quando si vede qualcosa. `fine` è `tuttoFermo`. Il conto è lo stesso, quindi i file vecchi si confrontano ancora (`nomiStorici`). **54 ms non era l'apertura dei Biglietti**: era il solo lavoro sincrono. Fino a tutto fermo erano 356 ms allora, 364 in questa sessione.
 
-**Prova breve, 2 ripetizioni: dice che lo strumento funziona, non quanto è veloce l'app.** Viaggio grande: 2400 px veri nei Biglietti (7 schede, 21 righe di elenco), 1141 nel Programma, circa 700 nell'elenco dei luoghi, 255 trascinando la mappa. Nessun salto visibile, nessun fotogramma oltre 50 ms.
+**Viaggio grande** (90 giorni, 250 prenotazioni, 1000 attività)
 
-**Un dubbio sui dati vecchi.** Il server usato per la prova breve all'inizio non serviva bene i file della mappa, che restava chiusa. Lo stesso programma può essere stato usato per le misure storiche di «Agenda → Mappa» e «Mappa → Agenda»: quelle due righe non vanno considerate affidabili. Ora lo strumento si ferma se la mappa non si apre.
+| Gesto | Lavoro sincrono, prima | ora | Risposta approssimata, prima | ora | Tutto fermo, prima | ora |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Home → Programma | 20 / 23 / 24 | 19 / 23 / 24 | 45 / 49 / 50 | 47 / 52 / 53 | 328 / 342 / 344 | 328 / 338 / 352 |
+| apre un'attività del giorno | 10 / 12 / 13 | 11 / 12 / 12 | 31 / 32 / 36 | 31 / 32 / 32 | 266 / 275 / 278 | 267 / 280 / 283 |
+| cambia giorno | 20 / 22 / 22 | 20 / 23 / 29 | 47 / 48 / 49 | 47 / 48 / 48 | 256 / 261 / 262 | 251 / 257 / 270 |
+| Mese → Settimana | 4 / 6 / 6 | 4 / 5 / 5 | 31 / 32 / 35 | 31 / 32 / 33 | 232 / 234 / 245 | 231 / 240 / 242 |
+| settimana successiva | 17 / 19 / 19 | 17 / 19 / 20 | 47 / 48 / 48 | 47 / 48 / 48 | 249 / 255 / 259 | 248 / 260 / 260 |
+| Agenda → Mappa | 14 / 17 / 17 | 14 / 17 / 18 | 46 / 51 / 53 | 48 / 55 / 68 | 314 / 315 / 316 | 313 / 315 / 315 |
+| Mappa → Agenda | 22 / 25 / 25 | 23 / 27 / 27 | 47 / 48 / 50 | 47 / 49 / 51 | 339 / 355 / 356 | 338 / 354 / 356 |
+| Programma → Biglietti | 48 / 54 / 59 | 49 / 56 / 59 | 79 / 85 / 97 | 80 / 84 / 99 | 365 / 375 / 376 | 364 / 374 / 375 |
+| filtro nei Biglietti | 0 / 1 / 1 | 1 / 1 / 1 | 31 / 32 / 33 | 31 / 32 / 33 | 46 / 48 / 49 | 47 / 48 / 49 |
+| Biglietti → Home | 26 / 28 / 29 | 27 / 30 / 30 | 47 / 49 / 49 | 48 / 50 / 63 | 338 / 340 / 342 | 337 / 339 / 340 |
 
-**Nessuna ottimizzazione** è stata fatta sulla base di questi numeri.
+Blocchi oltre 50 ms durante tutti i tocchi: 8 prima, 5 ora. Oltre 100 ms: nessuno. Tempo bloccato in tutto: 420 ms prima, 274 ora.
+
+**Viaggio normale**
+
+| Gesto | Lavoro sincrono, prima | ora | Risposta approssimata, prima | ora | Tutto fermo, prima | ora |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Home → Programma | 11 / 14 / 15 | 11 / 13 / 14 | 30 / 44 / 46 | 31 / 43 / 44 | 315 / 326 / 328 | 315 / 338 / 341 |
+| apre un'attività del giorno | 6 / 8 / 8 | 6 / 8 / 8 | 32 / 33 / 34 | 31 / 32 / 32 | 267 / 280 / 280 | 268 / 275 / 280 |
+| cambia giorno | 11 / 14 / 14 | 12 / 14 / 17 | 31 / 36 / 47 | 31 / 47 / 48 | 246 / 253 / 253 | 247 / 262 / 264 |
+| Mese → Settimana | 3 / 4 / 4 | 3 / 4 / 4 | 31 / 32 / 32 | 31 / 32 / 32 | 237 / 246 / 246 | 239 / 246 / 246 |
+| settimana successiva | 9 / 10 / 10 | 9 / 10 / 11 | 31 / 32 / 32 | 31 / 32 / 34 | 248 / 259 / 259 | 243 / 252 / 254 |
+| Agenda → Mappa | 8 / 9 / 9 | 8 / 9 / 9 | 38 / 44 / 46 | 38 / 42 / 45 | 314 / 330 / 331 | 308 / 322 / 331 |
+| Mappa → Agenda | 14 / 16 / 17 | 14 / 16 / 17 | 47 / 49 / 63 | 47 / 62 / 62 | 319 / 346 / 346 | 330 / 346 / 346 |
+| Programma → Biglietti | 13 / 14 / 14 | 12 / 13 / 14 | 31 / 32 / 33 | 32 / 38 / 46 | 328 / 337 / 337 | 328 / 341 / 341 |
+| filtro nei Biglietti | 0 / 1 / 1 | 0 / 1 / 1 | 31 / 34 / 35 | 31 / 32 / 32 | 47 / 48 / 48 | 47 / 48 / 49 |
+| Biglietti → Home | 13 / 14 / 15 | 13 / 14 / 15 | 32 / 47 / 48 | 32 / 47 / 47 | 313 / 335 / 349 | 318 / 345 / 347 |
+
+Nessun blocco oltre 50 ms, né prima né ora.
+
+**Scorrimenti**, con dito sintetico, andata e ritorno. Viaggio grande:
+
+| Dove | Pixel percorsi | Righe | Fotogrammi lenti (oltre 20 ms), prima | ora | Fotogramma più lungo, ms, prima | ora |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Biglietti, schede | 2407 | 7 | 0,9% | 0,6% | 24 | 25 |
+| Biglietti, elenco | 2407 | 21 | 0,6% | 0,3% | 23 | 25 |
+| Programma | 1141 | 4 | 0,7% | 1,2% | 24 | 29 |
+| Mappa, elenco dei luoghi | 698 | 5 | 2% | 1,5% | 26 | 27 |
+| Mappa, trascinata | 255 | – | 1,2% | 1,5% | 33 | 33 |
+
+Viaggio normale:
+
+| Dove | Pixel percorsi | Righe | Fotogrammi lenti (oltre 20 ms), prima | ora | Fotogramma più lungo, ms, prima | ora |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Biglietti, schede | 2407 | 7 | 0,3% | 0,4% | 24 | 24 |
+| Biglietti, elenco | 2407 | 21 | 0,2% | 0,3% | 23 | 25 |
+| Programma | 475 | – | 1,5% | 1,5% | 25 | 25 |
+| Mappa, elenco dei luoghi | non misurato: in questo viaggio c'è troppo poco da scorrere | | | | | |
+| Mappa, trascinata | 255 | – | 2,7% | 2% | 31 | 31 |
+
+Se niente si muove la misura è invalida e il comando esce con errore. I Biglietti cambiano altezza da 2 a 20 volte mentre si scorre, perché le righe lontane hanno un'altezza stimata: nessuno di quei cambi sposta una riga già visibile.
+
+**Il ritorno al punto di partenza.** Nel viaggio grande, qualche volta dopo l'andata e il ritorno la pagina si ferma da 11 a 52 px sotto l'inizio. Nella misura principale succede solo alla versione nuova (5 volte su 20 nell'elenco dei Biglietti e nel Programma, 2 nelle schede, 0 per la vecchia), quindi è stato controllato a parte, con 16 ripetizioni per posto e le due versioni anche scambiate:
+
+| Oltre 10 px dall'inizio | Versione precedente | Versione nuova |
+| --- | ---: | ---: |
+| Nell'ordine della misura | 2 su 48 | 0 su 48 |
+| Scambiate di posto | 14 su 48 | 7 su 48 |
+
+Lo fanno tutte e due, e cambia da una sessione all'altra: **non è un peggioramento della versione nuova**. Non è un ritardo di lettura: 400 ms dopo la posizione è la stessa. Il sospetto è il dito sintetico, che a 3000 px al secondo si alza prima della fine, ma **la causa non è dimostrata**. Da guardare con un dito vero.
+
+**Un dubbio sui dati vecchi.** Il server usato all'inizio per la prova breve non serviva bene i file della mappa, che restava chiusa. Lo stesso programma può essere stato usato per le misure storiche di «Agenda → Mappa» e «Mappa → Agenda»: valgono solo le due righe qui sopra. Ora lo strumento si ferma se la mappa non si apre.
+
+**Nessuna ottimizzazione** è stata fatta: i numeri non ne indicano una. Dati completi in `prestazioni/mirate-*.json`, campioni compresi. È un **laboratorio**: non dice niente di un telefono vero, della batteria o dell'uso sul campo.
 
 ## 5. Decisione sul rilascio
 

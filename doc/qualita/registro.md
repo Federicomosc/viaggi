@@ -151,7 +151,7 @@ Sono percorsi automatici: dicono quante azioni servono, non se una persona le tr
 
 ## 5. Prestazioni
 
-La misura nuova, con gli scorrimenti, è **da allegare**: [correzioni-mirate.md, parte 4](correzioni-mirate.md). Il confronto con la versione sul sito è in [verifica-finale.md, parte 5](verifica-finale.md). Il peggioramento del Programma segnalato prima è stato spiegato e tolto.
+Il confronto valido, con gli scorrimenti, è in [correzioni-mirate.md, parte 4](correzioni-mirate.md): veloce come prima. Il confronto con la versione sul sito è in [verifica-finale.md, parte 5](verifica-finale.md). Il peggioramento del Programma segnalato prima è stato spiegato e tolto.
 
 Dalle misure precedenti (`prestazioni/prima-*.json`, `dopo-*.json`), non rifatte:
 
@@ -193,7 +193,7 @@ La revisione è di **chi ha scritto il codice**: non vale come revisione indipen
 |  | 5 | Importazione, notifiche, PDF, calendario | 1 | formati provati in locale. Gemini, notifiche e calendari veri no |
 | Prestazioni | 1 | Misure prima e dopo ripetibili, build confrontabili | 2 | `confronto.ts`: due build, 20 ripetizioni a turno, due viaggi |
 |  | 2 | Core Web Vitals sul campo | NV | servono visite vere |
-|  | 3 | Gesti e scorrimento fluidi | 1 | strumento per scorrimenti veri con dito sintetico; misura completa da allegare. Non su un telefono |
+|  | 3 | Gesti e scorrimento fluidi | 1 | scorrimenti veri con dito sintetico, processore rallentato 4 volte. Non su un telefono |
 |  | 4 | Caricamento differito, dati, thread principale | 1 | KB misurati, blocchi contati, causa del rallentamento dimostrata. Mancano tracce lunghe |
 |  | 5 | Memoria e batteria nel tempo | 1 | memoria stabile dopo 20 giri. Batteria mai misurata |
 | Sicurezza e privacy | 1 | Accesso e ruoli su ogni percorso | 2 | `viaggio.dbtest.ts`, `richiesta.dbtest.ts`, permessi dopo il ripristino |
