@@ -7,7 +7,7 @@ import { viaggi } from "./viaggio-finto.mjs";
 
 const dove = resolve(process.argv[2] ?? "schermate"), solo = process.argv[3], porta = solo ? 5195 + (solo.charCodeAt(0) % 5) : 5195, client = new URL("../../client/", import.meta.url).pathname;
 mkdirSync(dove, { recursive: true });
-const accendi = (p, uid) => spawn("node", ["node_modules/vite/bin/vite.js", "--config", "e2e/vite.config.ts", "--port", p, "--strictPort", "--bypass-lock"], { cwd: client, stdio: "ignore", env: { ...process.env, VITE_LOGIN_LOCALE: uid } });
+const accendi = (p, uid) => spawn("node", ["node_modules/vite/bin/vite.js", "--config", "e2e/vite.config.ts", "--port", p, "--strictPort", "--bypass-lock"], { cwd: client, stdio: "ignore", env: { ...process.env, VITE_LOGIN_LOCALE: uid, VITE_FIREBASE_API_KEY: "finta", VITE_FIREBASE_PROJECT_ID: "finto", VITE_FIREBASE_APP_ID: "finta" } });
 const server = accendi(porta, "io"), testi = {};
 const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu"] });
 

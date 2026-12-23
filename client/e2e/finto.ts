@@ -52,3 +52,17 @@ export async function serverFinto(page: Page, opzioni: { fuori?: boolean; tema?:
   });
   return finto;
 }
+
+// Un viaggio inventato ma pieno, sempre uguale: per misurare i tempi (strumenti/prestazioni.ts)
+export function viaggioPieno(giorni: number, prenotazioni: number, quante: number) {
+  const v = viaggioFinto(), giorno = (n: number) => new Date(Date.UTC(2027, 6, 15 + n)).toISOString().slice(0, 10), citta = [["Osaka", 34.69, 135.5], ["Kyoto", 35.01, 135.77], ["Tokyo", 35.68, 139.76]] as const;
+  v.trip.end = giorno(giorni - 1);
+  v.stops = Array.from({ length: Math.ceil(giorni / 5) }, (_, i) => ({ ...v.stops[0], id: 1000 + i, city: citta[i % 3][0], lat: citta[i % 3][1], lng: citta[i % 3][2], start: giorno(i * 5), end: giorno(Math.min(giorni - 1, i * 5 + 5)) }));
+  v.bookings = [volo, ...Array.from({ length: prenotazioni - 1 }, (_, i) => {
+    const d = giorno(1 + (i % (giorni - 2)));
+    return i % 3 ? { ...volo, id: 2000 + i, type: "treno", title: `Treno ${i}`, date: d, end_date: d, depart_time: `${String(8 + (i % 12)).padStart(2, "0")}:05`, arrive_time: `${String(8 + (i % 12)).padStart(2, "0")}:39`, origin: "", destination: "", origin_city: "Kyoto", destination_city: "Osaka", zona_partenza: "Asia/Tokyo" }
+      : { ...hotel, id: 2000 + i, title: `Hotel ${i}`, date: d, end_date: giorno(2 + (i % (giorni - 2))) };
+  })];
+  v.activities = Array.from({ length: quante }, (_, i) => attivita(5000 + i, `Visita numero ${i}`, giorno(i % giorni), `${String(9 + (i % 11)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`, 34.6 + (i % 20) / 100, 135.4 + (i % 17) / 100));
+  return v;
+}

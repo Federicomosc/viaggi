@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS utenti (
   -- sfondo: non più usato dall'app (la scelta è stata tolta), resta solo nel database
   sfondo   TEXT NOT NULL DEFAULT 'nessuno'
            CHECK (sfondo IN ('nessuno', 'puntini', 'righe', 'onde', 'griglia')),
-  ammesso  BOOLEAN NOT NULL DEFAULT FALSE   -- è entrato almeno una volta da un invito: può creare viaggi suoi
+  ammesso  BOOLEAN NOT NULL DEFAULT FALSE,  -- è entrato almeno una volta da un invito: può creare viaggi suoi
+  eliminazione TEXT CHECK (eliminazione IN ('identita', 'finita'))   -- account eliminato: 'identita' = manca ancora l'accesso su Firebase (routes/me.ts)
 );
 
 -- I viaggi
@@ -31,6 +32,7 @@ CREATE TABLE IF NOT EXISTS trips (
   code      TEXT,                                          -- la sigla grande nella testata, es. "TYO"
   creato_da TEXT NOT NULL REFERENCES utenti(uid),          -- solo lui può eliminarlo e togliere qualcuno
   invito    TEXT NOT NULL UNIQUE,                          -- il codice nel link d'invito (invito.ts)
+  invito_scade TIMESTAMPTZ DEFAULT now() + interval '30 days',   -- vuoto = non scade (link di prima)
   cambiato    TIMESTAMPTZ NOT NULL DEFAULT now(),          -- l'ultima modifica, di chiunque (viaggio.ts)
   cambiato_da TEXT,                                        -- chi l'ha fatta: gli altri telefoni si aggiornano
   design    TEXT,                                          -- la copertina: "fuji", "med"... "own" = la foto in copertine
@@ -217,7 +219,8 @@ CREATE TABLE IF NOT EXISTS allegati (
 CREATE TABLE IF NOT EXISTS notifiche_token (
   token     TEXT PRIMARY KEY,
   uid       TEXT NOT NULL REFERENCES utenti(uid) ON DELETE CASCADE,
-  creato_il TIMESTAMPTZ NOT NULL DEFAULT now()
+  creato_il TIMESTAMPTZ NOT NULL DEFAULT now(),
+  dettagli  BOOLEAN NOT NULL DEFAULT FALSE   -- true = nome del viaggio e dettagli anche a schermo bloccato
 );
 
 -- ---------------------------------------------------------------
@@ -257,11 +260,12 @@ CREATE TABLE IF NOT EXISTS letture (
 );
 
 -- Le righe nuove già arrivate, col codice che dà loro il telefono: così rimandarle non le crea due volte (richieste.ts).
--- riga = l'id creato, vuota mentre si sta salvando
+-- riga = l'id creato; impronta = del contenuto, per riconoscere un codice riusato per un'altra cosa
 CREATE TABLE IF NOT EXISTS richieste (
   chiave    TEXT NOT NULL,
   trip_id   INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
   riga      INTEGER,
+  impronta  TEXT,
   creata_il TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (chiave, trip_id)
 );

@@ -49,7 +49,7 @@ export function daServer(t: Dati, io: string): Viaggio {
   const segnati = Object.fromEntries(segni("piano").map((s: Dati) => [s.chiave, s.valore]));
   const piani = segnati.a && segnati.b ? { a: segnati.a, b: segnati.b, ...(segnati.c ? { c: segnati.c } : {}) } : undefined;
   const piano = (tabella: string, id: number) => (piani && segnati[tabella + id] ? { piano: segnati[tabella + id] } : {});
-  const tasso = (giorno: string, valuta: string) => (valuta === "EUR" ? 1 : t.spese.cambi[giorno]?.[valuta] ?? t.spese.cambi.oggi?.[valuta] ?? 1);
+  const tasso = (giorno: string, valuta: string) => (valuta === "EUR" ? 1 : t.spese.cambi[giorno]?.[valuta] ?? t.spese.cambi.oggi?.[valuta] ?? 0);   // 0 = non si sa: resta fuori dai totali, e si dice
   const file = (a: Dati) => ({
     id: String(a.id), name: a.nome, filename: a.nome, tipo: a.tipo, dimensione: a.dimensione, cat: a.categoria ?? undefined, priv: a.privato,
     mio: a.creato_da === io, holder: a.titolare === "gruppo" || chi(a.titolare) < 0 ? "group" : String(chi(a.titolare)),
@@ -58,7 +58,7 @@ export function daServer(t: Dati, io: string): Viaggio {
   return {
     ...(piani ? { piani } : {}),
     id: String(t.trip.id), caricato: true, name: t.trip.name, start: t.trip.start, end: t.trip.end, code: t.trip.code,
-    design: t.trip.design ?? "auto", target: t.trip.budget ?? 0, invito: t.trip.invito, creatore: t.trip.sei_creatore, fotoV: t.trip.foto_v,
+    design: t.trip.design ?? "auto", target: t.trip.budget ?? 0, invito: t.trip.invito, invitoScade: t.trip.invito_scade, creatore: t.trip.sei_creatore, fotoV: t.trip.foto_v,
     members: persone.map((p) => p.nome), people: persone, cambi: t.spese.cambi,
     stops: t.stops.map((s: Dati) => ({
       id: String(s.id), city: s.city, start: s.start, end: s.end, xy: posizione(s), design: s.design ?? "original", motif: s.motivo ?? "auto", visited: s.visitata, ...piano("stops", s.id),
@@ -96,14 +96,21 @@ export function daServer(t: Dati, io: string): Viaggio {
   };
 }
 
+// Dove sta, nel viaggio dell'interfaccia, ogni tabella del server
+export const COLLEZIONI: Record<string, string> = {
+  stops: "stops", bookings: "books", activities: "activities", checklist: "pack", spese: "money", rimborsi: "saldi", idee: "ideas",
+};
+
 // tabella = il pezzo di indirizzo (/api/<tabella>/5); id = quello che conosce l'interfaccia
 export type Riga = { tabella: string; id: string; corpo: Dati };
 
 // `idServer` traduce gli id delle righe appena create, che nell'interfaccia hanno ancora un nome provvisorio
 export function righe(T: Dati, idServer: (tabella: string, id: string) => string): Riga[] {
   const uid = (i: number) => T.people[i]?.uid ?? null;
-  // "ride12", "stay12", "verify30": il promemoria contiene l'id di una tappa o di una prenotazione
-  const promemoria = (k: string) => k.replace(/^(ride|stay|verify)(.+)$/, (_, p, id) => p + idServer(p === "verify" ? "bookings" : "stops", id));
+  // "ride12", "stay12", "verify30", "val-r-1-40", "val-o-40" (valigia.js): il promemoria finisce con l'id di una tappa, di una prenotazione o di una cosa da portare
+  const promemoria = (k: string) =>
+    k.replace(/^(ride|stay|verify)(.+)$/, (_, p, id) => p + idServer(p === "verify" ? "bookings" : "stops", id))
+      .replace(/^(val-(?:[rt]-\d+|[of])-)([\w-]+)$/, (_, p, id) => p + idServer("checklist", id));
   const segno = (tipo: string, chiave: string, valore = "") => ({ tabella: "segni", id: `${tipo}/${chiave}`, corpo: { tipo, chiave, valore } });
 
   // Anche le cose dell'altro piano, che adesso non si vedono: per il server ci sono sempre

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { daServer, prenotazione, righe } from "./dati.ts";
 import { ErroreServer } from "./errore.ts";
-import { Sincro } from "./sincro.ts";
+import { riporta, Sincro, type Ripresa } from "./sincro.ts";
 
 const tutto = () => ({
   trip: { id: 7, name: "Giappone", start: "2027-07-15", end: "2027-08-01", code: null, design: null, budget: null, invito: "abc", sei_creatore: true, foto_v: null },
@@ -27,17 +27,20 @@ const tutto = () => ({
   idee: [], segni: [{ tipo: "risolto", chiave: "ride10", valore: "Trasporto" }],
 });
 
-function prova(rispondi?: (url: string) => unknown) {
-  const chiamate: string[] = [], codici: (string | undefined)[] = [], corpi: Record<string, unknown>[] = [], rifiuti: string[] = [];
-  let attese = 0;
-  const T = daServer(tutto(), "io");
+type Corpo = Record<string, any>;   // eslint-disable-line @typescript-eslint/no-explicit-any
+function prova(rispondi?: (url: string, metodo: string, corpo: Corpo, codice?: string) => unknown, ripresa?: Ripresa) {
+  const chiamate: string[] = [], codici: (string | undefined)[] = [], corpi: Corpo[] = [];
+  let attese = 0, ricariche = 0;
+  const T = ripresa?.T ?? daServer(tutto(), "io");
   const s = new Sincro(T, async (url, metodo = "GET", corpo, codice) => {
     codici.push(codice);
     chiamate.push(`${metodo} ${url}`);
-    corpi.push(corpo as Record<string, unknown>);
-    return rispondi?.(url) ?? { id: 99 };
-  }, (m) => rifiuti.push(m), () => attese++);
-  return { T, s, chiamate, codici, corpi, rifiuti, attese: () => attese };
+    corpi.push(corpo as Corpo);
+    return rispondi?.(url, metodo, corpo as Corpo, codice) ?? { id: 99 };
+  }, { inAttesa: () => { attese++; s.ferma(); }, ricarica: () => { ricariche++; } }, ripresa);
+  // ferma(): se no l'orologio del nuovo tentativo tiene aperto il test. `riparti` = la rete è tornata
+  const riparti = () => { Object.assign(s, { chiusa: false }); return s.salva(); };
+  return { T, s, chiamate, codici, corpi, riparti, rifiuti: () => [...s.bozze.values()].map((b) => b.messaggio), attese: () => attese, ricariche: () => ricariche };
 }
 
 test("appena caricato non c'è niente da mandare", () => {
@@ -114,31 +117,27 @@ test("senza rete la modifica resta in attesa; se il server rifiuta, avvisa", asy
   assert.equal(a.attese(), 1);
   assert.equal(a.s.inSospeso, true);
   rete = true;
-  await a.s.salva();
+  await a.riparti();
   assert.equal(a.s.inSospeso, false);
 
   const b = prova(() => { throw new ErroreServer("La tappa deve stare dentro le date", 400); });
   b.T.stops[0].end = "2028-01-01";
   await b.s.salva();
-  assert.deepEqual(b.rifiuti, ["La tappa deve stare dentro le date"]);
+  assert.deepEqual(b.rifiuti(), ["La tappa deve stare dentro le date"]);
 });
 
 test("chiusa l'app senza rete, alla riapertura parte solo quello che mancava, con lo stesso codice", async () => {
-  let rete = false;
-  const a = prova(() => { if (!rete) throw new ErroreServer("offline", 0); });
+  const a = prova(() => { throw new ErroreServer("offline", 0); });
   a.T.activities.push({ id: "tmp", name: "Museo", date: "2027-07-17", time: "", until: "", place: "", kind: "visit", via: "", reserve: "" });
   a.T.stops[0].city = "Kyoto";
   await a.s.salva();
-  const r = structuredClone(a.s.ripresa()), chiamate: string[] = [], codici: (string | undefined)[] = [];
-  const s = new Sincro(r.T, async (url, metodo, _corpo, codice) => { chiamate.push(`${metodo} ${url}`); codici.push(codice); return { id: 31 }; }, () => {}, () => {}, r);
-  assert.equal(s.inSospeso, true);
-  await s.salva();
-  assert.deepEqual(chiamate, ["POST /api/trips/7/activities", "PUT /api/stops/10"]);
-  assert.equal(codici[0], "activities:tmp");
+  const b = prova(() => ({ id: 31 }), a.s.ripresa());
+  assert.equal(b.s.inSospeso, true);
+  await b.s.salva();
+  assert.deepEqual(b.chiamate, ["POST /api/trips/7/activities", "PUT /api/stops/10"]);
+  assert.equal(b.codici[0], "activities:tmp");
   assert.equal(a.codici[0], "activities:tmp");
-  assert.equal(s.inSospeso, false);
-  rete = true;
-  await a.s.salva();   // spegne il suo orologio: se no il test non finisce mai
+  assert.equal(b.s.inSospeso, false);
 });
 
 test("un no del server non ferma le altre modifiche; un server occupato le tiene in attesa", async () => {
@@ -147,17 +146,169 @@ test("un no del server non ferma le altre modifiche; un server occupato le tiene
   T.activities[0].name = "Castello di sera";
   await s.salva();
   assert.deepEqual(chiamate, ["PUT /api/stops/10", "PUT /api/activities/30"]);
-  assert.deepEqual(rifiuti, ["Date sbagliate"]);
+  assert.deepEqual(rifiuti(), ["Date sbagliate"]);
 
-  let occupato = true;
-  const b = prova(() => { if (occupato) throw new ErroreServer("Riprova", 503); });
+  const b = prova(() => { throw new ErroreServer("Riprova", 503); });
   b.T.name = "Altro";
   await b.s.salva();
-  assert.deepEqual([b.rifiuti, b.attese(), b.s.inSospeso], [[], 1, true]);
-  occupato = false;
-  await b.s.salva();
+  assert.deepEqual([b.rifiuti(), b.attese(), b.s.inSospeso], [[], 1, true]);
 });
 
 test("l'eco di una modifica tua ha la stessa impronta", () => {
   assert.equal(prova().s.impronta(), prova().s.impronta());
+});
+
+const attivita = (id: string, date = "2027-07-17") => ({ id, name: "Museo", date, time: "", until: "", place: "", kind: "visit", via: "", reserve: "" });
+const rete = () => { throw new ErroreServer("offline", 0); };
+
+test("un guasto su una riga (500) non ferma le altre, e poi si riprova da solo", async () => {
+  let rotto = true;
+  const p = prova((url) => { if (rotto && url.includes("stops")) throw new ErroreServer("Errore", 500); });
+  p.T.stops[0].city = "Kyoto";
+  p.T.activities[0].name = "Castello di sera";
+  await p.s.salva();
+  assert.deepEqual([p.chiamate, p.s.quante, p.attese(), p.rifiuti()], [["PUT /api/stops/10", "PUT /api/activities/30"], 1, 1, []]);
+  rotto = false;
+  await p.riparti();
+  assert.equal(p.s.inSospeso, false);
+});
+
+test("chiusa l'app durante l'Annulla: niente parte prima del tempo, e si può ancora annullare", async () => {
+  const a = prova();
+  const [b] = a.T.books.splice(0, 1);
+  a.s.trattieni("bookings:20", 60, b);
+  await a.s.salva();
+  a.s.ferma();
+  const c = prova(undefined, a.s.ripresa());
+  await c.s.salva();
+  assert.deepEqual([c.chiamate, c.s.annullabili.map((x) => x.cosa.name)], [[], ["Andata"]]);
+  c.s.ferma();
+  const d = prova(undefined, c.s.ripresa());   // un secondo riavvio
+  await new Promise((ok) => setTimeout(ok, 80));
+  await d.s.salva();
+  await d.s.salva();
+  assert.deepEqual([d.chiamate, d.s.annullabili], [["DELETE /api/bookings/20", "DELETE /api/allegati/50"], []]);
+});
+
+test("un conflitto aspetta la scelta, le altre modifiche partono", async () => {
+  let volte = 0;
+  const p = prova((url) => { if (url.includes("activities") && !volte++) throw new ErroreServer("Conflitto", 409, { time: "12:00:00" }); });
+  p.T.activities[0].time = "11:00";
+  p.T.stops[0].city = "Kyoto";
+  await p.s.salva();
+  assert.deepEqual([p.chiamate.length, p.s.conflitti.get("activities:30")?.tipo, p.s.quante, p.s.inMoto, p.ricariche()], [2, "campi", 1, false, 0]);
+  await p.s.salva();   // "Decidi dopo": non si rimanda da sola
+  assert.equal(p.chiamate.length, 2);
+  await p.s.risolvi("activities:30", true);
+  assert.deepEqual([p.corpi.at(-1)!.time, p.corpi.at(-1)!.prima.time, p.s.inSospeso], ["11:00", "12:00:00", false]);
+});
+
+test("scelta la versione del gruppo, non si manda niente e si ricarica", async () => {
+  const p = prova((url) => { if (url.includes("activities")) throw new ErroreServer("Conflitto", 409, { time: "12:00:00" }); });
+  p.T.activities[0].time = "11:00";
+  await p.s.salva();
+  await p.s.risolvi("activities:30", false);
+  assert.deepEqual([p.chiamate.length, p.s.inSospeso, p.ricariche()], [1, false, 1]);
+});
+
+test("la mia modifica su una cosa eliminata da un altro: non rinasce da sola", async () => {
+  const p = prova((url, metodo) => { if (metodo === "PUT") throw new ErroreServer("Attività non trovata", 404); if (url.endsWith("cambiato")) return {}; });
+  p.T.activities[0].name = "Castello di sera";
+  await p.s.salva();
+  assert.equal(p.s.conflitti.get("activities:30")?.tipo, "eliminata");
+  assert.equal(p.chiamate.some((c) => c.startsWith("POST")), false);
+  await p.s.risolvi("activities:30", true);
+  assert.deepEqual([p.chiamate.at(-1), p.corpi.at(-1)!.title, p.s.inSospeso], ["POST /api/trips/7/activities", "Castello di sera", false]);
+  assert.notEqual(p.codici.at(-1), "activities:30");   // un codice nuovo: quello vecchio potrebbe ridare la riga tolta
+});
+
+test("il viaggio non c'è più: non si prova altro", async () => {
+  let fuori = 0;
+  const T = daServer(tutto(), "io"), s = new Sincro(T, async () => { throw new ErroreServer("Viaggio non trovato", 404); }, { fuori: () => fuori++ });
+  T.activities[0].name = "x";
+  T.stops[0].city = "y";
+  await s.salva();
+  assert.equal(fuori, 1);
+});
+
+test("eliminare porta con sé com'era: se un altro l'ha cambiata si chiede", async () => {
+  let volte = 0;
+  const p = prova((_, metodo) => { if (metodo === "DELETE" && !volte++) throw new ErroreServer("Conflitto", 409, { title: "Castello con Bea" }); });
+  p.T.activities = [];
+  await p.s.salva();
+  assert.deepEqual([p.corpi[0].prima.title, p.s.conflitti.get("activities:30")?.tipo], ["Castello", "elimina"]);
+  await p.s.risolvi("activities:30", true);
+  assert.deepEqual([p.corpi.at(-1)!.prima.title, p.s.inSospeso], ["Castello con Bea", false]);
+});
+
+test("risposta persa e poi modificata: una riga sola, con l'ultima versione", async () => {
+  const p = prova(rete);
+  p.T.activities.push(attivita("tmp"));
+  await p.s.salva();
+  const q = prova((_, metodo) => { if (metodo === "POST") throw new ErroreServer("Già arrivata", 409, undefined, { riga: 31 }); }, p.s.ripresa());
+  q.T.activities[1].name = "Museo di sera";
+  await q.s.salva();
+  assert.deepEqual([q.chiamate, q.corpi[1].prima], [["POST /api/trips/7/activities", "PUT /api/activities/31"], { title: "Museo" }]);
+  assert.equal(q.s.inSospeso, false);
+});
+
+test("risposta persa e poi eliminata: si toglie anche là", async () => {
+  const p = prova(rete);
+  p.T.activities.push(attivita("tmp"));
+  await p.s.salva();
+  const q = prova(() => ({ id: 31 }), p.s.ripresa());
+  q.T.activities.pop();
+  await q.s.salva();
+  assert.deepEqual([q.chiamate, q.s.inSospeso], [["POST /api/trips/7/activities", "DELETE /api/activities/31"], false]);
+});
+
+test("cambiata una data, vanno insieme anche i campi che ne dipendono", async () => {
+  const p = prova();
+  p.T.stops[0].end = "2027-07-20";
+  p.T.activities[0].place = "Osaka";
+  await p.s.salva();
+  assert.deepEqual([p.corpi[0].prima, Object.keys(p.corpi[1].prima)], [{ end: "2027-07-19", start: "2027-07-16" }, ["place"]]);
+});
+
+test("il viaggio si allarga prima e si accorcia dopo", async () => {
+  const p = prova();
+  p.T.start = "2027-07-10";
+  p.T.end = "2027-07-20";
+  p.T.activities[0].date = "2027-07-11";
+  await p.s.salva();
+  assert.deepEqual(p.chiamate, ["PUT /api/trips/7", "PUT /api/activities/30", "PUT /api/trips/7"]);
+  assert.deepEqual([p.corpi[0].start, p.corpi[0].end, p.corpi[2].end], ["2027-07-10", "2027-08-01", "2027-07-20"]);
+});
+
+test("una modifica rifiutata resta da parte con quello che avevi scritto, anche riaprendo", async () => {
+  const p = prova(() => { throw new ErroreServer("Titolo troppo lungo", 400); });
+  p.T.activities[0].name = "Lunghissimo";
+  await p.s.salva();
+  assert.deepEqual([p.s.quante, p.s.daTenere, p.ricariche()], [0, true, 1]);
+  const r = riporta(daServer(tutto(), "io"), p.s.ripresa()), q = prova(undefined, r);
+  assert.deepEqual([q.T.activities[0].name, q.s.quante, q.s.bozze.get("activities:30")!.cosa.name], ["Castello", 0, "Lunghissimo"]);
+});
+
+test("le modifiche in attesa si riportano sul viaggio cambiato da un altro", async () => {
+  const p = prova(rete);
+  p.T.activities[0].time = "11:00";
+  p.T.activities.push(attivita("tmp"));
+  p.T.money[0].who = 1;
+  p.T.money[0].paga = undefined;
+  p.T.money[0].originale = undefined;
+  p.T.money[0].parts = [0, 1];
+  p.T.stops = [];
+  await p.s.salva();
+  const dopo = tutto();
+  dopo.activities[0].place = "Nara" as never;
+  dopo.members = [{ id: 3, uid: "carla", name: "Carla" }, { id: 2, uid: "bea", name: "Bea" }, { id: 1, uid: "io", name: "Ada" }];
+  const q = prova((_, metodo) => { if (metodo === "POST") return { id: 31 }; }, riporta(daServer(dopo, "io"), p.s.ripresa()));
+  assert.equal(q.T.people[q.T.money[0].who].uid, "bea");
+  assert.deepEqual([q.T.activities[0].time, q.T.stops.length], ["11:00", 0]);
+  await q.s.salva();
+  const spedita = (u: string) => q.corpi[q.chiamate.indexOf(u)];
+  assert.deepEqual(spedita("PUT /api/activities/30").prima, { date: "2027-07-17", time: "", end_time: "" });   // il luogo di Bea resta
+  assert.deepEqual(spedita("PUT /api/spese/60").pagatori.map((x: Corpo) => x.uid), ["bea"]);
+  assert.ok(q.chiamate.includes("DELETE /api/stops/10") && q.chiamate.includes("POST /api/trips/7/activities"));
+  assert.equal(q.s.inSospeso, false);
 });

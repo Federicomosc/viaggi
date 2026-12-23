@@ -1,20 +1,24 @@
 // Le richieste al server, scritte una volta sola.
 import { signOut } from "firebase/auth";
 import { auth, esci, utenteLocale } from "./firebase";
+import { svuotaCopie } from "./copie";
 import { ErroreServer } from "./errore";
 export { ErroreServer };
 
 export const PERCHE_FUORI = "kippu-perche-fuori";   // perché sei stato fatto uscire: lo legge accesso.ts
 
 const OFFLINE = "Sei offline: riprova quando torna la rete.";
-// Una connessione appesa (galleria, Wi-Fi che non naviga) vale come niente rete. I file e Gemini hanno bisogno di più tempo
-const LIMITE = 15_000, LIMITE_FILE = 90_000;
+// Una connessione appesa (galleria, Wi-Fi che non naviga) vale come niente rete. I file hanno bisogno di più tempo,
+// e Gemini ancora di più: il server si ferma da solo a 60 secondi (vercel.json)
+const LIMITI = { leggere: 10_000, scrivere: 15_000, file: 45_000, gemini: 65_000 };
+const limite = (url: string, metodo: string) =>
+  LIMITI[/\/(leggi|video)$/.test(url) ? "gemini" : /\/allegati(\/\d+)?(\?|$)/.test(url) && ["GET", "POST"].includes(metodo) ? "file" : metodo === "GET" ? "leggere" : "scrivere"];
 
 // Il pass si rinnova da solo quando scade; in locale il server non lo guarda.
 // Senza rete non si rinnova: si chiede lo stesso, e risponde la copia salvata (public/sw.js)
 const pass = async () => (utenteLocale ? "locale" : Promise.race([
   auth.currentUser?.getIdToken().catch(() => undefined),
-  new Promise<undefined>((ok) => setTimeout(ok, LIMITE)),
+  new Promise<undefined>((ok) => setTimeout(ok, LIMITI.leggere)),
 ]));
 
 // Il server non riconosce il pass: se ne chiede uno nuovo. Solo se Firebase dice che la sessione è finita (uscita da un altro
@@ -25,11 +29,14 @@ async function passNuovo() {
   } catch (e) {
     if (["auth/user-token-expired", "auth/user-disabled", "auth/user-not-found", "auth/invalid-user-token"].includes((e as { code?: string }).code ?? "")) {
       sessionStorage.setItem(PERCHE_FUORI, "La sessione è finita: entra di nuovo");
+      await svuotaCopie();   // le modifiche non ancora partite restano (sospesi.ts): sono di questa persona, e se rientra ripartono
       await esci();
     }
     throw new ErroreServer(OFFLINE, 0);
   }
 }
+
+const chi = () => auth.currentUser?.uid ?? utenteLocale?.uid;
 
 async function richiesta(url: string, metodo: string, corpo?: object | Blob, codice?: string, nuovo?: string): Promise<Response> {
   const token = nuovo ?? await pass();
@@ -38,8 +45,9 @@ async function richiesta(url: string, metodo: string, corpo?: object | Blob, cod
   try {
     res = await fetch(url, {
       method: metodo,
-      signal: AbortSignal.timeout(file || /^\/api\/allegati\/|\/(leggi|video)$/.test(url) ? LIMITE_FILE : LIMITE),
-      headers: { Authorization: `Bearer ${token}`, ...(corpo ? { "Content-Type": file ? corpo.type : "application/json" } : {}), ...(codice ? { "X-Richiesta": codice } : {}) },
+      signal: AbortSignal.timeout(limite(url, metodo)),
+      headers: { Authorization: `Bearer ${token}`, ...(corpo ? { "Content-Type": file ? corpo.type : "application/json" } : {}), ...(codice ? { "X-Richiesta": codice } : {}),
+        ...(metodo === "GET" && chi() ? { "X-Utente": chi()! } : {}) },   // il postino mette la copia nella scatola di questa persona; al server non serve
       body: file ? corpo : corpo && JSON.stringify(corpo),
     });
   } catch {
@@ -57,7 +65,8 @@ async function richiesta(url: string, metodo: string, corpo?: object | Blob, cod
       await signOut(auth);
     }
   }
-  throw new ErroreServer(messaggio, res.status, no?.conflitti);
+  // «Non c'è più» fa buttare le copie: vale solo se lo dice Kippu, non una pagina d'errore dell'hosting
+  throw new ErroreServer(messaggio, !no && [403, 404, 410].includes(res.status) ? 503 : res.status, no?.conflitti, { riga: no?.riga, dopo: Number(res.headers.get("retry-after")) || undefined });
 }
 
 // Chiede o manda dei dati: chiedi("/api/trips"), chiedi("/api/stops/3", "PUT", {...}). Se va male lancia ErroreServer.
@@ -65,6 +74,12 @@ async function richiesta(url: string, metodo: string, corpo?: object | Blob, cod
 export async function chiedi<T = unknown>(url: string, metodo = "GET", corpo?: object | Blob, codice?: string): Promise<T> {
   const res = await richiesta(url, metodo, corpo, codice);
   return res.status === 204 ? (undefined as T) : leggi(() => res.json());
+}
+
+// Come chiedi, e dice anche se è la copia salvata
+export async function chiediConCopia<T>(url: string): Promise<{ dati: T; copia: boolean }> {
+  const res = await richiesta(url, "GET");
+  return { dati: await leggi(() => res.json()), copia: res.headers.has("x-salvato") };
 }
 
 // Come chiedi, ma la copia salvata non va bene: serve quando si aggiorna un viaggio già sullo schermo
@@ -82,20 +97,9 @@ export async function chiediFile(url: string) {
 // La rete può cadere anche a metà della risposta
 const leggi = <T>(corpo: () => Promise<T>) => corpo().catch(() => { throw new ErroreServer(OFFLINE, 0); });
 
-// La striscia in alto dice se guardi una copia salvata (ha l'ora "x-salvato", vedi public/sw.js) e quante modifiche aspettano la rete
-let salvato = 0, sospese = 0;
+// Di quando sono i dati sullo schermo, se vengono dalla copia salvata ("x-salvato", vedi public/sw.js); 0 = dal server. La striscia la scrive main.ts
+export const copia = { quando: 0, cambiata: () => {} };
 function segnaArchivio(res: Response) {
-  salvato = Number(res.headers.get("x-salvato"));
-  striscia();
-}
-export function segnaSospese(quante: number) {
-  if (quante === sospese) return;
-  sospese = quante;
-  striscia();
-}
-function striscia() {
-  const el = document.querySelector<HTMLElement>("#offline")!;
-  const quando = salvato && `dati ${new Date(salvato).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`;
-  el.hidden = !salvato && !sospese;
-  if (!el.hidden) el.textContent = ["Offline", quando, sospese && (sospese === 1 ? "1 modifica da mandare" : `${sospese} modifiche da mandare`)].filter(Boolean).join(" · ");
+  copia.quando = Number(res.headers.get("x-salvato"));
+  copia.cambiata();
 }

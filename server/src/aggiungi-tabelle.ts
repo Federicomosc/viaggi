@@ -2,7 +2,7 @@
 // a un database che c'è già: `npm run aggiungi-tabelle` per quello di prova del Mac, `npm run aggiungi-tabelle:sito` per quello del sito.
 // Prende da schema.sql solo quelle. Si può lanciare più volte (IF NOT EXISTS).
 import { readFileSync } from "node:fs";
-import { esegui } from "./db";
+import { transazione } from "./db";
 
 const NUOVE = ["cambi", "spese", "spese_pagatori", "spese_quote", "rimborsi", "allegati", "notifiche_token", "luoghi", "idee", "letture", "copertine", "segni", "richieste"];
 // via i commenti: un ";" scritto lì dentro spezzerebbe il comando
@@ -41,6 +41,11 @@ const comandi = [
   // Eliminare un biglietto non elimina più i suoi file: tornano nei Documenti
   "ALTER TABLE allegati DROP CONSTRAINT IF EXISTS allegati_booking_id_fkey",
   "ALTER TABLE allegati ADD CONSTRAINT allegati_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE SET NULL",
+  // Qualità 2026-12: inviti con scadenza (quelli già mandati valgono altri 30 giorni), notifiche discrete, eliminazione ripetibile, doppioni riconosciuti dal contenuto
+  "ALTER TABLE trips ADD COLUMN IF NOT EXISTS invito_scade TIMESTAMPTZ DEFAULT now() + interval '30 days'",
+  "ALTER TABLE notifiche_token ADD COLUMN IF NOT EXISTS dettagli BOOLEAN NOT NULL DEFAULT FALSE",
+  "ALTER TABLE utenti ADD COLUMN IF NOT EXISTS eliminazione TEXT CHECK (eliminazione IN ('identita', 'finita'))",
+  "ALTER TABLE richieste ADD COLUMN IF NOT EXISTS impronta TEXT",
   // Dopo le tabelle e le colonne, gli indici
   ...schema.split(";").filter((c) => c.includes("CREATE INDEX IF NOT EXISTS")),
   // Kippu su invito: crea viaggi solo chi è entrato da un link. Chi è già in un viaggio lo è già
@@ -49,7 +54,7 @@ const comandi = [
 ];
 
 (async () => {
-  for (const c of comandi) await esegui(c);
+  await transazione(async (q) => { for (const c of comandi) await q.esegui(c); });   // tutto o niente: a metà non resta mai
   console.log(`Fatto: tabelle ${NUOVE.join(", ")} e colonne nuove`);
   process.exit(0);
 })();

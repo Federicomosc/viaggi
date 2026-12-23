@@ -10,11 +10,17 @@
 //  Il database è su un altro computer: ogni risposta va aspettata con await.
 // =============================================================
 
-import { Pool } from "pg";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { Pool, type PoolClient } from "pg";
 import type { Request, Response } from "express";
 
 if (!process.env.DATABASE_URL) {
   console.warn("DATABASE_URL manca nel file .env: il server non può leggere i dati.");
+}
+
+// Le prove scrivono e cancellano: solo sul database usa e getta di questo computer (strumenti/db-prova.mts), mai su uno vero
+if (process.env.NODE_TEST_CONTEXT && process.env.DATABASE_URL && !["127.0.0.1", "localhost"].includes(new URL(process.env.DATABASE_URL).hostname)) {
+  throw new Error("Le prove si lanciano con `npm run test:db`, che crea un database apposta");
 }
 
 // Un gruppo di collegamenti aperti, riusati da una richiesta all'altra
@@ -33,8 +39,13 @@ function numera(sql: string) {
   return sql.replace(/\?/g, () => `$${++n}`);
 }
 
+// La transazione in corso, se c'è: tutte(), una() ed esegui() ci passano da soli, anche dentro le rotte
+type InCorso = { c: PoolClient; dopo: (() => Promise<unknown>)[] };
+const inCorso = new AsyncLocalStorage<InCorso>();
+const chi = () => inCorso.getStore()?.c ?? pool;
+
 export async function tutte<T = any>(sql: string, ...valori: unknown[]): Promise<T[]> {
-  return (await pool.query(numera(sql), valori)).rows;
+  return (await chi().query(numera(sql), valori)).rows;
 }
 
 export async function una<T = any>(sql: string, ...valori: unknown[]): Promise<T | undefined> {
@@ -42,28 +53,52 @@ export async function una<T = any>(sql: string, ...valori: unknown[]): Promise<T
 }
 
 export async function esegui(sql: string, ...valori: unknown[]): Promise<number> {
-  return (await pool.query(numera(sql), valori)).rowCount ?? 0;
+  return (await chi().query(numera(sql), valori)).rowCount ?? 0;
+}
+
+// Apre una transazione: `dentro` esegue qualcosa che ne fa parte, `chiudi` la conferma o la annulla.
+// Le cose messe da parte con dopo() (le notifiche) partono solo se è confermata
+export async function apri() {
+  const c = await pool.connect(), t: InCorso = { c, dopo: [] };
+  let aperta = true;
+  await c.query("BEGIN").catch((e) => { c.release(e); throw e; });
+  return {
+    dentro: <T>(fn: () => T) => inCorso.run(t, fn),
+    async chiudi(bene: boolean) {
+      if (!aperta) return;
+      aperta = false;
+      try {
+        await c.query(bene ? "COMMIT" : "ROLLBACK");
+        c.release();
+      } catch (e) {
+        c.release(e as Error);   // un collegamento a metà non si riusa
+        if (bene) throw e;
+        return;
+      }
+      if (bene) for (const fn of t.dopo) await fn().catch((e) => console.error("Dopo il salvataggio:", e));
+    },
+  };
+}
+
+// Da fare a modifica confermata; fuori da una transazione, subito
+export async function dopo(fn: () => Promise<unknown>) {
+  const t = inCorso.getStore();
+  if (t) t.dopo.push(fn);
+  else await fn();
 }
 
 // Più comandi che valgono come uno: o vanno tutti, o nessuno (es. una spesa con chi ha pagato e le parti).
-// fn riceve gli stessi tre aiuti, ma su un collegamento solo. Se fn lancia un errore, si annulla tutto.
+// Dentro una richiesta che ha già la sua transazione, ne fa parte. Se fn lancia un errore, si annulla tutto.
 export async function transazione<T>(fn: (q: { tutte: typeof tutte; una: typeof una; esegui: typeof esegui }) => Promise<T>): Promise<T> {
-  const c = await pool.connect();
-  const t = async (sql: string, ...valori: unknown[]) => (await c.query(numera(sql), valori)).rows;
+  if (inCorso.getStore()) return fn({ tutte, una, esegui });
+  const t = await apri();
   try {
-    await c.query("BEGIN");
-    const risultato = await fn({
-      tutte: t,
-      una: async (sql, ...valori) => (await t(sql, ...valori))[0],
-      esegui: async (sql, ...valori) => (await c.query(numera(sql), valori)).rowCount ?? 0,
-    });
-    await c.query("COMMIT");
+    const risultato = await t.dentro(() => fn({ tutte, una, esegui }));
+    await t.chiudi(true);
     return risultato;
   } catch (e) {
-    await c.query("ROLLBACK");
+    await t.chiudi(false);
     throw e;
-  } finally {
-    c.release();
   }
 }
 

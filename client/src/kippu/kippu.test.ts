@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
+import * as tempo from "../lib/tempo.ts";
 
 const qui = new URL("./", import.meta.url);
 const read = (f: string) => fs.readFileSync(new URL(f, qui), "utf8");
@@ -13,26 +14,26 @@ test("l'interfaccia col viaggio di esempio", async () => {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const handlers: any={};
 const salvati: any[]=[],schede: any[]=[];
-const risorse={css:'kippu.css',icons:'icons.js',atlas:'atlas.js',valigia:'valigia.js',guida:'guida.js',kippu:'kippu.js'};
+const risorse={css:'kippu.css',icons:'icons.js',atlas:'atlas.js',valigia:'valigia.js',guida:'guida.js',salvataggi:'salvataggi.js',kippu:'kippu.js'};
 const esempio=JSON.parse(read('esempio.json'));
 const sandbox: any={
- console,assert,salvati:()=>salvati.length,handlers,requestAnimationFrame(){},
- window:{KIPPU:{stato:{trips:[esempio],selected:'1',theme:'light'},io:{nome:'Federico',email:'prova@example.org',foto:null},risorse,salva(t: any){salvati.push(t)},scelto(){},async atlante(){},trattieni(){}},
+ console,assert,setTimeout:()=>0,clearTimeout(){},localStorage:{getItem:()=>null,setItem(){},removeItem(){}},salvati:()=>salvati.length,handlers,requestAnimationFrame(){},
+ window:{KIPPU:{tempo,ammesso:()=>true,annullabili:()=>[],conflitti:()=>[],bozze:()=>[],statoDi:()=>({testo:'',quante:0}),mostraPiano(){},notificheAttive:()=>false,stato:{trips:[esempio],selected:'1',theme:'light'},io:{nome:'Federico',email:'prova@example.org',foto:null},risorse,salva(t: any){salvati.push(t)},scelto(){},async atlante(){},trattieni(){},occupato:()=>false},
   addEventListener(k: string,f: any){handlers["win"+k]=f},scrollTo(){},open(){const x={document:{write(){}},close(){},set location(f: any){this.testo=f},testo:null as any};schede.push(x);return x},innerWidth:390,innerHeight:844},
  document:{
   querySelectorAll(){return []},addEventListener(event: string,fn: any){handlers[event]=fn},
-  querySelector(){return {addEventListener(){},close(){},getBoundingClientRect(){return {top:410}}}},
+  querySelector(){return {dataset:{},classList:{add(){},remove(){}},contains:()=>false,addEventListener(){},close(){},getBoundingClientRect(){return {top:410}}}},
   documentElement:{dataset:{}}
  },
  Blob,structuredClone,URL:Object.assign(class extends URL{},{createObjectURL:(b: Blob)=>b.text()}),Intl,AbortSignal,location:{pathname:'/trips/1/panoramica',href:'https://kippu.test/trips/1/panoramica',origin:'https://kippu.test'},history:{pushState(_: any,__: any,u: string){sandbox.location.pathname=u},replaceState(){}},
  fetch:async (p: any)=>({ok:true,text:()=>read(p),blob:()=>fs.readFileSync(typeof p==='string'?new URL(p,qui):new URL('.'+p.pathname.replace('/trips/1',''),qui))})
 };
-await vm.runInNewContext('(async()=>{'+read('citta.js')+'\n'+read('atlas.js')+'\n'+read('icons.js')+'\n'+read('valigia.js')+'\n'+read('guida.js')+'\n'+read('kippu.js')+`
+await vm.runInNewContext('(async()=>{'+read('citta.js')+'\n'+read('atlas.js')+'\n'+read('icons.js')+'\n'+read('valigia.js')+'\n'+read('guida.js')+'\n'+read('salvataggi.js')+'\n'+read('kippu.js')+`
 cercaIdee=cercaFoto=async()=>{};   // qui non c'è rete
 assert.equal(tasks().length,3)
 assert.equal(duration(T.books[0]),'17 h 55 min');
 assert.equal(duration({date:'2027-07-16',dep:'17:00',zone:'Asia/Tokyo',end:'2027-07-16',arr:'11:00',toZone:'America/Los_Angeles'}),'10 h ');
-assert.ok(Number.isNaN(instant('2027-03-28','02:15','Europe/Rome')));
+assert.ok(!K.tempo.esiste('2027-03-28','02:15','Europe/Rome'));   // l'ora che salta con l'ora legale: il modulo la rifiuta, i conti vanno avanti
 assert.equal(diff(T.start,T.end)+1,18)
 assert.equal(totalPaid(),4000)
 assert.equal(balance().reduce((s,n)=>s+n,0),0)
@@ -159,9 +160,9 @@ bookFilter='all'
 T.books[0].booked=false
 assert.ok(tasks().some(q=>q.kind==='pending'))
 assert.ok(!homeStack().includes("KPP2JP"))
-assert.ok(ticket(T.books[0]).includes('Segna come prenotato'))
+assert.ok(/role="switch" aria-checked="false"/.test(ticket(T.books[0])))   // il nome resta lo stesso, cambia solo lo stato
 T.books[0].booked=true
-assert.ok(ticket(T.books[0]).includes('Segna da prenotare'))
+assert.ok(/role="switch" aria-checked="true"/.test(ticket(T.books[0])))
 // 2.3 · Finestre di ricerca, documenti, guida, timbri e calendario
 assert.ok(!homePage().includes('Il viaggio in breve'))
 assert.ok(homePage().indexOf('Guide delle città')<homePage().indexOf('Da sistemare'))

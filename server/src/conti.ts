@@ -4,6 +4,7 @@
 //  (il modulo ne ha una copia solo per mostrarle mentre scrivi). Test in conti.test.ts.
 // =============================================================
 
+import { dataValida } from "./testo";
 import { VALUTE } from "./valute";
 
 export type Modo = "uguale" | "importi" | "percentuali" | "quote";
@@ -20,6 +21,7 @@ export type DatiSpesa = {
   quote: { uid: string; valore: number }[];   // uguale: 1 a chi c'entra; importi: la cifra; %: la percentuale; quote: le parti
 };
 
+export const MASSIMO_IMPORTO = 1e11;   // la colonna tiene 12 cifre prima della virgola
 const CATEGORIE = ["cibo", "alloggio", "trasporti", "attivita", "shopping", "altro"];
 const MODI = ["uguale", "importi", "percentuali", "quote"];
 
@@ -44,15 +46,21 @@ export function controllaSpesa(d: DatiSpesa, ammessi: Set<string>): string | nul
   const diverso = (a: number, b: number) => Math.abs(a - b) >= mezza;
   const quote = (d.quote ?? []).filter((q) => q.valore > 0);
 
+  const doppi = (p: { uid: string }[]) => new Set(p.map((x) => x.uid)).size < p.length;
+  const cifra = (n: number) => Math.abs(Math.round(n * 100) / 100).toLocaleString("it-IT");
+  const scarto = (n: number, dopo: string) => `${n > 0 ? "manca" : "di troppo"} ${cifra(n)}${dopo}`;
+
   if (!(d.importo > 0)) return "Scrivi quanto hai speso";
   if (!Object.hasOwn(VALUTE, d.valuta)) return "Valuta non valida";   // non "in": "constructor" in VALUTE è vero
+  if (d.importo > MASSIMO_IMPORTO) return "L'importo è troppo grande";
   if (!CATEGORIE.includes(d.categoria)) return "Categoria non valida";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.data ?? "") || Number.isNaN(Date.parse(d.data))) return "Giorno non valido";
+  if (!dataValida(d.data)) return "Giorno non valido";
   if (!MODI.includes(d.divisione)) return "Scegli almeno una persona";
   if (!d.pagatori?.length || diverso(somma(d.pagatori.map((p) => p.importo)), d.importo)) return "Chi ha pagato deve fare il totale";
   if (quote.length === 0) return "Scegli almeno una persona";
-  if (d.divisione === "importi" && diverso(somma(quote.map((q) => q.valore)), d.importo)) return "Gli importi devono fare il totale";
-  if (d.divisione === "percentuali" && Math.abs(somma(quote.map((q) => q.valore)) - 100) > 0.001) return "Le percentuali devono fare 100";
+  if (d.divisione === "importi" && diverso(somma(quote.map((q) => q.valore)), d.importo)) return `Gli importi devono fare il totale: ${scarto(d.importo - somma(quote.map((q) => q.valore)), " " + d.valuta)}`;
+  if (d.divisione === "percentuali" && Math.abs(somma(quote.map((q) => q.valore)) - 100) > 0.001) return `Le percentuali devono fare 100: ${scarto(100 - somma(quote.map((q) => q.valore)), "%")}`;
+  if (doppi(d.pagatori) || doppi(quote)) return "La stessa persona compare due volte";
   if ([...d.pagatori, ...quote].some((p) => !ammessi.has(p.uid))) return "Questa persona non è nel viaggio";
   return null;
 }

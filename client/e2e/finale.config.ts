@@ -3,17 +3,19 @@ import { defineConfig } from "vite";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { viaggioFinto } from "./finto.ts";
+import { pezzi } from "../strumenti/pezzi.ts";
 
 const quiDi = (f: string) => fileURLToPath(new URL(f, import.meta.url));
 // Le stesse intestazioni di quella online: se bloccano qualcosa, si vede qui
 const { headers: [{ headers }] } = JSON.parse(readFileSync(quiDi("../../vercel.json"), "utf8"));
-let stato = { modo: "su", viaggio: viaggioFinto(), arrivate: [] as object[], chieste: [] as string[] };
+let stato = { modo: "su", viaggio: viaggioFinto(), arrivate: [] as object[], chieste: [] as string[], postino: "" };
 
 export default defineConfig({
+  envDir: false,   // i file .env del computer non si leggono
   cacheDir: "node_modules/.vite-prove-finale",
   build: { outDir: quiDi("../test-results/finale"), emptyOutDir: true },
   preview: { headers: Object.fromEntries(headers.map((h: { key: string; value: string }) => [h.key, h.value])) },
-  plugins: [{
+  plugins: [pezzi(), {
     name: "prova-finale",
     enforce: "pre",
     resolveId: (id) => (/\/firebase$/.test(id) && id.startsWith(".") ? quiDi("firebase-finto.ts") : undefined),
@@ -25,27 +27,34 @@ export default defineConfig({
         for await (const p of req) pezzi.push(p as Buffer);
         const corpo = pezzi.length ? JSON.parse(Buffer.concat(pezzi).toString()) : {};
         if (url === "/prova") {
-          if (corpo.daCapo) stato = { modo: "su", viaggio: viaggioFinto(), arrivate: [], chieste: [] };
+          if (corpo.daCapo) stato = { modo: "su", viaggio: viaggioFinto(), arrivate: [], chieste: [], postino: "" };
           if (corpo.modo) stato.modo = corpo.modo;
+          if (corpo.postino) stato.postino = corpo.postino;
+          if (corpo.allegati) stato.viaggio.allegati.push(...corpo.allegati);
           return json(stato);
         }
         if (stato.modo === "giu") return void req.socket.destroy();
+        // Una versione nuova del postino: lo stesso file, con una riga in più
+        if (url === "/sw.js" && stato.postino) { res.setHeader("content-type", "text/javascript"); return res.end(readFileSync(quiDi("../test-results/finale/sw.js"), "utf8") + `\n// ${stato.postino}`); }
         if (!url.startsWith("/api/")) return next();
         if (stato.modo === "muto") return;   // la connessione resta aperta e non arriva niente
         if (stato.modo === "scaduto" && req.headers.authorization !== "Bearer nuovo") return json({ error: "La sessione è scaduta: entra di nuovo" }, 401);
         if (stato.modo === "rifiuta") return json({ error: "La sessione è scaduta: entra di nuovo" }, 401);
+        if (stato.modo === "pagina") { res.statusCode = 404; res.setHeader("content-type", "text/html"); return res.end("<h1>404: NOT_FOUND</h1>"); }
         stato.chieste.push(url);
         const { viaggio } = stato;
         if (req.method !== "GET") {
           stato.arrivate.push({ metodo: req.method, url, corpo });
           const riga = viaggio.activities.find((a) => url === `/api/activities/${a.id}`);
           if (riga) Object.assign(riga, corpo);
-          return json({ id: 100 + stato.arrivate.length });
+          return json({ id: 100 + stato.arrivate.length, trip_id: 7 });
         }
         if (url === "/api/me") return json({ nome: "Ada", cognome: "Prova", email: "ada@test.it", tema: "chiaro" });
+        if (url === "/api/inviti/buono") return json({ trip: viaggio.trip, persone: [{ name: "Ada" }], ci_sei: false });
         if (url === "/api/trips") return json([viaggio.trip]);
         if (url.endsWith("/tutto")) return json(viaggio);
         if (url.endsWith("/cambiato")) return json({ cambiato: "1", tu: true, nome: "Ada" });
+        if (url === "/api/allegati/82" && stato.modo === "un file no") return void req.socket.destroy();
         if (url.startsWith("/api/allegati/")) { res.setHeader("content-type", "application/pdf"); return res.end("%PDF-1.4 biglietto"); }
         json([]);
       });

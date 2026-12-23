@@ -31,7 +31,7 @@ function prova() {
     else if (tabella === "allegati") Object.assign(db.allegati.find((r: any) => r.id === Number(id)), { booking_id: corpo.biglietto ?? null });
     else Object.assign(db[tabella].find((r: any) => r.id === Number(id)), corpo);
   };
-  const T = apri("a"), s = new Sincro(T, chiedi, (m) => assert.fail(m), () => { if (rete.restano > 0) assert.fail("offline"); });
+  const T = apri("a"), s = new Sincro(T, chiedi, { ricarica: () => assert.fail("rifiutata"), inAttesa: () => { if (rete.restano > 0) assert.fail("offline"); } });
   const salva = async () => { separa(T); await s.salva(); assert.equal(s.inSospeso, false); };
   return { T, db, apri, salva, rete, s };
 }

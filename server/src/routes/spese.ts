@@ -15,7 +15,8 @@
 import { Router } from "express";
 import { tutte, una, transazione, rottaElimina } from "../db";
 import { cambiDel } from "../cambi";
-import { controllaSpesa, partiDi, type DatiSpesa } from "../conti";
+import { controllaSpesa, MASSIMO_IMPORTO, partiDi, type DatiSpesa } from "../conti";
+import { dataValida } from "../testo";
 import { VALUTE } from "../valute";
 import { avvisaViaggio, prezzo } from "../notifiche";
 
@@ -133,11 +134,12 @@ export async function leggiSpese(tripId: number) {
     `SELECT uid, nome AS name, foto, EXISTS (SELECT 1 FROM members m WHERE m.trip_id = ? AND m.uid = u.uid) AS nel_viaggio
      FROM utenti u WHERE uid = ANY(?::text[])`, tripId, chi);
 
+  const pagatoriDi = Map.groupBy(pagatori, (p) => p.spesa_id), quoteDi = Map.groupBy(quote, (q) => q.spesa_id);
   return {
     spese: spese.map((s) => ({
       ...s,
-      pagatori: pagatori.filter((p) => p.spesa_id === s.id).map(({ uid, importo }) => ({ uid, importo })),
-      quote: quote.filter((q) => q.spesa_id === s.id).map(({ uid, valore, importo }) => ({ uid, valore, importo })),
+      pagatori: (pagatoriDi.get(s.id) ?? []).map(({ uid, importo }) => ({ uid, importo })),
+      quote: (quoteDi.get(s.id) ?? []).map(({ uid, valore, importo }) => ({ uid, valore, importo })),
     })),
     rimborsi,
     cambi,
@@ -176,11 +178,13 @@ speseRouter.post("/trips/:id/rimborsi", async (req, res) => {
   const tripId = res.locals.viaggio.id;
   const { da, a, valuta } = req.body;
   const importo = Number(req.body.importo);
-  const data = /^\d{4}-\d{2}-\d{2}$/.test(req.body.data ?? "") ? req.body.data : oggi();
+  const data = req.body.data || oggi();
   const ammessi = new Set([...(await nelViaggio(tripId)), ...(await comparsi(tripId))]);
 
   let errore = null;
   if (!(importo > 0)) errore = "Scrivi quanto hai speso";
+  else if (importo > MASSIMO_IMPORTO) errore = "L'importo è troppo grande";
+  else if (!dataValida(data)) errore = "Giorno non valido";
   else if (!Object.hasOwn(VALUTE, valuta)) errore = "Valuta non valida";
   else if (da === a || !ammessi.has(da) || !ammessi.has(a)) errore = "Questa persona non è nel viaggio";
   if (errore) {

@@ -1,7 +1,7 @@
 // =============================================================
 //  DUE O TRE PIANI PER LO STESSO VIAGGIO ("Con Nagoya", "Con più mare"...).
 //  x.piano dice in quali piani sta una cosa ("a", "bc"); senza, sta in tutti. Appena la cambi in un piano, gli altri tengono la loro versione.
-//  Le prenotazioni già fatte invece si modificano insieme: il volo è uno solo.
+//  Le prenotazioni già fatte invece si modificano insieme: il volo è uno solo. x.comune = chi salva ha scelto "In tutti i piani".
 //  T.stops, T.books e T.activities hanno solo il piano che guardi; il resto aspetta in T.nascoste.
 //  I test stanno in piani.test.ts.
 // =============================================================
@@ -48,7 +48,11 @@ export function separa(T: Viaggio) {
     const nascoste: any[] = T.nascoste[c], visti = new Set(T[c].map((x: any) => x.id));
     for (const x of T[c]) {
       const k = `${COLLEZIONI[c]}:${x.id}`, p = prima.get(k), i = nascoste.findIndex((y) => y.id === x.id);
-      if (i >= 0) {   // tolta da questo piano e poi rimessa con "Annulla"
+      if (x.comune) {
+        delete x.comune;
+        delete x.piano;
+        if (i >= 0) nascoste.splice(i, 1);
+      } else if (i >= 0) {   // tolta da questo piano e poi rimessa con "Annulla"
         segna(T, x, nascoste.splice(i, 1)[0].piano + qui);
       } else if (!p) x.piano = qui;
       else if (p.corpo !== ora.get(k) && !(c === "books" && (p.o.booked !== false || x.booked !== false))) {

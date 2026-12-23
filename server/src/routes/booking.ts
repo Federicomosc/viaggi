@@ -9,7 +9,7 @@
 // =============================================================
 
 import { Router, type Response } from "express";
-import { aggiorna, tutte, una, trovaViaggio } from "../db";
+import { aggiorna, esegui, tutte, una, trovaViaggio } from "../db";
 import { avvisaViaggio, quando } from "../notifiche";
 import { corpoFile } from "./allegati";
 import { leggiPrenotazioni, tipoAmmesso } from "../leggi";
@@ -236,6 +236,8 @@ bookingsRouter.put("/bookings/:id", async (req, res) => {
 
 // ELIMINA: una prenotazione dato il suo id
 bookingsRouter.delete("/bookings/:id", async (req, res) => {
+  // I file tornano nei Documenti, ancora condivisi. Lo fa anche la tabella, ma non in un database creato prima del cambio
+  await esegui("UPDATE allegati SET booking_id = NULL WHERE booking_id = ?", Number(req.params.id));
   const b = await una<{ trip_id: number; type: string; title: string }>(
     "DELETE FROM bookings WHERE id = ? RETURNING trip_id, type, title", Number(req.params.id)
   );

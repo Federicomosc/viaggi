@@ -6,11 +6,14 @@
 //    /trips/7/...      → il viaggio è il 7
 //    /activities/5     → il viaggio è quello dell'attività 5 (idem per le altre tabelle)
 //  Chi non è nel viaggio riceve 404 "Viaggio non trovato": non scopre neanche che esiste.
-//  I test stanno in viaggio.test.ts (indirizzi) e viaggio.dbtest.ts (database).
+//  Una modifica poi è tutta in una transazione, col viaggio bloccato: permesso, controllo dei conflitti (unione.ts),
+//  scrittura e nuova versione del viaggio valgono insieme o per niente, una modifica alla volta per viaggio.
+//  I test stanno in viaggio.test.ts (indirizzi), viaggio.dbtest.ts e richiesta.dbtest.ts (database).
 // =============================================================
 
 import type { Request, Response, NextFunction } from "express";
-import { una, esegui } from "./db";
+import express from "express";
+import { apri, una, esegui } from "./db";
 
 export type Tabella = "trips" | "activities" | "bookings" | "checklist" | "stops" | "members" | "spese" | "rimborsi" | "allegati" | "idee";
 
@@ -56,20 +59,47 @@ export async function controllaViaggio(req: Request, res: Response, next: NextFu
   // Le rotte sanno di quale viaggio si parla e se sei tu il creatore (es. per eliminarlo)
   res.locals.viaggio = { id: trovato.tripId, seiCreatore: trovato.seiCreatore };
 
-  // Una modifica (non una lettura) andata bene: segno il viaggio come cambiato, così i telefoni
-  // degli altri si aggiornano (GET /trips/:id/cambiato). Lo segno PRIMA di rispondere: su Vercel,
-  // dopo la risposta il server si può fermare e la riga non verrebbe mai scritta.
-  if (req.method !== "GET") {
-    const rispondi = res.end.bind(res) as (...a: unknown[]) => Response;
-    res.end = ((...a: unknown[]) => {
-      if (res.statusCode >= 400) return rispondi(...a);
-      segnaCambiato(trovato.tripId, res.locals.utente.uid)
-        .catch((err) => console.error("Cambiato non segnato:", err))
-        .finally(() => rispondi(...a));
-      return res;
-    }) as Response["end"];
+  if (req.method === "GET" || SOLO_LETTURE.test(req.path)) return next();
+  leggiCorpo(req, res, (err?: unknown) => {
+    if (err) return void res.status(413).json({ error: "Il file è troppo grande: massimo 4 MB" });
+    inTransazione(req, res, next, trovato.tripId, cosa).catch(next);
+  });
+}
+
+const SOLO_LETTURE = /\/(leggi|video)\/?$/;   // chiedono a Gemini e non cambiano il viaggio: niente blocco nell'attesa
+export const MASSIMO_CORPO = 4 * 1024 * 1024;   // sopra i 4,5 MB Vercel rifiuta la richiesta
+// I file (tutto quello che non è JSON) si ricevono prima di aprire la transazione: un caricamento lento non deve bloccare gli altri
+const leggiCorpo = express.raw({ type: (req) => !/^application\/json/i.test(req.headers["content-type"] ?? ""), limit: MASSIMO_CORPO });
+
+async function inTransazione(req: Request, res: Response, next: NextFunction, tripId: number, cosa: { tabella: Tabella; id: number }) {
+  const { uid } = res.locals.utente, t = await apri();
+  const rispondi = res.end.bind(res) as (...a: unknown[]) => Response;
+  // Si conferma PRIMA di rispondere: chi riceve "fatto" deve poterlo rileggere. Se la conferma fallisce, la risposta diventa un errore
+  res.end = ((...a: unknown[]) => {
+    res.end = rispondi as Response["end"];
+    const bene = res.statusCode < 400;
+    (async () => {
+      if (bene) await t.dentro(() => segnaCambiato(tripId, uid));
+      await t.chiudi(bene);
+    })().then(() => rispondi(...a), async (err) => {
+      console.error("Modifica non confermata:", err);
+      await t.chiudi(false);
+      for (const h of ["Content-Length", "ETag"]) res.removeHeader(h);
+      res.status(500).type("json");
+      rispondi(JSON.stringify({ error: "Non sono riuscito a salvare. Riprova tra poco." }));
+    });
+    return res;
+  }) as Response["end"];
+  try {
+    const ancora = await t.dentro(async () => {
+      await una("SELECT 1 FROM trips WHERE id = ? FOR UPDATE", tripId);
+      return permesso(uid, cosa.tabella, cosa.id);   // tra il primo controllo e adesso potrebbero averti tolto
+    });
+    if (!ancora) return void res.status(404).json({ error: "Viaggio non trovato" });
+    t.dentro(next);
+  } catch (e) {
+    next(e);   // risponde la rotta degli errori, e res.end annulla tutto
   }
-  next();
 }
 
 export function segnaCambiato(tripId: number, uid: string) {

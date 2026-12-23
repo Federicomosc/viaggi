@@ -17,8 +17,8 @@
 // =============================================================
 
 import { Router } from "express";
-import { aggiorna, tutte, una, esegui, trovaViaggio } from "../db";
-import { nuovoCodice } from "../invito";
+import { aggiorna, tutte, una, esegui, transazione, trovaViaggio } from "../db";
+import { nuovoCodice, nuovoInvito } from "../invito";
 import { dateStorte, parola, troppoLungo } from "../testo";
 import { corpoFile, leggiAllegati } from "./allegati";
 import { leggiSpese } from "./spese";
@@ -53,6 +53,7 @@ function checkTripData(name: string, start: string, end: string, code?: string):
   if (end < start) {
     return "La data di fine non può essere prima dell'inizio";
   }
+  if ((Date.parse(end) - Date.parse(start)) / 86_400_000 >= 366) return "Un viaggio può durare al massimo 366 giorni";
 
   return null;
 }
@@ -121,8 +122,20 @@ tripsRouter.post("/trips", async (req, res) => {
     res.status(403).json({ error: SU_INVITO });
     return;
   }
-  const trip = await creaViaggio(res.locals.utente.uid, { name, start, end, code: code ? code.toUpperCase() : null });
-  res.status(201).json(trip);   // 201 = creato
+  // Lo stesso codice (richieste.ts) = lo stesso viaggio: la risposta di prima si era persa.
+  // Qui non c'è ancora un viaggio da bloccare (viaggio.ts): due gemelle si mettono in fila sulla persona, finché la transazione non è chiusa
+  const uid = res.locals.utente.uid, codice = req.get("X-Richiesta"), chiave = codice && /^[\w:-]{1,100}$/.test(codice) ? `${uid}:trips:${codice}` : null;
+  const [stato, trip] = await transazione(async () => {
+    if (chiave) {
+      await una("SELECT 1 FROM utenti WHERE uid = ? FOR UPDATE", uid);
+      const gia = await una("SELECT t.* FROM richieste r JOIN trips t ON t.id = r.riga AND t.id = r.trip_id WHERE r.chiave = ?", chiave);
+      if (gia) return [200, gia];
+    }
+    const nuovo = await creaViaggio(uid, { name, start, end, code: code ? code.toUpperCase() : null });
+    if (chiave) await esegui("INSERT INTO richieste (chiave, trip_id, riga) VALUES (?, ?, ?)", chiave, nuovo.id, nuovo.id);
+    return [201, nuovo];   // 201 = creato
+  });
+  res.status(stato).json(trip);
 });
 
 // -------------------------------------------------------------
@@ -135,6 +148,12 @@ tripsRouter.put("/trips/:id", async (req, res) => {
   const error = checkTripData(name, start, end, code);
   if (error) {
     res.status(400).json({ error });
+    return;
+  }
+
+  const fuori = await cosaRestaFuori(id, start, end);
+  if (fuori) {
+    res.status(400).json({ error: fuori });
     return;
   }
 
@@ -154,6 +173,18 @@ tripsRouter.put("/trips/:id", async (req, res) => {
   // sei_creatore come GET /trips/:id: il client rimpiazza il viaggio con questa risposta
   res.json({ ...trip, sei_creatore: res.locals.viaggio.seiCreatore });
 });
+
+// Accorciando il viaggio, quello che resta fuori non si vedrebbe più: prima va spostato o tolto. null = va bene
+async function cosaRestaFuori(id: number, start: string, end: string) {
+  const r = (await una<Record<string, number>>(
+    `SELECT (SELECT count(*) FROM activities WHERE trip_id = t.id AND (date < ? OR date > ?))::int AS attivita,
+            (SELECT count(*) FROM stops s WHERE s.trip_id = t.id AND (s.start < ? OR s."end" > ?))::int AS tappe,
+            (SELECT count(*) FROM bookings b WHERE b.trip_id = t.id AND (b.date > ? OR b.date < CASE WHEN b.type = 'volo' THEN to_char(?::date - 1, 'YYYY-MM-DD') ELSE ? END))::int AS prenotazioni
+     FROM trips t WHERE t.id = ? AND (t.start < ? OR t."end" > ?)`, start, end, start, end, end, start, start, id, start, end)) ?? {};
+  const nomi: [string, string, string][] = [["tappe", "tappa", "tappe"], ["attivita", "attività", "attività"], ["prenotazioni", "prenotazione", "prenotazioni"]];
+  const cose = nomi.filter(([k]) => r[k]).map(([k, uno, tanti]) => `${r[k]} ${r[k] === 1 ? uno : tanti}`);
+  return cose.length ? `Restano fuori dalle nuove date: ${cose.join(", ")}. Prima spostale o toglile.` : null;
+}
 
 // TUTTO: quello che serve per disegnare il viaggio. Le domande partono insieme, così si aspetta una volta sola
 export async function leggiTutto(tripId: number, uid: string) {
@@ -228,7 +259,5 @@ tripsRouter.delete("/trips/:id", async (req, res) => {
 
 // NUOVO LINK: cambia il codice d'invito, così il link vecchio smette di funzionare
 tripsRouter.post("/trips/:id/nuovo-link", async (_req, res) => {
-  const invito = nuovoCodice();
-  await esegui("UPDATE trips SET invito = ? WHERE id = ?", invito, res.locals.viaggio.id);
-  res.json({ invito });
+  res.json(await nuovoInvito(res.locals.viaggio.id));
 });

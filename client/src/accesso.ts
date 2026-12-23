@@ -24,6 +24,7 @@ function disegna(modo: Modo, avviso: string, dentro: () => void) {
   app().innerHTML = `<main class="accesso">${MARCHIO}<p>I tuoi viaggi, in un posto solo.</p>
     <form><h1>${TITOLI[modo]}</h1>
       ${modo === "recupera" ? "<small>Scrivi la tua email: ti mando un link per sceglierne una nuova.</small>" : ""}
+      ${modo !== "crea" ? "" : location.pathname.startsWith("/invito/") ? "<small>Dopo l'accesso torni all'invito: lì vedi il viaggio e decidi se entrare.</small>" : "<small>Kippu è su invito: con l'account entri, ma per creare viaggi serve prima il link d'invito di un compagno. Se ce l'hai, apri quello.</small>"}
       ${modo === "crea" ? campo("nome", "Come ti chiami?", 'autocomplete="name" maxlength="40"') : ""}
       ${campo("email", "Email", 'type="email" autocomplete="email"')}
       ${modo === "recupera" ? "" : campo("password", modo === "crea" ? "Password (almeno 6 caratteri)" : "Password", `type="password" autocomplete="${modo === "crea" ? "new-password" : "current-password"}" ${modo === "crea" ? 'minlength="6"' : ""}`)}

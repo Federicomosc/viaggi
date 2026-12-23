@@ -36,7 +36,9 @@ export async function ripristina(db: Client, testo: string) {
     for (const riga of testo.split("\n").filter(Boolean)) {
       const spazio = riga.indexOf(" "), t = riga.slice(0, spazio);
       if (!TABELLE.includes(t)) throw new Error(`Tabella sconosciuta nella copia: ${t}`);
-      await db.query(`INSERT INTO "${t}" SELECT * FROM jsonb_populate_record(NULL::"${t}", $1::jsonb)`, [riga.slice(spazio + 1)]);
+      // Solo le colonne che la copia conosce: in quelle arrivate dopo resta il valore di partenza
+      const colonne = Object.keys(JSON.parse(riga.slice(spazio + 1))).map((c) => `"${c.replaceAll('"', '""')}"`).join(", ");
+      await db.query(`INSERT INTO "${t}" (${colonne}) SELECT ${colonne} FROM jsonb_populate_record(NULL::"${t}", $1::jsonb)`, [riga.slice(spazio + 1)]);
     }
     // I prossimi numeri partono dopo quelli ripristinati
     const { rows } = await db.query("SELECT table_name AS t FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'id'");

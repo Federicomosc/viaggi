@@ -28,8 +28,8 @@ test("una giornata si scambia con un'altra, e si torna indietro", async ({ page 
   await page.waitForTimeout(400).then(() => page.screenshot({ path: "test-results/sposta.png" }));
   await page.locator('dialog .redbtn').click();
   await expect.poll(() => date(finto).length).toBe(2);
-  expect(date(finto).sort()).toEqual([["30", "2027-07-19", { date: "2027-07-17" }], ["31", "2027-07-19", { date: "2027-07-17" }]]);
-  await page.getByRole("button", { name: "Annulla" }).click();
+  expect(date(finto).sort()).toMatchObject([["30", "2027-07-19", { date: "2027-07-17" }], ["31", "2027-07-19", { date: "2027-07-17" }]]);   // con il giorno viaggia anche l'ora di prima: insieme fanno un orario solo
+  await page.locator("#annulla").getByRole("button", { name: "Annulla" }).click();
   await expect.poll(() => date(finto).length).toBe(4);
   expect(date(finto).slice(2).every(([, d]) => d === "2027-07-17")).toBe(true);
 });
@@ -65,6 +65,7 @@ test("nel PDF i codici ci sono solo se li chiedi", async ({ page }) => {
   const [senza, con] = await page.evaluate(() => (0, eval)("KIPPU.atlante().then(() => [documento(), documento(new Map(), true)])") as Promise<string[]>);
   expect(senza).not.toContain("PROVA1");
   expect(con).toContain("PROVA1");
+  expect(senza).toContain("Stampato il");
 });
 
 test("due persone, lo stesso campo: si sceglie quale tenere", async ({ page }) => {
@@ -77,9 +78,9 @@ test("due persone, lo stesso campo: si sceglie quale tenere", async ({ page }) =
   await page.evaluate(() => (0, eval)("upsert('activities',{...get('activities','30'),time:'09:00'},'Fatto')"));
   await expect(page.locator("dialog .scelta")).toContainText("15:00");
   await page.waitForTimeout(400).then(() => page.screenshot({ path: "test-results/scelta.png" }));
-  await page.getByRole("button", { name: "Tieni la mia" }).click();
+  await page.getByRole("button", { name: "Mantieni il mio" }).click();
   await expect.poll(() => corpi.length).toBe(2);
-  expect([corpi[1].time, corpi[1].prima]).toEqual(["09:00", { time: "15:00" }]);
+  expect([corpi[1].time, corpi[1].prima]).toMatchObject(["09:00", { time: "15:00" }]);
   expect(finto.rete).toBe(true);
 });
 

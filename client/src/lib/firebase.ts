@@ -49,9 +49,4 @@ export function erroreAccesso(err: unknown): string {
   if (codice === "auth/operation-not-allowed") return "L'accesso con email non è ancora attivo.";
   return "Non sono riuscito a farti entrare. Riprova.";
 }
-// All'uscita si svuota l'archivio dei dati salvati per quando non c'è rete
-// (public/sw.js): chi entra dopo non vede i tuoi viaggi
-export const esci = async () => {
-  await globalThis.caches?.delete("kippu-dati");   // caches manca se la pagina non è https (es. dal telefono in sviluppo)
-  return signOut(auth);
-};
+export const esci = () => signOut(auth);   // le copie dei tuoi viaggi le svuota chi la chiama (copie.ts)

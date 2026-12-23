@@ -1,0 +1,63 @@
+{
+ "misura": "normale",
+ "base": "http://localhost:5292",
+ "apertura a freddo (ms)": {
+  "n": 5,
+  "mediana": 115.3,
+  "p95": 123.4,
+  "peggiore": 123.4
+ },
+ "KB scaricati all'apertura": {
+  "n": 5,
+  "mediana": 757.7,
+  "p95": 757.7,
+  "peggiore": 757.7
+ },
+ "KB dopo 4,5 s senza toccare niente": {
+  "n": 1,
+  "mediana": 1537,
+  "p95": 1537,
+  "peggiore": 1537
+ },
+ "scorrimento: ms fra i fotogrammi": {
+  "n": 180,
+  "mediana": 16,
+  "p95": 17,
+  "peggiore": 18
+ },
+ "scorrimento: % entro 20 ms": 100,
+ "memoria (MB) prima e dopo 20 giri": "6.7 → 6.9",
+ "gesti (ms)": {
+  "Home → Programma": {
+   "n": 20,
+   "mediana": 31,
+   "p95": 32,
+   "peggiore": 61
+  },
+  "Programma → Biglietti": {
+   "n": 20,
+   "mediana": 47,
+   "p95": 48,
+   "peggiore": 49
+  },
+  "apre un biglietto": {
+   "n": 20,
+   "mediana": 32,
+   "p95": 32,
+   "peggiore": 35
+  },
+  "filtro nei Biglietti": {
+   "n": 20,
+   "mediana": 27,
+   "p95": 29,
+   "peggiore": 30
+  },
+  "Biglietti → Home": {
+   "n": 20,
+   "mediana": 32,
+   "p95": 33,
+   "peggiore": 35
+  }
+ },
+ "blocchi oltre 100 ms durante i gesti": 0
+}

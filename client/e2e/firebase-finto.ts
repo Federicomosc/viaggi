@@ -2,7 +2,7 @@
 type Utente = { uid: string; getIdToken(nuovo?: boolean): Promise<string> };
 let ascolta: ((u: Utente | null) => void)[] = [];
 const utente: Utente = {
-  uid: "io",
+  uid: localStorage.getItem("prova-chi") ?? "io",
   async getIdToken(nuovo) {
     if (nuovo && localStorage.getItem("prova-revocato")) throw Object.assign(new Error("finita"), { code: "auth/user-token-expired" });
     return nuovo ? "nuovo" : "vecchio";
@@ -22,6 +22,7 @@ export const auth = {
   },
 };
 export const app = {}, utenteLocale = null;
-export const esci = async () => { await caches.delete("kippu-dati"); return auth.signOut(); };
+export const esci = () => auth.signOut();
 const niente = async () => {};
-export const entra = niente, entraConEmail = niente, creaAccount = niente, recuperaPassword = niente, erroreAccesso = () => "";
+const dentro = async () => { localStorage.removeItem("prova-uscito"); auth.currentUser = utente; };
+export const entra = dentro, entraConEmail = dentro, creaAccount = dentro, recuperaPassword = niente, erroreAccesso = () => "";

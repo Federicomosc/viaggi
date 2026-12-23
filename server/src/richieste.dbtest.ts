@@ -25,7 +25,7 @@ async function manda(codice: string, rotta: (res: any) => void) {
   let eseguita = false;
   const esito = await new Promise<{ stato: number; corpo: any }>((ok, no) => {
     const res: any = { locals: { utente: { uid: "test-r" }, viaggio: { id: viaggio } }, statusCode: 200, status(n: number) { this.statusCode = n; return this; }, json(c: any) { ok({ stato: this.statusCode, corpo: c }); return this; } };
-    nienteDoppioni({ method: "POST", get: () => codice } as any, res, () => { eseguita = true; rotta(res); }).catch(no);
+    nienteDoppioni({ method: "POST", path: "/trips/1/activities", body: { title: "Museo" }, get: () => codice } as any, res, () => { eseguita = true; rotta(res); }).catch(no);
   });
   return { ...esito, eseguita };
 }

@@ -6,12 +6,13 @@
 // =============================================================
 
 import express, { Router, type Request, type Response, type NextFunction } from "express";
-import { tutte, una, esegui } from "../db";
+import { tutte, una, esegui, transazione } from "../db";
 import { parola } from "../testo";
+import { MASSIMO_CORPO } from "../viaggio";
 
 export const allegatiRouter = Router();
 
-export const MASSIMO = 4 * 1024 * 1024;   // 4 MB: sopra i 4,5 MB Vercel rifiuta la richiesta
+export const MASSIMO = MASSIMO_CORPO;   // 4 MB
 // I file stanno nel database, e quello gratuito di Neon tiene circa 500 MB in tutto: 50 MB a viaggio
 export const SPAZIO = 50 * 1024 * 1024;
 export const PIENO = "I documenti di questo viaggio hanno riempito lo spazio (50 MB): elimina quelli che non servono più";
@@ -22,25 +23,37 @@ const LO_VEDI = "(NOT privato OR creato_da = ?)";
 
 export type NuovoAllegato = { nome: string; tipo: string; dati: Buffer; bookingId: number | null; categoria?: string | null; titolare?: string | null; privato?: boolean };
 
+// Che file è lo dicono i primi byte, non chi lo manda: una pagina travestita da PDF non entra
+export function tipoDaiByte(d: Buffer): string | null {
+  if (d.subarray(0, 1024).includes("%PDF-")) return "application/pdf";
+  if (d[0] === 0xff && d[1] === 0xd8 && d[2] === 0xff) return "image/jpeg";
+  if (d.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
+  return d.toString("latin1", 0, 4) === "RIFF" && d.toString("latin1", 8, 12) === "WEBP" ? "image/webp" : null;
+}
+
 // Salva un allegato; restituisce la riga (senza il file) o il messaggio d'errore
 export async function salvaAllegato(tripId: number, uid: string, a: NuovoAllegato) {
   if (!a.dati.length) return "Scegli un file";
   if (a.dati.length > MASSIMO) return "Il file è troppo grande: massimo 4 MB";
-  if (!TIPI.includes(a.tipo)) return "Si possono allegare solo PDF e foto";
+  const tipo = tipoDaiByte(a.dati);
+  if (!TIPI.includes(a.tipo) || !tipo) return "Si possono allegare solo PDF e foto";
+  // Il viaggio resta bloccato tra la somma e il salvataggio: due file insieme non superano lo spazio
+  return transazione(async () => {
+  await una("SELECT 1 FROM trips WHERE id = ? FOR UPDATE", tripId);
   if (a.bookingId !== null) {
     const c = Number.isInteger(a.bookingId) && (await una("SELECT 1 FROM bookings WHERE id = ? AND trip_id = ?", a.bookingId, tripId));
     if (!c) return "Prenotazione non trovata";
   }
-  // shortcut: due caricamenti nello stesso istante possono sforare di un file (4 MB), va bene così
   const usato = await una<{ n: number }>("SELECT coalesce(sum(dimensione), 0)::int AS n FROM allegati WHERE trip_id = ?", tripId);
   if (usato!.n + a.dati.length > SPAZIO) return PIENO;
   const nome = a.nome.trim().slice(0, 120) || "documento";
   return (await una(
     `INSERT INTO allegati (trip_id, booking_id, nome, tipo, dimensione, dati, creato_da, categoria, titolare, privato)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING ${SENZA_DATI}`,
-    tripId, a.bookingId, nome, a.tipo, a.dati.length, a.dati, uid,
+    tripId, a.bookingId, nome, tipo, a.dati.length, a.dati, uid,
     a.categoria ?? null, a.titolare ?? null, a.privato === true && a.bookingId === null   // i biglietti sono sempre del gruppo
   ))!;
+  });
 }
 
 // Legge il file grezzo; se è troppo grande risponde con un messaggio, non con una pagina d'errore

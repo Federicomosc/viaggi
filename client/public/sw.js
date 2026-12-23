@@ -2,29 +2,34 @@
 // È anche l'"archivista": tiene una copia di quello che arriva dal server, e senza rete dà la copia.
 // Sta in public/ perché il browser lo vuole a un indirizzo fisso: /sw.js
 
-const APP = "kippu-app";     // i pezzi dell'app: la pagina, il codice, i caratteri
-const DATI = "kippu-dati";   // le risposte del server (viaggi, prenotazioni, documenti): firebase.ts la svuota all'uscita
+const APP = "kippu-app";     // i pezzi dell'app: la pagina, il codice, i caratteri. I vecchi li butta main.ts, che sa quali servono
+const DATI = "kippu-dati";   // i dati dei viaggi, una scatola per persona: kippu-dati-<uid> (src/lib/copie.ts)
 const ASPETTA = 4000;        // con rete lenta, dopo 4 secondi dà la copia (se c'è) invece di far aspettare
+// Solo quello che serve per riaprire l'app: niente inviti, niente errori, niente file che non hai scelto (quelli li salva copie.ts)
+const DA_TENERE = /^\/api\/(me|trips|trips\/\d+\/(tutto|copertina|checklist))$/, FILE = /^\/api\/allegati\/\d+$/;
 
-// Appena installato: salva la pagina e il codice che usa, così la prossima apertura funziona già senza rete
+// Appena installato: salva la pagina e il codice che usa, così la prossima apertura funziona già senza rete.
+// Un postino nuovo aspetta che le schede aperte si chiudano, o che main.ts gli dica "subito" (quando non c'è niente di scritto a metà)
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
     const pagina = await fetch("/").then((r) => r.text());
     const pezzi = [...pagina.matchAll(/\/assets\/[^"']+/g)].map((m) => m[0]);
     await (await caches.open(APP)).addAll(["/", ...pezzi]);
-    self.skipWaiting();   // il postino nuovo prende subito il posto del vecchio
   })());
 });
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("message", (e) => { if (e.data === "subito") self.skipWaiting(); });
+self.addEventListener("activate", (e) => e.waitUntil((async () => {
+  await caches.delete(DATI);   // la scatola di una volta, senza nome: non si sa di chi è
+  await self.clients.claim();
+})()));
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;   // salvare, eliminare: sempre al server
-  const url = new URL(req.url);
+  const url = new URL(req.url), chi = req.headers.get("x-utente");
 
-  if (req.mode === "navigate") e.respondWith(primaLaRete(req, APP, "/"));   // ogni pagina dell'app è la stessa index.html
-  else if (url.origin === location.origin && url.pathname.startsWith("/api/")) e.respondWith(primaLaRete(req, DATI));
-  // shortcut: i pezzi delle versioni vecchie restano nell'archivio; se diventa pesante, svuotare APP quando cambia la pagina
+  if (req.mode === "navigate") e.respondWith(primaLaRete(e, APP, "/"));   // ogni pagina dell'app è la stessa index.html
+  else if (url.origin === location.origin && chi && (DA_TENERE.test(url.pathname) || FILE.test(url.pathname))) e.respondWith(primaLaRete(e, `${DATI}-${chi}`, url.pathname, FILE.test(url.pathname)));
   else if (url.origin === location.origin && url.pathname.startsWith("/assets/")) e.respondWith(primaLaCopia(req));
   else if (url.href.startsWith("https://www.gstatic.com/flights/airline_logos/")) e.respondWith(logo(e));
 });
@@ -34,7 +39,7 @@ async function primaLaCopia(req) {
   const copia = await caches.match(req, { ignoreVary: true });   // certi server aggiungono "Vary: Origin": il pezzo è lo stesso
   if (copia) return copia;
   const res = await fetch(req);
-  if (res.ok) (await caches.open(APP)).put(req, res.clone());
+  if (res.ok) (await caches.open(APP)).put(req, res.clone()).catch(() => {});   // niente spazio: il pezzo serve lo stesso
   return res;
 }
 
@@ -42,29 +47,36 @@ async function primaLaCopia(req) {
 // Da un altro sito non si vede se la risposta è buona: se una volta era rotta, si aggiusta al giro dopo
 async function logo(e) {
   const cassetto = await caches.open(APP), copia = await cassetto.match(e.request);
-  const fresca = fetch(e.request).then(async (res) => { await cassetto.put(e.request, res.clone()); return res; });
+  const fresca = fetch(e.request).then(async (res) => { await cassetto.put(e.request, res.clone()).catch(() => {}); return res; });
   if (!copia) return fresca;
   e.waitUntil(fresca.catch(() => {}));
   return copia;
 }
 
 // Prima chiede al server e salva la risposta con l'ora ("x-salvato"); senza rete, se ci mette troppo o se si rompe, dà la copia.
-// `chiave`: dove salvarla (le pagine finiscono tutte sotto "/")
-async function primaLaRete(req, archivio, chiave = req) {
-  const cassetto = await caches.open(archivio);
-  const dalServer = fetch(req).then(async (res) => {
-    if (res.ok) {
-      const intestazioni = new Headers(res.headers);
-      intestazioni.set("x-salvato", String(Date.now()));
-      await cassetto.put(chiave, new Response(await res.clone().blob(), { status: res.status, headers: intestazioni }));
-    }
+// `chiave`: dove salvarla (le pagine finiscono tutte sotto "/"). `soloLeggi`: la copia si usa ma non si scrive qui.
+// Mettere da parte è un di più: se non riesce (spazio finito) la risposta fresca vale lo stesso
+async function primaLaRete(e, archivio, chiave, soloLeggi = false) {
+  const dalServer = fetch(e.request).then((res) => {
+    // Al posto dei dati è arrivata una pagina (l'hosting che si aggiorna, il Wi-Fi di un albergo): non è Kippu che risponde, vale come un guasto
+    if (archivio !== APP && (res.headers.get("content-type") ?? "").startsWith("text/html")) return new Response(null, { status: 503 });
+    if (res.ok && !soloLeggi) e.waitUntil(metti(archivio, chiave, res.clone()).catch(() => {}));
+    // Non è più tuo, o non c'è più: la copia di prima non deve restare
+    if ([403, 404, 410].includes(res.status) && archivio !== APP) e.waitUntil(caches.open(archivio).then((c) => c.delete(chiave)));
     return res;
   });
-  const copia = await cassetto.match(chiave, { ignoreVary: true });   // il pass del login cambia ogni ora: la copia vale lo stesso
+  const copia = await caches.match(chiave, { cacheName: archivio, ignoreVary: true }).catch(() => undefined);
   if (!copia) return dalServer;   // niente copia: si aspetta il server (e senza rete, errore come prima)
   const lento = new Promise((ok) => setTimeout(() => ok(copia), ASPETTA));
   // il server che risponde con un errore suo (500, 503…) vale come niente rete: meglio la copia
   return Promise.race([dalServer.then((res) => (res.status >= 500 ? copia : res), () => copia), lento]);
+}
+async function metti(archivio, chiave, res) {
+  // La scatola di una persona la crea l'app quando entra: se è uscita mentre si aspettava la risposta, non si rifà
+  if (archivio !== APP && !(await caches.has(archivio))) return;
+  const intestazioni = new Headers(res.headers);   // anche quelle di sicurezza della pagina
+  intestazioni.set("x-salvato", String(Date.now()));
+  await (await caches.open(archivio)).put(chiave, new Response(await res.blob(), { headers: intestazioni }));
 }
 
 self.addEventListener("push", (e) => {

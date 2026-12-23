@@ -31,7 +31,7 @@ async function controllaVoce(dati: any, tripId: number) {
   if (lungo) return lungo;
   if (dati.category && !CATEGORIES.includes(dati.category)) return "Gruppo non valido";
   // Chi ci pensa (facoltativo): deve viaggiare in questo viaggio
-  if (dati.member_id && !(await una("SELECT id FROM members WHERE id = ? AND trip_id = ?", dati.member_id, tripId))) {
+  if (dati.member_id && !(Number.isInteger(Number(dati.member_id)) && await una("SELECT id FROM members WHERE id = ? AND trip_id = ?", Number(dati.member_id), tripId))) {
     return "Questa persona non è nel viaggio";
   }
   return null;

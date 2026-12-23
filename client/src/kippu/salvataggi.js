@@ -1,0 +1,143 @@
+/* Quello che sta (anche solo) su questo dispositivo: due versioni della stessa modifica, le correzioni, «Annulla», le copie per quando non c'è rete.
+   Le regole stanno in lib/sincro.ts e lib/copie.ts; qui c'è come si vedono. Usa le funzioni di kippu.js, che le chiama solo dopo essersi caricato. */
+
+// ---- Tu e un compagno avete cambiato la stessa cosa: si sceglie, e finché non si sceglie la domanda resta nella striscia in alto
+const CAMPI={title:'Nome',name:'Nome',titolo:'Nome',text:'Nome',city:'Città',date:'Giorno',data:'Giorno',start:'Inizio',end:'Fine',end_date:'Fino al',time:'Orario',end_time:'Fino alle',depart_time:'Ora di inizio',arrive_time:'Ora di fine',place:'Luogo',
+ code:'Codice',link:'Link',note:'Note',posto:'Posto',numero:'Numero',scalo:'Scalo',origin:'Da',destination:'A',origin_city:'Da',destination_city:'A',transfer:'Come arrivare',booked:'Prenotazione',prenotato:'Prenotato',importo:'Importo',valuta:'Valuta',budget:'Budget',pagatori:'Chi ha pagato',quote:'Divisione',divisione:'Come si divide',member_id:'Chi ci pensa',category:'Tipo',categoria:'Tipo',lat:'Posizione',lng:'Posizione',done:'Fatto',zona_partenza:'Fuso di partenza',zona_arrivo:'Fuso di arrivo',locale:'Indirizzo locale',privato:'Visibilità',titolare:'Di chi è'};
+const diceCampo=(c,v)=>v==null||v===''?'vuoto':v===true?'sì':v===false?'no':Array.isArray(v)?v.map(x=>(T.members[T.people.findIndex(p=>p.uid===x.uid)]||'?')+' '+(x.importo??x.valore)).join(', '):c==='member_id'?T.people.find(p=>p.id===String(v))?.nome||'?':/^\d{4}-\d\d-\d\d$/.test(v)?short(v):String(v);
+const nomeRiga=r=>r.corpo.title||r.corpo.name||r.corpo.titolo||r.corpo.text||r.corpo.city||r.corpo.nome||'Una voce';
+const rimandate=new Set();   // «Decidi dopo»: non si riapre da sola
+// Il viaggio che ha qualcosa da decidere: quello aperto, se no il primo che ne ha
+async function viaggioCon(quali){
+ const t=[T,...state.trips].find(t=>K[quali](t).length);
+ if(t&&t.id!==T.id)await goTrip(t.id);
+ return t&&K[quali](T)
+}
+async function scegliVersione(){
+ const l=await viaggioCon('conflitti');if(!l?.length)return;
+ const {chiave,tipo,riga,adesso}=l[0],nome=esc(nomeRiga(tipo==='elimina'?{corpo:{...riga.corpo,...adesso}}:riga)),campi=Object.keys(adesso).filter(c=>c!=='lng'&&c!=='prima');
+ const ore=campi.length>0&&campi.every(c=>/time|^date$|^end_date$|^start$|^end$/.test(c));
+ const [titolo,testo,tua,sua]={
+  campi:['Ci sono due versioni di questa modifica',`<p>Tu e un compagno avete cambiato <b>${nome}</b> in due modi diversi. Il resto è già salvato.</p><table class="scelta"><thead><tr><th scope="col"><span class="soloVoce">Campo</span></th><th scope="col">${ore?'Il tuo orario':'La tua versione'}</th><th scope="col">${ore?'Orario del gruppo':'Quella del gruppo'}</th></tr></thead><tbody>${campi.map(c=>`<tr><th scope="row">${CAMPI[c]||'Altro'}</th><td>${esc(c==='lat'?'la tua':diceCampo(c,riga.corpo[c]))}</td><td>${esc(c==='lat'?'la sua':diceCampo(c,adesso[c]))}</td></tr>`).join('')}</tbody></table>`,'Mantieni il mio','Usa quello del gruppo'],
+  eliminata:['Un compagno l’ha eliminato',`<p>Hai cambiato <b>${nome}</b>, ma intanto qualcuno l’ha tolto dal viaggio.</p>`,'Rimettilo con le mie modifiche','Lascialo eliminato'],
+  elimina:['Un compagno l’ha cambiato',`<p>Hai eliminato <b>${nome}</b>, ma intanto qualcuno l’ha modificato: ${esc(campi.map(c=>(CAMPI[c]||'altro').toLowerCase()+' '+diceCampo(c,adesso[c])).join(', '))||'ha una versione nuova'}.</p>`,'Eliminalo lo stesso','Tienilo, con le sue modifiche']
+ }[tipo];
+ show(titolo,testo+`<div class="actions scelte">${btn('dopo:'+chiave,'Decidi dopo','','btn subtle')}${btn('scelgo:gruppo:'+chiave.replace(':','~'),sua,'','btn subtle')}${btn('scelgo:mia:'+chiave.replace(':','~'),tua,'','btn redbtn')}</div>`)
+}
+async function scelgo(chi,chiave){
+ close();rimandate.delete(chiave);
+ await K.risolvi(T,chiave,chi==='mia');
+ if(K.conflitti(T).length)return scegliVersione();
+ toast(chi==='mia'?'Tengo la tua versione':'Tengo quella del gruppo')
+}
+
+// ---- Il server non ha accettato una modifica: quello che avevi scritto è da parte, e si riapre nel suo modulo
+const MODULI={stops:x=>stopForm(x),activities:x=>activityForm(x),bookings:x=>bookingForm(x),spese:x=>moneyForm(x),checklist:x=>packForm(x),trips:x=>tripForm(false,'viaggio','',x)};
+async function correggiBozza(chiave){
+ const l=await viaggioCon('bozze');if(!l?.length)return;
+ const b=l.find(b=>b.chiave===chiave)||l[0],modulo=b.cosa&&MODULI[b.riga.tabella];
+ if(!chiave||!modulo)return show('Correggi la modifica',`<p><b>${esc(nomeRiga(b.riga))}</b> non è stato salvato.</p>${info(b.messaggio,'CircleAlert')}<p>Quello che avevi scritto è ancora qui.</p><div class="actions">${btn('scarta:'+b.chiave,'Scarta','Trash2','btn subtle')}${modulo?btn('bozza:'+b.chiave,'Correggi','Pencil','btn redbtn'):''}</div>`);
+ const c={stops:'stops',activities:'activities',bookings:'books',spese:'money',checklist:'pack'}[b.riga.tabella];
+ modulo({...(c&&get(c,b.cosa.id)),...b.cosa});err(b.messaggio)
+}
+// Chiamata da main.ts quando c'è qualcosa in più o in meno da decidere
+const avvisate=new Set();
+function daDecidere(id){
+ if(id!==T.id)return;
+ for(const b of K.bozze(T))if(!avvisate.has(b.chiave+b.messaggio)){avvisate.add(b.chiave+b.messaggio);toast('Non salvato: '+b.messaggio)}
+ if(!K.occupato()&&K.conflitti(T).some(c=>!rimandate.has(c.chiave)))void scegliVersione()
+}
+
+// ---- «Annulla»: una riga per ogni cosa tolta, sopra la barra. Un altro avviso non la copre, e per i biglietti resta anche se riapri l'app
+const PER_ANNULLARE=8000;
+let annulli=[],annullaTimer;
+function conAnnulla(k,testo,fai,fino=Date.now()+PER_ANNULLARE){annulli=[...annulli.filter(a=>a.k!==k),{k,testo,fai,fino,tid:T.id}];mostraAnnulli()}
+function mostraAnnulli(){
+ annulli=annulli.filter(a=>a.fino>Date.now());clearTimeout(annullaTimer);
+ const box=$('#annulla'),qui=annulli.filter(a=>a.tid===T.id),chiavi=qui.map(a=>a.k).join();
+ if(box&&box.dataset.chiavi!==chiavi){box.dataset.chiavi=chiavi;box.innerHTML=qui.map(a=>`<div><span>${esc(a.testo)}</span>${click('annulla:'+a.k,'Annulla','recover','aria-label="Annulla: '+esc(a.testo)+'"')}</div>`).join('')}
+ if(annulli.length)annullaTimer=setTimeout(mostraAnnulli,Math.min(...annulli.map(a=>a.fino))-Date.now()+20)
+}
+function annulla(k){
+ const a=annulli.find(a=>a.k===k&&a.tid===T.id);annulli=annulli.filter(x=>x!==a);mostraAnnulli();
+ if(a)a.fai()
+}
+// Il biglietto torna nel piano da cui l'avevi tolto, anche se adesso ne guardi un altro
+function rimettiBiglietto(b,piano){
+ const qui=T.piano;if(T.piani&&piano&&piano!==qui)K.mostraPiano(T,piano);
+ if(!get('books',b.id)){
+  T.docs=T.docs.filter(d=>!b.files?.some(f=>f.id===d.id));T.books.push(b);K.salva(T)
+ }
+ if(T.piano!==qui)K.mostraPiano(T,qui);
+ render();toast('Biglietto ripristinato')
+}
+const annullaBiglietto=(b,piano,fino)=>conAnnulla('bookings:'+b.id,'«'+bookLabel(b)+'» eliminato',()=>rimettiBiglietto(b,piano),fino);
+// Dopo aver riaperto l'app: quelle che si possono ancora annullare
+const riprendiAnnulli=()=>{for(const a of K.annullabili(T))if(a.chiave.startsWith('bookings:')&&a.cosa){const {inPiano,...b}=a.cosa;annullaBiglietto(b,inPiano,a.fino)}};
+
+// ---- Uscire con modifiche mai arrivate al gruppo
+async function esci(){
+ toast('Controllo che sia tutto inviato…');
+ const n=await K.daPerdere();
+ if(!n)return K.esci();
+ confirmD(n===1?'Una modifica non è ancora arrivata':n+' modifiche non sono ancora arrivate','Stanno solo su questo dispositivo: se esci adesso si perdono e il gruppo non le vedrà mai. Quando torna la rete partono da sole.','escisi','Esci e perdile')
+}
+const notificheUI=()=>show('Notifiche su questo dispositivo',K.notificheAttive()?`<p>Sono attive: ti avviso quando un compagno cambia qualcosa.</p><div class="actions">${btn('notificheno','Disattiva qui','','btn subtle')}${btn('close','Va bene','','btn ink')}</div>`:
+ `<p>Ti avviso quando un compagno cambia qualcosa. Che cosa vuoi leggere anche a schermo bloccato?</p><div class="card">${row('notifichesi:poco',dot('Lock','sand'),'Solo che c’è una novità','«Il viaggio è cambiato», senza dettagli')}${row('notifichesi:tutto',dot('Bell','lilac'),'Anche che cosa è cambiato','Chi può vedere lo schermo legge nomi e luoghi')}</div>`);
+
+// ---- Pronto senza rete: i dati del viaggio e i file, uno per uno. Un segno verde solo dopo aver riletto la copia
+const STATIFILE={controllo:['Clock3','Controllo…','sand'],pronto:['CircleCheck','Disponibile senza rete','green'],manca:['Download','Da scaricare','sand'],carico:['RefreshCw','Download in corso…','blue'],spazio:['CircleAlert','Spazio insufficiente: la copia non c’è','red'],tolto:['CircleAlert','File non disponibile','red'],rete:['CircleAlert','Non scaricato: serve la rete','red']};
+const quandoCopia=ms=>ms?new Date(ms).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+const statoFile=(stato,quando)=>{const [i,t]=STATIFILE[stato];return ico(i,15)+'<span>'+t+(stato==='pronto'&&quando?' · verificato '+quandoCopia(Date.now()):'')+'</span>'};
+const titoliViaggio=()=>sortedBooks().flatMap(b=>(b.files||[]).map(f=>({f,b})));
+const fileDi=id=>[...T.docs,...T.books.flatMap(b=>b.files||[])].find(f=>f.id===id);
+// v: {f: il file, b: il suo biglietto, apri: l'azione del nome, senzaNome, extra: altri bottoni}
+const righeCopia=new Map();
+function rigaCopia(v,stato='controllo',quando){
+ const {f,b,apri='apricopia:'+f.id,senzaNome,extra=''}=v;righeCopia.set(f.id,v);
+ return `<div class="copia" data-copia="${esc(f.id)}"><div>${senzaNome?'':btn(apri,f.name,'FileText','textbtn')}${b?'<small>'+esc(bookLabel(b))+' · '+short(b.date)+'</small>':''}<small class="copiaStato" data-stato="${stato}">${statoFile(stato,quando)}</small></div>
+ <div class="copiaFai">${stato==='pronto'?ib('rifaicopia:'+f.id,'RefreshCw','Aggiorna la copia di '+f.name,'icon',18)+ib('toglicopia:'+f.id,'Trash2','Rimuovi la copia locale di '+f.name,'icon',18):['carico','tolto','controllo'].includes(stato)?'':btn('salvacopia:'+f.id,'Salva su questo dispositivo','Download','btn subtle')}${extra}</div></div>`
+}
+// Rilegge davvero ogni copia mostrata nella finestra, e lo scrive accanto al file
+async function segnaOffline(){
+ await Promise.all([...modal.querySelectorAll('[data-copia]')].map(async r=>{
+  const v=righeCopia.get(r.dataset.copia),{stato,quando}=await K.copia(v.f);
+  if(r.isConnected)r.outerHTML=rigaCopia(v,stato,quando)
+ }));
+ contaTitoli()
+}
+async function prontoUI(){
+ const titoli=titoliViaggio(),docs=T.docs.map(f=>({f}));
+ show('Pronto senza rete',`<p id="prontoDati" role="status">Controllo le copie…</p>${titoli.length?`<h3 id="prontoTitoli">Titoli di viaggio</h3>`:'<p>Non hai ancora allegato file ai biglietti.</p>'}<div id="copieTitoli" class="copie">${titoli.map(v=>rigaCopia(v)).join('')}</div>${docs.length?'<h3>Documenti</h3><small>Questi non si scaricano da soli: scegli tu quali tenere su questo dispositivo.</small><div class="copie">'+docs.map(v=>rigaCopia(v)).join('')+'</div>':''}
+ ${info('Le copie servono quando non c’è rete. Il browser può comunque cancellarle se manca spazio: ricontrolla prima di partire. Un titolo che il vettore vuole nella sua app resta solo lì.')}
+ <div class="actions">${btn('preparatutto','Prepara per l’uso offline','Download','btn redbtn')}</div>`);
+ const dati=await K.datiInCopia(T);if($('#prontoDati'))disegnaDati(dati);
+ await segnaOffline()
+}
+function disegnaDati(quando){
+ const n=K.statoDi(T).quante;
+ $('#prontoDati').innerHTML=(quando?ico('CircleCheck',17)+' <b>Dati del viaggio disponibili</b> · copia del '+quandoCopia(quando):ico('CircleAlert',17)+' <b>I dati del viaggio non sono ancora su questo dispositivo</b>')+(n?' · '+n+(n===1?' modifica da inviare':' modifiche da inviare'):'')
+}
+function contaTitoli(){
+ const h=$('#prontoTitoli'),l=[...document.querySelectorAll('#copieTitoli .copiaStato')];
+ if(h)h.textContent='Titoli disponibili '+l.filter(x=>x.dataset.stato==='pronto').length+' su '+l.length
+}
+async function rifaiCopia(id,togli){
+ const v=righeCopia.get(id);if(!v)return;
+ const disegna=(s,q)=>{const r=$('[data-copia="'+CSS.escape(id)+'"]');if(r){const f=r.contains(document.activeElement);r.outerHTML=rigaCopia(v,s,q);if(f)$('[data-copia="'+CSS.escape(id)+'"] button')?.focus()}contaTitoli()};
+ if(togli){await K.togliCopia(v.f);return disegna('manca')}
+ const prima=await K.copia(v.f);disegna('carico');
+ const s=await K.salvaCopia(v.f),ora=await K.copia(v.f);
+ // Se l'aggiornamento non riesce resta buona la copia di prima
+ disegna(ora.stato==='pronto'?'pronto':s,ora.quando);
+ if(s!=='pronto'&&prima.stato==='pronto')toast('Non aggiornato: resta la copia di prima')
+}
+async function preparaTutto(el){
+ el.disabled=true;
+ try{
+  const ok=await K.preparaDati(T).catch(()=>false),dati=await K.datiInCopia(T);if($('#prontoDati'))disegnaDati(dati);
+  for(const {f} of titoliViaggio())if((await K.copia(f)).stato!=='pronto')await rifaiCopia(f.id);
+  const copie=await Promise.all(titoliViaggio().map(v=>K.copia(v.f))),n=copie.filter(c=>c.stato==='pronto').length;
+  toast(!dati?'Non è pronto: i dati del viaggio non si sono salvati':n<copie.length?'Pronti '+n+' titoli su '+copie.length:ok?'Pronto per l’uso offline':'Aggiornato con quello che c’era')
+ }finally{el.disabled=false}
+}

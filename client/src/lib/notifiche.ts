@@ -2,10 +2,12 @@
 import { getMessaging, getToken, isSupported } from "firebase/messaging";
 import { app } from "./firebase";
 import { chiedi } from "./api";
+import { INDIRIZZO } from "./scollega";
 
 // Chiede il permesso, registra il postino (public/sw.js), prende da Firebase l'indirizzo
 // di questo telefono e lo dà al server, che manda subito una notifica di prova.
-export async function attivaNotifiche(): Promise<string> {
+// `dettagli`: sullo schermo bloccato si legge anche che cosa è cambiato
+export async function attivaNotifiche(dettagli = false): Promise<string> {
   if (!(await isSupported())) return "Su iPhone aggiungi prima Kippu alla schermata Home (Condividi → Aggiungi alla schermata Home), poi aprila da lì";
   if ((await Notification.requestPermission()) !== "granted") return "Le notifiche sono bloccate: riattivale dalle impostazioni del browser o del telefono";
   const postino = await navigator.serviceWorker.register("/sw.js");
@@ -13,6 +15,7 @@ export async function attivaNotifiche(): Promise<string> {
     vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
     serviceWorkerRegistration: postino,
   });
-  await chiedi("/api/me/notifiche", "POST", { token });
+  await chiedi("/api/me/notifiche", "POST", { token, dettagli });
+  localStorage.setItem(INDIRIZZO, token);   // serve per scollegarlo quando esci
   return "Notifiche attive su questo dispositivo";
 }

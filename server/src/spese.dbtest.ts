@@ -78,10 +78,10 @@ test("una spesa di un altro viaggio non si tocca, e chi è fuori non la vede", a
 
 test("la notifica va solo agli altri del viaggio, non a chi ha aggiunto né a chi è fuori", async () => {
   await esegui("INSERT INTO notifiche_token (token, uid) VALUES ('tok-sp-a', 'sp-a'), ('tok-sp-b', 'sp-b'), ('tok-sp-c', 'sp-c')");
-  assert.deepEqual(await destinatari(viaggio, "sp-a"), [{ token: "tok-sp-b", viaggio: "Prova", autore: "Anna" }]);
+  assert.deepEqual(await destinatari(viaggio, "sp-a"), [{ token: "tok-sp-b", dettagli: false, viaggio: "Prova", autore: "Anna" }]);
 });
 
 test("un pagamento: la notifica va solo all'altra persona, e mai a chi è fuori dal viaggio", async () => {
-  assert.deepEqual(await destinatari(viaggio, "sp-a", "sp-b"), [{ token: "tok-sp-b", viaggio: "Prova", autore: "Anna" }]);
+  assert.deepEqual(await destinatari(viaggio, "sp-a", "sp-b"), [{ token: "tok-sp-b", dettagli: false, viaggio: "Prova", autore: "Anna" }]);
   assert.deepEqual(await destinatari(viaggio, "sp-a", "sp-c"), []);
 });

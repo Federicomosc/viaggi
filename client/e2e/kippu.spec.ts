@@ -18,10 +18,14 @@ test("il Programma: calendario, giornata e mappa", async ({ page }) => {
 });
 
 test("la mappa si avvia solo quando serve", async ({ page }) => {
+  const chieste: string[] = [];
+  page.on("request", (r) => { if (/maplibre/.test(r.url()) && !r.url().endsWith("?url")) chieste.push(r.url()); });
   await serverFinto(page);
   await page.goto("/trips/7/panoramica");
-  await page.waitForResponse(/maplibre-gl-worker/);   // scaricata con calma, per quando manca la rete
-  expect(await page.evaluate(() => "maplibregl" in window)).toBe(false);
+  await page.waitForTimeout(4000);
+  expect(chieste).toEqual([]);   // nemmeno scaricata: pesa più di tutto il resto insieme
+  await page.locator('.tabs [data-do="go:map"], .sidebar [data-do="go:map"]').locator("visible=true").first().click();
+  await expect(page.locator("#geo .maplibregl-canvas")).toBeVisible();
 });
 
 test("senza rete la modifica resta sul telefono, e alla riapertura parte una volta sola", async ({ page }) => {
@@ -31,7 +35,7 @@ test("senza rete la modifica resta sul telefono, e alla riapertura parte una vol
   await page.locator('.fieldCalendar [data-do="day:2027-07-17"]').click();
   finto.rete = false;
   await page.evaluate(() => (window as unknown as { upsert(dove: string, x: object): void }).upsert("activities", { id: "nuova1", name: "Acquario Kaiyukan", date: "2027-07-17", time: "", until: "", place: "Osaka", kind: "visit", via: "", reserve: "" }));
-  await expect(page.getByText("tengo le modifiche sul telefono")).toBeVisible();
+  await expect(page.getByText("tengo le modifiche su questo dispositivo")).toBeVisible();
   await page.goto("about:blank");   // come chiudere l'app
   await page.goto(PROGRAMMA);
   await page.locator('.fieldCalendar [data-do="day:2027-07-17"]').click();

@@ -18,6 +18,10 @@ test("copia, svuota, ripristina: torna tutto uguale", async () => {
     await db.query(`TRUNCATE ${TABELLE.map((x) => `"${x}"`).join(", ")} CASCADE`);
     await ripristina(db, prima);
     assert.equal(await copia(db), prima);
+    // Una copia fatta prima che ci fossero le ultime colonne si ripristina lo stesso
+    await db.query(`TRUNCATE ${TABELLE.map((x) => `"${x}"`).join(", ")} CASCADE`);
+    await ripristina(db, prima.replace(/, "(eliminazione|invito_scade)": (null|"[^"]*")/g, ""));
+    assert.equal((await db.query("SELECT eliminazione FROM utenti WHERE uid = 'copia-a'")).rows[0].eliminazione, null);
     const { rows: [n] } = await db.query(`INSERT INTO trips (name, start, "end", creato_da, invito) VALUES ('Dopo', '2027-07-15', '2027-07-30', 'copia-a', 'copia-2') RETURNING id`);
     assert.ok(n.id > t.id);
     // Il database del sito, prima di aggiungi-tabelle: una tabella nuova manca, la copia si fa lo stesso

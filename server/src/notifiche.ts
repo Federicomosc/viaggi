@@ -2,18 +2,19 @@
 //  NOTIFICHE: avvisare gli altri del viaggio
 //  Es. Anna aggiunge una spesa → a Bruno arriva "Tokyo · Anna ha aggiunto "Cena" · 84,00 €".
 //  Chi ha fatto la cosa non riceve niente. Gli indirizzi dei telefoni stanno in notifiche_token.
+//  Sullo schermo bloccato di base si legge solo "C'è una novità in un tuo viaggio": i dettagli li accende la persona (notifiche_token.dettagli).
 //  E ogni mattina i promemoria: "Domani si parte", "Dai un'occhiata alla valigia" (mandaPromemoria).
 //  Senza un numero: le spunte "a testa" e quelle automatiche le conosce solo l'app.
 // =============================================================
 
 import { getMessaging } from "firebase-admin/messaging";
-import { tutte, esegui } from "./db";
+import { dopo, tutte, esegui } from "./db";
 
 // I telefoni degli altri del viaggio, con il nome del viaggio e di chi ha fatto la cosa.
 // `solo`: solo i telefoni di quella persona (es. chi ha ricevuto un pagamento)
 export function destinatari(tripId: number, autore: string, solo: string | null = null) {
-  return tutte<{ token: string; viaggio: string; autore: string }>(
-    `SELECT n.token, t.name AS viaggio, u.nome AS autore
+  return tutte<{ token: string; viaggio: string; autore: string; dettagli: boolean }>(
+    `SELECT n.token, n.dettagli, t.name AS viaggio, u.nome AS autore
      FROM notifiche_token n
      JOIN members m ON m.uid = n.uid AND m.trip_id = ?
      JOIN trips t ON t.id = m.trip_id
@@ -28,7 +29,7 @@ export function destinatari(tripId: number, autore: string, solo: string | null 
 export async function avvisaViaggio(tripId: number, autore: string, cosa: string, link: string, solo: string | null = null) {
   try {
     const righe = await destinatari(tripId, autore, solo);
-    if (righe.length) await manda(righe.map((r) => r.token), righe[0].viaggio, `${righe[0].autore} ${cosa}`, link);
+    if (righe.length) await dopo(() => manda(righe, righe[0].viaggio, `${righe[0].autore} ${cosa}`, link, "C'è una novità in un tuo viaggio"));
   } catch (err) {
     console.error("Notifica non partita:", err);
   }
@@ -50,8 +51,8 @@ export function promemoria(t: { id: number; name: string; giorni: number; mancan
 // con i telefoni di tutti quelli che ci sono dentro. Restituisce quanti viaggi ha avvisato.
 export async function mandaPromemoria(oggi: string) {
   const tra = (n: number) => new Date(Date.parse(oggi) + n * 86_400_000).toISOString().slice(0, 10);
-  const righe = await tutte<{ token: string; id: number; name: string; giorni: number; mancano: number }>(
-    `SELECT n.token, t.id, t.name, CASE WHEN t.start = ? THEN 1 ELSE 3 END AS giorni,
+  const righe = await tutte<{ token: string; dettagli: boolean; id: number; name: string; giorni: number; mancano: number }>(
+    `SELECT n.token, n.dettagli, t.id, t.name, CASE WHEN t.start = ? THEN 1 ELSE 3 END AS giorni,
             (SELECT count(*) FROM checklist c WHERE c.trip_id = t.id AND c.done = 0)::int AS mancano
      FROM trips t
      JOIN members m ON m.trip_id = t.id
@@ -67,7 +68,7 @@ export async function mandaPromemoria(oggi: string) {
     const p = promemoria(telefoni[0]);
     if (!p) continue;
     try {
-      await manda(telefoni.map((t) => t.token), p.titolo, p.corpo, p.link);
+      await manda(telefoni, p.titolo, p.corpo, p.link, "Hai un promemoria per un viaggio vicino");
       avvisati++;
     } catch (err) {
       console.error("Promemoria non partito:", err);   // un viaggio che fallisce non ferma gli altri
@@ -76,19 +77,16 @@ export async function mandaPromemoria(oggi: string) {
   return avvisati;
 }
 
-// Manda la stessa notifica a più telefoni
-async function manda(tokens: string[], titolo: string, corpo: string, link: string) {
-  const esito = await getMessaging().sendEachForMulticast({
-    tokens,
-    notification: { title: titolo, body: corpo },
-    data: { link },
-  });
-  // Telefoni che non esistono più (app disinstallata, permesso tolto): li tolgo
-  const morti = tokens.filter((_, i) => {
-    const codice = esito.responses[i].error?.code;
-    return codice === "messaging/registration-token-not-registered" || codice === "messaging/invalid-registration-token";
-  });
-  if (morti.length) await esegui("DELETE FROM notifiche_token WHERE token = ANY(?::text[])", morti);
+// Manda la stessa notifica a più telefoni: coi dettagli a chi li ha accesi, `discreta` agli altri
+async function manda(telefoni: { token: string; dettagli: boolean }[], titolo: string, corpo: string, link: string, discreta: string) {
+  for (const dettagli of [true, false]) {
+    const tokens = telefoni.filter((t) => t.dettagli === dettagli).map((t) => t.token);
+    if (!tokens.length) continue;
+    const esito = await getMessaging().sendEachForMulticast({ tokens, notification: dettagli ? { title: titolo, body: corpo } : { title: "Kippu", body: discreta }, data: { link } });
+    // Telefoni che non esistono più (app disinstallata, permesso tolto): li tolgo
+    const morti = tokens.filter((_, i) => ["messaging/registration-token-not-registered", "messaging/invalid-registration-token"].includes(esito.responses[i].error?.code ?? ""));
+    if (morti.length) await esegui("DELETE FROM notifiche_token WHERE token = ANY(?::text[])", morti);
+  }
 }
 
 // "2027-07-17" e "10:30" → "17 luglio alle 10:30"

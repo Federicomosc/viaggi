@@ -2,9 +2,13 @@
 export class ErroreServer extends Error {
   stato: number;
   conflitti?: Record<string, unknown>;   // con 409: i campi cambiati anche da un altro, come sono adesso
-  constructor(messaggio: string, stato: number, conflitti?: Record<string, unknown>) {
+  riga?: number;                         // con 409 su una riga nuova: c'è già, con questo id e un contenuto diverso
+  dopo?: number;                         // il server chiede di aspettare tanti secondi (Retry-After)
+  constructor(messaggio: string, stato: number, conflitti?: Record<string, unknown>, altro: { riga?: number; dopo?: number } = {}) {
     super(messaggio);
     this.stato = stato;
     this.conflitti = conflitti;
+    this.riga = altro.riga;
+    this.dopo = altro.dopo;
   }
 }

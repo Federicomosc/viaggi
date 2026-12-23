@@ -3,12 +3,13 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "tsx watch --env-file=.env src/index.ts",
-    "test": "tsx --env-file-if-exists=.env --test src/*.test.ts",
+    "test": "tsx --test src/*.test.ts",
     "test:db": "tsx strumenti/db-prova.mts memoria tsx --test --test-concurrency=1 src/*.dbtest.ts",
     "aggiungi-tabelle": "tsx --env-file=.env src/aggiungi-tabelle.ts",
     "aggiungi-tabelle:sito": "DATABASE_URL=\"$(node --env-file=.env -p process.env.POSTGRES_URL_NON_POOLING)\" npm run aggiungi-tabelle",
     "dev:prova": "tsx --env-file=.env strumenti/db-prova.mts .db-prova tsx watch src/index.ts",
     "controlla": "tsc -p tsconfig.controllo.json",
+    "lint": "../client/node_modules/.bin/eslint -c ../client/eslint.config.js --rule '{\"@typescript-eslint/no-explicit-any\":\"warn\"}' src",
     "copia": "tsx --env-file=.env src/copia.ts",
     "copia:sito": "DATABASE_URL=\"$(node --env-file=.env -p process.env.POSTGRES_URL_NON_POOLING)\" npm run copia",
     "ripristina": "tsx --env-file-if-exists=.env src/copia.ts"

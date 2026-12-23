@@ -43,7 +43,9 @@ const disegno=k=>`<svg class="dis" viewBox="0 0 48 48" aria-hidden="true">${DISE
 
 // ---- Quello che Kippu sa del viaggio
 const PRESE={'Asia/Tokyo':'A','Asia/Taipei':'A','America/New_York':'A','America/Los_Angeles':'A','America/Chicago':'A','Europe/London':'G','Asia/Hong_Kong':'G','Asia/Singapore':'G','Asia/Dubai':'G','Asia/Qatar':'G','Europe/Zurich':'J','Australia/Sydney':'I','Asia/Shanghai':'A'};
-let meteo=[],meteoChiave='',ricordi=[],ricordiDi='';
+let meteo=[],meteoChiave='',meteoQuando=0,ricordi=[],ricordiDi='';
+// Pioggia prevista e pioggia dell'anno scorso si contano a parte: insieme non vogliono dire niente
+const piovosi=vero=>meteo.filter(g=>g.vero===vero&&g.pioggia>=3).length;
 function conosco(){
  const zone=[...new Set([...T.stops.map(s=>s.city),T.name].map(l=>fusoDi(l)).filter(Boolean))],voli=T.books.filter(b=>b.type==='flight').sort((a,b)=>a.date.localeCompare(b.date));
  const giorni=diff(T.start,T.end)+1,caldi=meteo.map(g=>g.max),freddi=meteo.map(g=>g.min),testo=clean(T.activities.map(a=>a.name+' '+(a.place||'')).join(' '));
@@ -52,7 +54,7 @@ function conosco(){
   giappone:zone.includes('Asia/Tokyo'),usa:zone.some(z=>/^America\/(New|Los|Chi)/.test(z)),londra:zone.includes('Europe/London'),
   fuori:zone.some(z=>!z.startsWith('Europe/')||/London|Istanbul/.test(z)),estero:zone.some(z=>z!=='Europe/Rome'),
   presa:presa&&PRESE[presa],valuta:zone.map(z=>VALUTAFUSO[z]).find(Boolean),auto:T.books.find(b=>b.type==='car'),
-  max:caldi.length?Math.max(...caldi):null,min:freddi.length?Math.min(...freddi):null,piove:meteo.filter(g=>g.pioggia>=3).length,
+  max:caldi.length?Math.max(...caldi):null,min:freddi.length?Math.min(...freddi):null,piove:piovosi(true),pioveva:piovosi(false),previsti:meteo.filter(g=>g.vero).length,
   mare:/spiaggi|\bmare\b|piscin|snorkel|nuot/.test(testo)}
 }
 
@@ -69,7 +71,7 @@ const REGOLE=[
  {k:'esim',re:/\be-?sim\b|wi-?fi/,d:'prima',g:'telefono',n:'eSIM per internet',gg:5,se:c=>c.fuori&&'Internet appena atterri'},
  {k:'banca',re:/\bbanca\b|limiti di spesa/,d:'prima',g:'carta',n:'Controlla i limiti della carta',gg:14,se:c=>c.fuori&&'Così non si blocca all’estero'},
  {k:'voli',re:/prenot\w* (i )?vol[oi]|biglietti aerei/,d:'prima',g:'biglietto',n:'Prenota i voli',gg:120,fatto:c=>{const v=c.voli.filter(isBooked);return v.length>0&&v.length===c.voli.length&&'I biglietti sono in Kippu'}},
- {k:'alloggi',re:/prenot\w* (gli |l.)?(allogg|hotel$)/,d:'prima',g:'biglietto',n:'Prenota gli alloggi',gg:90,fatto:()=>{const s=T.stops.filter(s=>s.start<s.end);return s.length>0&&s.every(s=>T.books.some(b=>b.type==='hotel'&&isBooked(b)&&b.date<=s.start&&b.end>=s.end))&&'Ogni notte ha il suo hotel'}},
+ {k:'alloggi',re:/prenot\w* (gli |l.)?(allogg|hotel$)/,d:'prima',g:'biglietto',n:'Prenota gli alloggi',gg:90,fatto:()=>{const s=T.stops.filter(s=>s.start<s.end);return s.length>0&&s.every(s=>K.tempo.notti(s.start,s.end,T.books).every(n=>['confermata','doppia'].includes(n.stato)))&&'Ogni notte ha il suo hotel'}},
  {k:'noleggio',re:/prenot\w* (l.)?auto\b/,d:'prima',g:'auto',n:'Prenota l’auto',gg:60,fatto:()=>T.books.some(b=>b.type==='car'&&isBooked(b))&&'L’auto è in Kippu'},
  {k:'patente',re:/patente/,d:'prima',g:'auto',n:c=>c.fuori?'Patente internazionale':'Patente',gg:45,lega:'Non hai più un’auto in programma',se:c=>c.auto&&'Hai un’auto in programma'},
  {k:'checkin',re:/check-?in online/,d:'prima',g:'biglietto',n:'Check-in online',gg:2,lega:'Non hai più voli in programma',se:c=>c.voli.length&&'Per il volo '+(c.voli[0].number||'di andata')},
@@ -93,7 +95,7 @@ const REGOLE=[
  {k:'crema',re:/crema solare/,d:'stiva',g:'crema',n:'Crema solare',uno:1,se:c=>c.max>=27&&'Si arriva a '+c.max+'°'},
  {k:'cappello',re:/cappell/,d:'stiva',g:'cappello',n:'Cappello per il sole',p:1,se:c=>c.max>=30&&'Si arriva a '+c.max+'°'},
  {k:'occhiali',re:/occhiali/,d:'mano',g:'occhiali',n:'Occhiali da sole',p:1,se:c=>c.max>=25&&'Si arriva a '+c.max+'°'},
- {k:'ombrello',re:/ombrell|k-?way/,d:'stiva',g:'ombrello',n:'Ombrello pieghevole',uno:1,se:c=>c.piove>1&&'Pioggia in '+c.piove+' giorni su '+meteo.length},
+ {k:'ombrello',re:/ombrell|k-?way/,d:'stiva',g:'ombrello',n:'Ombrello pieghevole',uno:1,se:c=>c.piove?'Pioggia prevista in '+c.piove+(c.piove===1?' giorno':' giorni')+' su '+c.previsti:c.pioveva>1&&'L’anno scorso '+c.pioveva+' giorni di pioggia su '+(meteo.length-c.previsti)},
  {k:'giacca',re:/giacc|piumin|cappott/,d:'stiva',g:'giacca',n:c=>c.min<5?'Giacca pesante':'Giacca leggera',p:1,se:c=>c.min!=null&&c.min<14&&'Si scende a '+c.min+'°'},
  {k:'guanti',re:/guant|sciarp/,d:'stiva',g:'guanti',n:'Guanti e sciarpa',p:1,se:c=>c.min!=null&&c.min<3&&'Si scende a '+c.min+'°'},
  {k:'insetti',re:/repellent|zanzar/,d:'stiva',g:'spray',n:'Repellente per insetti',uno:1,se:c=>c.max>=30&&c.min>=18&&'Caldo anche di notte: zanzare'},
@@ -120,35 +122,52 @@ const PRONTI={
 const POSTI={mano:['Backpack','Bagaglio a mano'],stiva:['Luggage','In valigia'],prima:['Clock3','Da fare prima']};
 
 // Il server accetta chiavi fino a 60 caratteri, e 28 li prende l'account: i nomi lunghi diventano inizio + numero
-const slugV=n=>{const s=clean(n).replace(/[^a-z0-9]+/g,'-');return s.length>24?s.slice(0,16)+'-'+seed(s).toString(36):s};
+// «傘» e «財布» non hanno lettere latine: senza il numero sarebbero la stessa chiave
+const slugVecchio=n=>{const s=clean(n).replace(/[^a-z0-9]+/g,'-');return s.length>24?s.slice(0,16)+'-'+seed(s).toString(36):s};
+const slugV=n=>/\p{L}/u.test(clean(n).replace(/[a-z]/g,''))?clean(n).replace(/[^a-z0-9]+/g,'-').slice(0,16)+'-'+seed(clean(n)).toString(36):slugVecchio(n);
+/* Le spunte di una cosa stanno sotto il suo id, non sotto il nome: due «Torcia» sono due cose, e cambiando nome la spunta resta.
+   val-o: dove va · val-f: "no, non è fatta" · val-t: la mia, di quelle a testa · val-r: rimessa in valigia al ritorno (val-r-0 = una per tutti).
+   Quelle di prima erano sotto il nome: valgono ancora finché una sola voce ha quel nome */
+const vecchiaV=(x,tipo)=>{const s=slugVecchio(x.name);return {o:'val-d-'+s,f:'val-m-'+s,t:'val-t-'+(T.people[0]?.uid||'io')+'-'+s,r:'val-r-'+s}[tipo]};
+const chiaveV=(x,tipo)=>'val-'+tipo+'-'+(tipo==='t'||tipo==='r'?(tipo==='t'||aTesta(x)?T.people[0]?.id||0:0)+'-':'')+x.id;
+const unica=x=>T.pack.every(y=>y.id===x.id||slugVecchio(y.name)!==slugVecchio(x.name));
+const segnoV=(x,tipo)=>T.resolved[chiaveV(x,tipo)]||(unica(x)?T.resolved[vecchiaV(x,tipo)]:undefined);
+function segnaV(x,tipo,v){
+ if(unica(x))delete T.resolved[vecchiaV(x,tipo)];
+ if(v)T.resolved[chiaveV(x,tipo)]=v;else delete T.resolved[chiaveV(x,tipo)]
+}
+const spunteDubbie=()=>T.pack.some(x=>!unica(x)&&T.resolved[vecchiaV(x,'r')]);
+const scordaV=x=>{for(const t of 'oftr')segnaV(x,t)};
 const regola=n=>{const t=clean(n);return REGOLE.find(r=>r.re.test(t))};
 const parole=t=>new Set(clean(t).split(/[^a-z0-9]+/).filter(p=>p.length>2&&!/^(del|dei|per|con|che|una|uno|prenot|bigliett|italian|giorn|tramonto|pranzo|cena|hotel)/.test(p)));
 const inComune=(a,b)=>{const p=parole(a);let n=0;for(const x of parole(b))if(p.has(x))n++;return n};
 const COMPITO=/^(prenot|verific|registr|avvis|controll|decid|organizz|inser|iscriv|ripass|scaric|compr|rinnov|chied|pag|stamp|ritir|ritorno)|bigliett|prenotazion|\btour\b|\bonline\b|sorteggio|\bapp\b/;
 // Dove va: quello che hai scelto tu, poi la regola, poi "è una cosa da fare?"
 function doveVa(x){
- return T.resolved['val-d-'+slugV(x.name)]||regola(x.name)?.d||(COMPITO.test(clean(x.name))||T.activities.some(a=>inComune(a.name,x.name)>1)?'prima':'stiva')
+ return segnoV(x,'o')||regola(x.name)?.d||(COMPITO.test(clean(x.name))||T.activities.some(a=>inComune(a.name,x.name)>1)?'prima':'stiva')
 }
 const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+// La data scritta in una voce. Senza anno vale l'ultima prima della fine del viaggio. iso null = quel giorno non esiste ("31 febbraio")
+function dataScritta(x){
+ const m=clean(x.name).match(new RegExp('\\b(?:(\\d{1,2}) )?('+MESI.join('|')+')\\b(?: (\\d{4})\\b)?'));if(!m)return null;
+ const mese=MESI.indexOf(m[2])+1,di=a=>K.tempo.giornoVero(a,mese,m[1]?+m[1]:new Date(Date.UTC(a,mese,0)).getUTCDate()),fine=+T.end.slice(0,4);
+ if(m[3])return {iso:di(+m[3]),testo:m[0]};
+ const dopo=String(mese).padStart(2,'0')+'-'+(m[1]||'01').padStart(2,'0')>T.end.slice(5);
+ return {iso:di(dopo?fine-1:fine),testo:m[0]}
+}
 // Entro quando: la data scritta nel testo ("il 10 maggio"), se viene prima della partenza, o quella della regola
 function scadenza(x){
- const m=clean(x.name).match(new RegExp('\\b(?:(\\d{1,2}) )?('+MESI.join('|')+')\\b'));
- if(m){
-  let anno=+T.start.slice(0,4);const giorno=()=>anno+'-'+String(MESI.indexOf(m[2])+1).padStart(2,'0')+'-'+(m[1]||String(new Date(Date.UTC(anno,MESI.indexOf(m[2])+1,0)).getUTCDate())).padStart(2,'0');
-  if(giorno()>T.end)anno--;
-  if(giorno()<T.start&&+(m[1]||1)<32)return giorno()
- }
+ const d=dataScritta(x);if(d?.iso&&d.iso<T.start)return d.iso;
  const gg=regola(x.name)?.gg;return gg?plus(T.start,-gg):''
 }
 const aTesta=x=>x.who==null&&presenti().length>1&&!!regola(x.name)?.p;
-const mioSegno=x=>'val-t-'+(T.people[0]?.uid||'io')+'-'+slugV(x.name);
 // Perché risulta fatta senza che nessuno l'abbia spuntata; '' se non lo è
 function daSola(x,c){
- if(x.done||T.resolved['val-m-'+slugV(x.name)])return '';
+ if(x.done||segnoV(x,'f'))return '';
  const r=regola(x.name);if(r?.fatto)return r.fatto(c||conosco())||'';
  return doveVa(x)==='prima'&&T.books.some(b=>b.type==='other'&&isBooked(b)&&inComune(b.name,x.name)>1)?'Il biglietto è in Kippu':''
 }
-const pronta=(x,c)=>x.done||(aTesta(x)&&!!T.resolved[mioSegno(x)])||!!daSola(x,c);
+const pronta=(x,c)=>x.done||(aTesta(x)&&!!segnoV(x,'t'))||!!daSola(x,c);
 const packCount=()=>{const c=conosco();return T.pack.filter(x=>pronta(x,c)).length};
 // La cosa da fare più urgente, per la Panoramica
 function urgente(){
@@ -158,7 +177,7 @@ function urgente(){
 const nomeRegola=(r,c)=>typeof r.n==='function'?r.n(c):r.n;
 function consigli(c=conosco()){
  const ho=T.pack.map(x=>clean(x.name)),dentro=T.pack.filter(x=>doveVa(x)!=='prima').map(x=>clean(x.name)),scartato=n=>T.resolved['val-n-'+slugV(n)];
- const mie=REGOLE.filter(r=>(r.base||r.se?.(c))&&!T.resolved['val-n-'+r.k]&&!(r.d==='prima'?ho:dentro).some(n=>r.re.test(n))).map(r=>({k:r.k,nome:nomeRegola(r,c),perche:r.se?.(c)||r.nota?.(c)||'Serve in ogni viaggio',g:r.g,d:r.d,uno:r.uno,certo:!!r.se}));
+ const mie=REGOLE.filter(r=>(r.base||r.se?.(c))&&!T.resolved['val-n-'+r.k]&&!(r.d==='prima'?ho:dentro).some(n=>r.re.test(n))).map(r=>({k:r.k,nome:nomeRegola(r,c),perche:(p=>/°|^Caldo/.test(p)?p+(c.previsti===meteo.length?' (previsioni)':' (stima dagli anni scorsi)'):p)(r.se?.(c)||r.nota?.(c)||'Serve in ogni viaggio'),g:r.g,d:r.d,uno:r.uno,certo:!!r.se}));
  // Aggiunte per una prenotazione che poi è sparita: propongo di toglierle, non le tolgo da solo
  const via=REGOLE.filter(r=>r.lega&&T.resolved['val-c-'+r.k]&&!r.se(c)).flatMap(r=>T.pack.filter(x=>!x.done&&regola(x.name)===r).map(x=>({k:r.k,togli:x.id,nome:x.name,perche:r.lega,g:r.g,d:doveVa(x)})));
  const viste=new Set(ho);
@@ -172,10 +191,9 @@ function aChi(uno){
 }
 const metti=(nome,d,uno)=>{
  const x={id:uid(),name:nome,cat:'Vestiario e altro',done:false,who:aChi(uno)},r=regola(nome);
- delete T.resolved[mioSegno(x)];delete T.resolved['val-m-'+slugV(nome)];
  if(r?.lega&&r.se(conosco()))T.resolved['val-c-'+r.k]='1';
  T.pack.push(x);
- if(doveVa({name:nome})!==d)T.resolved['val-d-'+slugV(nome)]=d
+ if(doveVa(x)!==d)segnaV(x,'o',d)
 };
 
 // ---- Il meteo delle tappe: le previsioni vere se mancano due settimane, se no gli stessi giorni dell'ultimo anno disponibile
@@ -204,9 +222,9 @@ async function arricchisci(){
  if(!passato.length&&!futuro.length){meteoChiave='';return}
  meteo=tappe.flatMap(([s],i)=>days().filter(d=>d>=s.start&&(d<s.end||d===s.start||s===T.stops.at(-1)&&d===s.end)).map(d=>{
   const v=futuro[i]?.[d],m=v||passato[i]?.[sposta(d,indietro)];
-  return m&&m[0]!=null?{tappa:s.id,vero:!!v,max:Math.round(m[0]),min:Math.round(m[1]),pioggia:m[2]||0}:null
+  return m&&m[0]!=null?{tappa:s.id,giorno:d,vero:!!v,max:Math.round(m[0]),min:Math.round(m[1]),pioggia:m[2]||0}:null
  })).filter(Boolean);
- aggiorna()
+ meteoQuando=Date.now();aggiorna()
 }
 
 // Del gruppo pronto, quello che in valigia non c'è già ("Crema solare e cappello" vale come crema solare)
@@ -214,10 +232,12 @@ const mancanoDi=n=>{const ho=T.pack.map(x=>clean(x.name));return (PRONTI[n]?.[1]
 
 // ---- La pagina
 let listaV='',chiV='tutti';
+// Le cose ancora da rimettere in valigia, a viaggio finito
+const daRiportare=()=>T.pack.filter(x=>doveVa(x)!=='prima'&&!segnoV(x,'r')).length;
 const inRitorno=()=>oggiQui()>=T.start&&oggiQui()<=plus(T.end,1);
 const CONTROLLI=['Caricatori rimasti nelle prese','Cassaforte e comodini','Bagno e doccia','Peso della valigia'];
 const DISCONTROLLI=['cavo','passaporto','beauty','borsa'];
-const segnoR=n=>'val-r-'+slugV(n);
+const segnoR=n=>'val-r-'+slugV(n);   // i controlli prima di lasciare l'hotel, che hanno nomi fissi
 function valigiaDisegnata(quota,spuntano){
  // Un adesivo per tappa: si attaccano man mano che la valigia si riempie
  const tappe=T.stops.slice(0,6),presi=Math.floor(quota*tappe.length+.001);
@@ -226,18 +246,20 @@ function valigiaDisegnata(quota,spuntano){
 }
 function cieloV(){
  if(!meteo.length)return '';
- const vero=meteo.some(g=>g.vero);
- const carte=T.stops.map(s=>{
-  const g=meteo.filter(m=>m.tappa===s.id);if(!g.length)return '';
+ // Previsione e anno scorso non si mescolano: una tappa a metà fra i due ha due cartellini
+ const oggi=meteoQuando?' delle '+new Date(meteoQuando).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'';
+ const carte=T.stops.flatMap(s=>[true,false].map(vero=>{
+  const g=meteo.filter(m=>m.tappa===s.id&&m.vero===vero);if(!g.length)return '';
   const max=Math.max(...g.map(x=>x.max)),min=Math.min(...g.map(x=>x.min)),acqua=g.filter(x=>x.pioggia>=3).length;
-  return `<div><svg viewBox="0 0 40 34" aria-hidden="true"><circle cx="${acqua?14:12}" cy="${acqua?12:17}" r="${acqua?8:10}" fill="${max>=30?'#ec6a4c':max<8?'#cfe2f5':'#f4c65a'}"/>${acqua?'<path fill="#fffefa" stroke="#1a1918" stroke-width="1.600" d="M13 25a6 6 0 0 1 1-12 8 8 0 0 1 15 1 5.500 5.500 0 0 1 1 11z"/><path stroke="#5b8ee0" stroke-width="2.200" stroke-linecap="round" d="m17 28-1 4M23 28l-1 4M29 28l-1 4"/>':''}</svg><b>${esc(s.city)}</b><span>${max}° <i>${min}°</i></span><small>${acqua?acqua+(acqua===1?' giorno di pioggia':' giorni di pioggia'):'Asciutto'}</small></div>`
- }).join('');
- return `<section class="vl-meteo"><div class="vl-striscia">${carte}</div><small>${vero?'Previsioni di oggi':'Com’era negli stessi giorni dell’ultimo anno'} · dati <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></small></section>`
+  return `<div><svg viewBox="0 0 40 34" aria-hidden="true"><circle cx="${acqua?14:12}" cy="${acqua?12:17}" r="${acqua?8:10}" fill="${max>=30?'#ec6a4c':max<8?'#cfe2f5':'#f4c65a'}"/>${acqua?'<path fill="#fffefa" stroke="#1a1918" stroke-width="1.600" d="M13 25a6 6 0 0 1 1-12 8 8 0 0 1 15 1 5.500 5.500 0 0 1 1 11z"/><path stroke="#5b8ee0" stroke-width="2.200" stroke-linecap="round" d="m17 28-1 4M23 28l-1 4M29 28l-1 4"/>':''}</svg><b>${esc(s.city)}</b><span>${max}° <i>${min}°</i></span><small>${acqua?acqua+(acqua===1?' giorno di pioggia':' giorni di pioggia'):'Asciutto'}</small><small class="vl-fonte">${vero?'Previsto':'Anno scorso'} · ${range(g[0].giorno,g.at(-1).giorno)}</small></div>`
+ })).join('')+T.stops.filter(s=>!meteo.some(m=>m.tappa===s.id)).map(s=>`<div><b>${esc(s.city)}</b><small>Meteo non disponibile</small></div>`).join('');
+ return `<section class="vl-meteo"><div class="vl-striscia">${carte}</div><small>${meteo.some(g=>g.vero)?'Previsioni'+oggi:'Com’era negli stessi giorni dell’ultimo anno: non è una previsione'} · dati <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></small></section>`
 }
 const spiega=(x,c)=>{
  // "Farmaci personali (verificare…)" e "Ghibli Park: biglietti il…": il nome resta corto, il resto diventa la nota
  const m=x.name.match(/^([^(:]{3,45}): (.+?)(?:\s*\([^)]*\))?$/)||x.name.match(/^([^(]{3,}?)\s*\(([^)]+)\)$/),r=regola(x.name);
- return {nome:m?m[1]:x.name,nota:daSola(x,c)||(m?cap(m[2]):r?.nota?.(c)||r?.se?.(c)||'')}
+ const d=dataScritta(x);
+ return {nome:m?m[1]:x.name,nota:daSola(x,c)||(d&&!d.iso?'Il '+d.testo+' non esiste: correggi la data':'')||(m?cap(m[2]):r?.nota?.(c)||r?.se?.(c)||'')}
 };
 function cosaV(x,c){
  const ok=pronta(x,c),{nome,nota}=spiega(x,c),r=regola(x.name);
@@ -253,24 +275,25 @@ function compitiV(lista,c){
  return `<div class="vl-mesi">${[...gruppi].map(([n,l])=>`<section class="card ${n==='Adesso'?'ora':''}"><h2>${esc(n)}<span>${n==='Ultima settimana'?'Si parte il '+short(T.start):l.length+(l.length===1?' cosa':' cose')}</span></h2>${l.map(([d,x])=>riga(x,d)).join('')}</section>`).join('')}
  ${fatti.length?`<details class="card vl-fatte"><summary>Già fatte <span>${fatti.length}</span>${ico('ChevronDown',18)}</summary>${fatti.map(x=>riga(x,'')).join('')}</details>`:''}</div>`
 }
+const fattoR=v=>!!(typeof v==='string'?T.resolved[segnoR(v)]:segnoV(v,'r'));
 function valigiaUI(){
  const c=conosco(),ritorno=inRitorno();
  if(!listaV||listaV==='ritorno'&&!ritorno)listaV=ritorno&&oggiQui()>=plus(T.end,-1)?'ritorno':'dentro';
  const mia=x=>chiV==='tutti'||x.who===+chiV||aTesta(x)&&chiV==='0';
  const tutte=T.pack.map(x=>({x,d:doveVa(x)})),oggetti=tutte.filter(o=>o.d!=='prima'),compiti=tutte.filter(o=>o.d==='prima').map(o=>o.x);
- const base=listaV==='ritorno'?[...oggetti.map(o=>o.x.name),...CONTROLLI]:(listaV==='prima'?compiti:oggetti.map(o=>o.x));
- const pronti=listaV==='ritorno'?base.filter(n=>T.resolved[segnoR(n)]).length:base.filter(x=>pronta(x,c)).length,quota=base.length?pronti/base.length:0;
+ const base=listaV==='ritorno'?[...oggetti.map(o=>o.x),...CONTROLLI]:(listaV==='prima'?compiti:oggetti.map(o=>o.x));
+ const pronti=listaV==='ritorno'?base.filter(fattoR).length:base.filter(x=>pronta(x,c)).length,quota=base.length?pronti/base.length:0;
  const manca=diff(oggiQui(),T.start);
  // Dalla valigia spuntano gli ultimi oggetti messi dentro
- const dentro=oggetti.filter(o=>listaV==='ritorno'?T.resolved[segnoR(o.x.name)]:pronta(o.x,c)).map(o=>regola(o.x.name)?.g||'borsa');
+ const dentro=oggetti.filter(o=>listaV==='ritorno'?fattoR(o.x):pronta(o.x,c)).map(o=>regola(o.x.name)?.g||'borsa');
  const scena=`<section class="vl-scena">${artwork(T)}<div class="vl-testo"><h1>Valigia</h1><p>${manca>0?'Si parte tra '+manca+(manca===1?' giorno':' giorni'):ritorno?'In viaggio':'Viaggio concluso'}</p>${base.length?`<div class="vl-conto"><b>${pronti}</b><span>di ${base.length}<br>${listaV==='prima'?'fatte':listaV==='ritorno'?'a posto':'dentro'}</span></div>`:''}</div>${valigiaDisegnata(quota,[...new Set(dentro)].slice(-6))}</section>`;
  if(!T.pack.length)return scena+`${cieloV()}<section class="vl-vuota"><h2>La preparo io?</h2><p>Conosco date, tappe${meteo.length?', meteo':''} e prenotazioni: metto insieme una prima lista e poi la sistemi tu.</p>${btn('vprepara','Prepara la valigia','Luggage','btn redbtn')}${btn('newpack','Comincio da zero','Plus','btn subtle')}</section>`;
  const schede=[['dentro','Da mettere dentro'],['prima','Prima di partire'],...(ritorno?[['ritorno','Ritorno']]:[])];
  const barra=`<div class="modebar vl-schede" role="group" aria-label="Lista">${schede.map(([k,n])=>click('vlista:'+k,n,k===listaV?'current':'','aria-pressed="'+(k===listaV)+'"')).join('')}</div>`;
  let corpo;
  if(listaV==='ritorno'){
-  const riga=(n,g)=>{const ok=!!T.resolved[segnoR(n)];return `<div class="vl-cosa ${ok?'fatto':''}">${click('vritorno:'+slugV(n),`<span class="vl-dis">${disegno(g)}${ico('Check',18)}</span><span class="vl-nome"><b>${esc(n.replace(/\s*\(.*\)$/,''))}</b></span>`,'vl-spunta','aria-pressed="'+ok+'"')}</div>`};
-  corpo=`<section class="vl-scomparto"><h2>Prima di lasciare l’hotel</h2><div>${CONTROLLI.map((n,i)=>riga(n,DISCONTROLLI[i])).join('')}</div></section><section class="vl-scomparto"><h2>Da riportare a casa</h2><div>${oggetti.map(o=>riga(o.x.name,regola(o.x.name)?.g)).join('')}</div></section>`
+  const riga=(v,g)=>{const ok=fattoR(v),n=v.name||v,di=v.name&&v.who!=null&&presenti().length>1?'<small>'+esc(who(v.who))+'</small>':'';return `<div class="vl-cosa ${ok?'fatto':''}">${click('vritorno:'+(v.name?v.id:'c:'+slugV(n)),`<span class="vl-dis">${disegno(g)}${ico('Check',18)}</span><span class="vl-nome"><b>${esc(n.replace(/\s*\(.*\)$/,''))}</b>${di}</span>`,'vl-spunta','aria-pressed="'+ok+'"')}</div>`};
+  corpo=`<section class="vl-scomparto"><h2>Prima di lasciare l’hotel</h2><div>${CONTROLLI.map((n,i)=>riga(n,DISCONTROLLI[i])).join('')}</div></section><section class="vl-scomparto"><h2>Da riportare a casa</h2>${spunteDubbie()?info('Alcune spunte di prima valevano per più cose con lo stesso nome: ricontrolla quelle doppie.'):''}<div>${oggetti.map(o=>riga(o.x,regola(o.x.name)?.g)).join('')}</div></section>`
  }else{
   const cons=consigli(c).filter(k=>(k.d==='prima')===(listaV==='prima'));
   const cartellini=cons.length?`<section class="vl-consigli"><div class="vl-tit"><h2>Kippu consiglia</h2>${cons.filter(k=>!k.togli).length>1?btn('vtutti','Aggiungi tutti','','textbtn'):''}${cons.length>4?ib('prev','ChevronLeft','Consigli precedenti','icon round',18)+ib('next','ChevronRight','Altri consigli','icon round',18):''}</div><div class="vl-striscia">${cons.map(k=>`<div class="vl-cartellino" data-k="${esc(k.k)}"><span class="vl-dis">${disegno(k.g)}</span>${ib('vno:'+k.k,'X',(k.togli?'La tengo: ':'Non mi serve: ')+k.nome,'icon',15)}<div><b>${esc(k.nome)}</b><small>${esc(k.perche)}</small></div>${click('vsi:'+k.k,k.togli?'Togli':ico('Plus',17)+'Aggiungi','vl-stacca','aria-label="'+(k.togli?'Togli ':'Aggiungi ')+esc(k.nome)+'"')}</div>`).join('')}</div></section>`:'';
@@ -305,21 +328,25 @@ function salvaValigia(msg,da){
  const x=b.left+b.width/2-r.left-r.width/2,y=b.top+b.height*.45-r.top-r.height/2;
  copia.animate([{transform:'none'},{transform:`translate(${x*.5}px,${y*.65-50}px) scale(1.150) rotate(-12deg)`,offset:.5},{transform:`translate(${x}px,${y}px) scale(.35) rotate(14deg)`,opacity:.4}],{duration:480,easing:'cubic-bezier(.4,.1,.5,1)'}).onfinish=()=>{copia.remove();arriva()}
 }
-function azioneValigia(act,id,el){
+function azioneValigia(act,id,el,x_){
  const c=conosco();
  if(act==='toggle'){
   const x=get('pack',id);if(!x)return;
-  const era=pronta(x,c),s=slugV(x.name),auto=daSola(x,c),da=!era&&el.querySelector('.vl-dis');
-  if(auto)T.resolved['val-m-'+s]='1';              // "no, non è fatta": da qui in poi decide la persona
-  else if(aTesta(x)&&!x.done){if(era)delete T.resolved[mioSegno(x)];else T.resolved[mioSegno(x)]='1'}
+  const era=pronta(x,c),auto=daSola(x,c),da=!era&&el.querySelector('.vl-dis');
+  if(auto)segnaV(x,'f','1');              // "no, non è fatta": da qui in poi decide la persona
+  else if(aTesta(x)&&!x.done)segnaV(x,'t',era?'':'1')
   else x.done=!x.done;
   return salvaValigia('',da)
  }
- if(act==='vritorno'){const k='val-r-'+id,era=T.resolved[k];if(era)delete T.resolved[k];else T.resolved[k]='1';return salvaValigia('',!era&&el.querySelector('.vl-dis'))}
+ if(act==='vritorno'){
+  const x=id!=='c'&&get('pack',id),k='val-r-'+x_,era=x?segnoV(x,'r'):T.resolved[k];
+  if(x)segnaV(x,'r',era?'':'1');else if(era)delete T.resolved[k];else T.resolved[k]='1';
+  return salvaValigia('',!era&&el.querySelector('.vl-dis'))
+ }
  if(act==='vlista'){listaV=id;return ridisegnaValigia()}
  if(act==='vchi'){chiV=id;return ridisegnaValigia()}
  if(act==='vno'){if(T.resolved['val-c-'+id]&&T.pack.some(x=>regola(x.name)?.k===id))delete T.resolved['val-c-'+id];else T.resolved['val-n-'+id]='1';return salvaValigia('')}
- if(act==='vsi'){const k=consigli(c).find(k=>k.k===id);if(!k)return;if(k.togli){T.pack=T.pack.filter(x=>x.id!==k.togli);delete T.resolved['val-c-'+k.k];return salvaValigia(k.nome+' tolta')}metti(k.nome,k.d,k.uno);return salvaValigia(k.nome+' aggiunto',el.closest('.vl-cartellino')?.querySelector('.vl-dis'))}
+ if(act==='vsi'){const k=consigli(c).find(k=>k.k===id);if(!k)return;if(k.togli){scordaV(get('pack',k.togli));T.pack=T.pack.filter(x=>x.id!==k.togli);delete T.resolved['val-c-'+k.k];return salvaValigia(k.nome+' tolta')}metti(k.nome,k.d,k.uno);return salvaValigia(k.nome+' aggiunto',el.closest('.vl-cartellino')?.querySelector('.vl-dis'))}
  if(act==='vtutti'||act==='vprepara'){
   const l=consigli(c).filter(k=>!k.togli&&(act==='vprepara'||(k.d==='prima')===(listaV==='prima')));
   for(const k of l)metti(k.nome,k.d,k.uno);

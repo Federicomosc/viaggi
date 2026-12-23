@@ -10,22 +10,24 @@ const volo = {
 };
 
 test("pulisci tiene i campi buoni e toglie quelli sbagliati", () => {
-  const [v] = pulisci({ prenotazioni: [volo] });
+  const [v] = pulisci({ prenotazioni: [volo] })!;
   assert.equal(v.title, "ITA Airways AZ784");
   assert.equal(v.end_date, "");   // il check-out vale solo per gli hotel
-  const [rotto] = pulisci({ prenotazioni: [{ ...volo, type: "nave", date: "2 aprile", depart_time: "10.30", code: "x".repeat(500) }] });
+  const [rotto] = pulisci({ prenotazioni: [{ ...volo, type: "nave", date: "2 aprile", depart_time: "10.30", code: "x".repeat(500) }] })!;
   assert.equal(rotto, undefined);   // senza una data valida non è utile
-  const [strano] = pulisci({ prenotazioni: [{ ...volo, type: "nave", depart_time: "10.30", code: "x".repeat(500) }] });
+  const [strano] = pulisci({ prenotazioni: [{ ...volo, type: "nave", depart_time: "10.30", code: "x".repeat(500) }] })!;
   assert.equal(strano.type, "altro");
   assert.equal(strano.depart_time, "");
   assert.equal(strano.code.length, 60);
 });
 
 test("pulisci regge risposte senza senso", () => {
-  assert.deepEqual(pulisci(null), []);
-  assert.deepEqual(pulisci({ prenotazioni: "ciao" }), []);
+  assert.equal(pulisci(null), null);   // illeggibile, diverso da "nessuna prenotazione"
+  assert.equal(pulisci({ prenotazioni: "ciao" }), null);
+  assert.deepEqual(pulisci({ prenotazioni: [] }), []);
+  assert.deepEqual(pulisci({ prenotazioni: [{ ...volo, date: "2027-02-31" }] }), []);
   assert.deepEqual(pulisci({ prenotazioni: [null, 3, { title: "" }] }), []);
-  assert.equal(pulisci({ prenotazioni: Array(20).fill(volo) }).length, 10);
+  assert.equal(pulisci({ prenotazioni: Array(20).fill(volo) })!.length, 10);
 });
 
 test("tipoAmmesso: testo, PDF e foto", () => {
@@ -42,6 +44,9 @@ test("testoDi prende il testo dei passi model_output, solo se completato", () =>
   assert.equal(testoDi({ status: "incomplete", steps }), null);
   assert.equal(testoDi({ status: "completed", steps: [] }), null);
   assert.equal(testoDi({}), null);
+  assert.equal(testoDi(null), null);
+  assert.equal(testoDi({ status: "completed", steps: "no" as never }), null);
+  assert.equal(testoDi({ status: "completed", steps: [null, { type: "model_output", content: null }] as never }), null);
 });
 
 test("videoValido accetta solo JPEG e una descrizione, entro i limiti", () => {
@@ -58,7 +63,8 @@ test("videoValido accetta solo JPEG e una descrizione, entro i limiti", () => {
 test("pulisciPosti toglie vuoti e doppioni, e regge risposte senza senso", () => {
   const p = (nome: unknown) => ({ nome, zona: "Shinjuku", citta: "Tokyo" });
   assert.deepEqual(pulisciPosti({ posti: [p("Fuunji"), p("fuunji"), p(""), p(3), null] }), [p("Fuunji")]);
-  assert.deepEqual(pulisciPosti({ posti: "ciao" }), []);
-  assert.deepEqual(pulisciPosti(null), []);
-  assert.equal(pulisciPosti({ posti: Array.from({ length: 40 }, (_, i) => p("Posto " + i)) }).length, 15);
+  assert.equal(pulisciPosti({ posti: "ciao" }), null);
+  assert.deepEqual(pulisciPosti({ posti: [] }), []);
+  assert.equal(pulisciPosti(null), null);
+  assert.equal(pulisciPosti({ posti: Array.from({ length: 40 }, (_, i) => p("Posto " + i)) })!.length, 15);
 });

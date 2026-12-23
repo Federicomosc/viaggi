@@ -5,7 +5,7 @@ test.describe.configure({ mode: "serial" });
 test.use({ viewport: { width: 390, height: 844 } });
 type Stato = { modo: string; arrivate: { metodo: string; url: string; corpo: Record<string, unknown> }[]; chieste: string[] };
 const server = async (page: Page, corpo: object = {}) => (await (await page.request.post("/prova", { data: corpo })).json()) as Stato;
-const copie = (page: Page) => page.evaluate(async () => ((await caches.has("kippu-dati")) ? (await (await caches.open("kippu-dati")).keys()).map((r) => new URL(r.url).pathname) : []));
+const copie = (page: Page) => page.evaluate(async () => ((await caches.has("kippu-dati-io")) ? (await (await caches.open("kippu-dati-io")).keys()).map((r) => new URL(r.url).pathname) : []));
 const cambia = (page: Page, nome: string) => page.evaluate((n) => {
   const w = window as unknown as { upsert(dove: string, x: object, m: string): void; KIPPU: { stato: { trips: { activities: { id: string }[] }[] } } };
   w.upsert("activities", { ...w.KIPPU.stato.trips[0].activities.find((a) => a.id === "30"), name: n }, "Programma aggiornato");
@@ -25,9 +25,51 @@ test("dopo una sola visita si apre senza rete, coi biglietti mai aperti", async 
   await page.goto("/trips/7/prenotazioni");
   await expect(page.locator("#offline")).toContainText("Offline · dati");
   await page.locator('[data-do="ticket:20"]').first().click();
-  await expect(page.locator('[data-offline="80"]')).toHaveText("Disponibile offline");
-  const [scheda] = await Promise.all([page.waitForEvent("popup"), page.locator('dialog [data-do^="getfile"]').click()]);
+  await expect(page.locator('dialog [data-copia="80"]')).toContainText("Disponibile senza rete");
+  const [scheda] = await Promise.all([page.waitForEvent("popup"), page.locator('dialog [data-do^="getfile"]').first().click()]);
   await expect.poll(() => scheda.url()).toMatch(/^blob:/);
+  // D: anche riaprendo da capo sulla Home, il titolo è a un tocco
+  await page.goto("/trips/7/panoramica");
+  const [titolo] = await Promise.all([page.waitForEvent("popup"), page.locator('.deck [data-do="getfile:20:80"]').click()]);
+  await expect.poll(() => titolo.url()).toMatch(/^blob:/);
+});
+
+test("A: dal link d'invito al viaggio, con un account nuovo, in sei azioni", async ({ page }) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem("prova")) { sessionStorage.setItem("prova", "1"); localStorage.setItem("prova-uscito", "1"); } });
+  await page.goto("/invito/buono");
+  await page.getByRole("button", { name: /Creane uno/ }).click();
+  await expect(page.locator(".accesso")).toContainText("torni all'invito");
+  await page.locator("[name=nome]").fill("Bea Rossi");
+  await page.locator("[name=email]").fill("bea@example.org");
+  await page.locator("[name=password]").fill("una-prova-finta");
+  await page.locator(".accesso .redbtn").click();
+  await expect(page.locator(".accesso")).toContainText("Giappone di prova");
+  await page.getByRole("button", { name: "Unisciti" }).click();
+  await expect(page.locator(".stage")).toContainText("Giappone di prova");
+});
+
+const file = (id: number, nome: string, booking_id: number | null = 20) => ({ id, booking_id, nome, tipo: "application/pdf", dimensione: 18, creato_da: "io", categoria: null, titolare: booking_id ? null : "gruppo", privato: false });
+test("due file su tre: si vede quale manca, e poi si completa", async ({ page }) => {
+  await server(page, { modo: "un file no", allegati: [file(81, "ritorno.pdf"), file(82, "pass.pdf")] });
+  await primaVisita(page);
+  await page.evaluate(() => (0, eval)("prontoUI()"));
+  await expect(page.locator('dialog [data-copia="80"]')).toContainText("Disponibile senza rete");
+  await expect(page.locator('dialog [data-copia="81"]')).toContainText("Disponibile senza rete");
+  await expect(page.locator('dialog [data-copia="82"]')).not.toContainText("Disponibile senza rete");
+  await expect(page.locator("dialog")).toContainText("2 su 3");
+  await server(page, { modo: "su" });
+  await page.locator('dialog [data-do="preparatutto"]').click();
+  await expect(page.locator("dialog")).toContainText("3 su 3");
+});
+
+test("il file arriva ma il telefono non ha spazio: niente segno verde", async ({ page }) => {
+  await page.addInitScript(() => { Cache.prototype.put = () => Promise.reject(new DOMException("pieno", "QuotaExceededError")); });
+  await page.goto("/trips/7/panoramica");
+  await expect(page.locator(".stage")).toBeVisible();
+  await page.evaluate(() => (0, eval)("prontoUI()"));
+  await page.locator('dialog [data-do="preparatutto"]').click();
+  await expect(page.locator('dialog [data-copia="80"]')).toContainText("Spazio insufficiente");
+  await expect(page.locator("dialog")).toContainText("0 su 1");
 });
 
 test("il logo della compagnia, visto una volta, c'è anche senza rete", async ({ page, context }) => {
@@ -54,9 +96,9 @@ test("senza rete la striscia conta le modifiche, e sparisce quando partono", asy
   await primaVisita(page);
   await server(page, { modo: "giu" });
   await cambia(page, "Castello di sera");
-  await expect(page.locator("#offline")).toContainText("1 modifica da mandare");
+  await expect(page.locator("#offline")).toContainText("1 modifica da inviare");
   await cambia(page, "Castello di notte");
-  await expect(page.locator("#status")).toContainText("solo su questo telefono");
+  await expect(page.locator("#status")).toContainText("da inviare");
   await server(page, { modo: "su" });
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(page.locator("#offline")).toBeHidden();
@@ -84,6 +126,19 @@ test("un pass rifiutato si rinnova da solo; se non basta si esce, ma le copie re
   expect(await copie(page)).toContain("/api/trips/7/tutto");
 });
 
+test("una pagina d'errore al posto del server non cancella le copie né ti butta fuori", async ({ page }) => {
+  await primaVisita(page);
+  await server(page, { modo: "pagina" });
+  await page.goto("/trips/7/programma");
+  await expect(page.locator(".stage")).toContainText("Osaka");
+  await cambia(page, "Castello durante il guasto");
+  await expect(page.locator("#offline")).toContainText("1 modifica da inviare");
+  expect(await copie(page)).toEqual(expect.arrayContaining(["/api/trips/7/tutto", "/api/allegati/80"]));
+  await server(page, { modo: "su" });
+  await page.locator('[data-do="riprova"]').click();
+  await expect.poll(async () => (await server(page)).arrivate.at(-1)?.corpo.title).toBe("Castello durante il guasto");
+});
+
 test("sessione chiusa da un altro telefono: si esce e le copie spariscono", async ({ page }) => {
   await primaVisita(page);
   await page.evaluate(() => localStorage.setItem("prova-revocato", "1"));
@@ -105,4 +160,47 @@ test("le intestazioni di sicurezza non bloccano niente: mappa, foto e PDF", asyn
   await expect(foglio.locator("body")).toContainText("Giappone di prova");
   await expect(foglio.locator(".pd")).toHaveCSS("font-family", /DM|Arial/);
   expect(bloccati).toEqual([]);
+});
+
+test("esce una versione nuova mentre scrivi: aspetta, e la prende solo alla riapertura", async ({ page }) => {
+  await primaVisita(page);
+  const inAttesa = () => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
+  await page.evaluate(() => (0, eval)("activityForm(T.activities.find(a=>a.id==='30'))"));
+  const titolo = page.locator("dialog [name=name]");
+  await titolo.fill("Castello, bozza a metà");
+  await server(page, { postino: "versione due" });
+  await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())!.update(); });
+  await expect.poll(inAttesa).toBe(true);
+  await page.waitForTimeout(500);
+  await expect(titolo).toHaveValue("Castello, bozza a metà");   // niente ricarica, niente cambio sotto le mani
+  expect(await inAttesa()).toBe(true);
+  await page.locator("dialog .redbtn").last().click();
+  await expect.poll(async () => (await server(page)).arrivate.at(-1)?.corpo.title).toBe("Castello, bozza a metà");
+  await page.waitForTimeout(1500);   // col salvataggio ancora in corso il cambio slitta alla riapertura dopo
+  await page.goto("/trips/7/panoramica");
+  await expect.poll(inAttesa, { timeout: 10_000 }).toBe(false);
+  // e con la versione nuova il viaggio si apre ancora senza rete
+  await server(page, { modo: "giu" });
+  await page.goto("/trips/7/programma");
+  await expect(page.locator(".stage")).toContainText("Osaka");
+});
+
+test("stesso telefono, un'altra persona: niente copie né modifiche in attesa di chi c'era prima", async ({ page }) => {
+  await primaVisita(page);
+  await server(page, { modo: "giu" });
+  await cambia(page, "Segreto di Ada");
+  await expect(page.locator("#offline")).toContainText("1 modifica");
+  await page.evaluate(() => localStorage.setItem("prova-chi", "bea"));
+  await server(page, { modo: "su" });
+  page.on("dialog", (d) => void d.accept());
+  await page.goto("/trips/7/programma");
+  await expect(page.locator(".stage")).toContainText("Osaka");
+  await expect.poll(() => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith("kippu-dati")).sort())).toEqual(["kippu-dati-bea"]);
+  await page.waitForTimeout(500);
+  await expect(page.locator("body")).not.toContainText("Segreto di Ada");
+  expect((await server(page)).arrivate).toEqual([]);   // la modifica di Ada non parte col nome di Bea
+  // Torna Ada: la sua modifica era rimasta da parte, e parte adesso
+  await page.evaluate(() => localStorage.setItem("prova-chi", "io"));
+  await page.goto("/trips/7/programma");
+  await expect.poll(async () => (await server(page)).arrivate.at(-1)?.corpo.title).toBe("Segreto di Ada");
 });

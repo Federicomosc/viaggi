@@ -14,7 +14,7 @@
 import { Router } from "express";
 import { getMessaging } from "firebase-admin/messaging";
 import { getAuth } from "firebase-admin/auth";
-import { una, esegui, transazione } from "../db";
+import { tutte, una, esegui, transazione } from "../db";
 import { controllaProfilo, nomeDaGoogle } from "../profilo";
 
 export const meRouter = Router();
@@ -28,11 +28,13 @@ const COLONNE = "email, nome, cognome, parto_da, accento, tema, ammesso";
 // Se c'è già, aggiorna solo la foto: nome e cognome li hai magari cambiati tu.
 export async function assicuraProfilo(utente: { uid: string; email: string; name?: string; foto: string | null }) {
   const { nome, cognome } = nomeDaGoogle(utente.name, utente.email);
-  await esegui(
+  const r = await una<{ eliminazione: string | null }>(
     `INSERT INTO utenti (uid, email, nome, cognome, foto) VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT (uid) DO UPDATE SET foto = EXCLUDED.foto`,
+     ON CONFLICT (uid) DO UPDATE SET foto = CASE WHEN utenti.eliminazione IS NULL THEN EXCLUDED.foto END RETURNING eliminazione`,
     utente.uid, utente.email, nome, cognome, utente.foto
   );
+  // Un account eliminato a metà non ricomincia da capo: si può solo finire di eliminarlo
+  if (r!.eliminazione) throw Object.assign(new Error("Hai chiesto di eliminare questo account: manca solo l'ultimo passaggio."), { status: 410 });
 }
 
 meRouter.get("/me", async (_req, res) => {
@@ -73,8 +75,8 @@ meRouter.post("/me/notifiche", async (req, res) => {
     return;
   }
   await esegui(
-    "INSERT INTO notifiche_token (token, uid) VALUES (?, ?) ON CONFLICT (token) DO UPDATE SET uid = EXCLUDED.uid",
-    token, res.locals.utente.uid
+    "INSERT INTO notifiche_token (token, uid, dettagli) VALUES (?, ?, ?) ON CONFLICT (token) DO UPDATE SET uid = EXCLUDED.uid, dettagli = EXCLUDED.dettagli",
+    token, res.locals.utente.uid, req.body.dettagli === true   // di base sullo schermo bloccato non si legge niente del viaggio
   );
   try {
     await getMessaging().send({ token, notification: { title: "Notifiche attive", body: "Da ora Kippu ti avvisa qui." } });
@@ -85,6 +87,12 @@ meRouter.post("/me/notifiche", async (req, res) => {
     return;
   }
   res.json({ ok: true });   // invia() nel client legge sempre un JSON
+});
+
+// Esci da questo telefono: qui non arrivano più notifiche. Gli altri tuoi telefoni restano collegati
+meRouter.delete("/me/notifiche", async (req, res) => {
+  await esegui("DELETE FROM notifiche_token WHERE token = ? AND uid = ?", String(req.body.token ?? ""), res.locals.utente.uid);
+  res.status(204).end();
 });
 
 // Telefono perso: nessun dispositivo può più rinnovare il pass. Quello che hanno in mano dura al massimo un'ora
@@ -109,16 +117,36 @@ export function eliminaAccount(uid: string) {
     await q.esegui("DELETE FROM notifiche_token WHERE uid = ?", uid);
     await q.esegui("DELETE FROM letture WHERE uid = ?", uid);
     await q.esegui(
-      "UPDATE utenti SET nome = 'Utente eliminato', cognome = '', email = '', parto_da = '', foto = NULL, ammesso = FALSE WHERE uid = ?", uid);
+      "UPDATE utenti SET nome = 'Utente eliminato', cognome = '', email = '', parto_da = '', foto = NULL, ammesso = FALSE, eliminazione = 'identita' WHERE uid = ?", uid);
   });
 }
 
+// Due passaggi: prima i dati (utenti.eliminazione = 'identita'), poi l'accesso su Firebase ('finita').
+// Se il secondo non riesce si riprova, dall'app o ogni mattina (crea.ts), senza rifare il primo. true = finito.
+// `togli` si cambia solo nei test
+export async function completaEliminazione(uid: string, togli: (uid: string) => Promise<unknown> = (u) => getAuth().deleteUser(u)) {
+  const a_che_punto = (await una<{ eliminazione: string | null }>("SELECT eliminazione FROM utenti WHERE uid = ?", uid))?.eliminazione;
+  if (a_che_punto === "finita") return true;
+  if (!a_che_punto) await eliminaAccount(uid);
+  try {
+    await togli(uid);
+  } catch (err) {
+    if ((err as { code?: string }).code !== "auth/user-not-found") {   // non trovato = l'aveva già tolto, e si era persa la risposta
+      console.error("Accesso non eliminato:", (err as { code?: string }).code ?? "errore");
+      return false;
+    }
+  }
+  await esegui("UPDATE utenti SET eliminazione = 'finita' WHERE uid = ?", uid);
+  return true;
+}
+export async function completaEliminazioni() {
+  let fatte = 0;
+  for (const { uid } of await tutte<{ uid: string }>("SELECT uid FROM utenti WHERE eliminazione = 'identita' LIMIT 20")) if (await completaEliminazione(uid)) fatte++;
+  return fatte;
+}
+
 meRouter.delete("/me", async (_req, res) => {
-  const { uid } = res.locals.utente;
-  await eliminaAccount(uid);
   // Anche l'accesso con Google a Kippu: se un giorno rientri, sei una persona nuova
-  await getAuth().deleteUser(uid).catch((err) => {
-    if (err?.code !== "auth/user-not-found") throw err;
-  });
-  res.status(204).end();
+  if (await completaEliminazione(res.locals.utente.uid)) res.status(204).end();
+  else res.status(502).json({ error: "I tuoi dati sono stati eliminati, ma non sono riuscito a chiudere l'accesso. Riprova: manca solo questo." });
 });

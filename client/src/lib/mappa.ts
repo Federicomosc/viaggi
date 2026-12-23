@@ -9,6 +9,3 @@ export async function mappa() {
   m.setWorkerUrl(aiutante);
   return m;
 }
-
-// Solo scaricata, non avviata: avviarla su ogni pagina la farebbe scattare. Così il service worker la mette da parte per quando manca la rete
-export const scaricaMappa = () => { for (const u of [css, libreria, aiutante]) fetch(u).catch(() => {}); };
