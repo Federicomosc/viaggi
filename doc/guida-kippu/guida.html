@@ -523,13 +523,16 @@
 <tr><td><code>npm test</code></td><td>client e server</td><td>i test delle regole</td></tr>
 <tr><td><code>npm run test:browser</code></td><td>client</td><td>usa l'app in un browser vero, con dati finti; una parte anche con il server vero</td></tr>
 <tr><td><code>npm run test:db</code></td><td>server</td><td>prova le regole del database su uno vuoto in memoria, che poi sparisce: quello vero non si tocca</td></tr>
-<tr><td><code>npm run prova:transizione</code></td><td>server</td><td>prova il passaggio dalla versione sul sito a questa, sempre in memoria</td></tr>
+<tr><td><code>npm run test:postgres</code></td><td>server</td><td>due persone che cambiano la stessa cosa nello stesso istante, su un PostgreSQL vero e temporaneo che indichi tu (deve essere vuoto e sul Mac)</td></tr>
+<tr><td><code>npm run test:passaggio</code> · <code>test:ordinaria</code></td><td>client</td><td>dalla versione dell'app di prima a questa e ritorno · l'app impacchettata come per il sito, con la libreria di accesso vera</td></tr>
+<tr><td><code>npm run prova:transizione</code> · <code>prova:vera</code></td><td>server</td><td>prova il passaggio dalla versione sul sito a questa · accende il server vero davanti all'app compilata, per le prove nel browser; sempre in memoria</td></tr>
+<tr><td><code>npm run controlla</code> · <code>npm run lint</code></td><td>server</td><td>i tipi e gli errori di distrazione nel codice</td></tr>
 <tr><td><code>npm run dev:prova</code></td><td>server</td><td>accende il server su un database di prova sul Mac, con un viaggio inventato</td></tr>
-<tr><td><code>npm run copia:sito</code></td><td>server</td><td>salva tutto il database del sito in <code>server/copie/</code> (contiene dati veri: resta sul Mac)</td></tr>
+<tr><td><code>npm run copia:sito</code> · <code>npm run copia</code></td><td>server</td><td>salva tutto il database del sito (o quello di prova) in <code>server/copie/</code> (contiene dati veri: resta sul Mac)</td></tr>
 <tr><td><code>npm run ripristina -- file</code></td><td>server</td><td>rimette una copia in un database vuoto</td></tr>
 <tr><td><code>npm run aggiungi-tabelle</code></td><td>server</td><td>aggiunge le tabelle nuove al database di prova del Mac</td></tr>
 <tr><td><code>npm run aggiungi-tabelle:sito</code></td><td>server</td><td>lo stesso sul database del sito: va fatto prima del push</td></tr>
-<tr><td><code>node schermate.mjs</code></td><td>doc/guida-kippu</td><td>rifà le schermate di questa guida</td></tr>
+<tr><td><code>node schermate.mjs</code> · <code>node controlla.mjs</code></td><td>doc/guida-kippu</td><td>rifà le schermate di questa guida · controlla che la guida e il codice dicano le stesse cose</td></tr>
 </table>
 
 <h2 id="c24"><span class="n">24</span>Gli indirizzi del server (API)</h2>
@@ -626,7 +629,7 @@
 <tr><td>Spese</td><td>Scrivi quanto hai speso · Chi ha pagato deve fare il totale · Gli importi devono fare il totale · Le percentuali devono fare 100 · Scegli almeno una persona</td></tr>
 <tr><td>File</td><td>Scegli un file · Si possono allegare solo PDF e foto · Il file è troppo grande: massimo 4 MB · I documenti di questo viaggio hanno riempito lo spazio (50 MB): elimina quelli che non servono più</td></tr>
 <tr><td>Letture</td><td>Non ho trovato prenotazioni: controlla che sia la mail di conferma · Non sono riuscito a leggerla: compila il modulo a mano · Non ho trovato nomi di posti…</td></tr>
-<tr><td>Salvataggio</td><td>Sto ancora salvando: riprova tra poco · Qualcosa è andato storto. Riprova tra poco · Il testo è troppo lungo: al massimo 200 caratteri</td></tr>
+<tr><td>Salvataggio</td><td>Questa riga è già arrivata con un contenuto diverso · Qualcosa è andato storto. Riprova tra poco · Il testo è troppo lungo: al massimo 200 caratteri</td></tr>
 </table>
 
 <h2 id="c28"><span class="n">28</span>Sicurezza e limiti</h2>
