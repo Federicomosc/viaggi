@@ -1,6 +1,6 @@
 // I comportamenti chiesti dalla revisione di qualità (doc/qualita/registro.md), provati come li vede la persona
 import { expect, test, type Page } from "@playwright/test";
-import { serverFinto } from "./finto.ts";
+import { serverFinto, viaggioPieno } from "./finto.ts";
 
 const errori: string[] = [];
 test.beforeEach(({ page }) => { errori.length = 0; page.on("pageerror", (e) => errori.push(e.message)); });
@@ -356,4 +356,27 @@ test("filtri, viste e tema: lo stato attivo è detto, non solo colorato", async 
   await js(page, "settings('tu')");
   visti.push(...await storti());
   expect([...new Set(visti)]).toEqual([]);
+});
+
+// Con tanti biglietti i primi si scrivono subito e gli altri nei fotogrammi dopo: nessuno deve restare vuoto, neanche toccando un filtro prima che finiscano
+test("250 biglietti: entrando si vedono subito i primi, poi tutti; un filtro toccato presto li mostra pieni", async ({ page }) => {
+  (await serverFinto(page)).viaggio = viaggioPieno(90, 250, 1000) as never;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/trips/7/panoramica");
+  await page.locator(".stage").waitFor();
+  const subito = await page.evaluate(() => {
+    (document.querySelector('.tabs [data-do="go:book"]') as HTMLElement).click();
+    const quanti = (s: string) => document.querySelectorAll("#bookresults .coupon" + s).length, prima = [quanti(""), quanti(":empty"), document.documentElement.scrollHeight];
+    (document.querySelector('[data-do="bookfilter:hotel"]') as HTMLElement).click();
+    return [...prima, quanti(":empty")];
+  });
+  expect(subito[0]).toBe(250);
+  expect(subito[1]).toBeGreaterThan(200);
+  expect(subito[3]).toBe(0);
+  // Senza toccare niente si riempiono da soli, e la pagina non cambia altezza
+  await page.evaluate(() => (0, eval)("bookFilter='all';go('home');go('book')"));
+  const alta = await page.evaluate(() => document.documentElement.scrollHeight);
+  await expect(page.locator("#bookresults .coupon:empty")).toHaveCount(0);
+  expect(Math.abs(await page.evaluate(() => document.documentElement.scrollHeight) - alta)).toBeLessThan(3);
+  await expect(page.locator("#bookresults .coupon .bookstate")).toHaveCount(250);
 });

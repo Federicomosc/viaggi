@@ -95,7 +95,7 @@ const POSTI: [string, string[], string, string][] = [
   ["Mappa, trascinata", ['.tabs [data-do="go:map"]', '?.maplayout[data-height="2"] .grab', '?.maplayout[data-height="0"] .grab'], "#geo", ""],   // qui non scorre una pagina: si guarda di quanti px si sposta il centro di partenza
 ];
 const MOSSA = 2400, VELOCE = 3000, MINIMO = 200;   // px, px al secondo, e sotto quanto non è uno scorrimento
-type Scorsa = { mosso: number; tornato: number; disponibile: number; righe: number; fotogrammi: number[]; blocchi: number; immagini: number; altezze: number; salti: number };
+type Scorsa = { mosso: number; tornato: number; disponibile: number; righe: number; fotogrammi: number[]; mossi: number[]; blocchi: number; immagini: number; altezze: number; salti: number };
 const dita = { prima: await apri(prima, true), dopo: await apri(dopo, true) }, scorse: Record<string, Record<string, Scorsa[]>> = {};
 async function scorri(page: (typeof dita)["prima"], [, passi, chi, righe]: (typeof POSTI)[number]): Promise<Scorsa> {
   for (const p of passi) if (!p.startsWith("?")) await tocca(page, p); else if (await page.locator(p.slice(1)).count()) await tocca(page, p.slice(1));
@@ -107,10 +107,13 @@ async function scorri(page: (typeof dita)["prima"], [, passi, chi, righe]: (type
     e.scrollTop = 0;
     const alto = () => (c ? e.getBoundingClientRect().top : 0), sopra = () => [...document.querySelectorAll(r || "nessuna")].filter((x) => x.getBoundingClientRect().bottom < alto()).length;
     const pronte = () => [...document.images].filter((i) => i.complete && i.naturalWidth).length;
-    const fotogrammi: number[] = [], b0 = w.lunghi.length, i0 = pronte();
-    let t0 = 0, vivo = true, massimo = 0, righe = 0, h = e.scrollHeight, altezze = 0, salti = 0, guida: Element | undefined, posto = 0;
+    const fotogrammi: number[] = [], mossi: number[] = [], b0 = w.lunghi.length, i0 = pronte();
+    let t0 = 0, dov = dove(), vivo = true, massimo = 0, righe = 0, h = e.scrollHeight, altezze = 0, salti = 0, guida: Element | undefined, posto = 0;
     const passo = (t: number) => {
-      if (t0) fotogrammi.push(t - t0);
+      // Il dito finto si stacca in fondo e riparte: un ritardo a pagina ferma non è uno scatto. Si contano anche a parte
+      const qui = dove();
+      if (t0) { fotogrammi.push(t - t0); mossi.push(Math.abs(qui - dov) >= 1 ? 1 : 0); }
+      dov = qui;
       t0 = t;
       massimo = Math.max(massimo, dove());
       if (Math.abs(e.scrollHeight - h) > 1) { altezze++; h = e.scrollHeight; }
@@ -122,7 +125,7 @@ async function scorri(page: (typeof dita)["prima"], [, passi, chi, righe]: (type
       if (vivo) requestAnimationFrame(passo);
     };
     requestAnimationFrame(passo);
-    Object.assign(w, { corsa: { mezzo: () => { righe = sopra(); }, ferma: () => { vivo = false; return { mosso: Math.round(massimo), tornato: Math.round(dove()), righe, fotogrammi, blocchi: w.lunghi.length - b0, immagini: pronte() - i0, altezze, salti }; } } });
+    Object.assign(w, { corsa: { mezzo: () => { righe = sopra(); }, ferma: () => { vivo = false; return { mosso: Math.round(massimo), tornato: Math.round(dove()), righe, fotogrammi, mossi, blocchi: w.lunghi.length - b0, immagini: pronte() - i0, altezze, salti }; } } });
     return c === "#geo" ? 240 : e.scrollHeight - e.clientHeight;
   }, [chi, righe]);
   const strada = quanto < MINIMO ? 0 : Math.min(MOSSA, quanto), y = mappa ? 300 : chi ? 700 : 500;
@@ -130,6 +133,8 @@ async function scorri(page: (typeof dita)["prima"], [, passi, chi, righe]: (type
     await page.cdp.send("Input.synthesizeScrollGesture", { x: mappa ? (verso < 0 ? 320 : 70) : 195, y, ...(mappa ? { xDistance: verso * strada } : { yDistance: verso * strada }), speed: mappa ? 600 : VELOCE, gestureSourceType: "touch", preventFling: true });
     if (verso < 0) await page.evaluate(() => (window as unknown as { corsa: { mezzo: () => void } }).corsa.mezzo());
   }
+  // L'ultimo spostamento arriva sullo schermo qualche fotogramma dopo la fine del gesto
+  await page.evaluate(() => new Promise<void>((ok) => { let n = 6; const p = () => (n-- ? requestAnimationFrame(p) : ok()); p(); }));
   return { ...(await page.evaluate(() => (window as unknown as { corsa: { ferma: () => object } }).corsa.ferma())) as Omit<Scorsa, "disponibile">, disponibile: quanto };
 }
 for (let i = 0; i < RISCALDA + Number(quante); i++) for (const v of i % 2 ? (["dopo", "prima"] as const) : (["prima", "dopo"] as const)) {
@@ -139,12 +144,12 @@ for (let i = 0; i < RISCALDA + Number(quante); i++) for (const v of i % 2 ? (["d
 await browser.close();
 const una = (n: number) => Math.round(n * 10) / 10;
 const scorrimento = Object.fromEntries(Object.entries(scorse).map(([nome, vv]) => [nome, Object.fromEntries(Object.entries(vv).map(([v, l]) => {
-  const f = l.flatMap((s) => s.fotogrammi), strada = l[0].disponibile < MINIMO ? 0 : Math.min(MOSSA, l[0].disponibile);
+  const f = l.flatMap((s) => s.fotogrammi), mossi = l.flatMap((s) => s.fotogrammi.filter((_, i) => s.mossi[i])), strada = l[0].disponibile < MINIMO ? 0 : Math.min(MOSSA, l[0].disponibile);
   return [v, {
     valida: strada > 0 && l.every((s) => s.mosso >= Math.min(MOSSA, s.disponibile) * 0.9),
     ...(strada ? {} : { perche: `c'è da scorrere meno di ${MINIMO} px: non è uno scorrimento` }),
     "px chiesti": strada, "px percorsi": riga(l.map((s) => s.mosso)), "righe attraversate": riga(l.map((s) => s.righe)),
-    "ms fra i fotogrammi": riga(f), "% fotogrammi lenti (oltre 20 ms)": una(f.filter((x) => x > 20).length / f.length * 100), "fotogrammi oltre 50 ms": f.filter((x) => x > 50).length,
+    "ms fra i fotogrammi": riga(f), "% fotogrammi lenti (oltre 20 ms)": una(f.filter((x) => x > 20).length / f.length * 100), "% lenti mentre si muove": una(mossi.filter((x) => x > 20).length / mossi.length * 100), "fotogrammi oltre 50 ms": f.filter((x) => x > 50).length,
     "blocchi oltre 50 ms": l.reduce((a, s) => a + s.blocchi, 0), "immagini arrivate mentre scorre": riga(l.map((s) => s.immagini)),
     "torna al punto di partenza": l.filter((s) => Math.abs(s.tornato) <= 10).length + " su " + l.length, "la pagina cambia altezza (volte)": riga(l.map((s) => s.altezze)), "salti visibili": riga(l.map((s) => s.salti)),
   }];

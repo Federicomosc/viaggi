@@ -46,7 +46,8 @@ const PRESE={'Asia/Tokyo':'A','Asia/Taipei':'A','America/New_York':'A','America/
 let meteo=[],meteoChiave='',meteoQuando=0,ricordi=[],ricordiDi='';
 // Pioggia prevista e pioggia dell'anno scorso si contano a parte: insieme non vogliono dire niente
 const piovosi=vero=>meteo.filter(g=>g.vero===vero&&g.pioggia>=3).length;
-function conosco(){
+const conosco=()=>unaVolta('conosco',guardaViaggio);
+function guardaViaggio(){
  const zone=[...new Set([...T.stops.map(s=>s.city),T.name].map(l=>fusoDi(l)).filter(Boolean))],voli=T.books.filter(b=>b.type==='flight').sort((a,b)=>a.date.localeCompare(b.date));
  const giorni=diff(T.start,T.end)+1,caldi=meteo.map(g=>g.max),freddi=meteo.map(g=>g.min),testo=clean(T.activities.map(a=>a.name+' '+(a.place||'')).join(' '));
  const presa=zone.find(z=>PRESE[z]);

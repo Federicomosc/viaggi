@@ -64,17 +64,20 @@ const avatar=(i,size=33)=>i==null?`<span class="avatar nobody" style="--av:${siz
 const facepile=()=>{const p=presenti();return `<span class="facepile">${p.slice(0,4).map(i=>avatar(i,35)).join('')}${p.length>4?'<span class="avatar">+'+(p.length-4)+'</span>':''}</span>`};
 const photo=(i,cls='')=>`<span class="photo ${cls}" style="--x:${(i%3)*50}%;--y:${Math.floor(i/3)*50}%"></span>`;
 const sortedBooks=()=>T.books.map(b=>({b,time:instant(b.date,b.dep,b.zone)})).sort((a,b)=>a.time-b.time).map(a=>a.b);
-function tasks(){
+const tasks=()=>unaVolta('tasks',daSistemare);
+function daSistemare(){
  let ls=[];
+ // Arrivi e giorni pieni si segnano prima: cercarli per ogni tappa e per ogni giorno, in un viaggio lungo, rallentava ogni pagina
+ const arrivi=new Set(T.books.filter(isTransport).map(b=>clean(b.b)+'|'+b.end)),pieni=new Set([...T.daysOff,...T.activities.map(a=>a.date),...T.books.flatMap(b=>[b.date,b.end])]);
  T.stops.forEach((s,i)=>{
- const arriva=T.books.some(b=>isTransport(b)&&clean(b.b)===clean(s.city)&&b.end===s.start);
+ const arriva=arrivi.has(clean(s.city)+'|'+s.start);
  if(i&&!arriva)ls.push({k:'ride'+s.id,id:s.id,name:'Trasporto per '+s.city,desc:T.stops[i-1].city+' – '+s.city+' · '+short(s.start),i:'TrainFront',tone:'blue',kind:'ride'});
  const vuote=nottiScoperte(s);
  if(vuote.length)ls.push({k:'stay'+s.id,id:s.id,name:'Hotel a '+s.city,desc:diceNotti(vuote),da:vuote[0][0],a:vuote[0][1],i:'BedDouble',tone:'sand',kind:'stay'});
  });
  for(const b of T.books.filter(b=>b.booked===false))ls.push({k:'verify'+b.id,kind:'pending',id:b.id,name:'Da prenotare · '+bookLabel(b),desc:short(b.date)+' · '+types[b.type][1],i:types[b.type][0],tone:'red'});
  if(packCount()<T.pack.length||!T.pack.length)ls.push({k:'pack',kind:'pack',name:'Completa la valigia',desc:urgente()?.name||packCount()+' di '+T.pack.length+' a posto',i:'Backpack',tone:'green'});
- const empty=days().filter(d=>!T.daysOff.includes(d)&&!T.activities.some(a=>a.date===d)&&!T.books.some(b=>[b.date,b.end].includes(d)));
+ const empty=days().filter(d=>!pieni.has(d));
  if(empty.length)ls.push({k:'empty',kind:'empty',id:empty[0],name:empty.length===1?'Un giorno da organizzare':empty.length+' giorni da organizzare',desc:long(empty[0]),i:'CalendarDays',tone:'lilac'});
  // Prima quello che scade, poi le prenotazioni in sospeso, le notti e i collegamenti che mancano
  const peso=q=>q.kind==='pack'?(urgente()?0:4):{pending:1,stay:2,ride:2,empty:3}[q.kind];
@@ -296,7 +299,7 @@ function disegna(){
  if(nav==='home'){
  const el=$('.deck');let t;
  if(el?.addEventListener){el.addEventListener('touchstart',e=>{t=e.touches[0]},{passive:true});el.addEventListener('touchend',e=>{if(!t)return;let dx=e.changedTouches[0].clientX-t.clientX;if(Math.abs(dx)>55&&Math.abs(e.changedTouches[0].clientY-t.clientY)<35&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-t.clientY)*2)$('[data-do="deck:'+-Math.sign(dx)+'"]')?.click();t=null},{passive:true})}}
- if(nav==='book'&&T.books.length)drawTickets(bookFilter!=='all');
+ if(nav==='book'&&T.books.length){drawTickets(bookFilter!=='all');requestAnimationFrame(()=>requestAnimationFrame(()=>riempiGusci()))}
  afterNavigation(oldtab);
  if(nav==='plan'||nav==='map')requestAnimationFrame(initMap);
  segnaIndirizzo();mostraAnnulli();segnaOra();
@@ -539,7 +542,20 @@ function conditionChips(){
  return extra
 }
 const noTickets=()=>empty('Search','Nessun biglietto trovato','Controlla i filtri o cerca un’altra città.',btn('bookreset','Mostra tutti','RotateCcw','btn ink'));
+// Entrando nei Biglietti si scrivono subito quelli che si vedono; gli altri arrivano nei fotogrammi dopo, ognuno nel suo posto già alto giusto
+const SUBITO=8;
+const guscio=b=>`<article class="coupon coupon-${b.type}" data-coupon="${b.id}"></article>`;
+function riempiGusci(tutti=false){
+ const gusci=[...document.querySelectorAll('#bookresults .coupon:empty')];
+ for(const n of tutti?gusci:gusci.slice(0,20)){
+  const b=get('books',n.dataset.coupon);if(!b)continue;
+  const t=document.createElement('template');t.innerHTML=ticket(b);
+  const vero=t.content.firstElementChild;n.className=vero.className;n.replaceChildren(...vero.childNodes)
+ }
+ if(!tutti&&gusci.length>20)requestAnimationFrame(()=>riempiGusci())
+}
 function bookingResults(mount=false){
+ const entrando=mount&&shownScreen?.nav!=='book';let scritti=0;
  const all=sortedBooks(),filtered=mount?all:all.filter(ticketHits);
  const groups=Object.keys(booklet).map(k=>[k,filtered.filter(b=>b.type===k)]).filter(([k])=>T.books.some(b=>b.type===k));
  if(!groups.some(([k])=>k===bookFilter))bookFilter='all';
@@ -552,7 +568,7 @@ function bookingResults(mount=false){
  const showGaps=mount||(!query.q&&!refinements()&&['all','hotel'].includes(bookFilter));
  if(!match.length)return header+noTickets();
  if(compact())return header+'<div class="compactTickets card">'+match.map(compactTicket).join('')+'</div>'+(showGaps?hotelGaps(gaps):'');
- return header+`<div class="walletBody">${groups.filter(([k,a])=>a.length&&(mount||k===bookFilter||bookFilter==='all')).map(([k,a])=>`<section class="passGroup" data-kind="${k}"><header class="passGroupHead">${ico(types[k][0],21)}<h2>${booklet[k]}</h2><i></i>${ib('addkind:'+k,'Plus','Aggiungi '+types[k][1].toLowerCase(),'icon outline',18)}</header><div class="couponGrid">${a.map(b=>ticket(b)).join('')}</div>
+ return header+`<div class="walletBody">${groups.filter(([k,a])=>a.length&&(mount||k===bookFilter||bookFilter==='all')).map(([k,a])=>`<section class="passGroup" data-kind="${k}"><header class="passGroupHead">${ico(types[k][0],21)}<h2>${booklet[k]}</h2><i></i>${ib('addkind:'+k,'Plus','Aggiungi '+types[k][1].toLowerCase(),'icon outline',18)}</header><div class="couponGrid">${a.map(b=>entrando&&scritti++>=SUBITO?guscio(b):ticket(b)).join('')}</div>
  ${k==='hotel'&&showGaps?hotelGaps(gaps):''}</section>`).join('')}${showGaps&&!T.books.some(b=>b.type==='hotel')?hotelGaps(gaps):''}</div>`
 }
 function bookPage(){
@@ -600,6 +616,7 @@ function drawTickets(reveal=false){
    v=null
  }
  if(!v)v=indexWallet(slot);
+ else riempiGusci(true);
  const terms=clean(query.q).split(/\s+/).filter(Boolean);
  const counts={all:0};
  for(const item of v.rows){
