@@ -206,6 +206,7 @@ test("Q04: esce da una scheda mentre l'altra scarica, e rientra subito: il vecch
     // Lo scaricamento è già partito e nessuno lo ferma: come in una scheda che il telefono ha messo a dormire
     await altra.evaluate((u) => { window.addEventListener("beforeunload", (e) => e.preventDefault()); void (0, eval)(`KIPPU.salvaCopia({id:'${u}'},T)`); }, String(d.file[0]));
     await fermo();
+    await banco({ guasto: null, barriera: null });   // la risposta vecchia è già pronta e aspetta; chi rientra deve ricevere quelle vere
     await js(page, "void KIPPU.esci()");
     await expect.poll(() => scatole(page).catch(() => null)).toEqual([]);
     await page.close();
@@ -215,7 +216,8 @@ test("Q04: esce da una scheda mentre l'altra scarica, e rientra subito: il vecch
     await di.goto("/");
     await expect(di.locator(".stage")).toBeVisible();
     await expect.poll(() => scatole(di)).toEqual([`kippu-dati-${dopo}`]);
-    await banco({ guasto: null, libera: true });
+    expect((await banco({ libera: true })).fermi).toBe(0);
+    await di.waitForTimeout(500);   // il tempo di arrivare, e di scrivere se potesse
     await expect.poll(() => copie(di, dopo), { timeout: 15_000 }).toEqual(expect.arrayContaining(dettagli()));
     expect(await testoCopia(di, `/api/allegati/${d.file[0]}`, dopo)).toBe("%PDF-1.4 titolo 1");
     expect(await scatole(di)).toEqual([`kippu-dati-${dopo}`]);
