@@ -24,7 +24,9 @@ Dalla cartella `server/`:
 | `npm run test:postgres` | due richieste insieme su due connessioni vere. Serve un PostgreSQL vuoto **su questo computer**, indicato in `POSTGRES_PROVA`; senza, si ferma e dice che non ha provato niente |
 | `npm run prova:transizione` | app e database di prima e di adesso in tutte le combinazioni, migrazione interrotta, copia in un secondo database. In fondo dice **se si può tornare indietro, e con che cosa** |
 
-La build ordinaria è stata provata in una copia pulita con valori inventati. Quella vera la fa Vercel: la sua configurazione resta da controllare. I risultati sono in [correzioni-mirate.md](correzioni-mirate.md).
+La build ordinaria è stata provata in una copia pulita con valori inventati. Quella vera la fa Vercel: la sua configurazione resta da controllare. I risultati sono in [piano-maestro.md](piano-maestro.md).
+
+`test:browser` accende da solo i suoi server, tutti finti o in memoria, sulle porte 5190, 5192, 5194, 5197, 5198, 5199 e 5200. La guida usa la 5195, il confronto di velocità la 5196. Se una porta è occupata si ferma e lo dice: chiudi quello che la usa e rilancia. Dopo le prove i server si spengono.
 
 
 ## 2. Pubblicare, in quest'ordine
@@ -109,7 +111,10 @@ Il computer non può dimostrare queste cose. **Nessuna è stata fatta.** Serve u
 | 6 | Attiva le notifiche, blocca lo schermo, fai cambiare qualcosa all'altro telefono | Arriva «C'è una novità in un tuo viaggio», senza dettagli | Impostazioni di iOS → Notifiche → Kippu |
 | 7 | VoiceOver: trova il treno, apri il titolo, lascia vuoti due campi e salva | Si sentono nome, stato e i due errori | Il comando che resta muto |
 | 8 | Lascia passare più di 7 giorni senza aprirla, poi aprila senza rete | I titoli ci sono, oppure Kippu dice che mancano | iOS può cancellare le copie: mai un verde falso |
-| 9 | Impostazioni → Accessibilità → Testo più grande, al massimo; poi lo zoom della pagina in Safari al 200% | Niente tagliato né fuori dallo schermo | Una foto del punto |
+| 9 | Con la versione nuova appena pubblicata sull'indirizzo di prova, apri Kippu e metti l'aereo **dopo due secondi**. Chiudi, riapri; poi rimetti la rete e riapri due volte | Senza rete si apre comunque, vecchia o nuova. Con la rete passa alla nuova | «Kippu non è pronto senza rete» o pagina bianca: non pubblicare |
+| 10 | Tocca «Crea viaggio» e metti subito l'aereo. Chiudi, riaccendi la rete, riapri e riprova | Un viaggio solo nell'elenco | Se sono due: scrivi in che ordine hai toccato |
+| 11 | Dai Biglietti apri un titolo dall'icona Kippu, poi torna indietro | Si torna a Kippu | Se il PDF resta senza un modo per uscire |
+| 12 | Impostazioni → Accessibilità → Testo più grande, al massimo; poi lo zoom della pagina in Safari al 200% | Niente tagliato né fuori dallo schermo | Una foto del punto |
 
 ### Android, con Chrome
 
@@ -123,7 +128,8 @@ Il computer non può dimostrare queste cose. **Nessuna è stata fatta.** Serve u
 | 6 | Come 6 dell'iPhone, poi esci dall'account e fai cambiare un'altra cosa | La prima arriva, la seconda no | Impostazioni → Notifiche → Kippu |
 | 7 | TalkBack, come 7 | Uguale | Uguale |
 | 8 | Il tasto Indietro con un modulo scritto a metà | Chiede se continuare o scartare | Che cosa si è perso |
-| 9 | Impostazioni → Schermo → Dimensioni carattere al massimo, poi apri Home, Programma e un modulo | Niente tagliato né fuori dallo schermo | Una foto del punto |
+| 9 | Come 9, 10 e 11 dell'iPhone | Uguale | Uguale |
+| 10 | Impostazioni → Schermo → Dimensioni carattere al massimo, poi apri Home, Programma e un modulo | Niente tagliato né fuori dallo schermo | Una foto del punto |
 
 ### Con tutti e due
 

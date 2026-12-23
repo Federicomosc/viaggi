@@ -1,5 +1,7 @@
 # Registro della revisione di qualità
 
+> **Aggiornamento, 23 dicembre 2026, sera.** I lavori successivi (aggiornamento dell'app, creazione dei viaggi, testo grande, titoli senza rete, privacy) sono in [piano-maestro.md](piano-maestro.md). Dove i due documenti non concordano vale quello.
+
 23 dicembre 2026 · base: commit `a8f06fb` (ramo `main`) · codice provato: `cf7f21e`, ramo locale `quality/kippu-correzioni-mirate`.
 Specifica: `Kippu-Prompt-Claude-Opus-5.6.md`. Collaudo sui telefoni e rilascio: [collaudo-e-rilascio.md](collaudo-e-rilascio.md). Build, casi ambigui, prestazioni e migrazione: [verifica-finale.md](verifica-finale.md).
 

@@ -1,0 +1,920 @@
+{
+ "misura": "normale",
+ "ripetizioni": 20,
+ "riscaldamento": 4,
+ "rallentamento": 4,
+ "gestoSintetico": true,
+ "nomiStorici": {
+  "lavoroSincrono": "calcolo",
+  "rispostaApprossimata": "primo",
+  "tuttoFermo": "fine"
+ },
+ "gesti": {
+  "Home → Programma": {
+   "lavoroSincrono": {
+    "prima": {
+     "n": 20,
+     "mediana": 11,
+     "p95": 14,
+     "massimo": 15
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 12,
+     "p95": 15,
+     "massimo": 16
+    }
+   },
+   "rispostaApprossimata": {
+    "prima": {
+     "n": 20,
+     "mediana": 34,
+     "p95": 45,
+     "massimo": 45
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 31,
+     "p95": 45,
+     "massimo": 46
+    }
+   },
+   "tuttoFermo": {
+    "prima": {
+     "n": 20,
+     "mediana": 313,
+     "p95": 325,
+     "massimo": 339
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 315,
+     "p95": 337,
+     "massimo": 343
+    }
+   }
+  },
+  "apre un'attività del giorno": {
+   "lavoroSincrono": {
+    "prima": {
+     "n": 20,
+     "mediana": 6,
+     "p95": 7,
+     "massimo": 8
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 6,
+     "p95": 7,
+     "massimo": 8
+    }
+   },
+   "rispostaApprossimata": {
+    "prima": {
+     "n": 20,
+     "mediana": 31,
+     "p95": 33,
+     "massimo": 33
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 31,
+     "p95": 32,
+     "massimo": 34
+    }
+   },
+   "tuttoFermo": {
+    "prima": {
+     "n": 20,
+     "mediana": 271,
+     "p95": 293,
+     "massimo": 299
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 272,
+     "p95": 295,
+     "massimo": 299
+    }
+   }
+  },
+  "cambia giorno": {
+   "lavoroSincrono": {
+    "prima": {
+     "n": 20,
+     "mediana": 12,
+     "p95": 14,
+     "massimo": 16
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 12,
+     "p95": 13,
+     "massimo": 15
+    }
+   },
+   "rispostaApprossimata": {
+    "prima": {
+     "n": 20,
+     "mediana": 31,
+     "p95": 33,
+     "massimo": 47
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 31,
+     "p95": 35,
+     "massimo": 47
+    }
+   },
+   "tuttoFermo": {
+    "prima": {
+     "n": 20,
+     "mediana": 249,
+     "p95": 262,
+     "massimo": 263
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 246,
+     "p95": 260,
+     "massimo": 263
+    }
+   }
+  },
+  "Mese → Settimana": {
+   "lavoroSincrono": {
+    "prima": {
+     "n": 20,
+     "mediana": 4,
+     "p95": 4,
+     "massimo": 4
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 4,
+     "p95": 5,
+     "massimo": 5
+    }
+   },
+   "rispostaApprossimata": {
+    "prima": {
+     "n": 20,
+     "mediana": 31,
+     "p95": 32,
+     "massimo": 33
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 31,
+     "p95": 32,
+     "massimo": 32
+    }
+   },
+   "tuttoFermo": {
+    "prima": {
+     "n": 20,
+     "mediana": 243,
+     "p95": 265,
+     "massimo": 269
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 241,
+     "p95": 255,
+     "massimo": 271
+    }
+   }
+  },
+  "settimana successiva": {
+   "lavoroSincrono": {
+    "prima": {
+     "n": 20,
+     "mediana": 10,
+     "p95": 10,
+     "massimo": 11
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 10,
+     "p95": 11,
+     "massimo": 11
+    }
+   },
+   "rispostaApprossimata": {
+    "prima": {
+     "n": 20,
+     "mediana": 31,
+     "p95": 32,
+     "massimo": 33
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 31,
+     "p95": 32,
+     "massimo": 32
+    }
+   },
+   "tuttoFermo": {
+    "prima": {
+     "n": 20,
+     "mediana": 254,
+     "p95": 268,
+     "massimo": 270
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 246,
+     "p95": 270,
+     "massimo": 272
+    }
+   }
+  },
+  "Agenda → Mappa": {
+   "lavoroSincrono": {
+    "prima": {
+     "n": 20,
+     "mediana": 8,
+     "p95": 9,
+     "massimo": 9
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 9,
+     "p95": 9,
+     "massimo": 9
+    }
+   },
+   "rispostaApprossimata": {
+    "prima": {
+     "n": 20,
+     "mediana": 38,
+     "p95": 41,
+     "massimo": 43
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 39,
+     "p95": 44,
+     "massimo": 46
+    }
+   },
+   "tuttoFermo": {
+    "prima": {
+     "n": 20,
+     "mediana": 318,
+     "p95": 343,
+     "massimo": 344
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 312,
+     "p95": 340,
+     "massimo": 343
+    }
+   }
+  },
+  "Mappa → Agenda": {
+   "lavoroSincrono": {
+    "prima": {
+     "n": 20,
+     "mediana": 15,
+     "p95": 17,
+     "massimo": 17
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 15,
+     "p95": 19,
+     "massimo": 19
+    }
+   },
+   "rispostaApprossimata": {
+    "prima": {
+     "n": 20,
+     "mediana": 47,
+     "p95": 48,
+     "massimo": 48
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 47,
+     "p95": 63,
+     "massimo": 63
+    }
+   },
+   "tuttoFermo": {
+    "prima": {
+     "n": 20,
+     "mediana": 323,
+     "p95": 335,
+     "massimo": 337
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 322,
+     "p95": 348,
+     "massimo": 349
+    }
+   }
+  },
+  "Programma → Biglietti": {
+   "lavoroSincrono": {
+    "prima": {
+     "n": 20,
+     "mediana": 13,
+     "p95": 14,
+     "massimo": 14
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 13,
+     "p95": 14,
+     "massimo": 15
+    }
+   },
+   "rispostaApprossimata": {
+    "prima": {
+     "n": 20,
+     "mediana": 31,
+     "p95": 45,
+     "massimo": 47
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 31,
+     "p95": 46,
+     "massimo": 47
+    }
+   },
+   "tuttoFermo": {
+    "prima": {
+     "n": 20,
+     "mediana": 326,
+     "p95": 337,
+     "massimo": 338
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 325,
+     "p95": 339,
+     "massimo": 341
+    }
+   }
+  },
+  "filtro nei Biglietti": {
+   "lavoroSincrono": {
+    "prima": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 1,
+     "massimo": 1
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 1,
+     "massimo": 1
+    }
+   },
+   "rispostaApprossimata": {
+    "prima": {
+     "n": 20,
+     "mediana": 31,
+     "p95": 34,
+     "massimo": 34
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 31,
+     "p95": 33,
+     "massimo": 36
+    }
+   },
+   "tuttoFermo": {
+    "prima": {
+     "n": 20,
+     "mediana": 47,
+     "p95": 48,
+     "massimo": 48
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 47,
+     "p95": 48,
+     "massimo": 48
+    }
+   }
+  },
+  "Biglietti → Home": {
+   "lavoroSincrono": {
+    "prima": {
+     "n": 20,
+     "mediana": 14,
+     "p95": 15,
+     "massimo": 15
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 14,
+     "p95": 16,
+     "massimo": 16
+    }
+   },
+   "rispostaApprossimata": {
+    "prima": {
+     "n": 20,
+     "mediana": 32,
+     "p95": 47,
+     "massimo": 48
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 32,
+     "p95": 48,
+     "massimo": 48
+    }
+   },
+   "tuttoFermo": {
+    "prima": {
+     "n": 20,
+     "mediana": 310,
+     "p95": 332,
+     "massimo": 333
+    },
+    "dopo": {
+     "n": 20,
+     "mediana": 320,
+     "p95": 336,
+     "massimo": 346
+    }
+   }
+  }
+ },
+ "lunghi": {
+  "prima": {
+   "blocchi oltre 50 ms": 0,
+   "oltre 100 ms": 0,
+   "ms bloccati in tutto": 0
+  },
+  "dopo": {
+   "blocchi oltre 50 ms": 0,
+   "oltre 100 ms": 0,
+   "ms bloccati in tutto": 0
+  }
+ },
+ "scorrimento": {
+  "Biglietti, schede": {
+   "prima": {
+    "valida": true,
+    "px chiesti": 2400,
+    "px percorsi": {
+     "n": 20,
+     "mediana": 2407,
+     "p95": 2410,
+     "massimo": 2412
+    },
+    "righe attraversate": {
+     "n": 20,
+     "mediana": 7,
+     "p95": 7,
+     "massimo": 7
+    },
+    "ms fra i fotogrammi": {
+     "n": 2388,
+     "mediana": 16,
+     "p95": 17,
+     "massimo": 33
+    },
+    "% fotogrammi lenti (oltre 20 ms)": 1.6,
+    "fotogrammi oltre 50 ms": 0,
+    "blocchi oltre 50 ms": 0,
+    "immagini arrivate mentre scorre": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "torna al punto di partenza": "20 su 20",
+    "la pagina cambia altezza (volte)": {
+     "n": 20,
+     "mediana": 9,
+     "p95": 9,
+     "massimo": 9
+    },
+    "salti visibili": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    }
+   },
+   "dopo": {
+    "valida": true,
+    "px chiesti": 2400,
+    "px percorsi": {
+     "n": 20,
+     "mediana": 2407,
+     "p95": 2411,
+     "massimo": 2412
+    },
+    "righe attraversate": {
+     "n": 20,
+     "mediana": 7,
+     "p95": 7,
+     "massimo": 7
+    },
+    "ms fra i fotogrammi": {
+     "n": 2379,
+     "mediana": 16,
+     "p95": 17,
+     "massimo": 32
+    },
+    "% fotogrammi lenti (oltre 20 ms)": 1.6,
+    "fotogrammi oltre 50 ms": 0,
+    "blocchi oltre 50 ms": 0,
+    "immagini arrivate mentre scorre": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "torna al punto di partenza": "20 su 20",
+    "la pagina cambia altezza (volte)": {
+     "n": 20,
+     "mediana": 9,
+     "p95": 9,
+     "massimo": 9
+    },
+    "salti visibili": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    }
+   }
+  },
+  "Biglietti, elenco": {
+   "prima": {
+    "valida": true,
+    "px chiesti": 2400,
+    "px percorsi": {
+     "n": 20,
+     "mediana": 2407,
+     "p95": 2409,
+     "massimo": 2409
+    },
+    "righe attraversate": {
+     "n": 20,
+     "mediana": 21,
+     "p95": 21,
+     "massimo": 21
+    },
+    "ms fra i fotogrammi": {
+     "n": 2384,
+     "mediana": 16,
+     "p95": 17,
+     "massimo": 32
+    },
+    "% fotogrammi lenti (oltre 20 ms)": 1.6,
+    "fotogrammi oltre 50 ms": 0,
+    "blocchi oltre 50 ms": 0,
+    "immagini arrivate mentre scorre": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "torna al punto di partenza": "20 su 20",
+    "la pagina cambia altezza (volte)": {
+     "n": 20,
+     "mediana": 2,
+     "p95": 2,
+     "massimo": 2
+    },
+    "salti visibili": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    }
+   },
+   "dopo": {
+    "valida": true,
+    "px chiesti": 2400,
+    "px percorsi": {
+     "n": 20,
+     "mediana": 2407,
+     "p95": 2409,
+     "massimo": 2412
+    },
+    "righe attraversate": {
+     "n": 20,
+     "mediana": 21,
+     "p95": 21,
+     "massimo": 21
+    },
+    "ms fra i fotogrammi": {
+     "n": 2369,
+     "mediana": 16,
+     "p95": 17,
+     "massimo": 33
+    },
+    "% fotogrammi lenti (oltre 20 ms)": 1.3,
+    "fotogrammi oltre 50 ms": 0,
+    "blocchi oltre 50 ms": 0,
+    "immagini arrivate mentre scorre": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "torna al punto di partenza": "20 su 20",
+    "la pagina cambia altezza (volte)": {
+     "n": 20,
+     "mediana": 1,
+     "p95": 2,
+     "massimo": 2
+    },
+    "salti visibili": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    }
+   }
+  },
+  "Programma": {
+   "prima": {
+    "valida": true,
+    "px chiesti": 475,
+    "px percorsi": {
+     "n": 20,
+     "mediana": 475,
+     "p95": 475,
+     "massimo": 475
+    },
+    "righe attraversate": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "ms fra i fotogrammi": {
+     "n": 788,
+     "mediana": 16,
+     "p95": 25,
+     "massimo": 33
+    },
+    "% fotogrammi lenti (oltre 20 ms)": 6.7,
+    "fotogrammi oltre 50 ms": 0,
+    "blocchi oltre 50 ms": 0,
+    "immagini arrivate mentre scorre": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "torna al punto di partenza": "20 su 20",
+    "la pagina cambia altezza (volte)": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "salti visibili": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    }
+   },
+   "dopo": {
+    "valida": true,
+    "px chiesti": 475,
+    "px percorsi": {
+     "n": 20,
+     "mediana": 475,
+     "p95": 475,
+     "massimo": 475
+    },
+    "righe attraversate": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "ms fra i fotogrammi": {
+     "n": 795,
+     "mediana": 16,
+     "p95": 23,
+     "massimo": 37
+    },
+    "% fotogrammi lenti (oltre 20 ms)": 6.3,
+    "fotogrammi oltre 50 ms": 0,
+    "blocchi oltre 50 ms": 0,
+    "immagini arrivate mentre scorre": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "torna al punto di partenza": "19 su 20",
+    "la pagina cambia altezza (volte)": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "salti visibili": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    }
+   }
+  },
+  "Mappa, elenco dei luoghi": {
+   "prima": {
+    "valida": false,
+    "perche": "c'è da scorrere meno di 200 px: non è uno scorrimento",
+    "px chiesti": 0,
+    "px percorsi": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "righe attraversate": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "ms fra i fotogrammi": {
+     "n": 0,
+     "mediana": null,
+     "p95": null,
+     "massimo": null
+    },
+    "% fotogrammi lenti (oltre 20 ms)": null,
+    "fotogrammi oltre 50 ms": 0,
+    "blocchi oltre 50 ms": 0,
+    "immagini arrivate mentre scorre": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "torna al punto di partenza": "20 su 20",
+    "la pagina cambia altezza (volte)": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "salti visibili": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    }
+   },
+   "dopo": {
+    "valida": false,
+    "perche": "c'è da scorrere meno di 200 px: non è uno scorrimento",
+    "px chiesti": 0,
+    "px percorsi": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "righe attraversate": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "ms fra i fotogrammi": {
+     "n": 0,
+     "mediana": null,
+     "p95": null,
+     "massimo": null
+    },
+    "% fotogrammi lenti (oltre 20 ms)": null,
+    "fotogrammi oltre 50 ms": 0,
+    "blocchi oltre 50 ms": 0,
+    "immagini arrivate mentre scorre": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "torna al punto di partenza": "20 su 20",
+    "la pagina cambia altezza (volte)": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "salti visibili": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    }
+   }
+  },
+  "Mappa, trascinata": {
+   "prima": {
+    "valida": true,
+    "px chiesti": 240,
+    "px percorsi": {
+     "n": 20,
+     "mediana": 255,
+     "p95": 255,
+     "massimo": 255
+    },
+    "righe attraversate": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "ms fra i fotogrammi": {
+     "n": 1445,
+     "mediana": 16,
+     "p95": 23,
+     "massimo": 37
+    },
+    "% fotogrammi lenti (oltre 20 ms)": 7,
+    "fotogrammi oltre 50 ms": 0,
+    "blocchi oltre 50 ms": 0,
+    "immagini arrivate mentre scorre": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "torna al punto di partenza": "20 su 20",
+    "la pagina cambia altezza (volte)": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "salti visibili": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    }
+   },
+   "dopo": {
+    "valida": true,
+    "px chiesti": 240,
+    "px percorsi": {
+     "n": 20,
+     "mediana": 255,
+     "p95": 256,
+     "massimo": 256
+    },
+    "righe attraversate": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "ms fra i fotogrammi": {
+     "n": 1458,
+     "mediana": 16,
+     "p95": 24,
+     "massimo": 34
+    },
+    "% fotogrammi lenti (oltre 20 ms)": 7.4,
+    "fotogrammi oltre 50 ms": 0,
+    "blocchi oltre 50 ms": 0,
+    "immagini arrivate mentre scorre": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "torna al punto di partenza": "20 su 20",
+    "la pagina cambia altezza (volte)": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    },
+    "salti visibili": {
+     "n": 20,
+     "mediana": 0,
+     "p95": 0,
+     "massimo": 0
+    }
+   }
+  }
+ }
+}

@@ -1,5 +1,7 @@
 # Verifica finale prima del rilascio
 
+> **Aggiornamento, 23 dicembre 2026, sera.** I lavori successivi (aggiornamento dell'app, creazione dei viaggi, testo grande, titoli senza rete, privacy) sono in [piano-maestro.md](piano-maestro.md). Dove i due documenti non concordano vale quello.
+
 > **Superata in parte.** Una revisione successiva ha trovato altri dodici problemi: [correzioni-mirate.md](correzioni-mirate.md). I numeri qui sotto sono quelli del codice di allora (`3bab3a5`) e restano come storia. Due cose da leggere in un altro modo:
 > «Calcolo» è solo il lavoro del tocco: **54 ms non è il tempo per aprire i Biglietti** (alla fine di tutto sono 356). E il ritorno alla versione di prima **non è ammesso**.
 

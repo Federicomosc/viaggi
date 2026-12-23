@@ -1,5 +1,7 @@
 # Correzioni mirate dopo la revisione dello ZIP
 
+> **Aggiornamento, 23 dicembre 2026, sera.** I lavori successivi (aggiornamento dell'app, creazione dei viaggi, testo grande, titoli senza rete, privacy) sono in [piano-maestro.md](piano-maestro.md). Dove i due documenti non concordano vale quello.
+
 23 dicembre 2026 · ramo locale `quality/kippu-correzioni-mirate`, mai pubblicato · partenza `dbdd7f5` (la versione dello ZIP precedente).
 **Codice provato: `cf7f21e`.** I commit successivi toccano solo la documentazione.
 
