@@ -23,7 +23,9 @@ import { unisciModifiche } from "./unione";
 export function creaApp(login: RequestHandler, app: Express = express()) {
 app.disable("x-powered-by");
 // Risposte personali: nessuno in mezzo le deve tenere (la copia per quando non c'è rete la fa l'app, public/sw.js)
-app.use("/api", (_req, res, next) => { res.set({ "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" }); next(); });
+// X-Kippu firma ogni risposta di questo server: senza, a rispondere è stato qualcun altro (l'hosting, il Wi-Fi di un albergo) e l'app non ci crede.
+// "fuori" (viaggio.ts) = questo viaggio non c'è più, o non è più tuo: è l'unica risposta che fa buttare le copie di un viaggio
+app.use("/api", (_req, res, next) => { res.set({ "X-Kippu": "1", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" }); next(); });
 
 // Insegna al server a leggere i dati JSON che arrivano nelle richieste
 // (senza questa riga, req.body sarebbe undefined)

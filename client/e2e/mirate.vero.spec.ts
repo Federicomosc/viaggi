@@ -1,7 +1,7 @@
 // Le correzioni della revisione indipendente del 23/12/2026 (doc/qualita/correzioni-mirate.md), una per una, col server e il postino veri.
 // Ogni prova qui dentro falliva sul codice di prima: niente attese a tempo, si trattengono le risposte e si guarda che cosa resta scritto
 import { expect, test, type Page } from "@playwright/test";
-import { banco, cambia, d, daCapo, entra, js, sql, tuttoInviato } from "./banco.ts";
+import { banco, cambia, code, copie, d, daCapo, daInviare, entra, js, mettiCoda, nuovaVisita, postino, riapri, scatole, secondoViaggio, sql, testoCopia, tuttoInviato } from "./banco.ts";
 
 test.describe.configure({ mode: "default" });
 test.use({ viewport: { width: 390, height: 844 }, actionTimeout: 8_000 });
@@ -112,4 +112,234 @@ test("Q02: risposta persa e app chiusa: alla riapertura si riprende la stessa op
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   codici = await post();
   expect([await nuovi(), new Set(codici).size]).toEqual([{ viaggi: ["Berlino", "Berlino", "Berlino"], persone: 3, richieste: 3 }, 3]);
+});
+
+// ---- Q04
+const dettagli = () => [`/api/trips/${d.viaggio}/tutto`, ...d.file.map((f) => `/api/allegati/${f}`)];
+const fermo = (n = 1) => expect.poll(async () => (await banco({})).fermi).toBeGreaterThanOrEqual(n);
+// Bea ha tutti e due i viaggi sul telefono, e guarda il primo
+async function dueViaggi(page: Page) {
+  const corea = await secondoViaggio(), sue = [`/api/trips/${corea.id}/tutto`, `/api/allegati/${corea.file}`];
+  await page.goto(`/trips/${corea.id}/programma`);
+  await expect(page.locator(".stage")).toBeVisible();
+  await expect.poll(() => copie(page, "bea"), { timeout: 15_000 }).toEqual(expect.arrayContaining(sue));
+  await page.goto(`/trips/${d.viaggio}/programma`);
+  await expect(page.locator(".stage")).toBeVisible();
+  await expect.poll(() => testoCopia(page, "/api/trips", "bea")).toContain("Corea");
+  return { ...corea, sue };
+}
+// Il viaggio non c'è più da nessuna parte, e l'altro sì: scritto sul dispositivo, e poi davvero, senza rete
+async function sparito(page: Page, corea: { id: number; sue: string[] }, chi = "bea") {
+  await expect.poll(async () => (await copie(page, chi)).filter((u) => dettagli().includes(u) || u.startsWith(`/api/trips/${d.viaggio}/`))).toEqual([]);
+  expect((await code(page)).filter((k) => k.startsWith(`kippu-sospeso-${chi}-${d.viaggio}`))).toEqual([]);
+  expect(await testoCopia(page, "/api/trips", chi)).not.toContain("Giappone vero");
+  expect(await testoCopia(page, "/api/trips", chi)).toContain("Corea");
+  expect(await copie(page, chi)).toEqual(expect.arrayContaining(corea.sue));
+  await banco({ giu: true });
+  const di = await page.context().newPage();
+  await di.goto(`/trips/${d.viaggio}/programma`);
+  await expect(di.locator(".stage")).toBeVisible();
+  expect(await js(di, "KIPPU.stato.trips.map(t=>t.name)")).toEqual(["Corea"]);
+  expect(await js(di, `KIPPU.file({id:'${corea.sue[1].split("/").pop()}'}).then(b=>b.text())`)).toBe("%PDF-1.4 corea");
+  await banco({ giu: false });
+}
+for (const cosa of ["il dettaglio", "un titolo"] as const) for (const come of ["esce dal viaggio", "lo elimina", "viene tolta"] as const)
+  test(`Q04: ${come} mentre arriva ${cosa}: la risposta in ritardo non riporta niente`, async ({ context }) => {
+    const chi = come === "lo elimina" ? "ada" : "bea", page = await entra(context, chi);
+    const corea = chi === "bea" ? await dueViaggi(page) : await (async () => {
+      const c = await secondoViaggio();
+      await page.goto(`/trips/${c.id}/programma`);
+      await expect.poll(() => copie(page), { timeout: 15_000 }).toEqual(expect.arrayContaining([`/api/trips/${c.id}/tutto`, `/api/allegati/${c.file}`]));
+      await page.goto(`/trips/${d.viaggio}/programma`);
+      await expect(page.locator(".stage")).toBeVisible();
+      return { ...c, sue: [`/api/trips/${c.id}/tutto`, `/api/allegati/${c.file}`] };
+    })();
+    await js(page, `localStorage.setItem('kippu-vista-${d.viaggio}','week')`);
+    const altra = await riapri(context);   // una seconda scheda sullo stesso viaggio: è lei che aspetta la risposta
+    await banco({ barriera: { metodo: "GET", indirizzo: cosa === "un titolo" ? `/allegati/${d.file[0]}$` : `/trips/${d.viaggio}/tutto$`, quando: "dopo" } });
+    await altra.evaluate(([c, u]) => { (0, eval)(c === "un titolo" ? `KIPPU.salvaCopia({id:'${u}'},T)` : "KIPPU.preparaDati(T)"); }, [cosa, String(d.file[0])]).catch(() => {});
+    await fermo();
+    if (come === "viene tolta") { await sql("DELETE FROM members WHERE uid = 'bea' AND trip_id = ? RETURNING id", d.viaggio); await page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); }); }
+    else await js(page, come === "lo elimina" ? "KIPPU.eliminaViaggio(T).then(dopoAddio)" : "KIPPU.togli(T,T.people[0].id).then(dopoAddio)");
+    await expect.poll(() => js(page, "KIPPU.stato.trips.map(t=>t.name)").catch(() => null)).toEqual(["Corea"]);
+    await expect.poll(async () => (await copie(page, chi)).filter((u) => dettagli().includes(u))).toEqual([]);
+    await banco({ libera: true });
+    await page.waitForLoadState("networkidle");
+    expect(await page.evaluate((v) => Object.keys(localStorage).filter((k) => /vista|fuso|piano/.test(k) && k.endsWith(`-${v}`)), String(d.viaggio))).toEqual([]);
+    await sparito(page, corea, chi);
+  });
+
+test("Q04: tolta ad app chiusa, con bozze vecchie di altre schede: vanno via tutte. Con un guasto o un elenco vecchio invece restano", async ({ context }) => {
+  let page = await entra(context, "bea");
+  const corea = await dueViaggi(page);
+  await context.setOffline(true);
+  await cambia(page, { place: "Nara" });
+  await daInviare(page, 1);
+  const [mia] = await code(page);
+  await mettiCoda(page, mia, `kippu-sospeso-bea-${d.viaggio}`);               // il formato di una volta, senza scheda
+  await mettiCoda(page, mia, `kippu-sospeso-bea-${d.viaggio}~scheda-chiusa`);
+  await mettiCoda(page, mia, `kippu-sospeso-ada-${d.viaggio}~scheda-chiusa`);   // di un'altra persona: non si tocca
+  await page.close();
+  await context.setOffline(false);
+  await banco({ barriera: { metodo: "PUT", indirizzo: "/activities/", quando: "prima" }, guasto: { indirizzo: "^/api/trips$", stato: 503 } });
+  await sql("DELETE FROM members WHERE uid = 'bea' AND trip_id = ? RETURNING id", corea.id);   // l'elenco vero cambierebbe, ma non arriva
+  page = await riapri(context);
+  await fermo();
+  expect((await code(page)).filter((k) => k.startsWith("kippu-sospeso-bea-")).length).toBeGreaterThanOrEqual(1);
+  expect(await js(page, "KIPPU.stato.trips.map(t=>t.name).sort()")).toEqual(["Corea", "Giappone vero"]);
+  await page.close();
+  await sql("INSERT INTO members (trip_id, uid) VALUES (?, 'bea') RETURNING id", corea.id);
+  await sql("DELETE FROM members WHERE uid = 'bea' AND trip_id = ? RETURNING id", d.viaggio);
+  await banco({ perdi: true, guasto: null });
+  page = await context.newPage();
+  await page.goto("/");
+  await expect(page.locator(".stage")).toBeVisible();
+  await expect.poll(async () => (await code(page)).filter((k) => k.startsWith("kippu-sospeso-bea-"))).toEqual([]);
+  expect(await code(page)).toEqual([`kippu-sospeso-ada-${d.viaggio}~scheda-chiusa`]);
+  await sparito(page, corea);
+});
+
+test("Q04: esce da una scheda mentre l'altra scarica, e rientra subito: il vecchio lavoro non entra nella sessione nuova, né in quella di un altro", async ({ context }) => {
+  for (const dopo of ["ada", "bea"]) {
+    const page = await entra(context), altra = await riapri(context), marca = `%PDF-1.4 vecchio ${dopo}`;
+    await banco({ guasto: { indirizzo: `/allegati/${d.file[0]}$`, stato: 200, tipo: "application/pdf", corpo: marca }, barriera: { metodo: "GET", indirizzo: `/allegati/${d.file[0]}$`, quando: "dopo" } });
+    // Lo scaricamento è già partito e nessuno lo ferma: come in una scheda che il telefono ha messo a dormire
+    await altra.evaluate((u) => { window.addEventListener("beforeunload", (e) => e.preventDefault()); void (0, eval)(`KIPPU.salvaCopia({id:'${u}'},T)`); }, String(d.file[0]));
+    await fermo();
+    await js(page, "void KIPPU.esci()");
+    await expect.poll(() => scatole(page).catch(() => null)).toEqual([]);
+    await page.close();
+    await altra.evaluate(async () => { await caches.keys(); }).catch(() => {});
+    const di = await context.newPage();
+    await di.addInitScript((c) => { localStorage.setItem("prova-chi", c); localStorage.removeItem("prova-uscito"); }, dopo);
+    await di.goto("/");
+    await expect(di.locator(".stage")).toBeVisible();
+    await expect.poll(() => scatole(di)).toEqual([`kippu-dati-${dopo}`]);
+    await banco({ guasto: null, libera: true });
+    await expect.poll(() => copie(di, dopo), { timeout: 15_000 }).toEqual(expect.arrayContaining(dettagli()));
+    expect(await testoCopia(di, `/api/allegati/${d.file[0]}`, dopo)).toBe("%PDF-1.4 titolo 1");
+    expect(await scatole(di)).toEqual([`kippu-dati-${dopo}`]);
+    await altra.close({ runBeforeUnload: false });
+    await di.close();
+    await context.clearCookies();
+  }
+});
+
+// ---- Q07
+const ESTRANEE = [[404, "text/html", "<h1>404: NOT_FOUND</h1>"], [404, "text/plain", "The page could not be found"], [404, "application/json", '{"error":{"code":"404","message":"Not found"}}'],
+  [410, "application/json", '{"error":"DEPLOYMENT_DELETED"}'], [200, "text/html", "<h1>Accetta le condizioni del Wi-Fi</h1>"], [200, "application/json", '{"ok":true}'], [503, "application/json", '{"error":"occupato"}']] as const;
+test("Q07: una risposta che non è di Kippu non tocca le copie e non diventa il viaggio, che arrivi subito o dopo i 4 secondi", async ({ context }) => {
+  test.setTimeout(60_000);
+  let page = await entra(context);
+  const prima = await testoCopia(page, `/api/trips/${d.viaggio}/tutto`);
+  for (const [stato, tipo, corpo] of ESTRANEE) {
+    await banco({ guasto: { indirizzo: "^/api/", stato, tipo, corpo } });
+    await page.goto(`/trips/${d.viaggio}/programma`);
+    await expect(page.locator(".stage"), `${stato} ${tipo}`).toBeVisible();
+    expect([await js(page, "T.name"), await testoCopia(page, `/api/trips/${d.viaggio}/tutto`), (await copie(page)).filter((u) => dettagli().includes(u)).length], `${stato} ${tipo}`).toEqual(["Giappone vero", prima, 4]);
+  }
+  // Una modifica «accettata» da una pagina qualunque non è arrivata
+  await banco({ guasto: { metodo: "PUT", indirizzo: "^/api/", stato: 200, tipo: "application/json", corpo: "{}" } });
+  await cambia(page, { place: "Nara" });
+  await daInviare(page, 1);
+  await banco({ guasto: null });
+  await js(page, "KIPPU.riprova()");
+  await tuttoInviato(page);
+  expect((await sql("SELECT place FROM activities WHERE id = ?", d.visita))[0].place).toBe("Nara");
+  // Dopo il limite: tutte insieme, una per indirizzo. Prima vince la copia, poi arriva la risposta estranea
+  const indirizzi = ["/api/me", "/api/trips", `/api/trips/${d.viaggio}/tutto`, `/api/trips/${d.viaggio}/checklist`, `/api/trips/${d.viaggio}/copertina`, ...d.file.slice(0, 2).map((f) => `/api/allegati/${f}`)];
+  const chiediTutti = (quali: string[]) => page.evaluate((l) => Promise.all(l.map((u) => fetch(u, { headers: { Authorization: "Bearer ada|nuovo", "X-Utente": "ada" } }).then((r) => r.text()))), quali);
+  await chiediTutti(indirizzi);
+  await expect.poll(async () => (await copie(page)).filter((u) => indirizzi.includes(u)).length).toBe(7);
+  const copieDi = () => Promise.all(indirizzi.map((u) => testoCopia(page, u))), buone = await copieDi();
+  for (const [da, a] of [[0, 4], [4, 7]]) {   // il browser tiene aperte sei richieste per volta
+    const ora = indirizzi.slice(da, a);
+    await banco({ barriera: { metodo: "GET", indirizzo: `^(${ora.join("|")})$`, quando: "prima" }, guasto: ESTRANEE.map(([stato, tipo, corpo], i) => ({ indirizzo: `^${indirizzi[i]}$`, stato, tipo, corpo })) });
+    const postino = context.serviceWorkers()[0];   // si contano le risposte arrivate a lui: alla pagina ha già dato la copia
+    await postino.evaluate(() => {
+      const g = globalThis as unknown as { fetch: typeof fetch; finite: number; vera: typeof fetch };
+      g.vera ??= g.fetch; g.finite = 0;
+      g.fetch = (...x) => g.vera.call(globalThis, ...x).finally(() => { g.finite++; });
+    });
+    expect(await chiediTutti(ora)).toEqual(buone.slice(da, a));
+    await fermo(ora.length);
+    const gia = await postino.evaluate(() => (globalThis as unknown as { finite: number }).finite);
+    await banco({ libera: true });
+    await expect.poll(() => postino.evaluate(() => (globalThis as unknown as { finite: number }).finite)).toBeGreaterThanOrEqual(gia + ora.length);
+    await js(page, 'navigator.locks.request("kippu-copie", () => {})');   // in fila dopo quello che il postino sta scrivendo
+    expect(await copieDi()).toEqual(buone);
+  }
+  await page.close();
+  await banco({ guasto: null, giu: true });
+  page = await riapri(context);
+  expect(await js(page, "T.name")).toBe("Giappone vero");
+});
+
+test("Q07: la revoca vera arriva dopo che la copia ha già vinto: si esce lo stesso, e non resta niente", async ({ context }) => {
+  const page = await entra(context, "bea"), corea = await dueViaggi(page);
+  await sql("DELETE FROM members WHERE uid = 'bea' AND trip_id = ? RETURNING id", d.viaggio);
+  await banco({ barriera: { metodo: "GET", indirizzo: `/trips/${d.viaggio}/(tutto|cambiato)$`, quando: "dopo" }, guasto: { indirizzo: "^/api/trips$", stato: 503 } });
+  await page.goto(`/trips/${d.viaggio}/programma`);
+  await expect(page.locator(".stage")).toBeVisible({ timeout: 10_000 });
+  expect(await js(page, "T.name")).toBe("Giappone vero");   // dopo 4 secondi c'è la copia
+  await fermo();
+  await banco({ libera: true });
+  await expect(page.locator("body")).toContainText("Non hai più accesso a questo viaggio");
+  await expect.poll(() => js(page, "KIPPU.stato.trips.map(t=>t.name)").catch(() => null)).toEqual(["Corea"]);
+  await sparito(page, corea);
+});
+
+// ---- Q08
+const vede = (page: Page) => js(page, `(a=>a&&[a.name,a.place])(T.activities.find(a=>a.id==='${d.visita}'))`);
+for (const come of ["restando lì", "passando all'altro viaggio", "con l'app in secondo piano"] as const) test(`Q08: salvato e chiuso subito, ${come}: in aereo c'è l'ultima versione, e non si rimanda niente`, async ({ context }) => {
+  const page = await entra(context, "bea"), corea = await dueViaggi(page);
+  await banco({ barriera: { metodo: "GET", indirizzo: "/(tutto|cambiato)$", quando: "prima" } });
+  if (come === "con l'app in secondo piano") await page.evaluate(() => { Object.defineProperty(document, "hidden", { get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
+  await cambia(page, { place: "Nara" });
+  await nuovaVisita(page, "Castello");
+  await tuttoInviato(page);
+  if (come === "passando all'altro viaggio") {
+    await banco({ libera: true });
+    await js(page, `goTrip('${corea.id}')`);
+    await expect.poll(() => js(page, "T.name")).toBe("Corea");
+    await banco({ barriera: { metodo: "GET", indirizzo: "/(tutto|cambiato)$", quando: "prima" } });
+    await js(page, "upsert('activities',{id:'nseoul',name:'Seoul',date:'2027-09-02',time:'09:00',until:'',place:'',kind:'visit',via:'',reserve:'',next:''},'Fatto')");
+    await tuttoInviato(page);
+  }
+  const scritte = (await banco({})).arrivate.length;
+  await page.close();
+  await banco({ giu: true, perdi: true });
+  const di = await riapri(context);
+  expect(await vede(di)).toEqual(["Museo", "Nara"]);
+  expect(await js(di, "T.activities.map(a=>a.name).sort()")).toEqual(["Castello", "Museo"]);
+  expect(await js(di, `Promise.all(T.books[0].files.map(f=>KIPPU.file(f).then(b=>b.text())))`)).toEqual(["%PDF-1.4 titolo 1", "%PDF-1.4 titolo 2", "%PDF-1.4 titolo 3"]);
+  await expect(di.locator("#offline")).toContainText("Offline");
+  await expect(di.locator("#offline")).not.toContainText("da inviare");
+  if (come === "passando all'altro viaggio") {
+    await js(di, `goTrip('${corea.id}')`);
+    await expect.poll(() => js(di, "T.activities.map(a=>a.name)")).toEqual(["Seoul"]);
+    await js(di, `goTrip('${d.viaggio}')`);
+    await expect.poll(() => js(di, "T.name")).toBe("Giappone vero");
+  }
+  // Torna la rete: niente si rimanda, la copia si aggiorna, e una modifica alla riga nuova va sul suo numero
+  await banco({ giu: false });
+  await di.evaluate(() => { window.dispatchEvent(new Event("online")); });
+  await expect.poll(() => testoCopia(di, `/api/trips/${d.viaggio}/tutto`, "bea"), { timeout: 15_000 }).toContain("Castello");
+  await expect.poll(() => code(di), { timeout: 15_000 }).toEqual([]);
+  expect((await banco({})).arrivate.length).toBe(scritte);
+  await js(di, "upsert('activities',{...T.activities.find(a=>a.name==='Castello'),place:'Himeji'},'Fatto')");
+  await tuttoInviato(di);
+  expect(await sql("SELECT title, place FROM activities WHERE title = 'Castello'")).toEqual([{ title: "Castello", place: "Himeji" }]);
+});
+
+test("Q08: salvato online ma telefono pieno: lo dice, e quando c'è spazio l'avviso va via", async ({ context }) => {
+  const page = await entra(context);
+  await postino(page, { pieno: true });
+  await cambia(page, { place: "Nara" });
+  await tuttoInviato(page);
+  await expect(page.locator("#offline")).toContainText("Salvato online. Copia offline non aggiornata", { timeout: 10_000 });
+  await postino(page, { pieno: false });
+  await page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
+  await expect(page.locator("#offline")).toBeHidden({ timeout: 15_000 });
+  expect(await testoCopia(page, `/api/trips/${d.viaggio}/tutto`)).toContain("Nara");
 });

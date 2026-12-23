@@ -45,6 +45,7 @@ async function richiesta(url: string, metodo: string, corpo?: object | Blob, cod
   try {
     res = await fetch(url, {
       method: metodo,
+      cache: "no-store",   // il browser si tiene da solo un 404 o un 410 che non lo vieta (una pagina dell'hosting), e lo ripeterebbe a guasto finito
       signal: AbortSignal.timeout(limite(url, metodo)),
       headers: { Authorization: `Bearer ${token}`, ...(corpo ? { "Content-Type": file ? corpo.type : "application/json" } : {}), ...(codice ? { "X-Richiesta": codice } : {}),
         ...(metodo === "GET" && chi() ? { "X-Utente": chi()! } : {}) },   // il postino mette la copia nella scatola di questa persona; al server non serve
@@ -53,6 +54,10 @@ async function richiesta(url: string, metodo: string, corpo?: object | Blob, cod
   } catch {
     throw new ErroreServer(OFFLINE, 0);
   }
+  // Ogni risposta di Kippu è firmata (server/src/crea.ts), e la copia l'ha scritta l'app. Il resto è di qualcun altro (l'hosting, il Wi-Fi di un albergo):
+  // né un sì né un no, vale come un guasto. La stessa regola la segue il postino (public/sw.js)
+  const di = res.headers.get("x-kippu"), nostra = !!di || res.headers.has("x-salvato");
+  if (!nostra && (res.ok || [403, 404, 410].includes(res.status))) throw new ErroreServer("Kippu non risponde: riprova tra poco.", 503);
   if (metodo === "GET") segnaArchivio(res);
   if (res.ok) return res;
   // .catch: se risponde Vercel invece del server (es. troppo lento) arriva una pagina, non un JSON
@@ -65,8 +70,7 @@ async function richiesta(url: string, metodo: string, corpo?: object | Blob, cod
       await signOut(auth);
     }
   }
-  // «Non c'è più» fa buttare le copie: vale solo se lo dice Kippu, non una pagina d'errore dell'hosting
-  throw new ErroreServer(messaggio, !no && [403, 404, 410].includes(res.status) ? 503 : res.status, no?.conflitti, { riga: no?.riga, dopo: Number(res.headers.get("retry-after")) || undefined });
+  throw new ErroreServer(messaggio, res.status, no?.conflitti, { riga: no?.riga, dopo: Number(res.headers.get("retry-after")) || undefined, fuori: di === "fuori" });
 }
 
 // Chiede o manda dei dati: chiedi("/api/trips"), chiedi("/api/stops/3", "PUT", {...}). Se va male lancia ErroreServer.
@@ -76,15 +80,16 @@ export async function chiedi<T = unknown>(url: string, metodo = "GET", corpo?: o
   return res.status === 204 ? (undefined as T) : leggi(() => res.json());
 }
 
-// Come chiedi, e dice anche se è la copia salvata
-export async function chiediConCopia<T>(url: string): Promise<{ dati: T; copia: boolean }> {
+// Come chiedi, e dice anche se è la copia salvata, e di quando (0 = viene dal server)
+export async function chiediConCopia<T>(url: string): Promise<{ dati: T; copia: number }> {
   const res = await richiesta(url, "GET");
-  return { dati: await leggi(() => res.json()), copia: res.headers.has("x-salvato") };
+  return { dati: await leggi(() => res.json()), copia: Number(res.headers.get("x-salvato")) };
 }
 
 // Come chiedi, ma la copia salvata non va bene: serve quando si aggiorna un viaggio già sullo schermo
-export async function chiediFresco<T>(url: string): Promise<T> {
-  const res = await richiesta(url, "GET");
+// `tentativo`: un nome per questa richiesta, che il postino ripete quando ha finito di scriverne la copia (pronto.ts)
+export async function chiediFresco<T>(url: string, tentativo?: string): Promise<T> {
+  const res = await richiesta(url, "GET", undefined, tentativo);
   if (res.headers.has("x-salvato")) throw new ErroreServer(OFFLINE, 0);
   return leggi(() => res.json());
 }

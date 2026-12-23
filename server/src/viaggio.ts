@@ -52,6 +52,7 @@ export async function controllaViaggio(req: Request, res: Response, next: NextFu
 
   const trovato = Number.isInteger(cosa.id) && (await permesso(res.locals.utente.uid, cosa.tabella, cosa.id));
   if (!trovato) {
+    if (cosa.tabella === "trips" && cosa.id > 0) res.set("X-Kippu", "fuori");   // di una riga sola non si sa: può mancare lei, non il viaggio
     res.status(404).json({ error: "Viaggio non trovato" });
     return;
   }
@@ -95,6 +96,7 @@ async function inTransazione(req: Request, res: Response, next: NextFunction, tr
       await una("SELECT 1 FROM trips WHERE id = ? FOR UPDATE", tripId);
       return permesso(uid, cosa.tabella, cosa.id);   // tra il primo controllo e adesso potrebbero averti tolto
     });
+    if (!ancora && cosa.tabella === "trips") res.set("X-Kippu", "fuori");
     if (!ancora) return void res.status(404).json({ error: "Viaggio non trovato" });
     t.dentro(next);
   } catch (e) {

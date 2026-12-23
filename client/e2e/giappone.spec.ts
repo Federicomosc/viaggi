@@ -73,7 +73,7 @@ test("due persone, lo stesso campo: si sceglie quale tenere", async ({ page }) =
   const corpi: Record<string, unknown>[] = [];
   await page.route("**/api/activities/30", (r) => {
     corpi.push(r.request().postDataJSON());
-    return corpi.length === 1 ? r.fulfill({ status: 409, json: { error: "x", conflitti: { time: "15:00" } } }) : r.fulfill({ json: { ok: true } });
+    return corpi.length === 1 ? r.fulfill({ status: 409, headers: { "x-kippu": "1" }, json: { error: "x", conflitti: { time: "15:00" } } }) : r.fulfill({ headers: { "x-kippu": "1" }, json: { ok: true } });
   });
   await page.evaluate(() => (0, eval)("upsert('activities',{...get('activities','30'),time:'09:00'},'Fatto')"));
   await expect(page.locator("dialog .scelta")).toContainText("15:00");

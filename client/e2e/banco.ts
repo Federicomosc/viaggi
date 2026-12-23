@@ -39,3 +39,23 @@ export const nuovaVisita = (page: Page, nome: string) => js(page, `upsert('activ
 export const cambia = (page: Page, campi: object, id = d.visita) => js(page, `upsert('activities',{...T.activities.find(a=>a.id==='${id}'),...${JSON.stringify(campi)}},'Fatto')`);
 export const daInviare = (page: Page, n: number) => expect(page.locator("#offline")).toContainText(n === 1 ? "1 modifica da inviare" : `${n} modifiche da inviare`);
 export const tuttoInviato = (page: Page) => expect.poll(() => js(page, "KIPPU.statoDi(T).quante"), { timeout: 15_000 }).toBe(0);
+
+// Quello che c'è davvero scritto su questo dispositivo: il testo di una copia (null = non c'è), e le code delle modifiche
+export const testoCopia = (page: Page, u: string, chi = "ada") => page.evaluate(async ([k, c]) => (await (await caches.match(k, { cacheName: `kippu-dati-${c}`, ignoreVary: true }))?.text()) ?? null, [u, chi]);
+export const code = (page: Page) => page.evaluate(() => new Promise<string[]>((ok) => {
+  const r = indexedDB.open("keyval-store");
+  r.onupgradeneeded = () => r.result.createObjectStore("keyval");
+  r.onsuccess = () => { const q = r.result.transaction("keyval").objectStore("keyval").getAllKeys(); q.onsuccess = () => { r.result.close(); ok((q.result as string[]).filter((k) => k.startsWith("kippu-sospeso-")).sort()); }; };
+}));
+export const mettiCoda = (page: Page, da: string, a: string) => page.evaluate(([x, y]) => new Promise<void>((ok, no) => {
+  const r = indexedDB.open("keyval-store");
+  r.onsuccess = () => { const s = r.result.transaction("keyval", "readwrite").objectStore("keyval"), q = s.get(x); q.onsuccess = () => { const w = s.put(q.result, y); w.onsuccess = () => { r.result.close(); ok(); }; w.onerror = no; }; };
+}), [da, a]);
+// Un secondo viaggio, con dentro le stesse due persone e un biglietto suo
+export async function secondoViaggio() {
+  const [{ id }] = await sql(`INSERT INTO trips (name, start, "end", creato_da, invito) VALUES ('Corea', '2027-09-01', '2027-09-10', 'ada', 'invito-corea') RETURNING id`) as { id: number }[];
+  await sql("INSERT INTO members (trip_id, uid) VALUES (?, 'ada'), (?, 'bea') RETURNING id", id, id);
+  const [{ id: b }] = await sql("INSERT INTO bookings (trip_id, type, title, date) VALUES (?, 'treno', 'KTX', '2027-09-02') RETURNING id", id) as { id: number }[];
+  const [{ id: f }] = await sql("INSERT INTO allegati (trip_id, booking_id, nome, tipo, dati, dimensione, creato_da) VALUES (?, ?, 'ktx.pdf', 'application/pdf', convert_to('%PDF-1.4 corea', 'UTF8'), 14, 'ada') RETURNING id", id, b) as { id: number }[];
+  return { id, file: f };
+}

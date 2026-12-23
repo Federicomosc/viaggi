@@ -5,7 +5,8 @@
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth, esci, utenteLocale } from "./lib/firebase";
 import { chiedi, chiediConCopia, chiediFile, chiediFresco, copia } from "./lib/api";
-import { cassetto, copiaDi, nonVoluto, potaCopie, salvaCopia, travasaCopie, svuotaCopie, togliCopia } from "./lib/copie";
+import { apriScatola, copiaDi, inOrdine, leggiCopia, nonVoluto, potaCopie, pulisciViaggio, salvaCopia, scordaNonVoluti, svuotaCopie, togliCopia, travasaCopie, viaggiInCopia } from "./lib/copie";
+import { aggiornaCopia, viaggioBuono } from "./lib/pronto";
 import { ErroreServer } from "./lib/errore";
 import type { Impegno } from "./lib/calendario";
 import { daServer, prenotazione, type Viaggio } from "./lib/dati";
@@ -14,7 +15,7 @@ import { completa, confermata, creazioni, finita, incerte, segna } from "./lib/c
 import { riporta, Sincro, temporaneo, type Ripresa } from "./lib/sincro";
 import { scollegaNotifiche } from "./lib/scollega";
 import * as tempo from "./lib/tempo";
-import { riprendi, scorda, scordaTutto, tieni, viaggiSospesi } from "./lib/sospesi";
+import { ancoraMio, apriSessione, conosci, riprendi, scorda, scordaTutto, scordaViaggio, segnaVia, tieni, viaggiSospesi } from "./lib/sospesi";
 import { fotogrammi, prepara } from "./lib/file";
 import { creaPiani, fotografa, mostraPiano, separa, tieniPiano, type Nomi, type Piano } from "./lib/piani";
 import { accesso, invito, testo } from "./accesso";
@@ -45,12 +46,22 @@ const daRicaricare = new Set<string>();        // il server ha una versione dive
 let mio = "", profilo: any, avvisatoOffline = false;
 const senzaCopia = new Set<string>();         // quello che il telefono non è riuscito a mettere da parte: lo dice il postino (public/sw.js)
 navigator.serviceWorker?.addEventListener("message", (e) => {
-  if (!e.data?.copia) return;
+  if (e.data?.fuori && e.data.chi === mio) return void fuori(e.data.fuori);   // la risposta è arrivata tardi, quando c'era già la copia sullo schermo
+  if (!e.data?.copia || e.data.salvata === undefined) return;
   if (e.data.salvata) senzaCopia.delete(e.data.copia);
   else senzaCopia.add(e.data.copia);
   striscia();
 });
 navigator.serviceWorker?.startMessages();
+
+// Le altre schede: se da una esci, o lasci un viaggio, le altre smettono subito
+const canale = "BroadcastChannel" in window ? new BroadcastChannel("kippu") : undefined;
+canale?.addEventListener("message", ({ data }) => {
+  if (data.chi !== mio) return;
+  if (data.uscita) { lascia(); location.reload(); return; }
+  scollega(data.via);
+  tornaAllElenco(data.via, "Non sei più in questo viaggio");
+});
 
 const sincro = (T: Viaggio) => sincri.get(T.id)!;
 const avvisa = (m: string) => K.toast?.(m);
@@ -73,14 +84,20 @@ const inElenco = (r: any): Viaggio => ({
 });
 
 async function leggi(id: string) {
-  const sospeso = await riprendi(mio, id);   // l'ultima volta l'app si è chiusa prima di mandare tutto
-  let letto: { dati: any; copia: boolean } | undefined;
+  conosci(id);
+  const sospeso = await riprendi(mio, id);   // l'ultima volta l'app si è chiusa prima di mandare tutto, o prima di aggiornare la copia
+  let letto: { dati: any; copia: number } | undefined;
   try {
     letto = await chiediConCopia<any>(`/api/trips/${id}/tutto`);
   } catch (e) {
     if (!sospeso || (e as ErroreServer).stato) throw e;   // senza rete e senza copia, ma con le tue modifiche: si apre com'era
   }
-  if (sospeso) alSicuro.add(id);
+  if (!ancoraMio(id)) throw new ErroreServer("Viaggio non trovato", 404, undefined, { fuori: true });   // lasciato mentre si leggeva
+  if (sospeso?.confermato) {
+    daRiconciliare.set(id, {});
+    if (letto && !letto.copia) { const T = await conFoto(daServer(letto.dati, mio)); return pronto(id, T, String(letto.dati.trip.cambiato)); }
+    copia.quando = sospeso.quando ?? copia.quando;
+  } else if (sospeso) alSicuro.add(id);
   // La copia può essere più vecchia di quello che c'era sullo schermo: in quel caso vale lo schermo
   if (!letto || (sospeso && letto.copia)) return pronto(id, sospeso!.T, sospeso!.versione, sospeso);
   const T = await conFoto(daServer(letto.dati, mio)), versione = String(letto.dati.trip.cambiato);
@@ -129,24 +146,47 @@ async function alRiparo(id: string, s: Sincro) {
   }
   striscia();
 }
-let dopo: ReturnType<typeof setTimeout>;
 async function finito(id: string, s: Sincro) {
   if (sincri.get(id) !== s) return;
   if (s.fermo === null) avvisatoOffline = false;
   if (s.daTenere) await alRiparo(id, s);   // con le risposte arrivate finora, i conflitti e le modifiche da correggere
-  else {
+  // Il server ha tutto. La copia per quando non c'è rete però è ancora quella di prima: finché non è aggiornata, qui resta com'è adesso
+  else if (alSicuro.delete(id) || scoperti.delete(id)) {
     scoperti.delete(id);
-    await dimentica(id);
+    daRiconciliare.set(id, {});
+    await tieni(mio, id, { ...s.ripresa(), versione: versioni.get(id)!, confermato: true, quando: Date.now() });
+  }
+  if (daRiconciliare.has(id)) {   // anche alla fine di un giro a vuoto: mentre girava, la riconciliazione si era tirata indietro
+    clearTimeout(attese.get(id));
+    attese.set(id, setTimeout(() => void riconcilia(id), 2000));
   }
   striscia();
-  if (daRicaricare.has(id)) return void ricarica(id);
-  // La copia per quando non c'è rete deve avere anche quello che hai appena mandato
-  clearTimeout(dopo);
-  dopo = setTimeout(() => void controlla(), 2000);
+  if (daRicaricare.has(id)) void ricarica(id);
 }
-async function dimentica(id: string) {
-  if (alSicuro.delete(id)) await scorda(mio, id);
+
+// ---- Mandato e confermato, ma la copia sul telefono è vecchia: ogni viaggio ha il suo giro, e finisce solo quando la copia riletta è quella nuova
+const daRiconciliare = new Map<string, object>(), attese = new Map<string, ReturnType<typeof setTimeout>>(), riconciliando = new Set<string>();
+async function riconcilia(id: string) {
+  const s = sincri.get(id), giro = daRiconciliare.get(id);
+  if (!s || !giro || s.daTenere || riconciliando.has(id)) return;
+  riconciliando.add(id);
+  try {
+    const r = await aggiornaCopia(mio, `/api/trips/${id}/tutto`, viaggioBuono);
+    if (r.fuori) return void fuori(id);
+    if (daRiconciliare.get(id) !== giro || sincri.get(id)?.daTenere) return;   // intanto hai cambiato altro: ci pensa il giro dopo
+    if (r.stato === "aggiornata" || r.stato === "senza postino") {
+      daRiconciliare.delete(id);
+      await scorda(mio, id);
+    }
+    // È solo l'eco di quello che ho mandato io? Allora lo schermo è già giusto
+    if (r.dati && sincri.get(id) === s && new Sincro(daServer(r.dati, mio), chiedi).impronta() === s.impronta()) versioni.set(id, String(r.dati.trip.cambiato));
+  } finally {
+    riconciliando.delete(id);
+    striscia();
+  }
+  void controlla();
 }
+const riconciliaTutti = () => { for (const id of daRiconciliare.keys()) void riconcilia(id); };
 
 // ---- A che punto sono le modifiche
 function statoDi(id: string) {
@@ -170,7 +210,8 @@ function striscia() {
   const pezzi = [
     quando || (ferme && tutti.some(([, s]) => s.fermo === 0) && "Offline"),
     nonSalvate ? "Modifica non salvata · Tieni aperta questa pagina" : ferme > 0 && (ferme === 1 ? "1 modifica da inviare" : `${ferme} modifiche da inviare`),
-    senzaCopia.has(`/api/trips/${stato.selected}/tutto`) && "Memoria piena: il viaggio non è stato salvato per l'uso senza rete",
+    senzaCopia.has(`/api/trips/${stato.selected}/tutto`) ? (daRiconciliare.has(stato.selected) ? "Salvato online. Copia offline non aggiornata" : "Memoria piena: il viaggio non è stato salvato per l'uso senza rete")
+      : ["/api/me", "/api/trips"].some((u) => senzaCopia.has(u)) && "Memoria piena: senza rete Kippu potrebbe non aprirsi",
     scelte > 0 && "Ci sono due versioni di una modifica", bozze > 0 && (bozze === 1 ? "Una modifica da correggere" : `${bozze} modifiche da correggere`),
   ].filter(Boolean).join(" · ");
   const html = pezzi && `<span>${testo(pezzi)}</span>${scelte ? bottone("conflitti", "Scegli") : ""}${bozze ? bottone("bozze", "Correggi") : ""}${ferme || nonSalvate ? bottone("riprova", "Riprova") : ""}`;
@@ -184,22 +225,41 @@ const misura = new ResizeObserver(() => {
 });
 for (const id of ["offline", "annulla"]) misura.observe(document.getElementById(id)!);
 
-function togliViaggio(id: string) {
+// Da qui questa pagina non scrive e non manda più niente per quel viaggio
+function scollega(id: string) {
+  clearTimeout(attese.get(id));
   sincri.get(id)?.ferma();
-  void dimentica(id);
-  stato.trips.splice(stato.trips.findIndex((t) => t.id === id), 1);
-  sincri.delete(id);
+  for (const m of [sincri, attese, versioni, daRiconciliare]) m.delete(id);
+  for (const m of [alSicuro, scoperti, daRicaricare]) m.delete(id);
+  const i = stato.trips.findIndex((t) => t.id === id);
+  if (i >= 0) stato.trips.splice(i, 1);
+}
+const lascia = () => { for (const id of [...sincri.keys()]) { clearTimeout(attese.get(id)); sincri.get(id)!.ferma(); } sincri.clear(); };
+// Un viaggio che hai lasciato, eliminato, o da cui ti hanno tolto: si ferma tutto, poi si toglie tutto quello che c'è su questo dispositivo. Un posto solo per i tre casi
+async function togliViaggio(id: string) {
+  const T = stato.trips.find((t) => t.id === id), file = T?.books ? fileDi(T).map((f) => f.id) : [];
+  segnaVia(id);
+  scollega(id);
+  canale?.postMessage({ chi: mio, via: id });
+  await pulisciViaggio(mio, id, file, () => scordaViaggio(mio, id));
+  scordaNonVoluti(file);
+  for (const k of ["kippu-piano-", "kippu-vista-", "kippu-fuso-"]) localStorage.removeItem(k + id);
+  if (localStorage.getItem(ULTIMO) === id) localStorage.removeItem(ULTIMO);
+  for (const c of creazioni(mio)) if (c.id === id) finita(mio, c.codice);
+}
+function tornaAllElenco(id: string, detto: string) {
+  if ((window as any).KIPPU && stato.selected !== id) { avvisa(detto); return void K.aggiorna?.(); }   // stavi guardando un altro viaggio: non ci si muove
+  sessionStorage.setItem(AVVISO, detto);
+  location.assign("/");
 }
 const fileDi = (T: Viaggio): { id: string }[] => [...T.docs, ...[...T.books, ...(T.nascoste?.books ?? [])].flatMap((b: any) => b.files ?? [])];
-// Il viaggio non è più tuo, o non c'è più: via anche le copie, poi si torna all'elenco
+// Kippu dice che il viaggio non è più tuo, o non c'è più. Lo possono dire in tre insieme (il postino, il controllo, un salvataggio): si fa una volta
+const uscendo = new Set<string>();
 async function fuori(id: string) {
-  const T = stato.trips.find((t) => t.id === id), c = await cassetto(mio);
-  const file = T ? fileDi(T).map((f) => `/api/allegati/${f.id}`) : [];
-  for (const u of [`/api/trips/${id}/tutto`, `/api/trips/${id}/copertina`, `/api/trips/${id}/checklist`, "/api/trips", ...file]) await c?.delete(u, { ignoreVary: true });
-  sincri.get(id)?.ferma();
-  await dimentica(id);
-  sessionStorage.setItem(AVVISO, "Non hai più accesso a questo viaggio");
-  location.assign("/");
+  if (uscendo.has(id)) return;
+  uscendo.add(id);
+  await togliViaggio(id);
+  tornaAllElenco(id, "Non hai più accesso a questo viaggio");
 }
 
 // ---- Quando il server ha una versione diversa: la prendo e ci rimetto sopra le modifiche che aspettano ancora
@@ -224,7 +284,7 @@ async function ricarica(id: string, chi?: { tu: boolean; nome: string }) {
     }
     striscia();
   } catch (e) {
-    if ([403, 404].includes((e as ErroreServer).stato)) void fuori(id);
+    if ((e as ErroreServer).fuori) void fuori(id);
   }
 }
 
@@ -238,11 +298,14 @@ async function controlla() {
     const c = await chiediFresco<{ cambiato: string; tu: boolean; nome: string }>(`/api/trips/${id}/cambiato`);
     if (c.cambiato !== versioni.get(id) || daRicaricare.has(id)) await ricarica(id, c);
   } catch (e) {
-    if ([403, 404].includes((e as ErroreServer).stato)) void fuori(id);
+    if ((e as ErroreServer).fuori) void fuori(id);
   } finally {
     controllando = false;
   }
 }
+
+// Solo se lo dice Kippu: senza rete, o con un guasto, non si sa
+const nonPiuMio = (id: string) => chiediFresco(`/api/trips/${id}/cambiato`).then(() => false, (e: ErroreServer) => !!e.fuori);
 
 // ---- I file
 async function manda(T: Viaggio, file: File, dove: Record<string, string>) {
@@ -279,7 +342,7 @@ const K: any = {
     await finito(T.id, sincro(T));
   },
   async apri(id: string) {
-    const T = metti(await leggi(id)), c = creazioni(mio).find((x) => x.id === id);
+    const T = metti(await leggi(id).catch((e: ErroreServer) => { if (e.fuori) void fuori(id); throw e; })), c = creazioni(mio).find((x) => x.id === id);
     if (c) {   // è la prima volta che si apre dopo la creazione: ci va la copertina scelta, e il nome se l'avevi corretto
       completa(T, c);
       if (modulo?.codice === c.codice && modulo.foto) T.picture = modulo.foto;
@@ -295,9 +358,9 @@ const K: any = {
   // ---- Le copie per quando non c'è rete
   disponibile: async (f: { id: string }) => (await copiaDi(mio, f)).stato === "pronto",
   copia: (f: { id: string }) => copiaDi(mio, f),
-  salvaCopia: (f: { id: string }) => salvaCopia(mio, f),
+  salvaCopia: (f: { id: string }, T: Viaggio) => salvaCopia(mio, f, T.id),
   togliCopia: (f: { id: string }) => togliCopia(mio, f),
-  datiInCopia: async (T: Viaggio) => Number((await (await cassetto(mio))?.match(`/api/trips/${T.id}/tutto`, { ignoreVary: true }))?.headers.get("x-salvato")) || 0,
+  datiInCopia: async (T: Viaggio) => Number((await leggiCopia(mio, `/api/trips/${T.id}/tutto`))?.headers.get("x-salvato")) || 0,
   // Quello che serve per riaprire l'app e questo viaggio, e la mappa
   async preparaDati(T: Viaggio) {
     for (const u of ["/api/me", "/api/trips", `/api/trips/${T.id}/tutto`]) await chiediFile(u);
@@ -333,7 +396,7 @@ const K: any = {
       return T;
     } catch (e) {
       K.aggiorna?.();   // nell'elenco c'è già
-      if ([403, 404].includes((e as ErroreServer).stato)) { finita(mio, codice); throw e; }
+      if ((e as ErroreServer).fuori) { finita(mio, codice); throw e; }
       throw Object.assign(new ErroreServer("Viaggio creato. Non riesco ad aprirlo: controlla la rete.", (e as ErroreServer).stato), { creato: true });
     }
   },
@@ -406,13 +469,14 @@ const K: any = {
   },
   // Su questo telefono non resta niente di tuo: né copie, né modifiche, né notifiche
   async esci() {
-    sincri.forEach((s) => s.ferma());
-    sincri.clear();   // da qui nessuna risposta in ritardo scrive più niente
+    lascia();
     await scollegaNotifiche();
-    await scordaTutto(mio);
+    localStorage.removeItem("kippu-sessione");   // da qui nessuna scheda e nessuna risposta in ritardo scrive più niente (sospesi.ts, copie.ts)
+    await inOrdine("exclusive", () => scordaTutto(mio));
     await svuotaCopie();
     for (const k of Object.keys(localStorage)) if (k.startsWith("kippu-")) localStorage.removeItem(k);
     await esci();
+    canale?.postMessage({ chi: mio, uscita: true });
     location.assign("/");
   },
   async eliminaAccount() {
@@ -424,13 +488,15 @@ const K: any = {
     Object.assign(T, { invito, invitoScade: scade });
   },
   async togli(T: Viaggio, id: string) {
-    await chiedi(`/api/members/${id}`, "DELETE");
-    if (T.people[0].id === id) togliViaggio(T.id);
+    const io = T.people[0].id === id;
+    // La risposta di prima si era persa? Se il viaggio non è più mio, è già fatto
+    await chiedi(`/api/members/${id}`, "DELETE").catch(async (e: ErroreServer) => { if (!io || e.stato !== 404 || !(await nonPiuMio(T.id))) throw e; });
+    if (io) await togliViaggio(T.id);
     else await ricarica(T.id);
   },
   async eliminaViaggio(T: Viaggio) {
-    await chiedi(`/api/trips/${T.id}`, "DELETE");
-    togliViaggio(T.id);
+    await chiedi(`/api/trips/${T.id}`, "DELETE").catch((e: ErroreServer) => { if (!e.fuori) throw e; });
+    await togliViaggio(T.id);
   },
 };
 
@@ -477,9 +543,11 @@ async function avvia() {
   if (localStorage.getItem(CHI) !== mio) {
     await svuotaCopie(mio);
     localStorage.removeItem(ULTIMO);
+    localStorage.removeItem("kippu-sessione");
   }
   localStorage.setItem(CHI, mio);
-  await cassetto(mio);   // la scatola c'è solo mentre sei dentro: dopo l'uscita il postino non può rifarla
+  apriSessione();
+  await apriScatola(mio);   // la scatola c'è solo mentre sei dentro: dopo l'uscita il postino non può rifarla
   await travasaCopie(mio).catch(() => {});
   // Se esci (o cambi account) da un'altra scheda, questa non deve restare con i tuoi viaggi
   if (!utenteLocale) onAuthStateChanged(auth, (u) => { if (u?.uid !== mio) location.reload(); });
@@ -505,8 +573,10 @@ async function avvia() {
     if (vecchio) stato.trips.push(inElenco({ ...c.vuole, id: c.id, design: c.design }));
     else finita(mio, c.codice);
   }
+  // L'elenco fresco non ha un viaggio di cui qui c'è ancora qualcosa: prima di buttare si chiede, perché un'altra scheda può averlo appena creato
+  if (!vecchio) for (const id of new Set([...await viaggiInCopia(mio), ...await viaggiSospesi(mio)])) if (!stato.trips.some((t) => t.id === id) && await nonPiuMio(id)) await togliViaggio(id);
   const primo = primoDaAprire(daInvito);
-  await Promise.all([primo && K.apri(primo.id).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(citta), carica(valigia), carica(guida), carica(salvataggi)]);
+  await Promise.all([primo && K.apri(primo.id).catch((e: ErroreServer) => (e.fuori ? new Promise<never>(() => {}) : Promise.reject(e))).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(citta), carica(valigia), carica(guida), carica(salvataggi)]);
   if (primo) K.scelto(primo.id);
   (window as any).KIPPU = K;
   await carica(kippu);
@@ -520,18 +590,20 @@ async function avvia() {
   setInterval(() => {   // un viaggio finito non cambia quasi più: si guarda una volta al minuto
     const T = stato.trips.find((t) => t.id === stato.selected), finito = !!T && T.end < new Date().toISOString().slice(0, 10);
     if (++battito % (finito ? 6 : 1) === 0) void controlla();
+    if (battito % 6 === 0) riconciliaTutti();
   }, CONTROLLA_OGNI);
-  document.addEventListener("visibilitychange", () => void controlla());
-  window.addEventListener("online", () => { K.riprova(); void controlla(); });
+  document.addEventListener("visibilitychange", () => { riconciliaTutti(); void controlla(); });   // anche quando l'app va dietro: è l'ultimo momento buono
+  window.addEventListener("online", () => { K.riprova(); riconciliaTutti(); void controlla(); });
   // Avvisa solo se qualcosa non è ancora né partito né scritto sul telefono
   window.addEventListener("beforeunload", (e) => { if ([...sincri].some(([id, s]) => s.daTenere && !alSicuro.has(id)) || K.moduloModificato?.()) e.preventDefault(); });
   // Le modifiche rimaste dall'ultima volta, anche dei viaggi che non hai riaperto
   for (const id of await viaggiSospesi(mio)) {
-    if (!stato.trips.some((t) => t.id === id)) await scorda(mio, id);
-    else if (sincri.has(id) || (await K.apri(id).then(() => true, () => false))) void spedisci(id);
+    if (!stato.trips.some((t) => t.id === id)) continue;   // se non è più mio l'ho già tolto prima; se non lo so, non si butta
+    if (sincri.has(id) || (await K.apri(id).then(() => true, () => false))) void spedisci(id);
   }
   K.daDecidere?.(stato.selected);
-  if (!vecchio) await potaCopie(mio, stato.trips.map((t) => t.id), new Map(stato.trips.filter((t) => t.books && sincri.has(t.id)).map((t) => [t.id, fileDi(t).map((f) => f.id)])));
+  riconciliaTutti();
+  if (!vecchio) await potaCopie(mio, new Map(stato.trips.filter((t) => t.books && sincri.has(t.id)).map((t) => [t.id, fileDi(t).map((f) => f.id)])));
   await archivia();
 }
 
@@ -547,8 +619,8 @@ async function archivia() {
   // Anche i dati: alla prima visita sono arrivati prima del postino. Richiesti di nuovo, li mette da parte lui
   if (!navigator.serviceWorker.controller) await new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));
   await navigator.storage?.persist?.().catch(() => false);   // chiede al browser di non buttare le copie quando manca spazio
-  const id = stato.selected, c = await cassetto(mio);
-  for (const u of ["/api/me", "/api/trips", ...(id ? [`/api/trips/${id}/tutto`] : [])]) if (!(await c?.match(u, { ignoreVary: true }))) await chiediFile(u).catch(() => {});
+  const id = stato.selected;
+  for (const u of ["/api/me", "/api/trips", ...(id ? [`/api/trips/${id}/tutto`] : [])]) if (!(await leggiCopia(mio, u))) await chiediFile(u).catch(() => {});
   await scaricaBiglietti();
 }
 
@@ -577,7 +649,7 @@ async function scaricaBiglietti() {
   try {
     for (const f of T.books.flatMap((b: any) => b.files ?? [])) {
       if (nonVoluto(f) || (await copiaDi(mio, f)).stato === "pronto") continue;
-      if (["rete", "spazio"].includes(await salvaCopia(mio, f))) break;
+      if (["rete", "spazio"].includes(await salvaCopia(mio, f, T.id))) break;
     }
   } finally {
     scaricando = false;

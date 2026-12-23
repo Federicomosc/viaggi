@@ -23,7 +23,7 @@ export default defineConfig({
     configurePreviewServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url!, "http://x").pathname;
-        const json = (corpo: unknown, codice = 200) => { res.statusCode = codice; res.setHeader("content-type", "application/json"); res.end(JSON.stringify(corpo)); };
+        const json = (corpo: unknown, codice = 200) => { res.statusCode = codice; res.setHeader("x-kippu", "1"); res.setHeader("content-type", "application/json"); res.end(JSON.stringify(corpo)); };
         const pezzi: Buffer[] = [];
         for await (const p of req) pezzi.push(p as Buffer);
         const corpo = pezzi.length ? JSON.parse(Buffer.concat(pezzi).toString()) : {};
@@ -56,7 +56,7 @@ export default defineConfig({
         if (url.endsWith("/tutto")) return json(viaggio);
         if (url.endsWith("/cambiato")) return json({ cambiato: "1", tu: true, nome: "Ada" });
         if (url === "/api/allegati/82" && stato.modo === "un file no") return void req.socket.destroy();
-        if (url.startsWith("/api/allegati/")) { res.setHeader("content-type", "application/pdf"); return res.end("%PDF-1.4 biglietto"); }
+        if (url.startsWith("/api/allegati/")) { res.setHeader("x-kippu", "1"); res.setHeader("content-type", "application/pdf"); return res.end("%PDF-1.4 biglietto"); }
         json([]);
       });
     },

@@ -143,7 +143,7 @@ async function rifaiCopia(id,togli){
  const disegna=(s,q)=>{const r=$('[data-copia="'+CSS.escape(id)+'"]');if(r){const f=r.contains(document.activeElement);r.outerHTML=rigaCopia(v,s,q);if(f)$('[data-copia="'+CSS.escape(id)+'"] button')?.focus()}contaTitoli()};
  if(togli){await K.togliCopia(v.f);return disegna('manca')}
  const prima=await K.copia(v.f);disegna('carico');
- const s=await K.salvaCopia(v.f),ora=await K.copia(v.f);
+ const s=await K.salvaCopia(v.f,T),ora=await K.copia(v.f);
  // Se l'aggiornamento non riesce resta buona la copia di prima
  disegna(ora.stato==='pronto'?'pronto':s,ora.quando);
  if(s!=='pronto'&&prima.stato==='pronto')toast('Non aggiornato: resta la copia di prima')

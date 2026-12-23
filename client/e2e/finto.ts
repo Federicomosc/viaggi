@@ -33,7 +33,8 @@ export async function serverFinto(page: Page, opzioni: { fuori?: boolean; tema?:
   };
   // Niente siti veri: la mappa disegna l'atlante che ha in casa
   if (!opzioni.fuori) await page.route((u) => u.hostname !== "localhost", (r) => r.abort());
-  await page.route((u) => u.pathname.startsWith("/api/"), async (r) => {
+  await page.route((u) => u.pathname.startsWith("/api/"), async (vera) => {
+    const r = { request: () => vera.request(), abort: () => vera.abort(), fulfill: (f: object) => vera.fulfill({ headers: { "x-kippu": "1" }, ...f }) };   // firmate come quelle del server vero
     const q = r.request(), url = new URL(q.url()).pathname, metodo = q.method();
     if (metodo !== "GET") {
       if (!finto.rete) return r.abort();

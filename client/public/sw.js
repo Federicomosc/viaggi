@@ -61,34 +61,67 @@ async function logo(e) {
   return copia;
 }
 
+// ---- Chi può scrivere nella scatola di una persona: le stesse regole di src/lib/copie.ts, con gli stessi nomi. Se cambi qui, cambia anche là
+const SEGNI = "/segni", IN_VIAGGIO = /^\/api\/trips\/(\d+)\//;
+const inOrdine = (come, fai) => (self.navigator.locks ? self.navigator.locks.request("kippu-copie", { mode: come }, fai) : fai());
+const segni = async (archivio) => (await caches.match(SEGNI, { cacheName: archivio }))?.json();
+// Quello che non deve cambiare fra la domanda e la scrittura: la sessione, e per un viaggio (o per l'elenco) che non ne sia uscito nessuno
+const generazione = (s, chiave) => (s ? `${s.sessione}|${chiave === "/api/trips" ? s.ultimo : s.via[chiave.match(IN_VIAGGIO)?.[1]] ?? ""}` : "");
+// Kippu dice che un viaggio non c'è più: via tutto il suo, e l'elenco resta con gli altri. Le code e le preferenze le toglie l'app, avvisata qui sotto
+async function togliViaggio(archivio, id) {
+  await inOrdine("exclusive", async () => {
+    if (!(await caches.has(archivio))) return;
+    const c = await caches.open(archivio), s = (await segni(archivio)) ?? { sessione: crypto.randomUUID(), ultimo: "", via: {} }, u = `/api/trips/${id}`;
+    const scrivi = () => c.put(SEGNI, new Response(JSON.stringify(s))).catch(() => {});
+    s.via[id] = s.ultimo = crypto.randomUUID();
+    await scrivi();
+    const suoi = (await (await c.match(`${u}/tutto`, { ignoreVary: true }))?.json().catch(() => null))?.allegati ?? [];
+    for (const k of [`${u}/tutto`, `${u}/copertina`, `${u}/checklist`, ...suoi.map((a) => `/api/allegati/${a.id}`)]) await c.delete(k, { ignoreVary: true });
+    await scrivi();   // se prima non c'era spazio, adesso sì
+    const elenco = await c.match("/api/trips", { ignoreVary: true }), righe = await elenco?.clone().json().catch(() => null);
+    if (elenco && Array.isArray(righe)) await c.put("/api/trips", new Response(JSON.stringify(righe.filter((r) => String(r.id) !== id)), { headers: elenco.headers })).catch(() => c.delete("/api/trips", { ignoreVary: true }));
+  });
+  await avvisa({ fuori: id, chi: archivio.slice(DATI.length + 1) });
+}
+
 // Prima chiede al server e salva la risposta con l'ora ("x-salvato"); senza rete, se ci mette troppo o se si rompe, dà la copia.
 // `chiave`: dove salvarla (le pagine finiscono tutte sotto "/"). `soloLeggi`: la copia si usa ma non si scrive qui.
 // Mettere da parte è un di più: se non riesce (spazio finito) la risposta fresca vale lo stesso
 async function primaLaRete(e, archivio, chiave, soloLeggi = false) {
-  const dalServer = fetch(e.request).then((res) => {
-    // Al posto dei dati è arrivata una pagina (l'hosting che si aggiorna, il Wi-Fi di un albergo): non è Kippu che risponde, vale come un guasto
-    if (archivio !== APP && (res.headers.get("content-type") ?? "").startsWith("text/html")) return new Response(null, { status: 503 });
+  const dati = archivio !== APP, prima = dati ? generazione(await segni(archivio).catch(() => undefined), chiave) : "", tentativo = e.request.headers.get("x-richiesta");
+  const dalServer = fetch(e.request, dati ? { cache: "no-store" } : undefined).then((res) => {   // come in src/lib/api.ts: mai la memoria del browser
+    // Le risposte di Kippu sono firmate (server/src/crea.ts). Una pagina, un testo o un JSON di qualcun altro (l'hosting che si aggiorna, il Wi-Fi di un albergo) valgono come un guasto
+    const di = res.headers.get("x-kippu");
+    if (dati && !di) return new Response(null, { status: 503 });
     // La risposta vale lo stesso, ma se la copia non si è scritta (telefono pieno) la persona deve saperlo prima di restare senza rete
-    if (res.ok && !soloLeggi) e.waitUntil(metti(archivio, chiave, res.clone()).then(() => true, () => false).then((salvata) => archivio !== APP && avvisaCopia(chiave, salvata)));
-    // Non è più tuo, o non c'è più: la copia di prima non deve restare
-    if ([403, 404, 410].includes(res.status) && archivio !== APP) e.waitUntil(caches.open(archivio).then((c) => c.delete(chiave)));
+    if (res.ok && !soloLeggi) e.waitUntil(metti(archivio, chiave, res.clone(), prima).then((si) => si, () => false).then((salvata) => dati && avvisa({ copia: chiave, salvata, tentativo })));
+    // Non è più tuo, o non c'è più: la copia di prima non deve restare, neanche se è già stata mostrata perché il server ci metteva troppo
+    if (dati && di === "fuori" && IN_VIAGGIO.test(chiave)) e.waitUntil(togliViaggio(archivio, chiave.match(IN_VIAGGIO)[1]));
+    else if (dati && [403, 404, 410].includes(res.status)) e.waitUntil(inOrdine("shared", async () => (await caches.has(archivio)) && (await caches.open(archivio)).delete(chiave, { ignoreVary: true })));
     return res;
   });
+  e.waitUntil(dalServer.catch(() => {}));   // se vince la copia, la risposta in ritardo serve ancora: aggiorna la copia, o dice che il viaggio non è più tuo
   const copia = await caches.match(chiave, { cacheName: archivio, ignoreVary: true }).catch(() => undefined);
   if (!copia) return dalServer;   // niente copia: si aspetta il server (e senza rete, errore come prima)
   const lento = new Promise((ok) => setTimeout(() => ok(copia), ASPETTA));
   // il server che risponde con un errore suo (500, 503…) vale come niente rete: meglio la copia
   return Promise.race([dalServer.then((res) => (res.status >= 500 ? copia : res), () => copia), lento]);
 }
-async function avvisaCopia(chiave, salvata) {
-  for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ copia: chiave, salvata });
+async function avvisa(cosa) {
+  for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage(cosa);
 }
-async function metti(archivio, chiave, res) {
-  // La scatola di una persona la crea l'app quando entra: se è uscita mentre si aspettava la risposta, non si rifà
-  if (archivio !== APP && !(await caches.has(archivio))) return;
+// true = scritta. undefined = non si doveva più: la persona è uscita, o ha lasciato il viaggio, mentre si aspettava la risposta
+async function metti(archivio, chiave, res, prima) {
   const intestazioni = new Headers(res.headers);   // anche quelle di sicurezza della pagina
   intestazioni.set("x-salvato", String(Date.now()));
-  await (await caches.open(archivio)).put(chiave, new Response(await res.blob(), { headers: intestazioni }));
+  const copia = new Response(await res.blob(), { headers: intestazioni });
+  if (archivio === APP) return void (await (await caches.open(APP)).put(chiave, copia));
+  return inOrdine("shared", async () => {
+    // La scatola di una persona la crea l'app quando entra, non il postino
+    if (!(await caches.has(archivio)) || generazione(await segni(archivio), chiave) !== prima) return undefined;
+    await (await caches.open(archivio)).put(chiave, copia);
+    return true;
+  });
 }
 
 self.addEventListener("push", (e) => {

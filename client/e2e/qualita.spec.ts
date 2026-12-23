@@ -202,8 +202,8 @@ test("comprato in un piano: di base vale per tutti, e la copia da prenotare spar
 // ---- F07: su invito
 test("chi non ha un invito lo sa prima di compilare", async ({ page }) => {
   await serverFinto(page);
-  await page.route("**/api/me", (r) => r.fulfill({ json: { nome: "Bea", cognome: "", email: "b@test.it", tema: "chiaro", ammesso: false } }));
-  await page.route("**/api/trips", (r) => r.fulfill({ json: [] }));
+  await page.route("**/api/me", (r) => r.fulfill({ headers: { "x-kippu": "1" }, json: { nome: "Bea", cognome: "", email: "b@test.it", tema: "chiaro", ammesso: false } }));
+  await page.route("**/api/trips", (r) => r.fulfill({ headers: { "x-kippu": "1" }, json: [] }));
   await page.goto("/");
   await expect(page.locator(".stage")).toContainText("link d’invito");
   await page.locator('[data-do^="newtrip"]:visible').first().click();
@@ -287,7 +287,7 @@ test("i conti tornano al centesimo: 1600 yen in tre, un rimborso, e 10 euro in t
 
 test("un invito scaduto lo dice, e non lascia bloccati", async ({ page }) => {
   await serverFinto(page);
-  await page.route("**/api/inviti/**", (r) => r.fulfill({ status: 410, json: { error: "Questo invito è scaduto. Chiedi un link nuovo a chi ti ha invitato." } }));
+  await page.route("**/api/inviti/**", (r) => r.fulfill({ status: 410, headers: { "x-kippu": "1" }, json: { error: "Questo invito è scaduto. Chiedi un link nuovo a chi ti ha invitato." } }));
   await page.goto("/invito/abcdefghijkl");
   await expect(page.locator(".accesso")).toContainText("scaduto");
   await page.getByRole("button", { name: "Vai ai tuoi viaggi" }).click();
