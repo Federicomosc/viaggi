@@ -111,6 +111,11 @@ export class Sincro {
     const { cambiate, tolte } = this.daMandare();
     return [...cambiate.map(([k]) => k), ...tolte].filter((k) => !k.startsWith("segni:piano/")).length;
   }
+  // Le righe che si perderebbero buttando via tutto adesso, e quelle fra loro che aspettano una scelta della persona
+  get soloQui() {
+    const { cambiate, tolte } = this.daMandare(), scelte = [...this.conflitti.keys(), ...this.bozze.keys()];
+    return { righe: [...new Set([...cambiate.map(([k]) => k), ...tolte, ...scelte])].filter((k) => !k.startsWith("segni:piano/")), scelte };
+  }
   get inSospeso() {
     const { cambiate, tolte } = this.daMandare();
     return !!this.corsa || cambiate.length + tolte.length > 0;

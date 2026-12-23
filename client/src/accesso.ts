@@ -1,6 +1,7 @@
 // Le due pagine prima dell'app: l'accesso (email o Google) e il link d'invito (/invito/<codice>).
 import { creaAccount, entra, entraConEmail, erroreAccesso, recuperaPassword } from "./lib/firebase";
 import { chiedi, PERCHE_FUORI } from "./lib/api";
+import { INCERTE, spegniDaFuori } from "./lib/scollega";
 import type { ErroreServer } from "./lib/errore";
 
 export const testo = (s: unknown) => String(s ?? "").replace(/[<>"'&]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -29,6 +30,7 @@ function disegna(modo: Modo, avviso: string, dentro: () => void) {
       ${campo("email", "Email", 'type="email" autocomplete="email"')}
       ${modo === "recupera" ? "" : campo("password", modo === "crea" ? "Password (almeno 6 caratteri)" : "Password", `type="password" autocomplete="${modo === "crea" ? "new-password" : "current-password"}" ${modo === "crea" ? 'minlength="6"' : ""}`)}
       <div role="alert"></div>${avviso ? `<div role="status">${testo(avviso)}</div>` : ""}
+      ${localStorage.getItem(INCERTE) ? `<div role="status">Su questo dispositivo potrebbero ancora arrivare le notifiche di chi è uscito. Riprova con la rete, oppure togli il permesso a Kippu nelle impostazioni del browser o del telefono. <button type="button" class="textbtn" data-spegni>Riprova a disattivarle</button></div>` : ""}
       <button class="btn redbtn">${BOTTONI[modo]}</button>
       ${modo === "entra" ? cambia("recupera", "Password dimenticata?") + cambia("crea", "Non hai un account? Creane uno") : cambia("entra", "Torna ad Entra")}
     </form>
@@ -36,6 +38,8 @@ function disegna(modo: Modo, avviso: string, dentro: () => void) {
 
   const form = app().querySelector("form")!, bottone = form.querySelector<HTMLButtonElement>(".redbtn")!;
   const errore = (t: string) => (form.querySelector("[role=alert]")!.textContent = t);
+  const spegni = form.querySelector<HTMLButtonElement>("[data-spegni]");
+  if (spegni) spegni.onclick = async () => { spegni.disabled = true; disegna(modo, (await spegniDaFuori()) ? "Notifiche disattivate su questo dispositivo" : avviso, dentro); };
   form.querySelectorAll<HTMLElement>("[data-modo]").forEach((b) => (b.onclick = () => disegna(b.dataset.modo as Modo, "", dentro)));
   app().querySelector<HTMLElement>("[data-google]")!.onclick = async () => {
     try {

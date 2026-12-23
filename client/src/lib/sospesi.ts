@@ -56,4 +56,13 @@ export async function riprendi(uid: string, id: string): Promise<Sospeso | undef
   await delMany(trovati.filter((x) => x.k !== mia(uid, id) && (x === scelto || x.s.confermato)).map((x) => x.k)).catch(() => {});
   return scelto.s;
 }
+// Quello che è scritto qui da altre schede, aperte, ferme o chiuse; e da questa, per i viaggi che non ha aperto
+export async function sospesiAltrove(uid: string, aperto: (id: string) => boolean) {
+  const trovati: { id: string; s: Sospeso }[] = [];
+  for (const k of await tutte(uid)) {
+    const [id] = di(uid, k), s = k === mia(uid, id) && aperto(id) ? undefined : await get<Sospeso>(k).catch(() => undefined);
+    if (s && !s.confermato) trovati.push({ id, s });
+  }
+  return trovati;
+}
 export const viaggiSospesi = async (uid: string) => [...new Set((await tutte(uid)).map((k) => di(uid, k)[0]))];

@@ -97,11 +97,13 @@ meRouter.delete("/me/notifiche", async (req, res) => {
 
 // Telefono perso: nessun dispositivo può più rinnovare il pass. Quello che hanno in mano dura al massimo un'ora
 meRouter.post("/me/esci-ovunque", async (_req, res) => {
-  const { uid } = res.locals.utente;
-  await getAuth().revokeRefreshTokens(uid);
-  await esegui("DELETE FROM notifiche_token WHERE uid = ?", uid);
-  res.status(204).end();
+  res.json(await esciOvunque(res.locals.utente.uid, (uid) => getAuth().revokeRefreshTokens(uid)));
 });
+// Prima la revoca: se non riesce è un errore, e l'app non tocca niente. Se poi inciampano solo gli indirizzi delle notifiche, la revoca c'è e lo si dice
+export async function esciOvunque(uid: string, revoca: (uid: string) => Promise<unknown>) {
+  await revoca(uid);
+  return { revocato: true, notifiche: await esegui("DELETE FROM notifiche_token WHERE uid = ?", uid).then(() => true, () => false) };
+}
 
 // Eliminare l'account. Il profilo non si cancella del tutto: le spese divise con gli amici puntano a te,
 // e i loro conti devono tornare. Diventi "Utente eliminato", senza email né foto.

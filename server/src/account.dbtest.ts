@@ -2,9 +2,9 @@
 // `npm run test:db`, SOLO sul branch "sviluppo" di Neon. Utenti finti acc-a, acc-b, acc-c.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { una, esegui } from "./db";
+import { una, esegui, tutte } from "./db";
 import { nuovoCodice } from "./invito";
-import { eliminaAccount } from "./routes/me";
+import { eliminaAccount, esciOvunque } from "./routes/me";
 
 if (process.env.DATABASE_URL?.includes("ep-rapid-boat-bj5pnn2c")) {
   throw new Error("Non sul database vero: metti in .env l'indirizzo del branch sviluppo");
@@ -50,4 +50,15 @@ test("eliminando l'account: i viaggi passano agli altri, quelli da solo sparisco
   assert.deepEqual(await una("SELECT nome, email, foto, ammesso FROM utenti WHERE uid = 'acc-a'"),
     { nome: "Utente eliminato", email: "", foto: null, ammesso: false });
   assert.ok(await una("SELECT 1 FROM spese_quote WHERE uid = 'acc-a'"));   // i conti di Bruno tornano ancora
+});
+
+test("esci da tutti i dispositivi: prima la revoca; se non riesce non si tocca niente, se riesce nessun telefono riceve più", async () => {
+  await esegui("INSERT INTO utenti (uid, email, nome) VALUES ('acc-o', 'o@test.it', 'O') ON CONFLICT DO NOTHING");
+  await esegui("INSERT INTO notifiche_token (token, uid) VALUES ('acc-telefono-1', 'acc-o'), ('acc-telefono-2', 'acc-o')");
+  const telefoni = async () => (await tutte("SELECT token FROM notifiche_token WHERE uid = 'acc-o'")).length;
+  await assert.rejects(esciOvunque("acc-o", () => Promise.reject(new Error("Firebase non risponde"))));
+  assert.equal(await telefoni(), 2);
+  assert.deepEqual(await esciOvunque("acc-o", async () => {}), { revocato: true, notifiche: true });
+  assert.equal(await telefoni(), 0);
+  await esegui("DELETE FROM utenti WHERE uid = 'acc-o'");
 });

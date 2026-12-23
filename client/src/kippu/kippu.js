@@ -2894,11 +2894,11 @@ async function fai(el){
  case 'profilo':return profilo();
  case 'notifiche':return notificheUI();
  case 'notifichesi':close();return chiediServer(async()=>toast(await K.notifiche(id==='tutto')));
- case 'notificheno':close();return chiediServer(async()=>{await K.togliNotifiche();toast('Notifiche disattivate su questo dispositivo')});
- case 'esci':return chiediServer(esci);
- case 'escisi':return chiediServer(K.esci);
- case 'esciovunque':return confirmD('Uscire da tutti i dispositivi?','Vale anche per questo: poi rientri. Gli altri si chiudono entro un’ora, appena sono collegati, e perdono le copie salvate. Se qualcuno può conoscere la tua password, cambiala.','esciovunquesi','Esci ovunque');
- case 'esciovunquesi':return chiediServer(K.esciOvunque);
+ case 'notificheno':close();return chiediServer(async()=>{const r=await K.togliNotifiche();if(r.server||r.telefono)toast('Notifiche disattivate su questo dispositivo');else notificheUI()});
+ case 'esci':return chiediServer(()=>uscita(false));
+ case 'esciovunque':return chiediServer(()=>uscita(true));
+ case 'sincronizzaprima':return chiediServer(()=>sincronizzaPrima(!!id));
+ case 'uscitasi':return chiediServer(()=>uscitaSi(!!id,+x));
  case 'eliminaaccount':return confirmD('Eliminare il tuo account?','Non si può tornare indietro. Esci da tutti i viaggi: quelli che hai creato passano a chi c’è con te, oppure si eliminano se ci sei solo tu. Spariscono nome, email, foto e documenti privati. Nelle spese già divise resti come «Utente eliminato».','eliminaaccountsi','Elimina per sempre');
  case 'eliminaaccountsi':return chiediServer(K.eliminaAccount);
  case 'condividi':{

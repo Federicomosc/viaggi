@@ -1,7 +1,7 @@
 // Le correzioni della revisione indipendente del 23/12/2026 (doc/qualita/correzioni-mirate.md), una per una, col server e il postino veri.
 // Ogni prova qui dentro falliva sul codice di prima: niente attese a tempo, si trattengono le risposte e si guarda che cosa resta scritto
 import { expect, test, type Page } from "@playwright/test";
-import { banco, cambia, code, copie, d, daCapo, daInviare, entra, js, mettiCoda, nuovaVisita, postino, riapri, scatole, secondoViaggio, sql, testoCopia, tuttoInviato } from "./banco.ts";
+import { banco, cambia, code, copie, d, daCapo, daInviare, entra, js, mettiCoda, nuovaVisita, postino, riapri, scatole, secondoViaggio, sql, testoCopia, tuttoInviato, visite } from "./banco.ts";
 
 test.describe.configure({ mode: "default" });
 test.use({ viewport: { width: 390, height: 844 }, actionTimeout: 8_000 });
@@ -451,4 +451,131 @@ test("Q03: telefono pieno per il profilo e per l'elenco: si dice, non solo per i
     await page.reload();
     await expect(page.locator("#offline")).toContainText("Memoria piena: senza rete Kippu potrebbe non aprirsi");
   }
+});
+
+// ---- Q05: uscire da tutti i dispositivi non deve buttare in silenzio il lavoro che sta solo qui
+const ovunque = async (page: Page) => { await js(page, "fai({dataset:{do:'esciovunque'}})").catch(() => {}); await expect(page.locator("dialog")).toContainText("Uscire da tutti i dispositivi?"); };
+const RIFIUTO = { metodo: "PUT", indirizzo: "^/api/bookings/", stato: 400, tipo: "application/json", corpo: '{"error":"Orario impossibile"}' };
+const GUASTE = [RIFIUTO, { metodo: "PUT", indirizzo: "^/api/activities/", stato: 503 }, { metodo: "POST", indirizzo: "/activities$", stato: 503 }];
+
+test("Q05: conta le modifiche non partite, la bozza rifiutata e quelle di una scheda sospesa, senza doppioni. Annullando il lavoro resta", async ({ context }) => {
+  const page = await entra(context), altra = await riapri(context);
+  await banco({ guasto: GUASTE });
+  await cambia(altra, { place: "Nara" });
+  await nuovaVisita(altra, "Foro");
+  await expect.poll(() => js(altra, "KIPPU.statoDi(T).testo")).toContain("Salvato su questo dispositivo");
+  await (await context.newCDPSession(altra)).send("Page.setWebLifecycleState", { state: "frozen" });   // il telefono l'ha messa a dormire
+  await cambia(page, { place: "Nara" });                                                              // la stessa riga dell'altra scheda: conta una volta
+  await js(page, `upsert('books',{...T.books[0],name:'Treno nuovo'},'Fatto')`);
+  await expect.poll(() => js(page, "KIPPU.bozze(T).length")).toBe(1);
+  const primaCode = await code(page);
+  await ovunque(page);
+  await expect(page.locator("dialog")).toContainText("3 modifiche stanno solo su questo dispositivo");
+  await expect(page.locator("dialog")).toContainText("Una aspetta una tua scelta");
+  await expect(page.locator("dialog")).toContainText("Uno spento o senza rete se ne accorge solo quando si ricollega");
+  await page.locator("dialog").getByRole("button", { name: "Annulla" }).click();
+  expect(await code(page)).toEqual(primaCode);
+  expect(await js(page, "[T.activities[0].place, KIPPU.bozze(T).length, KIPPU.statoDi(T).quante]")).toEqual(["Nara", 1, 1]);
+  expect((await banco({})).arrivate.filter((a) => a.includes("esci-ovunque"))).toEqual([]);
+});
+
+test("Q05: «Sincronizza prima» manda tutto tranne il conflitto rimandato, e quello resta da scegliere", async ({ context }) => {
+  const page = await entra(context);
+  await banco({ guasto: { metodo: "PUT", indirizzo: "^/api/activities/", stato: 503, corpo: "{}" } });
+  await cambia(page, { place: "Nara" });
+  await daInviare(page, 1);
+  await sql("UPDATE activities SET place = 'Kobe' WHERE id = ? RETURNING id", d.visita);
+  await banco({ guasto: null });
+  await js(page, "KIPPU.riprova()");
+  await page.locator("dialog").getByRole("button", { name: /Decidi dopo/ }).click();
+  await banco({ guasto: { metodo: "POST", indirizzo: "/activities$", stato: 503 } });
+  await nuovaVisita(page, "Foro");
+  await expect(page.locator("#offline")).toContainText("da inviare");
+  await ovunque(page);
+  await expect(page.locator("dialog")).toContainText("2 modifiche stanno solo");
+  await banco({ guasto: null });
+  await page.locator('dialog [data-do^="sincronizzaprima"]').click();
+  await expect(page.locator("dialog")).toContainText("1 modifica sta solo");
+  await expect(page.locator('dialog [data-do^="sincronizzaprima"]')).toHaveCount(0);
+  expect((await visite()).map((v) => v.title)).toEqual(["Museo", "Foro"]);
+  await page.locator("dialog").getByRole("button", { name: "Annulla" }).click();
+  expect(await js(page, "KIPPU.conflitti(T).length")).toBe(1);
+  expect((await visite())[0].place).toBe("Kobe");
+});
+
+test("Q05: se la revoca non riesce qui non si tocca niente. Quella urgente non aspetta l'invio, e poi non resta niente", async ({ context }) => {
+  const page = await entra(context), altra = await riapri(context);
+  await banco({ barriera: { metodo: "PUT", indirizzo: "^/api/activities/", quando: "prima" }, guasto: { metodo: "POST", indirizzo: "esci-ovunque", stato: 503 } });
+  await cambia(page, { place: "Nara" });
+  await fermo();   // l'invio è appeso
+  await ovunque(page);
+  await page.locator("dialog").getByRole("button", { name: "Esci subito e scarta 1 modifica" }).click();
+  await expect(page.locator("dialog .formerr")).toContainText("Qui non ho toccato niente");
+  expect([await js(page, "T.activities[0].place"), (await code(page)).length, await scatole(page)]).toEqual(["Nara", 1, ["kippu-dati-ada"]]);
+  await banco({ guasto: { metodo: "POST", indirizzo: "esci-ovunque", stato: 0 } });
+  await page.locator('dialog [data-do^="uscitasi"]').click();
+  await expect(page.locator("dialog .formerr")).toContainText("Non so se gli altri dispositivi");
+  expect((await code(page)).length).toBe(1);
+  await sql("INSERT INTO notifiche_token (token, uid) VALUES ('telefono-perso', 'ada') RETURNING token");
+  await banco({ guasto: null });
+  await page.locator('dialog [data-do^="uscitasi"]').click();
+  for (const p of [page, altra]) await expect(p.getByRole("heading", { name: "Entra" })).toBeVisible({ timeout: 10_000 });
+  await banco({ libera: true });
+  expect([await code(page), await scatole(page), await sql("SELECT token FROM notifiche_token")]).toEqual([[], [], []]);
+  for (const p of [page, altra]) await expect(p.locator("body")).not.toContainText(/Giappone|ada@test/);
+});
+
+// ---- Q09: «disattivate» solo con una conferma, del server o del telefono
+const iscritta = (page: Page, come: "sì" | "no" | "errore" | "assente") => page.evaluate((c) => {
+  sessionStorage.setItem("prova-iscrizione", c);
+}, come);
+const CON_ISCRIZIONE = () => {
+  PushManager.prototype.getSubscription = async () => {
+    const c = sessionStorage.getItem("prova-iscrizione") ?? "assente";
+    if (c === "errore") throw new Error("il servizio non risponde");
+    return c === "assente" ? null : ({ unsubscribe: async () => { if (c === "sì") sessionStorage.setItem("prova-iscrizione", "assente"); return c === "sì"; } } as PushSubscription);
+  };
+};
+test("Q09: ogni combinazione di server e telefono; se falliscono tutti e due non dice «disattivate» e lascia riprovare", async ({ context }) => {
+  await context.addInitScript(CON_ISCRIZIONE);
+  const page = await entra(context);
+  for (const server of [true, false]) for (const telefono of ["sì", "no", "errore", "assente"] as const) {
+    const cosa = `server ${server}, telefono ${telefono}`, spento = telefono === "sì" || telefono === "assente";
+    await sql("INSERT INTO notifiche_token (token, uid) VALUES ('indirizzo-di-prova-numero-1', 'ada') ON CONFLICT DO NOTHING RETURNING token");
+    await js(page, "localStorage.setItem('kippu-notifiche','indirizzo-di-prova-numero-1')");
+    await iscritta(page, telefono);
+    await banco({ guasto: server ? null : { metodo: "DELETE", indirizzo: "notifiche$", stato: 503 } });
+    await js(page, "notificheUI()");
+    await page.locator('dialog [data-do="notificheno"]').click();
+    if (server || spento) await expect(page.locator("#status"), cosa).toContainText("Notifiche disattivate su questo dispositivo");
+    else await expect(page.locator("dialog"), cosa).toContainText("potrebbero ancora arrivare");
+    expect(await js(page, "[KIPPU.notificheAttive(), !!KIPPU.notificheIncerte?.()]"), cosa).toEqual(server || spento ? [false, false] : [true, true]);
+    expect((await sql("SELECT token FROM notifiche_token")).length, cosa).toBe(server ? 0 : 1);
+    await js(page, "document.querySelector('#status').textContent=''");
+  }
+  // Rimasta incerta: con la rete si riprova dallo stesso posto
+  await js(page, "localStorage.setItem('kippu-notifiche','indirizzo-di-prova-numero-1');localStorage.setItem('kippu-notifiche-incerte','1');notificheUI()");
+  await banco({ guasto: null });
+  await page.locator("dialog").getByRole("button", { name: "Riprova a disattivarle" }).click();
+  await expect(page.locator("#status")).toContainText("Notifiche disattivate");
+});
+
+test("Q09: si esce anche se il server non risponde. Quello che resta incerto si dice, senza dire di chi era, e chi entra dopo parte pulito", async ({ context }) => {
+  await context.addInitScript(CON_ISCRIZIONE);
+  const page = await entra(context);
+  await js(page, "localStorage.setItem('kippu-notifiche','indirizzo-di-prova-numero-1')");
+  await iscritta(page, "no");
+  await banco({ barriera: { metodo: "DELETE", indirizzo: "notifiche$", quando: "prima" } });   // appeso per sempre
+  await js(page, "uscita(false)").catch(() => {});
+  await expect(page.getByRole("heading", { name: "Entra" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(".accesso")).toContainText("potrebbero ancora arrivare le notifiche di chi è uscito");
+  expect(await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith("kippu-")))).toEqual([["kippu-notifiche-incerte", "1"]]);
+  await page.getByRole("button", { name: "Riprova a disattivarle" }).click();
+  await expect(page.locator(".accesso")).toContainText("potrebbero ancora arrivare");
+  // Entra Bea sullo stesso telefono, e questa volta il telefono risponde
+  await iscritta(page, "sì");
+  await page.evaluate(() => { localStorage.setItem("prova-chi", "bea"); localStorage.removeItem("prova-uscito"); });
+  await page.goto(`/trips/${d.viaggio}/programma`);
+  await expect(page.locator(".stage")).toBeVisible();
+  expect(await js(page, "[KIPPU.notificheAttive(), KIPPU.notificheIncerte(), sessionStorage.getItem('prova-iscrizione')]")).toEqual([false, false, "assente"]);
 });

@@ -2,7 +2,7 @@
 import { getMessaging, getToken, isSupported } from "firebase/messaging";
 import { app } from "./firebase";
 import { chiedi } from "./api";
-import { INDIRIZZO } from "./scollega";
+import { INCERTE, INDIRIZZO } from "./scollega";
 
 // Chiede il permesso, registra il postino (public/sw.js), prende da Firebase l'indirizzo
 // di questo telefono e lo dà al server, che manda subito una notifica di prova.
@@ -17,5 +17,6 @@ export async function attivaNotifiche(dettagli = false): Promise<string> {
   });
   await chiedi("/api/me/notifiche", "POST", { token, dettagli });
   localStorage.setItem(INDIRIZZO, token);   // serve per scollegarlo quando esci
+  localStorage.removeItem(INCERTE);   // l'indirizzo adesso è di chi è dentro
   return "Notifiche attive su questo dispositivo";
 }

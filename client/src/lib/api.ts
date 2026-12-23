@@ -2,6 +2,7 @@
 import { signOut } from "firebase/auth";
 import { auth, esci, utenteLocale } from "./firebase";
 import { svuotaCopie } from "./copie";
+import { spegniDaFuori } from "./scollega";
 import { ErroreServer } from "./errore";
 export { ErroreServer };
 
@@ -30,6 +31,7 @@ async function passNuovo() {
     if (["auth/user-token-expired", "auth/user-disabled", "auth/user-not-found", "auth/invalid-user-token"].includes((e as { code?: string }).code ?? "")) {
       sessionStorage.setItem(PERCHE_FUORI, "La sessione è finita: entra di nuovo");
       await svuotaCopie();   // le modifiche non ancora partite restano (sospesi.ts): sono di questa persona, e se rientra ripartono
+      await spegniDaFuori();
       await esci();
     }
     throw new ErroreServer(OFFLINE, 0);

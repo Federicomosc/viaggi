@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import express, { type Request, type Response } from "express";
 import { creaApp } from "../src/crea";
 import { esegui, tutte, una } from "../src/db";
+import { esciOvunque } from "../src/routes/me";
 
 const [cartella, porta] = [resolve(process.argv[2]), Number(process.argv[3])];
 if (new URL(process.env.DATABASE_URL!).hostname !== "127.0.0.1") throw new Error("Solo sul database di prova");
@@ -77,6 +78,7 @@ creaApp((req: Request, res, next) => {
   const uid = req.get("authorization")?.match(/^Bearer (\w+)\|/)?.[1];
   if (!uid) return void res.status(401).json({ error: "Entra con il tuo account per continuare" });
   res.locals.utente = { uid, email: `${uid}@test.it`, foto: null };
+  if (req.originalUrl === "/api/me/esci-ovunque") return void esciOvunque(uid, async () => {}).then((x) => res.json(x));   // la revoca vera passa da Firebase, che qui non c'è
   next();
 }, app);
 

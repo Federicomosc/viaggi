@@ -13,9 +13,9 @@ import { daServer, prenotazione, type Viaggio } from "./lib/dati";
 import { mappa } from "./lib/mappa";
 import { completa, confermata, creazioni, finita, incerte, segna } from "./lib/creazione";
 import { riporta, Sincro, temporaneo, type Ripresa } from "./lib/sincro";
-import { scollegaNotifiche } from "./lib/scollega";
+import { entro, INCERTE, scollegaNotifiche, spegniDaFuori } from "./lib/scollega";
 import * as tempo from "./lib/tempo";
-import { ancoraMio, apriSessione, conosci, riprendi, scorda, scordaTutto, scordaViaggio, segnaVia, tieni, viaggiSospesi } from "./lib/sospesi";
+import { ancoraMio, apriSessione, conosci, riprendi, scorda, scordaTutto, scordaViaggio, segnaVia, sospesiAltrove, tieni, viaggiSospesi } from "./lib/sospesi";
 import { fotogrammi, prepara } from "./lib/file";
 import { creaPiani, fotografa, mostraPiano, separa, tieniPiano, type Nomi, type Piano } from "./lib/piani";
 import { accesso, invito, testo } from "./accesso";
@@ -59,6 +59,7 @@ const canale = "BroadcastChannel" in window ? new BroadcastChannel("kippu") : un
 canale?.addEventListener("message", ({ data }) => {
   if (data.chi !== mio) return;
   if (data.uscita) { lascia(); location.reload(); return; }
+  if (data.manda) return void K.riprova();
   scollega(data.via);
   tornaAllElenco(data.via, "Non sei più in questo viaggio");
 });
@@ -461,33 +462,55 @@ const K: any = {
   },
   ammesso: () => profilo?.ammesso !== false || stato.trips.length > 0,   // chi non è mai entrato con un invito non può creare viaggi
   notifiche: async (dettagli = false) => (await import("./lib/notifiche")).attivaNotifiche(dettagli),
-  togliNotifiche: scollegaNotifiche,
+  togliNotifiche: () => scollegaNotifiche(),
   notificheAttive: () => !!localStorage.getItem("kippu-notifiche"),
-  // Quante modifiche si perderebbero uscendo adesso (0 = nessuna)
-  async daPerdere() {
+  notificheIncerte: () => !!localStorage.getItem(INCERTE),
+  // Le modifiche che si perderebbero uscendo adesso: di questa scheda, delle altre e di quelle chiuse. La stessa riga in due schede conta una volta
+  // shortcut: di un'altra scheda si conta quello che ha scritto sul telefono; se il telefono è pieno lo sa solo lei, e lo dice nella sua striscia
+  async soloQui() {
+    const righe = new Set<string>(), scelte = new Set<string>();
+    const conta = (id: string, s: Sincro) => { for (const k of s.soloQui.righe) righe.add(`${id}|${k}`); for (const k of s.soloQui.scelte) scelte.add(`${id}|${k}`); };
+    for (const [id, s] of sincri) conta(id, s);
+    for (const { id, s } of await sospesiAltrove(mio, (x) => sincri.has(x))) conta(id, new Sincro(s.T, chiedi, {}, s));
+    for (const c of incerte(mio)) righe.add(c.codice);
+    return { quante: righe.size, scelte: scelte.size };
+  },
+  // Prova a mandare tutto, anche dalle altre schede. Finisce quando resta solo quello che aspetta te, o quando si vede che non parte
+  async sincronizza() {
+    canale?.postMessage({ chi: mio, manda: true });
+    for (const id of await viaggiSospesi(mio)) if (!sincri.has(id) && stato.trips.some((t) => t.id === id)) await K.apri(id).catch(() => {});
     for (const s of sincri.values()) s.nonAspettare();
     await Promise.all([...sincri.keys()].map(spedisci));
-    return [...sincri.values()].reduce((n, s) => n + s.quante + s.bozze.size, 0);
+    for (let giri = 0; giri < 10; giri++) {   // le altre schede: si guarda quello che hanno ancora scritto
+      const { quante, scelte } = await K.soloQui();
+      if (quante <= scelte || [...sincri.values()].some((s) => s.fermo !== null)) return;
+      await new Promise((ok) => setTimeout(ok, 500));
+    }
   },
+  // Prima la revoca. Se non riesce ci si ferma qui: su questo dispositivo non è stato toccato niente
   async esciOvunque() {
-    await chiedi("/api/me/esci-ovunque", "POST", {});
-    await K.esci();
+    const fatto = await chiedi<{ notifiche?: boolean }>("/api/me/esci-ovunque", "POST", {});
+    await K.esci(!!fatto?.notifiche);
   },
-  // Su questo telefono non resta niente di tuo: né copie, né modifiche, né notifiche
-  async esci() {
+  // Su questo telefono non resta niente di tuo: né copie, né modifiche, né notifiche. Nessun passo può fermare i successivi: quello che non riesce si ritenta alla prossima apertura
+  async esci(notificheGia = false) {
     lascia();
-    await scollegaNotifiche();
+    const { server, telefono } = await scollegaNotifiche(notificheGia);
     localStorage.removeItem("kippu-sessione");   // da qui nessuna scheda e nessuna risposta in ritardo scrive più niente (sospesi.ts, copie.ts)
-    await inOrdine("exclusive", () => scordaTutto(mio));
-    await svuotaCopie();
+    const pulito = await entro(svuotaTutto(mio), false);
     for (const k of Object.keys(localStorage)) if (k.startsWith("kippu-")) localStorage.removeItem(k);
-    await esci();
-    canale?.postMessage({ chi: mio, uscita: true });
-    location.assign("/");
+    if (!server && !telefono) localStorage.setItem(INCERTE, "1");
+    if (!pulito) localStorage.setItem(DA_PULIRE, mio);
+    try {
+      await esci();
+    } finally {
+      canale?.postMessage({ chi: mio, uscita: true });
+      location.assign("/");
+    }
   },
   async eliminaAccount() {
     await chiedi("/api/me", "DELETE");
-    await K.esci();
+    await K.esci(true);
   },
   async nuovoLink(T: Viaggio) {
     const { invito, scade } = await chiedi<{ invito: string; scade: string }>(`/api/trips/${T.id}/nuovo-link`, "POST", {});
@@ -505,6 +528,13 @@ const K: any = {
     await togliViaggio(T.id);
   },
 };
+
+const DA_PULIRE = "kippu-da-pulire";   // di chi è rimasto qualcosa dopo un'uscita
+async function svuotaTutto(uid: string) {
+  await inOrdine("exclusive", () => scordaTutto(uid));
+  await svuotaCopie();
+  return !(await viaggiSospesi(uid)).length;
+}
 
 // ---- Avvio
 let contorni: Promise<void> | undefined;
@@ -538,6 +568,9 @@ async function accountAMeta(e: ErroreServer): Promise<never> {
 }
 
 async function avvia() {
+  const sporco = localStorage.getItem(DA_PULIRE);
+  if (sporco && await entro(svuotaTutto(sporco), false)) localStorage.removeItem(DA_PULIRE);
+  if (localStorage.getItem(INCERTE)) await spegniDaFuori();
   let utente = utenteLocale ?? (await new Promise<User | null>((ok) => { const smetti = onAuthStateChanged(auth, (u) => { smetti(); ok(u); }); }));
   if (!utente) {
     await globalThis.caches?.delete("kippu-dati");   // una scatola di una volta, rimasta dopo un'uscita: non è di nessuno
@@ -548,6 +581,7 @@ async function avvia() {
   // Le copie per quando non c'è rete sono di chi è entrato per ultimo: se sei un altro, si buttano
   if (localStorage.getItem(CHI) !== mio) {
     await svuotaCopie(mio);
+    if (localStorage.getItem(CHI)) await spegniDaFuori();   // chi c'era prima non è uscito da qui: le notifiche erano sue
     localStorage.removeItem(ULTIMO);
     localStorage.removeItem("kippu-sessione");
   }

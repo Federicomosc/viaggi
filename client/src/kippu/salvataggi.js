@@ -91,14 +91,25 @@ const annullaBiglietto=(b,piano,fino)=>conAnnulla('bookings:'+b.id,'«'+bookLabe
 // Dopo aver riaperto l'app: quelle che si possono ancora annullare
 const riprendiAnnulli=()=>{for(const a of K.annullabili(T))if(a.chiave.startsWith('bookings:')&&a.cosa){const {inPiano,...b}=a.cosa;annullaBiglietto(b,inPiano,a.fino)}};
 
-// ---- Uscire con modifiche mai arrivate al gruppo
-async function esci(){
- toast('Controllo che sia tutto inviato…');
- const n=await K.daPerdere();
- if(!n)return K.esci();
- confirmD(n===1?'Una modifica non è ancora arrivata':n+' modifiche non sono ancora arrivate','Stanno solo su questo dispositivo: se esci adesso si perdono e il gruppo non le vedrà mai. Quando torna la rete partono da sole.','escisi','Esci e perdile')
+// ---- Uscire, da qui o da tutti i dispositivi. Prima si dice che cosa si perde; per il telefono perso non si aspetta niente
+const nMod=n=>n===1?'1 modifica':n+' modifiche';
+async function uscita(ovunque,provato){
+ if(!ovunque&&!provato){toast('Controllo che sia tutto inviato…');await K.sincronizza()}
+ const {quante:n,scelte}=await K.soloQui();
+ if(!n&&!ovunque)return K.esci();
+ const altri=ovunque?'<p>Gli altri dispositivi si chiudono entro un’ora, se sono collegati. Uno spento o senza rete se ne accorge solo quando si ricollega: fino ad allora le copie restano lì, e Kippu non può dirti se sono state cancellate. Se qualcuno può conoscere la tua password, cambiala.</p>':'';
+ show(ovunque?'Uscire da tutti i dispositivi?':'Uscire da questo dispositivo?',(n?`<p><b>${nMod(n)} ${n===1?'sta':'stanno'} solo su questo dispositivo.</b> Se esci adesso ${n===1?'si perde':'si perdono'} e il gruppo non ${n===1?'la':'le'} vedrà.${scelte?' '+(scelte===1?'Una aspetta':scelte+' aspettano')+' una tua scelta: la trovi nel viaggio, in alto.':''}</p>`:'<p>Vale anche per questo: poi rientri. Qui è già tutto inviato.</p>')+altri+`<div class="formerr" role="alert"></div>
+ <div class="actions scelte">${btn('close','Annulla','','btn subtle')}${n>scelte?btn('sincronizzaprima:'+(ovunque?1:''),'Sincronizza prima','RefreshCw','btn subtle'):''}${btn('uscitasi:'+(ovunque?1:'')+':'+n,n?'Esci subito e scarta '+nMod(n):'Esci ovunque','','btn redbtn')}</div>`)
 }
-const notificheUI=()=>show('Notifiche su questo dispositivo',K.notificheAttive()?`<p>Sono attive: ti avviso quando un compagno cambia qualcosa.</p><div class="actions">${btn('notificheno','Disattiva qui','','btn subtle')}${btn('close','Va bene','','btn ink')}</div>`:
+const fermaUscita=si=>modal.querySelectorAll('.actions button').forEach(b=>b.disabled=si);
+async function sincronizzaPrima(ovunque){fermaUscita(true);toast('Mando le modifiche…');await K.sincronizza();return uscita(ovunque,true)}
+async function uscitaSi(ovunque,n){
+ fermaUscita(true);err('');
+ if((await K.soloQui()).quante>n)return uscita(ovunque,true);   // intanto se n'è aggiunta una
+ try{await(ovunque?K.esciOvunque():K.esci())}
+ catch(x){err((x.stato?'Non sono riuscito a chiudere gli altri dispositivi. ':'Non so se gli altri dispositivi sono stati chiusi: la risposta non è arrivata. ')+'Qui non ho toccato niente: riprova.');fermaUscita(false)}
+}
+const notificheUI=()=>show('Notifiche su questo dispositivo',K.notificheIncerte()?`<p>Non sono riuscito a disattivarle: potrebbero ancora arrivare. Riprova quando c’è rete, oppure togli il permesso a Kippu nelle impostazioni del browser o del telefono.</p><div class="actions">${btn('close','Chiudi','','btn subtle')}${btn('notificheno','Riprova a disattivarle','','btn redbtn')}</div>`:K.notificheAttive()?`<p>Sono attive: ti avviso quando un compagno cambia qualcosa.</p><div class="actions">${btn('notificheno','Disattiva qui','','btn subtle')}${btn('close','Va bene','','btn ink')}</div>`:
  `<p>Ti avviso quando un compagno cambia qualcosa. Che cosa vuoi leggere anche a schermo bloccato?</p><div class="card">${row('notifichesi:poco',dot('Lock','sand'),'Solo che c’è una novità','«Il viaggio è cambiato», senza dettagli')}${row('notifichesi:tutto',dot('Bell','lilac'),'Anche che cosa è cambiato','Chi può vedere lo schermo legge nomi e luoghi')}</div>`);
 
 // ---- Pronto senza rete: i dati del viaggio e i file, uno per uno. Un segno verde solo dopo aver riletto la copia
