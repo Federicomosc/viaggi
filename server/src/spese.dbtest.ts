@@ -49,8 +49,8 @@ test("una spesa si salva con le parti, e si rilegge con numeri veri", async () =
   const s = spese.find((x) => x.id === id)!;
   assert.equal(s.importo, 90);
   assert.equal(s.cambio_del, "1999-04-12");
-  assert.deepEqual(s.quote.map((q: any) => q.importo), [45, 45]);
-  assert.deepEqual(persone.map((p: any) => p.uid).sort(), ["sp-a", "sp-b"]);
+  assert.deepEqual(s.quote.map((q) => q.importo), [45, 45]);
+  assert.deepEqual(persone.map((p) => p.uid).sort(), ["sp-a", "sp-b"]);
 });
 
 test("chi non è nel viaggio non entra in una spesa, e non si salva niente a metà", async () => {

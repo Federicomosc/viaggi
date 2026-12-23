@@ -93,8 +93,8 @@ tripsRouter.get("/trips/:id", async (req, res) => {
 //  CREA: un nuovo viaggio. Chi lo crea ne è il creatore e ci entra subito:
 //  viaggio e riga in members nascono nella stessa query (o tutte e due o nessuna).
 // -------------------------------------------------------------
-export function creaViaggio(uid: string, dati: { name: string; start: string; end: string; code: string | null }) {
-  return una(
+export async function creaViaggio(uid: string, dati: { name: string; start: string; end: string; code: string | null }) {
+  return (await una<{ id: number; invito: string }>(
     `WITH t AS (
        INSERT INTO trips (name, start, "end", code, creato_da, invito) VALUES (?, ?, ?, ?, ?, ?) RETURNING *
      ), m AS (
@@ -102,7 +102,7 @@ export function creaViaggio(uid: string, dati: { name: string; start: string; en
      )
      SELECT * FROM t`,
     dati.name, dati.start, dati.end, dati.code, uid, nuovoCodice(), uid
-  );
+  ))!;
 }
 
 tripsRouter.post("/trips", async (req, res) => {

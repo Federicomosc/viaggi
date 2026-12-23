@@ -32,11 +32,11 @@ type Punto = Coordinate & {
 mappaRouter.get("/trips/:id/mappa", async (req, res) => {
   const tripId = Number(req.params.id);
   const [stops, hotel, attivita, idee] = await Promise.all([
-    tutte(`SELECT id, city, start, "end" FROM stops WHERE trip_id = ? ORDER BY start`, tripId),
-    tutte(`SELECT id, title, place, date, end_date FROM bookings WHERE trip_id = ? AND type = 'hotel' ORDER BY date`, tripId),
-    tutte(`SELECT id, title, place, date, time, category, transfer, booked, lat, lng FROM activities
+    tutte<{ id: number; city: string; start: string; end: string }>(`SELECT id, city, start, "end" FROM stops WHERE trip_id = ? ORDER BY start`, tripId),
+    tutte<{ id: number; title: string; place: string | null; date: string; end_date: string | null }>(`SELECT id, title, place, date, end_date FROM bookings WHERE trip_id = ? AND type = 'hotel' ORDER BY date`, tripId),
+    tutte<{ id: number; title: string; place: string | null; date: string; time: string | null; category: string | null; transfer: string | null; booked: string | null; lat: number | null; lng: number | null }>(`SELECT id, title, place, date, time, category, transfer, booked, lat, lng FROM activities
            WHERE trip_id = ? AND ((place IS NOT NULL AND place <> '') OR lat IS NOT NULL) ORDER BY date, time`, tripId),
-    tutte(`SELECT id, nome, zona, tipo, foto, lat, lng FROM idee WHERE trip_id = ? ORDER BY id`, tripId),
+    tutte<{ id: number; nome: string; zona: string | null; tipo: string | null; foto: string | null; lat: number; lng: number }>(`SELECT id, nome, zona, tipo, foto, lat, lng FROM idee WHERE trip_id = ? ORDER BY id`, tripId),
   ]);
 
   // In che città sei quel giorno (per cercare "Shinjuku, Tokyo" e non solo "Shinjuku")
@@ -65,7 +65,7 @@ mappaRouter.get("/trips/:id/mappa", async (req, res) => {
     await aggiungi(prove.hotel[i], { tipo: "hotel", id: h.id, titolo: h.title, sotto: h.place, data: h.date, fine: h.end_date, ora: null });
   for (const [i, a] of attivita.entries()) {
     const p = { tipo: "attivita" as const, id: a.id, titolo: a.title, sotto: a.place, data: a.date, fine: null, ora: a.time, categoria: a.category, arrivo: a.transfer, prenotato: a.booked };
-    if (a.lat !== null) punti.push({ ...p, lat: a.lat, lng: a.lng, preciso: true });
+    if (a.lat !== null && a.lng !== null) punti.push({ ...p, lat: a.lat, lng: a.lng, preciso: true });
     else await aggiungi(prove.attivita[i], p);
   }
   // Le idee hanno sempre le coordinate: le hai scelte sulla mappa. data vuota = non ancora in un giorno

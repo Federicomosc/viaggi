@@ -114,7 +114,7 @@ test("se manca la protezione dai doppioni non si salva facendo finta di niente",
 });
 
 test("la versione del viaggio cambia con la modifica, e solo se riesce", async () => {
-  const versione = async () => String((await una("SELECT cambiato FROM trips WHERE id = ?", viaggio))!.cambiato.getTime());
+  const versione = async () => String((await una<{ cambiato: Date }>("SELECT cambiato FROM trips WHERE id = ?", viaggio))!.cambiato.getTime());
   const v = await versione();
   await chiedi(ADA, "POST", `/trips/${viaggio}/activities`, { ...museo, title: "" });
   assert.equal(await versione(), v);
@@ -127,7 +127,7 @@ test("eliminato il biglietto, i suoi file restano: stesso numero, stessi byte, v
   const { dati: b } = await chiedi(ADA, "POST", `/trips/${viaggio}/bookings`, treno);
   const file = pdf(123), { dati: f } = await chiedi(ADA, "POST", `/trips/${viaggio}/allegati?nome=treno.pdf&prenotazione=${b.id}`, file, { tipo: "application/pdf" });
   assert.equal((await chiedi(BEA, "DELETE", `/bookings/${b.id}`)).stato, 204);
-  const r = await una("SELECT booking_id, privato, dati FROM allegati WHERE id = ?", f.id);
+  const r = (await una<{ booking_id: number | null; privato: boolean; dati: Buffer }>("SELECT booking_id, privato, dati FROM allegati WHERE id = ?", f.id))!;
   assert.deepEqual([r.booking_id, r.privato, r.dati.equals(file)], [null, false, true]);
 });
 

@@ -9,7 +9,7 @@
 
 import { Router } from "express";
 import { aggiorna, tutte, una, rottaElimina, trovaViaggio } from "../db";
-import { dateStorte, parola, troppoLungo } from "../testo";
+import { dateStorte, parola, troppoLungo, type Corpo } from "../testo";
 import { coordinate } from "../posto";
 
 export const stopsRouter = Router();
@@ -22,19 +22,20 @@ stopsRouter.get("/trips/:id/stops", async (req, res) => {
 });
 
 // Il messaggio d'errore, oppure null se va tutto bene
-function controllaTappa(dati: any, trip: { start: string; end: string } | undefined) {
+function controllaTappa(dati: Corpo, trip: { start: string; end: string } | undefined) {
   if (!trip) return "Viaggio non trovato";
   if (!dati.city || !dati.start || !dati.end) return "Città, arrivo e partenza sono obbligatori";
   const lungo = troppoLungo(dati, ["city"]);
   const storte = dateStorte([dati.start, dati.end]);
   if (lungo || storte) return lungo ?? storte;
-  // Le date "AAAA-MM-GG" si confrontano come testo
-  if (dati.end < dati.start) return "Non puoi ripartire prima di arrivare";
-  if (dati.start < trip.start || dati.end > trip.end) return "La tappa deve stare dentro le date del viaggio";
+  // Le date "AAAA-MM-GG" si confrontano come testo (dateStorte le ha appena controllate)
+  const dal = dati.start as string, al = dati.end as string;
+  if (al < dal) return "Non puoi ripartire prima di arrivare";
+  if (dal < trip.start || al > trip.end) return "La tappa deve stare dentro le date del viaggio";
   return null;
 }
 
-function valori(d: any) {
+function valori(d: Corpo) {
   const dove = coordinate(d.lat, d.lng);
   return { city: d.city, start: d.start, end: d.end, lat: dove?.lat ?? null, lng: dove?.lng ?? null, design: parola(d.design), motivo: parola(d.motivo), visitata: d.visitata === true };
 }

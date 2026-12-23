@@ -83,8 +83,8 @@ test("una spesa: il nome di uno e l'importo dell'altro", async () => {
   const { dati: s } = await chiedi(ADA, "POST", `/trips/${viaggio}/spese`, spesa);
   assert.equal((await chiedi(ADA, "PUT", `/spese/${s.id}`, { ...spesa, importo: 4000, pagatori: [{ uid: ADA, importo: 4000 }], prima: { importo: 3000, pagatori: spesa.pagatori } })).stato, 200);
   assert.equal((await chiedi(BEA, "PUT", `/spese/${s.id}`, { ...spesa, titolo: "Ramen", prima: { titolo: "Cena" } })).stato, 200);
-  const r = (await chiedi(ADA, "GET", `/trips/${viaggio}/spese`)).dati.spese.find((x: any) => x.id === s.id);
-  assert.deepEqual([r.titolo, r.importo, r.pagatori, r.quote.map((q: any) => q.importo)], ["Ramen", 4000, [{ uid: ADA, importo: 4000 }], [2000, 2000]]);
+  const r = (await chiedi(ADA, "GET", `/trips/${viaggio}/spese`)).dati.spese.find((x: { id: number }) => x.id === s.id);
+  assert.deepEqual([r.titolo, r.importo, r.pagatori, r.quote.map((q: { importo: number }) => q.importo)], ["Ramen", 4000, [{ uid: ADA, importo: 4000 }], [2000, 2000]]);
 });
 
 test("il budget si può anche togliere, senza toccare il nome cambiato dall'altro", async () => {

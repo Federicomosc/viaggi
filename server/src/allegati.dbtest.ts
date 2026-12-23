@@ -37,7 +37,7 @@ after(pulisci);
 
 test("un biglietto si salva nella sua prenotazione e si rilegge uguale", async () => {
   const r = await salvaAllegato(viaggio, "al-a", { nome: " carta.pdf ", tipo: "application/pdf", dati: pdf, bookingId: volo });
-  assert.ok(typeof r === "object");
+  assert.ok(typeof r === "object" && typeof r.id === "number");
   assert.equal(r.nome, "carta.pdf");
   assert.equal(r.booking_id, volo);
   assert.equal(r.dati, undefined);   // l'elenco non si porta dietro il file

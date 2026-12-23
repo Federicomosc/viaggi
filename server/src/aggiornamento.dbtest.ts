@@ -15,7 +15,7 @@ let id = 0;
 before(async () => {
   await pulisci();
   await esegui("INSERT INTO utenti (uid, email, nome) VALUES ('agg-a', 'a@test.it', 'Anna')");
-  id = (await una(`INSERT INTO trips (name, start, "end", creato_da, invito) VALUES ('Vecchio', '2027-01-01', '2027-01-02', 'agg-a', 'invito-agg') RETURNING id`)).id;
+  id = (await una<{ id: number }>(`INSERT INTO trips (name, start, "end", creato_da, invito) VALUES ('Vecchio', '2027-01-01', '2027-01-02', 'agg-a', 'invito-agg') RETURNING id`))!.id;
 });
 after(pulisci);
 
@@ -26,7 +26,7 @@ test("dallo schema di prima a quello nuovo, due volte di fila, senza perdere nie
   assert.notDeepEqual(await colonne(), atteso);
   lancia();
   assert.deepEqual(await colonne(), atteso);
-  const scade = (await una("SELECT invito_scade FROM trips WHERE id = ?", id)).invito_scade;
+  const scade = (await una<{ invito_scade: Date }>("SELECT invito_scade FROM trips WHERE id = ?", id))!.invito_scade;
   assert.ok(scade > new Date(Date.now() + 29 * 86_400_000));   // i link già mandati valgono ancora 30 giorni
   lancia();
   assert.deepEqual(await colonne(), atteso);
@@ -38,5 +38,5 @@ test("l'app di prima continua a scrivere anche col database nuovo", async () => 
   await esegui("INSERT INTO richieste (chiave, trip_id) VALUES ('agg-a:x', ?)", id);
   await esegui("INSERT INTO notifiche_token (token, uid) VALUES ('token-agg', 'agg-a')");
   await esegui("UPDATE trips SET invito = 'altro-agg' WHERE id = ?", id);
-  assert.equal((await una("SELECT dettagli FROM notifiche_token WHERE token = 'token-agg'")).dettagli, false);
+  assert.equal((await una("SELECT dettagli FROM notifiche_token WHERE token = 'token-agg'"))!.dettagli, false);
 });

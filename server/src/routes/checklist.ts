@@ -10,12 +10,12 @@
 
 import { Router } from "express";
 import { aggiorna, tutte, una, rottaElimina } from "../db";
-import { troppoLungo } from "../testo";
+import { troppoLungo, type Corpo } from "../testo";
 
 export const checklistRouter = Router();
 
 // I gruppi ammessi (gli stessi del CHECK nella tabella)
-const CATEGORIES = ["documenti", "elettronica", "vestiti", "igiene", "altro"];
+const CATEGORIES: readonly unknown[] = ["documenti", "elettronica", "vestiti", "igiene", "altro"];
 
 // -------------------------------------------------------------
 //  LEGGI: le voci di un viaggio, nell'ordine in cui sono state create
@@ -25,7 +25,7 @@ checklistRouter.get("/trips/:id/checklist", async (req, res) => {
 });
 
 // Il messaggio d'errore, oppure null se va tutto bene
-async function controllaVoce(dati: any, tripId: number) {
+async function controllaVoce(dati: Corpo, tripId: number) {
   if (!dati.text) return "Scrivi cosa portare";
   const lungo = troppoLungo(dati, ["text"]);
   if (lungo) return lungo;

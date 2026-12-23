@@ -12,11 +12,11 @@
 //  Le persone sono uid: chi è uscito dal viaggio resta nei conti, ma non entra in spese nuove.
 // =============================================================
 
-import { Router } from "express";
+import { Router, type Response } from "express";
 import { tutte, una, transazione, rottaElimina } from "../db";
 import { cambiDel } from "../cambi";
 import { controllaSpesa, MASSIMO_IMPORTO, partiDi, type DatiSpesa } from "../conti";
-import { dataValida } from "../testo";
+import { dataValida, type Corpo } from "../testo";
 import { VALUTE } from "../valute";
 import { avvisaViaggio, prezzo } from "../notifiche";
 
@@ -46,18 +46,18 @@ async function comparsi(tripId: number) {
 }
 
 // Il corpo della richiesta, con i tipi giusti (dal telefono arriva di tutto)
-function leggiDati(b: any): DatiSpesa {
-  const lista = (x: unknown) => (Array.isArray(x) ? x : []);
+function leggiDati(b: Corpo): DatiSpesa {
+  const lista = (x: unknown): (Corpo | null)[] => (Array.isArray(x) ? x : []);
   return {
-    titolo: String(b.titolo ?? "").trim() || NOMI[b.categoria] || "Spesa",
+    titolo: String(b.titolo ?? "").trim() || NOMI[String(b.categoria)] || "Spesa",
     categoria: String(b.categoria ?? ""),
     data: String(b.data ?? ""),
     importo: Number(b.importo),
     valuta: String(b.valuta ?? ""),
-    divisione: b.divisione,
+    divisione: b.divisione as DatiSpesa["divisione"],   // se non è uno dei nostri, lo dice controllaSpesa
     pagata: b.pagata !== false,
-    pagatori: lista(b.pagatori).map((p: any) => ({ uid: String(p.uid), importo: Number(p.importo) })).filter((p) => p.importo > 0),
-    quote: lista(b.quote).map((q: any) => ({ uid: String(q.uid), valore: Number(q.valore) })).filter((q) => q.valore > 0),
+    pagatori: lista(b.pagatori).map((p) => ({ uid: String(p?.uid), importo: Number(p?.importo) })).filter((p) => p.importo > 0),
+    quote: lista(b.quote).map((q) => ({ uid: String(q?.uid), valore: Number(q?.valore) })).filter((q) => q.valore > 0),
   };
 }
 
@@ -108,12 +108,12 @@ export async function salvaSpesa(tripId: number, uid: string, d: DatiSpesa, id?:
 export async function leggiSpese(tripId: number) {
   // Le domande partono tutte insieme: ognuna è un viaggio fino al database, così si aspetta una volta sola
   const [spese, pagatori, quote, rimborsi, righeCambi, diOggi, membri, comparsiNelleSpese] = await Promise.all([
-    tutte(
+    tutte<{ id: number; trip_id: number; titolo: string; categoria: string; data: string; importo: number; valuta: string; divisione: string; cambio_del: string; creata_da: string; pagata: boolean }>(
       `SELECT id, trip_id, titolo, categoria, data, importo::float8 AS importo, valuta, divisione, cambio_del, creata_da, pagata
        FROM spese WHERE trip_id = ? ORDER BY data DESC, id DESC`, tripId),
-    tutte(
+    tutte<{ spesa_id: number; uid: string; importo: number }>(
       "SELECT p.spesa_id, p.uid, p.importo::float8 AS importo FROM spese_pagatori p JOIN spese s ON s.id = p.spesa_id WHERE s.trip_id = ?", tripId),
-    tutte(
+    tutte<{ spesa_id: number; uid: string; valore: number; importo: number }>(
       "SELECT q.spesa_id, q.uid, q.valore::float8 AS valore, q.importo::float8 AS importo FROM spese_quote q JOIN spese s ON s.id = q.spesa_id WHERE s.trip_id = ?", tripId),
     tutte(
       "SELECT id, trip_id, da, a, importo::float8 AS importo, valuta, data, creato_da FROM rimborsi WHERE trip_id = ? ORDER BY data DESC, id DESC", tripId),
@@ -147,7 +147,7 @@ export async function leggiSpese(tripId: number) {
   };
 }
 
-function rispondi(res: any, risultato: number | string, stato: number) {
+function rispondi(res: Response, risultato: number | string, stato: number) {
   if (typeof risultato === "number") return res.status(stato).json({ id: risultato });
   const codice = risultato === NON_TROVATA ? 404 : risultato === NO_CAMBIO ? 503 : 400;
   res.status(codice).json({ error: risultato });

@@ -18,7 +18,7 @@ function passFinto(scade: number) {
 
 test("rete di Google giù: si riprova; pass rovinato: si esce", async (t) => {
   t.mock.method(https, "request", () => {
-    const r: any = new EventEmitter();
+    const r: EventEmitter & Record<string, unknown> = Object.assign(new EventEmitter());
     for (const m of ["write", "end", "setTimeout", "destroy", "abort"]) r[m] = () => r;
     process.nextTick(() => r.emit("error", Object.assign(new Error("rete assente"), { code: "ENOTFOUND" })));
     return r;

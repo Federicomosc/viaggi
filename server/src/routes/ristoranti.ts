@@ -16,6 +16,11 @@ import { coordinate } from "../posto";
 
 export const ristorantiRouter = Router();
 
+// Quello che si usa della risposta di Hot Pepper: ogni voce può mancare
+type Nome = { name?: string; code?: string; average?: string };
+type Ristorante = Partial<Record<"name" | "name_kana" | "address" | "open" | "close" | "access" | "mobile_access" | "card" | "non_smoking" | "english", string>> &
+  { lat?: number; lng?: number; genre?: Nome; budget?: Nome; photo?: { pc?: { l?: string } }; urls?: { pc?: string } };
+
 ristorantiRouter.get("/ristoranti", async (req, res) => {
   const chiave = process.env.HOTPEPPER_KEY;
   const dove = coordinate(req.query.lat, req.query.lng);
@@ -29,7 +34,7 @@ ristorantiRouter.get("/ristoranti", async (req, res) => {
       `https://webservice.recruit.co.jp/hotpepper/gourmet/v1/?key=${chiave}&lat=${dove.lat}&lng=${dove.lng}&range=${raggio}${genere}&order=4&count=100&format=json`,
       { signal: AbortSignal.timeout(8000) }
     );
-    const shop: any[] = (await r.json()).results?.shop ?? [];
+    const shop: Ristorante[] = (await r.json()).results?.shop ?? [];
     // Solo quello che serve all'app (non la chiave, non i dati che non mostriamo)
     res.json({
       shop: shop.map((s) => ({

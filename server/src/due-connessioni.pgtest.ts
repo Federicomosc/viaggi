@@ -77,7 +77,7 @@ let giro = 0;
 async function gruppo(...nomi: string[]) {
   const uid = nomi.map((n) => `due-${n}-${++giro}`);
   for (const u of uid) await esegui("INSERT INTO utenti (uid, email, nome, ammesso) VALUES (?, ?, ?, TRUE)", u, `${u}@test.it`, u);
-  const id = (await creaViaggio(uid[0], { name: "Gruppo", start: "2027-04-01", end: "2027-04-30", code: null })).id as number;
+  const id = (await creaViaggio(uid[0], { name: "Gruppo", start: "2027-04-01", end: "2027-04-30", code: null })).id;
   for (const u of uid.slice(1)) await esegui("INSERT INTO members (trip_id, uid) VALUES (?, ?)", id, u);
   return { uid, id };
 }
@@ -163,7 +163,7 @@ for (const prima of ["cambia", "elimina"]) test(`uno ${prima === "cambia" ? "cam
   else { assert.deepEqual([x, y], [204, 404]); assert.equal(riga, undefined); }
 });
 test("due compagni con due viaggi in comune eliminano l'account insieme: nessun blocco incrociato", async () => {
-  const { uid: [a, b], id } = await gruppo("a", "b"), altro = (await creaViaggio(b, { name: "Secondo", start: "2027-06-01", end: "2027-06-03", code: null })).id as number;
+  const { uid: [a, b], id } = await gruppo("a", "b"), altro = (await creaViaggio(b, { name: "Secondo", start: "2027-06-01", end: "2027-06-03", code: null })).id;
   await esegui("INSERT INTO members (trip_id, uid) VALUES (?, ?)", altro, a);
   const e = await accavalla(id, () => eliminaAccount(a), () => eliminaAccount(b));
   assert.deepEqual(e.map((x) => x.status), ["fulfilled", "fulfilled"]);

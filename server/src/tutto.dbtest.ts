@@ -23,12 +23,12 @@ const ADA = "prova-tutto-ada", BEA = "prova-tutto-bea";
 let server: Server, base = "", viaggio = 0;
 
 // `chi` fa una richiesta; il corpo è JSON, oppure un file se passi { tipo, dati }
-async function chiedi(chi: string, metodo: string, url: string, corpo?: any) {
-  const file = corpo?.dati !== undefined;
+async function chiedi(chi: string, metodo: string, url: string, corpo?: object) {
+  const file = corpo && "dati" in corpo ? (corpo as { tipo: string; dati: BodyInit }) : null;
   const res = await fetch(base + url, {
     method: metodo,
-    headers: { "x-chi": chi, ...(corpo ? { "Content-Type": file ? corpo.tipo : "application/json" } : {}) },
-    body: file ? corpo.dati : corpo && JSON.stringify(corpo),
+    headers: { "x-chi": chi, ...(corpo ? { "Content-Type": file?.tipo ?? "application/json" } : {}) },
+    body: file ? file.dati : corpo && JSON.stringify(corpo),
   });
   const testo = await res.text();
   return { stato: res.status, dati: testo.startsWith("{") || testo.startsWith("[") ? JSON.parse(testo) : testo };
@@ -41,7 +41,7 @@ before(async () => {
   app.use(express.json());
   app.use("/api", (req, res, next) => { const uid = String(req.headers["x-chi"]); res.locals.utente = { uid, email: `${uid}@example.org`, foto: null }; next(); }, controllaViaggio);
   app.use("/api", tripsRouter, stopsRouter, bookingsRouter, checklistRouter, allegatiRouter, membersRouter, invitiRouter);
-  await new Promise<void>((ok) => { server = app.listen(0, () => ok()) as Server; });
+  await new Promise<void>((ok) => { server = app.listen(0, "127.0.0.1", () => ok()) as Server; });
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
   const t = (await chiedi(ADA, "POST", "/trips", { name: "Prova", start: "2027-07-16", end: "2027-08-02" })).dati;
   viaggio = t.id;

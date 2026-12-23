@@ -13,7 +13,7 @@ import { aggiorna, esegui, tutte, una, trovaViaggio } from "../db";
 import { avvisaViaggio, quando } from "../notifiche";
 import { corpoFile } from "./allegati";
 import { leggiPrenotazioni, tipoAmmesso } from "../leggi";
-import { dateStorte, troppoLungo, giorniDopo } from "../testo";
+import { dateStorte, troppoLungo, giorniDopo, type Corpo } from "../testo";
 import { coordinate } from "../posto";
 
 const COSA: Record<string, string> = { volo: "il volo", hotel: "l'hotel", treno: "il treno", bus: "il bus", auto: "l'auto", altro: "la prenotazione" };
@@ -21,7 +21,7 @@ const COSA: Record<string, string> = { volo: "il volo", hotel: "l'hotel", treno:
 export const bookingsRouter = Router();
 
 // I tipi ammessi (gli stessi del CHECK nella tabella)
-const TYPES = ["volo", "hotel", "treno", "bus", "auto", "altro"];
+const TYPES: readonly unknown[] = ["volo", "hotel", "treno", "bus", "auto", "altro"];
 
 // Il link alla prenotazione online: solo http/https (niente "javascript:"), al massimo 500 caratteri
 export function linkValido(link: unknown): boolean {
@@ -51,7 +51,7 @@ function fusoValido(z: unknown) {
 
 // Controlla i dati di una prenotazione, nuova o modificata.
 // Restituisce il messaggio d'errore, oppure null se va tutto bene.
-export function controllaPrenotazione(dati: any, trip: { start: string; end: string }) {
+export function controllaPrenotazione(dati: Corpo, trip: { start: string; end: string }) {
   if (!dati.type || !dati.title || !dati.date) return "Tipo, titolo e data sono obbligatori";
   const lungo = troppoLungo(dati, ["title", "code", "origin", "destination", "place", "origin_city", "destination_city", "baggage", "duration", "numero", "scalo", "posto"]);
   const storte = dateStorte([dati.date, dati.end_date], [dati.depart_time, dati.arrive_time]);
@@ -161,9 +161,9 @@ bookingsRouter.post("/trips/:id/bookings/leggi", corpoFile, async (req, res) => 
 const TESTI = ["type", "title", "date", "code", "origin", "destination", "depart_time", "arrive_time", "end_date", "place",
   "origin_city", "destination_city", "baggage", "duration", "numero", "scalo", "posto", "note", "zona_partenza", "zona_arrivo", "locale"];
 const COLONNE = [...TESTI, "prenotato", "link", "lat", "lng"];
-function valori(dati: any) {
+function valori(dati: Corpo) {
   const dove = coordinate(dati.lat, dati.lng);
-  return [...TESTI.map((c) => dati[c] || null), dati.prenotato ?? true, dati.link?.trim() || null, dove?.lat ?? null, dove?.lng ?? null];
+  return [...TESTI.map((c) => dati[c] || null), dati.prenotato ?? true, (typeof dati.link === "string" && dati.link.trim()) || null, dove?.lat ?? null, dove?.lng ?? null];
 }
 
 // -------------------------------------------------------------

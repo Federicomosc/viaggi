@@ -44,11 +44,13 @@ type InCorso = { c: PoolClient; dopo: (() => Promise<unknown>)[] };
 const inCorso = new AsyncLocalStorage<InCorso>();
 const chi = () => inCorso.getStore()?.c ?? pool;
 
-export async function tutte<T = any>(sql: string, ...valori: unknown[]): Promise<T[]> {
+// Una riga senza un tipo suo: le colonne ci sono, ma chi le usa deve dire che cosa sono
+export type Riga = Record<string, unknown>;
+export async function tutte<T = Riga>(sql: string, ...valori: unknown[]): Promise<T[]> {
   return (await chi().query(numera(sql), valori)).rows;
 }
 
-export async function una<T = any>(sql: string, ...valori: unknown[]): Promise<T | undefined> {
+export async function una<T = Riga>(sql: string, ...valori: unknown[]): Promise<T | undefined> {
   return (await tutte<T>(sql, ...valori))[0];
 }
 

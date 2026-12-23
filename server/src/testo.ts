@@ -2,6 +2,9 @@
 // Senza, un titolo da 100.000 caratteri (incollato per sbaglio o mandato apposta) appesantirebbe il viaggio per tutti.
 export const MASSIMO_TESTO = 200;
 
+// Quello che arriva dal telefono: può esserci di tutto, finché non è controllato
+export type Corpo = Record<string, unknown>;
+
 // Una parola di un elenco (il nome di un disegno, di una categoria): minuscole e corta, altrimenti null
 export const parola = (v: unknown) => (typeof v === "string" && /^[a-z]{1,20}$/.test(v) ? v : null);
 

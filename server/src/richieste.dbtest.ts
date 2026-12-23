@@ -1,6 +1,7 @@
 // Test col database: una riga rimandata non nasce due volte. `npm run test:db`, SOLO sul branch "sviluppo" di Neon.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import type { Request, Response } from "express";
 import { una, esegui } from "./db";
 import { nienteDoppioni } from "./richieste";
 
@@ -21,17 +22,17 @@ before(async () => {
 after(pulisci);
 
 // Manda una richiesta finta; `rotta` è quello che farebbe la rotta vera
-async function manda(codice: string, rotta: (res: any) => void) {
+async function manda(codice: string, rotta: (res: Response) => void) {
   let eseguita = false;
-  const esito = await new Promise<{ stato: number; corpo: any }>((ok, no) => {
-    const res: any = { locals: { utente: { uid: "test-r" }, viaggio: { id: viaggio } }, statusCode: 200, status(n: number) { this.statusCode = n; return this; }, json(c: any) { ok({ stato: this.statusCode, corpo: c }); return this; } };
-    nienteDoppioni({ method: "POST", path: "/trips/1/activities", body: { title: "Museo" }, get: () => codice } as any, res, () => { eseguita = true; rotta(res); }).catch(no);
+  const esito = await new Promise<{ stato: number; corpo: unknown }>((ok, no) => {
+    const finta = { locals: { utente: { uid: "test-r" }, viaggio: { id: viaggio } }, statusCode: 200, status(n: number) { this.statusCode = n; return this; }, json(c: unknown) { ok({ stato: this.statusCode, corpo: c }); return this; } }, res = finta as unknown as Response;
+    nienteDoppioni({ method: "POST", path: "/trips/1/activities", body: { title: "Museo" }, get: () => codice } as unknown as Request, res, () => { eseguita = true; rotta(res); }).catch(no);
   });
   return { ...esito, eseguita };
 }
 
 test("la stessa riga mandata due volte si crea una volta sola", async () => {
-  const crea = (res: any) => res.status(201).json({ id: 41, title: "Museo" });
+  const crea = (res: Response) => res.status(201).json({ id: 41, title: "Museo" });
   assert.equal((await manda("activities:abc", crea)).eseguita, true);
   const due = await manda("activities:abc", crea);
   assert.deepEqual([due.eseguita, due.corpo], [false, { id: 41 }]);

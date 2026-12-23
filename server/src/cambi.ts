@@ -20,8 +20,9 @@ export function indirizziCambi(data: string, oggi: string) {
 }
 
 // La risposta { date, eur: { jpy: 184.2, ... } } → solo le nostre valute, in maiuscolo
-export function leggiCambi(json: any): { giorno: string; cambi: Cambi } | null {
-  if (typeof json?.date !== "string" || typeof json?.eur !== "object") return null;
+export function leggiCambi(risposta: unknown): { giorno: string; cambi: Cambi } | null {
+  const json = risposta as { date?: unknown; eur?: Record<string, unknown> | null } | null;
+  if (typeof json?.date !== "string" || typeof json.eur !== "object" || !json.eur) return null;
   const cambi: Cambi = { EUR: 1 };
   for (const v of Object.keys(VALUTE)) {
     const x = json.eur[v.toLowerCase()];

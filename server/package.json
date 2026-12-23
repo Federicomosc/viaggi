@@ -12,7 +12,7 @@
     "prova:vera": "tsx strumenti/db-prova.mts memoria tsx strumenti/prova-vera.mts",
     "prova:transizione": "tsx strumenti/transizione.mts",
     "controlla": "tsc -p tsconfig.controllo.json",
-    "lint": "../client/node_modules/.bin/eslint -c ../client/eslint.config.js --rule '{\"@typescript-eslint/no-explicit-any\":\"warn\"}' src",
+    "lint": "../client/node_modules/.bin/eslint -c ../client/eslint.config.js src",
     "copia": "tsx --env-file=.env src/copia.ts",
     "copia:sito": "DATABASE_URL=\"$(node --env-file=.env -p process.env.POSTGRES_URL_NON_POOLING)\" npm run copia",
     "ripristina": "tsx --env-file-if-exists=.env src/copia.ts"
