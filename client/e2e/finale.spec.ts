@@ -30,6 +30,26 @@ test("dopo una sola visita si apre senza rete, coi biglietti mai aperti", async 
   await expect.poll(() => scheda.url()).toMatch(/^blob:/);
 });
 
+test("il logo della compagnia, visto una volta, c'è anche senza rete", async ({ page, context }) => {
+  let rete = true;
+  const punto = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await context.route("https://www.gstatic.com/flights/airline_logos/**", (r) => (rete ? r.fulfill({ contentType: "image/png", body: punto }) : r.abort()));
+  await primaVisita(page);
+  const logo = () => page.evaluate(() => new Promise<boolean>((ok) => {
+    const i = new Image();
+    i.onload = () => ok(true);
+    i.onerror = () => ok(false);
+    i.src = "https://www.gstatic.com/flights/airline_logos/70px/BR.png";
+  }));
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  expect(await logo()).toBe(true);
+  rete = false;
+  await server(page, { modo: "giu" });
+  await page.goto("/trips/7/programma");
+  await expect(page.locator(".stage")).toBeVisible();
+  expect(await logo()).toBe(true);
+});
+
 test("senza rete la striscia conta le modifiche, e sparisce quando partono", async ({ page }) => {
   await primaVisita(page);
   await server(page, { modo: "giu" });

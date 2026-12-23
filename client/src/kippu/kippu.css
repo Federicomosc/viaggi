@@ -1505,14 +1505,16 @@ html{overscroll-behavior-y:contain;scroll-behavior:auto}
 .dayAgenda .ev-volo .kicker.needs{color:#ff9a7f}
 .ev-rotta{display:flex;align-items:center;gap:11px}
 .ev-rotta strong{font:400 1.25rem/1.25 Kippu,DM,sans-serif;letter-spacing:-.02em}
+.ev-rotta strong:not(.lungo){white-space:nowrap}
 .ev-rotta strong.lungo{font:700 1rem/1.25 DM,sans-serif;letter-spacing:0}
 .ev-rotta i{flex:none;display:flex;color:#ff9a7f}
 /* Il tagliando del biglietto d'imbarco: le due tacche stanno dove si strappa */
-.ev-tagliando{flex:none;min-width:84px;margin-left:auto;padding:7px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;background:#ffffff17;position:relative}
+.ev-tagliando{flex:none;min-width:76px;max-width:112px;margin-left:auto;padding:8px 12px;display:flex;gap:6px;align-items:center;justify-content:center;text-align:center;line-height:1.2;background:#ffffff17;position:relative}
 .ev-tagliando:before,.ev-tagliando:after{content:'';position:absolute;left:-6px;width:12px;height:12px;border-radius:50%;background:var(--page)}
 .ev-tagliando:before{top:-7px}.ev-tagliando:after{bottom:-7px}
-.ev-tagliando small{font-size:.75rem;color:#b9bec6}
-.ev-tagliando b{font-size:1rem}
+.ev-tagliando img{width:40px;height:40px;padding:4px;box-sizing:border-box;border-radius:9px;background:#fff;object-fit:contain}
+.ev-tagliando:has(img+img){gap:4px;padding-inline:8px}.ev-tagliando:has(img+img) img{width:32px;height:32px;padding:3px}
+.dayAgenda .ev-tagliando b{font-size:.83rem}
 .dayAgenda .eventrow:hover .ev-tagliando b{text-decoration:none}
 .ev-rotta svg{transform:rotate(45deg)}
 .ev-volo .eventtools,.ev-treno .eventtools,.ev-auto .eventtools{border-color:#ffffff38;background:var(--panel);color:var(--ink)}

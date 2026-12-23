@@ -288,7 +288,7 @@ T.books[0].files=[{name:"ALLEGATO_PRIVATO.pdf"}]
   att('b','14:20','','Hotel: lasciare le valigie (check-in dalle 15)'),att('m','15:00','16:30','Mercato Kuromon: spiedini di wagyu e capesante','food','Mercato Kuromon, '+citta,[34.665,135.507]),att('r','16:30','','Check-in e riposo'),att('c','18:00','','Cena da Marco','food',citta,[34.6,135.5])]
  const g=giornata(day),e=Object.fromEntries(g.map(a=>[a.id,aspetto(a)]))
  assert.equal(g.map(a=>a.id).join(),'v,d,b,m,r,n,c')   // lo scalo sta nel volo, il check-in prenotato nelle attività; quello da prenotare resta
- assert.equal([e.v.da,e.v.a,e.v.codice,e.v.dettaglio].join('|'),'TPE|KIX|BR132|2 h 50 · Scalo dalle 06:05')
+ assert.equal([e.v.da,e.v.a,e.v.sigle,e.v.dettaglio].join('|'),'TPE|KIX|BR|BR132 · 2 h 50 · Scalo dalle 06:05')
  assert.equal([e.d.titolo,...e.d.cose].join('|'),'Immigrazione e dogana|QR di Visit Japan Web|ICOCA|Contanti')
  assert.equal([e.b.titolo,e.b.dettaglio].join('|'),'Hotel Prova|Valigie ora · camera dalle 16:00')
  assert.equal([e.m.titolo,e.m.dettaglio,e.m.posto.nome].join('|'),'Mercato Kuromon|Spiedini di wagyu · capesante|Mercato Kuromon')

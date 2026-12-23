@@ -25,7 +25,8 @@ self.addEventListener("fetch", (e) => {
   if (req.mode === "navigate") e.respondWith(primaLaRete(req, APP, "/"));   // ogni pagina dell'app è la stessa index.html
   else if (url.origin === location.origin && url.pathname.startsWith("/api/")) e.respondWith(primaLaRete(req, DATI));
   // shortcut: i pezzi delle versioni vecchie restano nell'archivio; se diventa pesante, svuotare APP quando cambia la pagina
-  else if (url.pathname.startsWith("/assets/")) e.respondWith(primaLaCopia(req));
+  else if (url.origin === location.origin && url.pathname.startsWith("/assets/")) e.respondWith(primaLaCopia(req));
+  else if (url.href.startsWith("https://www.gstatic.com/flights/airline_logos/")) e.respondWith(logo(e));
 });
 
 // I pezzi in /assets/ (codice, immagini, caratteri) hanno un nome nuovo a ogni versione: se c'è la copia, vale quella
@@ -35,6 +36,16 @@ async function primaLaCopia(req) {
   const res = await fetch(req);
   if (res.ok) (await caches.open(APP)).put(req, res.clone());
   return res;
+}
+
+// Il logo di una compagnia: la copia subito, e intanto se ne prende una fresca.
+// Da un altro sito non si vede se la risposta è buona: se una volta era rotta, si aggiusta al giro dopo
+async function logo(e) {
+  const cassetto = await caches.open(APP), copia = await cassetto.match(e.request);
+  const fresca = fetch(e.request).then(async (res) => { await cassetto.put(e.request, res.clone()); return res; });
+  if (!copia) return fresca;
+  e.waitUntil(fresca.catch(() => {}));
+  return copia;
 }
 
 // Prima chiede al server e salva la risposta con l'ora ("x-salvato"); senza rete, se ci mette troppo o se si rompe, dà la copia.

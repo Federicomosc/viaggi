@@ -988,9 +988,10 @@ function aspetto(a){
  const dove=luogo&&!clean(titolo).includes(clean(luogo))&&!citta(luogo)?luogo:zona&&!citta(zona)&&!clean(titolo).includes(clean(zona))?zona:'';
  const v=leggiVolo(n)||(a.type==='flight'&&a.date&&!/^Arrivo/.test(n)?{codice:a.number||T.books.find(b=>b.id===a.id).name,da:a.a,a:a.b,from:a.from,to:a.to}:null);
  if(v){
-  const numeri=/^[A-Z\d]{2} ?\d{1,4}( ?[+\/] ?[A-Z\d]{2} ?\d{1,4})*$/.test(v.codice);   // senza numero c'è la compagnia, troppo lunga per il tagliando
+  // le compagnie del volo: dalla sigla del numero (BR96), o dal nome se il numero manca
+  const sigle=[...new Set(v.codice.match(/\b(?=\w?[A-Z])[A-Z\d]{2}(?= ?\d{1,4}\b)/g)||Object.keys(COMPAGNIE).filter(c=>(' '+v.codice+' ').toLowerCase().includes(' '+COMPAGNIE[c][0].toLowerCase()+' ')))].slice(0,2);
   const [s1,z1]=siglaDi(v.da),[s2,z2]=siglaDi(v.a),ore=a.booking?duration(T.books.find(b=>b.id===a.id)):z1&&z2&&a.time&&a.until?duration({date:a.date,dep:a.time,zone:z1,end:a.date,arr:a.until,toZone:z2}):'';
-  return {tipo:'volo',tono:'blue',icona:'Plane',titolo:n,da:v.from||s1||v.da,a:v.to||s2||v.a,codice:numeri?v.codice:'',dettaglio:[numeri?'':v.codice,/^\d/.test(ore)?ore.replace(/ min$/,'').trim():'',a.scalo?'Scalo dalle '+a.scalo.time:'',v.altro].filter(Boolean).join(' · ')}
+  return {tipo:'volo',tono:'blue',icona:'Plane',titolo:n,da:v.from||s1||v.da,a:v.to||s2||v.a,sigle,dettaglio:[v.codice,/^\d/.test(ore)?ore.replace(/ min$/,'').trim():'',a.scalo?'Scalo dalle '+a.scalo.time:'',v.altro].filter(Boolean).join(' · ')}
  }
  const hotel=a.libro?.type==='hotel'?a.libro:null;
  if(a.type==='hotel'||hotel||!a.booking&&(siEntra(a)||siEsce(a))){
@@ -1018,15 +1019,19 @@ function aspetto(a){
  const elenco=['food','shop'].includes(a.kind)?resto.split(/,\s*| e (?=[^,]*$)/).join(' · '):resto;
  return {tipo:'posto',tono:a.kind==='food'?'red':a.kind==='visit'?'green':a.kind==='shop'?'lilac':a.tone,icona:a.icon,titolo,dettaglio:a.booking?a.place:elenco||dove,posto:a.booking?null:postoFoto(a)}
 }
+// I loghi delle compagnie sono quelli di Google Voli; il postino (sw.js) ne tiene una copia per quando manca la rete
+const LOGHI='https://www.gstatic.com/flights/airline_logos/70px/';
+// Logo che non c'è o non arriva: al suo posto il nome della compagnia
+document.addEventListener('error',e=>{const t=e.target;if(t.matches?.('.ev-tagliando img'))t.replaceWith(Object.assign(document.createElement('b'),{textContent:t.alt}))},true);
 const conFoto=url=>`<img class="ev-foto" src="${esc(url)}" alt="" referrerpolicy="no-referrer">`;
 function rigaGiorno(a){
  const e=aspetto(a),aperta=!a.booking&&opened===a.id,foto=e.posto&&guRicordo(e.posto.k),manca=a.booking&&!isBooked(a);
  const testo=e.tipo==='volo'?`<span class="ev-rotta"><strong class="${/^[A-Z]{3}$/.test(e.da)?'':'lungo'}">${esc(e.da)}</strong><i>${ico('Plane',17)}</i><strong class="${/^[A-Z]{3}$/.test(e.a)?'':'lungo'}">${esc(e.a)}</strong></span>`:e.tipo==='treno'&&e.mezzo?`<span class="ev-mezzo">${esc(e.mezzo)}</span><span class="ev-binario">${e.da?'<b>'+esc(e.da)+'</b>':''}<i></i><b>${esc(e.titolo)}</b></span>`:`<b>${e.strada?'<span class="ev-freccia" aria-hidden="true">↑</span>':''}${esc(e.titolo)}</b>`;
  const limite=a.booking&&e.quale?(e.quale==='Check-in'?'dalle':'entro'):'';
  if(a.insieme)return `<div class="event ev-foglio"><span class="clock">${esc(a.time||'—')}${a.until?'<small>'+esc(a.until)+'</small>':''}</span><span class="dotbox ev-nodo ${e.tono}">${ico(e.icona,15)}</span><div class="ev-carta"><h4>Da prenotare</h4>${a.insieme.map(x=>click(x.ref,'<span class="eventbody"><b>'+esc(x.name)+'</b></span>'+ico('ChevronRight',16),'eventrow')).join('')}</div></div>`;
- const corpo=`<span class="eventbody">${manca?'<span class="kicker needs">Da prenotare</span>':''}${testo}${e.dettaglio?'<small>'+esc(e.dettaglio)+'</small>':''}${a.reserve?'<em>Prenotato · '+esc(a.reserve)+'</em>':''}</span>${foto?conFoto(foto):''}${e.quale?`<span class="ev-chiave">${ico(e.quale==='Check-in'?'KeyRound':'DoorOpen',17)}${e.quale}</span>`:''}${e.codice?`<span class="ev-tagliando"><small>Volo</small>${e.codice.split(/ ?[+\/] ?/).map(c=>'<b>'+esc(c)+'</b>').join('')}</span>`:''}`;
+ const corpo=`<span class="eventbody">${manca?'<span class="kicker needs">Da prenotare</span>':''}${testo}${e.dettaglio?'<small>'+esc(e.dettaglio)+'</small>':''}${a.reserve?'<em>Prenotato · '+esc(a.reserve)+'</em>':''}</span>${foto?conFoto(foto):''}${e.quale?`<span class="ev-chiave">${ico(e.quale==='Check-in'?'KeyRound':'DoorOpen',17)}${e.quale}</span>`:''}${e.sigle?.length?`<span class="ev-tagliando">${e.sigle.map(c=>`<img src="${LOGHI+c}.png" alt="${esc(COMPAGNIE[c]?.[0]||c)}" width="40" height="40" referrerpolicy="no-referrer">`).join('')}</span>`:''}`;
  return `${a.via&&!a.booking?'<div class="arrival">'+arrivo(a)+'</div>':''}<div class="event ev-${e.tipo} ${e.quale==='Check-out'?'ev-esce':''} ${aperta?'opened':''}"><span class="clock">${limite&&a.time?'<small>'+limite+'</small>':''}${esc(a.time||'—')}${a.until?'<small>'+esc(a.until)+'</small>':''}</span><span class="dotbox ev-nodo ${e.tono}">${ico(e.icona,15)}</span><div class="ev-carta">
- ${click(a.booking?a.ref:'expand:'+a.id,corpo,'eventrow',(e.tipo==='volo'||e.quale?'aria-label="'+esc([a.time,manca?'Da prenotare':'',e.quale?e.quale+' · '+e.titolo:a.name,e.codice,e.dettaglio].filter(Boolean).join(', '))+'"':'')+(a.booking?'':' aria-expanded="'+aperta+'"')+(e.posto?' data-foto="'+esc(e.posto.k)+'"':''))}
+ ${click(a.booking?a.ref:'expand:'+a.id,corpo,'eventrow',(e.tipo==='volo'||e.quale?'aria-label="'+esc([a.time,manca?'Da prenotare':'',e.quale?e.quale+' · '+e.titolo:a.name,e.dettaglio].filter(Boolean).join(', '))+'"':'')+(a.booking?'':' aria-expanded="'+aperta+'"')+(e.posto?' data-foto="'+esc(e.posto.k)+'"':''))}
  ${aperta?'<div class="eventtools">'+(['volo','carte'].includes(e.tipo)?'':directions(a.xy?.join(',')||a.name+' '+(a.place||'')))+(a.libro?btn('ticket:'+a.libro.id,'Biglietto','Ticket','btn subtle'):'')+(a.scalo?btn('activity:'+a.scalo.id,'Scalo','Pencil','btn subtle'):'')+btn('activity:'+a.id,'Modifica','Pencil','btn ink')+del('activities',a.id)+'</div>':''}
  ${e.cose?.length?'<div class="ev-cose">'+e.cose.map(c=>{const k=chiaveCosa(a.date,c);return click('porta:'+k,'<i>'+ico('Check',12)+'</i>'+esc(c),'','aria-pressed="'+!!T.resolved[k]+'"')}).join('')+'</div>':''}
  </div></div>`
@@ -2373,7 +2378,7 @@ function documento(foto=new Map(),codici=false){
   for(const p of scatti){viste.add(p.k);const {url}=foto.get(p.k);if(url)crediti.set(url,p.nome)}
   const testo=righe.map(a=>{
    const e=aspetto(a),come=a.via&&!a.booking?arrivo(a).replace(/<svg.*?<\/svg>/g,''):'',limite=a.booking&&e.quale&&a.time?(e.quale==='Check-in'?'dalle ':'entro '):'';
-   return `<tr><td class="pd-ora">${limite}<b>${esc(a.time||'')}</b>${a.until?'–'+esc(a.until):''}</td><td class="pd-icona">${ico(e.icona,14)}</td><td><b>${esc(titoloDi(e))}</b>${a.booking&&!isBooked(a)?' <span class="pd-manca">da prenotare</span>':''}${e.codice||e.dettaglio?'<small>'+esc([e.codice,e.dettaglio].filter(Boolean).join(' · '))+'</small>':''}${e.cose?.length?'<small>'+e.cose.map(c=>casella+esc(c)).join('&emsp;')+'</small>':''}${come?'<small class="pd-come">Come arrivare: '+come+'</small>':''}</td></tr>`
+   return `<tr><td class="pd-ora">${limite}<b>${esc(a.time||'')}</b>${a.until?'–'+esc(a.until):''}</td><td class="pd-icona">${ico(e.icona,14)}</td><td><b>${esc(titoloDi(e))}</b>${a.booking&&!isBooked(a)?' <span class="pd-manca">da prenotare</span>':''}${e.dettaglio?'<small>'+esc(e.dettaglio)+'</small>':''}${e.cose?.length?'<small>'+e.cose.map(c=>casella+esc(c)).join('&emsp;')+'</small>':''}${come?'<small class="pd-come">Come arrivare: '+come+'</small>':''}</td></tr>`
   }).join('');
   return `<section class="pd-giorno" style="--tinta:${s?dove(s):'#1d212b'}">${nuova?`<header class="pd-citta"><span class="pd-num">${T.stops.indexOf(s)+1}</span><div><h2>${esc(s.city)}</h2><p>${nights(s)} · ${range(s.start,s.end)}</p></div><span class="pd-foto">${stopPic(s)}</span></header>`:''}
   <div class="pd-testa"><h3>${long(d)}</h3><span>Giorno ${n+1}${dayPlace(d)!==s?.city?' · '+esc(dayPlace(d)):''}</span>${h?'<em>'+ico('Moon',12)+esc(h.name)+'</em>':''}</div>
