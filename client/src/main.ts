@@ -6,7 +6,7 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth, esci, utenteLocale } from "./lib/firebase";
 import { chiedi, chiediConCopia, chiediFile, chiediFresco, copia } from "./lib/api";
 import { apriScatola, copiaDi, inOrdine, leggiCopia, nonVoluto, potaCopie, pulisciViaggio, salvaCopia, scordaNonVoluti, svuotaCopie, togliCopia, travasaCopie, viaggiInCopia } from "./lib/copie";
-import { aggiornaCopia, prontezza, scaricaPezzi, tieniPezzo, viaggioBuono } from "./lib/pronto";
+import { aggiornaCopia, chiediApp, prontezza, viaggioBuono } from "./lib/pronto";
 import { ErroreServer } from "./lib/errore";
 import type { Impegno } from "./lib/calendario";
 import { daServer, prenotazione, type Viaggio } from "./lib/dati";
@@ -364,15 +364,14 @@ const K: any = {
   prontezza: (T: Viaggio) => prontezza(mio, T.id, versioni.get(T.id)),
   // Scarica di nuovo quello che serve per riaprire l'app su questo viaggio, e la mappa di riserva. Dice com'è andata rileggendo, non da come ha risposto la rete
   async preparaDati(T: Viaggio) {
+    await accendiPostino().catch(() => {});   // la prima volta può non essersi installato: la rete era caduta a metà
     const dettaglio = `/api/trips/${T.id}/tutto`, falliti = new Set<string>();
     await Promise.all(["/api/me", "/api/trips", dettaglio].map(async (u) => {
       const r = await aggiornaCopia(mio, u, u === dettaglio ? viaggioBuono : undefined);
       if (r.fuori) void fuori(T.id);
       if (r.stato !== "aggiornata") falliti.add(u);
     }));
-    await archiviaPezzi().catch(() => {});
-    await scaricaPezzi().catch(() => {});
-    return prontezza(mio, T.id, versioni.get(T.id), falliti);
+    return prontezza(mio, T.id, versioni.get(T.id), falliti, await chiediApp("prepara").catch(() => undefined));
   },
   async crea(d: { name: string; start: string; end: string; design: string; picture: string }, chi?: unknown) {
     if (!modulo || modulo.chi !== chi) modulo = { chi, codice: crypto.randomUUID(), foto: "" };
@@ -649,34 +648,31 @@ async function avvia() {
 
 // Il postino-archivista (public/sw.js): così l'app si apre anche senza rete. Solo online: in sviluppo darebbe copie vecchie.
 // La prima volta si accende dopo che i pezzi sono già arrivati: glieli faccio mettere da parte adesso
+const CON_POSTINO = import.meta.env.PROD && "serviceWorker" in navigator;
+async function accendiPostino() {
+  if (!CON_POSTINO) return false;
+  const postino = await navigator.serviceWorker.register("/sw.js"), nuovo = postino.installing;
+  // Se la sua versione non arriva intera non si installa: ci si riprova alla prossima apertura, o con «Prepara»
+  if (!postino.active && nuovo) await new Promise<void>((ok) => nuovo.addEventListener("statechange", () => { if (["activated", "redundant"].includes(nuovo.state)) ok(); }));
+  const cambia = new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));
+  // Un postino nuovo aspetta. Qui la pagina si è appena aperta e non c'è niente di scritto a metà: può prendere servizio.
+  // Finché non comanda lui non si parla con quello vecchio: ogni messaggio lo terrebbe sveglio
+  if (postino.waiting && !K.occupato?.() && !K.moduloModificato?.()) {
+    postino.waiting.postMessage("subito");
+    await entro(cambia, undefined);
+  }
+  if (postino.active && !navigator.serviceWorker.controller) await entro(cambia, undefined);
+  return !!navigator.serviceWorker.controller;
+}
 async function archivia() {
-  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
-  const postino = await navigator.serviceWorker.register("/sw.js");
-  // Un postino nuovo aspetta. Qui la pagina si è appena aperta e non c'è niente di scritto a metà: può prendere servizio
-  if (postino.waiting && !K.occupato?.() && !K.moduloModificato?.()) postino.waiting.postMessage("subito");
-  await navigator.serviceWorker.ready;
-  await archiviaPezzi();
+  if (!(await accendiPostino())) return;
+  const usati = performance.getEntriesByType("resource").map((r) => new URL(r.name)).filter((u) => u.origin === location.origin && u.pathname.startsWith("/assets/")).map((u) => u.pathname);
+  await chiediApp("riordina", [...new Set(usati)]).catch(() => {});
   // Anche i dati: alla prima visita sono arrivati prima del postino. Richiesti di nuovo, li mette da parte lui
-  if (!navigator.serviceWorker.controller) await new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));
   await navigator.storage?.persist?.().catch(() => false);   // chiede al browser di non buttare le copie quando manca spazio
   const id = stato.selected;
   for (const u of ["/api/me", "/api/trips", ...(id ? [`/api/trips/${id}/tutto`] : [])]) if (!(await leggiCopia(mio, u))) await chiediFile(u).catch(() => {});
   await scaricaBiglietti();
-}
-
-// I pezzi di questa versione, e via quelli vecchi: restano quelli della versione di prima, che un'altra scheda può avere ancora aperta
-async function archiviaPezzi() {
-  if (!import.meta.env.PROD || !navigator.serviceWorker?.controller && !globalThis.caches) return;
-  const scatola = await caches.open("kippu-app"), nome = (u: string) => new URL(u, location.origin).pathname;
-  const usati = performance.getEntriesByType("resource").map((r) => r.name).filter((u) => u.startsWith(location.origin + "/assets/"));
-  let mancano = 0;
-  for (const u of new Set(usati)) if (!(await tieniPezzo(scatola, u))) mancano++;
-  const elenco: string[] = await fetch("/pezzi.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : []), () => []);
-  if (mancano || !elenco.length) return;
-  const salvato: string[][] = JSON.parse(localStorage.getItem("kippu-versioni") ?? "[]");
-  const versioniTenute = JSON.stringify(salvato[0]) === JSON.stringify(elenco) ? salvato : [elenco, ...salvato].slice(0, 2);
-  localStorage.setItem("kippu-versioni", JSON.stringify(versioniTenute));
-  for (const r of await scatola.keys()) if (nome(r.url).startsWith("/assets/") && !versioniTenute.flat().includes(nome(r.url))) await scatola.delete(r);
 }
 
 // I file dei biglietti si scaricano prima che servano: in stazione la rete può non esserci. Uno alla volta, e non col risparmio dati.

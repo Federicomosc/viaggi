@@ -24,4 +24,5 @@ export default defineConfig([
     languageOptions: { sourceType: 'script', globals: { ...globals.browser, maplibregl: 'readonly', ...traLoro } },
     rules: { 'no-undef': 'error', 'no-duplicate-case': 'error', 'no-dupe-keys': 'error', 'no-const-assign': 'error', 'no-unreachable': 'error', 'no-redeclare': ['error', { builtinGlobals: false }] },
   },
+  { files: ['public/sw.js'], extends: [js.configs.recommended], languageOptions: { globals: globals.serviceworker } },
 ])

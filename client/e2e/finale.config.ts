@@ -8,13 +8,15 @@ import { pezzi } from "../strumenti/pezzi.ts";
 const quiDi = (f: string) => fileURLToPath(new URL(f, import.meta.url));
 // Le stesse intestazioni di quella online: se bloccano qualcosa, si vede qui
 const { headers: [{ headers }] } = JSON.parse(readFileSync(quiDi("../../vercel.json"), "utf8"));
+const altro = `assets/[name]-${process.env.VERSIONE}[hash:7]`;
+const VERSIONE_B = process.env.VERSIONE ? { entryFileNames: `${altro}.js`, chunkFileNames: `${altro}.js`, assetFileNames: (a: { names: string[] }) => (/\.(m?js|css)$/.test(a.names[0]) ? `${altro}[extname]` : "assets/[name]-[hash][extname]") } : {};
 let stato = { modo: "su", viaggio: viaggioFinto(), arrivate: [] as object[], chieste: [] as string[], postino: "" };
 
 export default defineConfig({
   envDir: false,   // i file .env del computer non si leggono
   cacheDir: "node_modules/.vite-prove-finale",
-  // VERSIONE=b: la stessa app con un segno in più, per provare un aggiornamento coi nomi dei file che cambiano davvero
-  build: { outDir: quiDi(`../test-results/finale${process.env.VERSIONE ? "-" + process.env.VERSIONE : ""}`), emptyOutDir: true, rolldownOptions: { output: { banner: process.env.VERSIONE && `/*! ${process.env.VERSIONE} */` } } },
+  // VERSIONE=b: la stessa app, ma ogni pezzo di codice ha un altro nome, come dopo un rilascio. Foto e caratteri restano uguali
+  build: { outDir: quiDi(`../test-results/finale${process.env.VERSIONE ? "-" + process.env.VERSIONE : ""}`), emptyOutDir: true, rolldownOptions: { output: VERSIONE_B } },
   preview: { headers: Object.fromEntries(headers.map((h: { key: string; value: string }) => [h.key, h.value])) },
   plugins: [pezzi(), {
     name: "prova-finale",

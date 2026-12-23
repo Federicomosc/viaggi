@@ -143,6 +143,8 @@ async function prontoUI(){
 // Che cosa serve per riaprire l'app su questo viaggio, voce per voce. La mappa è un di più: se manca lo si dice, ma il resto è pronto lo stesso
 const VOCI={app:'L’app',profilo:'Il tuo profilo',elenco:'L’elenco dei viaggi',dettaglio:'Questo viaggio',mappa:'Mappa di riserva'};
 const STATIVOCE={disponibile:['CircleCheck','pronto',q=>'Disponibile'+(q?' · scaricato il '+q:'')],vecchia:['CircleAlert','rete',q=>'Aggiornamento non riuscito: resta la copia del '+q],manca:['CircleAlert','rete',()=>'Manca'],ignoto:['CircleAlert','rete',()=>'Controllo impossibile']};
+// L'app ha parole sue: la versione nuova può non essere arrivata intera, e allora si apre quella di prima
+const VOCEAPP={vecchia:'Aggiornamento incompleto. La versione precedente è ancora disponibile senza rete',manca:'Preparazione incompleta. Riprova con la rete prima di partire'};
 function disegnaDati(p){
  if(!$('#prontoDati'))return;
  const st=Object.keys(VOCI).filter(k=>k!=='mappa').map(k=>p[k].stato),{quante:n,scoperte}=K.statoDi(T);
@@ -151,7 +153,7 @@ function disegnaDati(p){
  const testo=st.includes('ignoto')?'Non riesco a controllare le copie su questo dispositivo':st.includes('manca')?'Non è pronto: senza rete questo viaggio non si apre':st.includes('vecchia')?'Aggiornamento non riuscito: senza rete vedi la copia di prima':'Viaggio'+titoli;
  const bene=st.every(x=>x==='disponibile')&&si===l.length&&!(n&&scoperte);
  $('#prontoDati').innerHTML=ico(bene?'CircleCheck':'CircleAlert',17)+' <b>'+testo+'.</b> '+(p.mappa.stato==='disponibile'?'Mappa di riserva scaricata.':'Mappa non scaricata.')+(n?' '+n+(n===1?' modifica solo ':' modifiche solo ')+(scoperte?'in questa pagina: non chiuderla.':'su questo dispositivo, da inviare.'):'')+' <small>Controllato alle '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+'</small>';
- $('#prontoVoci').innerHTML=Object.entries(VOCI).map(([k,nome])=>{const [i,colore,t]=STATIVOCE[p[k].stato];return `<div class="copia" data-voce="${k}" data-stato="${p[k].stato}"><div>${nome}<small class="copiaStato" data-stato="${k==='mappa'&&colore==='rete'?'':colore}">${ico(i,15)}<span>${t(quandoCopia(p[k].quando))}</span></small></div></div>`}).join('');
+ $('#prontoVoci').innerHTML=Object.entries(VOCI).map(([k,nome])=>{const [i,colore,t]=STATIVOCE[p[k].stato];return `<div class="copia" data-voce="${k}" data-stato="${p[k].stato}"><div>${nome}<small class="copiaStato" data-stato="${k==='mappa'&&colore==='rete'?'':colore}">${ico(i,15)}<span>${k==='app'&&VOCEAPP[p[k].stato]&&(p[k].stato!=='manca'||p[k].perche)?VOCEAPP[p[k].stato]+(p[k].perche==='spazio'?'. Spazio insufficiente':''):t(quandoCopia(p[k].quando))}</span></small></div></div>`}).join('');
  return bene
 }
 function contaTitoli(){
