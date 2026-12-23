@@ -92,7 +92,7 @@ const testi = (dove: string) => {
 };
 
 const FINESTRE: [string, string, string][] = [
-  ["home", "settings('viaggio')", "impostazioni"], ["home", "prontoUI()", "pronto senza rete"], ["home", "uscita(true)", "uscire ovunque"], ["plan", "activityForm(T.activities[0])", "attività"],
+  ["home", "settings('viaggio')", "impostazioni"], ["home", "prontoUI()", "pronto senza rete"], ["home", "uscita(true)", "uscire ovunque"], ["home", "datiUI()", "dove vanno i dati"], ["plan", "activityForm(T.activities[0])", "attività"],
   ["book", "bookingForm(T.books[0])", "prenotazione"], ["book", "fai({dataset:{do:'ticket:22'}})", "biglietto"], ["money", "moneyForm(T.money[0])", "spesa"], ["home", "fai({dataset:{do:'more'}})", "altro"],
 ];
 for (const [w, h, testo, come] of [

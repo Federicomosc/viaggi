@@ -106,6 +106,7 @@ async function chiediGemini(input: object[], forma: object): Promise<unknown> {
     body: JSON.stringify({
       model: MODELLO,
       input,
+      store: false,   // se no Google tiene mail e biglietti fino a 55 giorni, per riprendere un discorso che qui non c'è
       response_format: { type: "text", mime_type: "application/json", schema: forma },
       generation_config: { thinking_level: "low" },   // low: è solo da copiare dei campi
     }),

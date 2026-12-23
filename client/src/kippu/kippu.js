@@ -2808,7 +2808,7 @@ const profiloImpostazioni=()=>{
  const p=io();
  return `<div class="inline">${faccia(p.nome,p.foto,48)}<div><h3>${esc([p.nome,p.cognome].filter(Boolean).join(' '))}</h3><small>${esc(p.email)}</small></div>${ib('profilo','Pencil','Modifica il tuo nome','icon outline',17)}</div>
  <b class="sp-tit">Tema</b>${filters('theme',{light:'Chiaro',dark:'Scuro',auto:'Automatico'},state.theme)}
- ${`<div class="card">${row('notifiche',dot('Bell','lilac'),'Attiva le notifiche','Quando un compagno cambia qualcosa')}${row('esci',dot('DoorOpen','sand'),'Esci','Da questo dispositivo')}${row('esciovunque',dot('LockKeyhole','blue'),'Esci da tutti i dispositivi','Se hai perso il telefono')}${row('eliminaaccount',dot('Trash2','red'),'Elimina il mio account','Non si può tornare indietro')}</div>`}`
+ ${`<div class="card">${row('notifiche',dot('Bell','lilac'),'Attiva le notifiche','Quando un compagno cambia qualcosa')}${row('dati',dot('Info','green'),'Dove vanno i tuoi dati','Chi li vede e che cosa esce da Kippu')}${row('esci',dot('DoorOpen','sand'),'Esci','Da questo dispositivo')}${row('esciovunque',dot('LockKeyhole','blue'),'Esci da tutti i dispositivi','Se hai perso il telefono')}${row('eliminaaccount',dot('Trash2','red'),'Elimina il mio account','Non si può tornare indietro')}</div>`}`
 };
 const settings=scheda=>state.trips.length&&nav!=='trips'?tripForm(false,scheda):show('Impostazioni',profiloImpostazioni());
 function profilo(){
@@ -2902,6 +2902,7 @@ async function fai(el){
  case 'close':return chiudi();
  case 'theme':state.theme=id;render();for(const b of modal.querySelectorAll('[data-do^="theme:"]')){const si=b.dataset.do==='theme:'+id;b.classList.toggle('on',si);b.setAttribute('aria-pressed',si)}chiediServer(()=>K.profilo({tema:{light:'chiaro',dark:'scuro'}[id]||id}));return;
  case 'profilo':return profilo();
+ case 'dati':return datiUI();
  case 'notifiche':return notificheUI();
  case 'notifichesi':close();return chiediServer(async()=>toast(await K.notifiche(id==='tutto')));
  case 'notificheno':close();return chiediServer(async()=>{const r=await K.togliNotifiche();if(r.server||r.telefono)toast('Notifiche disattivate su questo dispositivo');else notificheUI()});

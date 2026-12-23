@@ -1,7 +1,7 @@
 // Quello che risponde Claude va ripulito prima di arrivare al modulo
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FOTOGRAMMI, pulisci, pulisciPosti, testoDi, tipoAmmesso, videoValido } from "./leggi";
+import { FOTOGRAMMI, leggiPrenotazioni, pulisci, pulisciPosti, testoDi, tipoAmmesso, videoValido } from "./leggi";
 
 const volo = {
   type: "volo", title: "ITA Airways AZ784", date: "2027-04-02", end_date: "2027-04-09", code: "XK7P2Q",
@@ -67,4 +67,17 @@ test("pulisciPosti toglie vuoti e doppioni, e regge risposte senza senso", () =>
   assert.deepEqual(pulisciPosti({ posti: [] }), []);
   assert.equal(pulisciPosti(null), null);
   assert.equal(pulisciPosti({ posti: Array.from({ length: 40 }, (_, i) => p("Posto " + i)) })!.length, 15);
+});
+
+test("a Gemini si chiede di non conservare la mail", async () => {
+  const vera = globalThis.fetch;
+  let corpo: { store?: boolean; input?: unknown } = {};
+  globalThis.fetch = (async (_u: unknown, o: { body: string }) => { corpo = JSON.parse(o.body); return new Response("{}"); }) as typeof fetch;
+  try {
+    await leggiPrenotazioni("text/plain", Buffer.from("Volo finto"), { start: "2027-07-01", end: "2027-07-20" });
+  } finally {
+    globalThis.fetch = vera;
+  }
+  assert.equal(corpo.store, false);
+  assert.match(JSON.stringify(corpo.input), /Volo finto/);
 });
