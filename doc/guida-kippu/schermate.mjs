@@ -47,6 +47,9 @@ const passi = {
     await vai(pg, T1 + "panoramica"); await foto(pg, "home", 2500);
     for (const [i, y] of [[2, 720], [3, 1440]]) { await pg.evaluate((y) => scrollTo(0, y), y); await foto(pg, "home-" + i, 1200); }
     for (const [n, az] of [["aggiungi", "add"], ["da-sistemare", "tasks"], ["invita", "invite"], ["altro", "more"], ["impostazioni", "settings"], ["mio-profilo", "settings:tu"], ["alternativa", "piani"], ["cerca", "search"], ["passaporto", "passport"], ["cambia-viaggio", "trips"], ["mail", "import"], ["video", "video"]]) { await tocca(pg, az); await foto(pg, n); await tocca(pg, "close"); }
+    await tocca(pg, "emergenze"); await foto(pg, "emergenze"); await tocca(pg, "close");
+    await pg.evaluate(() => { go("plan"); selectDay("2027-04-07"); }); await tocca(pg, "spostagiorno"); await foto(pg, "sposta-giorno"); await tocca(pg, "close");
+    await pg.evaluate(() => { const h = T.books.find((b) => b.type === "hotel"); h.locale = "大阪市中央区難波 1-1"; taxi(h); }); await foto(pg, "taxi"); await tocca(pg, "close"); await pg.evaluate(() => go("home"));
     await pg.evaluate(() => { KIPPU.creaPiani(T, { a: "Classico", b: "Con Nara" }); go("plan"); }); await foto(pg, "piani", 1500);
     await tocca(pg, "piani"); await foto(pg, "piani-scelta");
   },

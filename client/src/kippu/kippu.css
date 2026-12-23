@@ -991,7 +991,7 @@ dialog .tripinfo small{font-size:.8rem}
  .dispatch.ora .deck>header:before{inset:auto 9px 0 9px}
 }
 .scelta{width:100%;border-collapse:collapse;margin:14px 0}.scelta th,.scelta td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;vertical-align:top}.scelta thead th{font-size:.875rem;color:var(--muted)}
-.taxi{display:grid;gap:14px;padding:22px 18px;border-radius:16px;background:#fffcf6;color:#172131;text-align:center}.taxi p{color:inherit;font-size:1.25rem}.taxi b{font-size:clamp(1.7rem,8vw,2.4rem);line-height:1.35;letter-spacing:0;overflow-wrap:anywhere}.taxi small{color:#5e6572}
+.taxi{display:grid;gap:14px;padding:22px 18px;border-radius:16px;background:#fffcf6;color:#172131;text-align:center}.taxi p{color:inherit;font-size:1.25rem}.taxi b{font-size:clamp(1.7rem,8vw,2.4rem);line-height:1.35;letter-spacing:0;overflow-wrap:anywhere;text-wrap:balance}.taxi small{color:#5e6572}
 .numero{color:var(--ink)}.numero strong{font-size:1.1rem;min-width:3rem;white-space:nowrap}p>b[lang=ja]{font-size:1.3rem;color:var(--ink)}
 [lang=ja]{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;letter-spacing:0}
 /* Guida di una città */

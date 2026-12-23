@@ -32,6 +32,7 @@ import { ristorantiRouter } from "./routes/ristoranti";
 import { richiediLogin } from "./login";
 import { controllaViaggio } from "./viaggio";
 import { mandaPromemoria } from "./notifiche";
+import { esegui } from "./db";
 import { nienteDoppioni } from "./richieste";
 import { unisciModifiche } from "./unione";
 
@@ -55,6 +56,7 @@ app.get("/api/cron/promemoria", async (req, res) => {
     res.status(401).json({ error: "Solo per Vercel Cron" });
     return;
   }
+  await esegui("DELETE FROM richieste WHERE creata_il < now() - interval '90 days'");   // nessun telefono riprova dopo tre mesi
   res.json({ viaggi_avvisati: await mandaPromemoria(new Date().toISOString().slice(0, 10)) });
 });
 
