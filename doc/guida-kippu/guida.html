@@ -178,7 +178,7 @@
 <div class="fila"><figure><div class="telefono"><img src="schermate/altro.jpg" alt="Altro: tutto quello che non sta nella barra."></div><figcaption>Altro: tutto quello che non sta nella barra.</figcaption></figure><figure><div class="telefono"><img src="schermate/cerca.jpg" alt="La lente cerca in tappe, biglietti, programma, spese, valigia e documenti. Sul computer si apre anche con ⌘K o Ctrl+K."></div><figcaption>La lente cerca in tappe, biglietti, programma, spese, valigia e documenti. Sul computer si apre anche con ⌘K o Ctrl+K.</figcaption></figure><figure><div class="telefono"><img src="schermate/cambia-viaggio.jpg" alt="&quot;Viaggi&quot;: cambi viaggio, crei un'alternativa o un viaggio nuovo."></div><figcaption>"Viaggi": cambi viaggio, crei un'alternativa o un viaggio nuovo.</figcaption></figure></div>
 <h3>Quando qualcosa va storto</h3>
 <div class="fila"><figure><div class="telefono"><img src="schermate/emergenze.jpg" alt="Emergenze: i numeri si chiamano con un tocco."></div><figcaption>Emergenze: i numeri si chiamano con un tocco.</figcaption></figure><figure><div class="telefono"><img src="schermate/sposta-giorno.jpg" alt="Sposta o scambia la giornata."></div><figcaption>Sposta o scambia la giornata.</figcaption></figure><figure><div class="telefono"><img src="schermate/taxi.jpg" alt="L'indirizzo dell'hotel per il tassista."></div><figcaption>L'indirizzo dell'hotel per il tassista.</figcaption></figure></div>
-<p>Nei viaggi in Giappone, in Altro c'è <b>Emergenze</b>: ambulanza, polizia, assistenza turisti, ambasciata, dove dormi stanotte e due frasi da mostrare. Funziona anche senza rete.</p>
+<p>Nei viaggi in Giappone, in Altro (sul computer, nel menu a sinistra) c'è <b>Emergenze</b>: ambulanza, polizia, assistenza turisti, ambasciata, dove dormi stanotte e due frasi da mostrare. Funziona anche senza rete.</p>
 
 <h2 id="c6"><span class="n">6</span>Home del viaggio</h2>
 <div class="fila"><figure><div class="telefono"><img src="schermate/home.jpg" alt="La copertina e la prossima prenotazione."></div><figcaption>La copertina e la prossima prenotazione.</figcaption></figure><figure><div class="telefono"><img src="schermate/home-2.jpg" alt="Guide delle città, consigli e altre città."></div><figcaption>Guide delle città, consigli e altre città.</figcaption></figure><figure><div class="telefono"><img src="schermate/home-3.jpg" alt="Passaporto, scorciatoie e Da sistemare."></div><figcaption>Passaporto, scorciatoie e Da sistemare.</figcaption></figure></div>
@@ -515,9 +515,10 @@
 <tr><td><code>npm run test:browser</code></td><td>client</td><td>usa l'app in un browser vero, con dati finti</td></tr>
 <tr><td><code>npm run test:db</code></td><td>server</td><td>prova le regole del database su uno vuoto in memoria, che poi sparisce: quello vero non si tocca</td></tr>
 <tr><td><code>npm run dev:prova</code></td><td>server</td><td>accende il server su un database di prova sul Mac, con un viaggio inventato</td></tr>
-<tr><td><code>npm run copia</code></td><td>server</td><td>salva tutto il database in <code>server/copie/</code> (contiene dati veri: resta sul Mac)</td></tr>
+<tr><td><code>npm run copia:sito</code></td><td>server</td><td>salva tutto il database del sito in <code>server/copie/</code> (contiene dati veri: resta sul Mac)</td></tr>
 <tr><td><code>npm run ripristina -- file</code></td><td>server</td><td>rimette una copia in un database vuoto</td></tr>
-<tr><td><code>npm run aggiungi-tabelle</code></td><td>server</td><td>aggiunge le tabelle nuove al database del file <code>.env</code></td></tr>
+<tr><td><code>npm run aggiungi-tabelle</code></td><td>server</td><td>aggiunge le tabelle nuove al database di prova del Mac</td></tr>
+<tr><td><code>npm run aggiungi-tabelle:sito</code></td><td>server</td><td>lo stesso sul database del sito: va fatto prima del push</td></tr>
 <tr><td><code>node schermate.mjs</code></td><td>doc/guida-kippu</td><td>rifà le schermate di questa guida</td></tr>
 </table>
 
@@ -571,7 +572,7 @@
 <tr><td>letture</td><td>quante letture con Gemini, per persona e giorno</td></tr>
 <tr><td>richieste</td><td>i codici delle righe già arrivate, contro i doppioni</td></tr>
 </table>
-<div class="riquadro"><div class="titolo">Quando si aggiunge una tabella</div>Tabelle e colonne nuove si scrivono in <code>schema.sql</code> e in <code>aggiungi-tabelle.ts</code>. Prima si fa <code>npm run copia</code>, poi <code>npm run aggiungi-tabelle</code> sul database vero, e solo dopo si pubblica: con la colonna <code>locale</code> dei biglietti mancante, il sito nuovo non riuscirebbe a salvarli.</div>
+<div class="riquadro"><div class="titolo">Quando si aggiunge una tabella</div>Tabelle e colonne nuove si scrivono in <code>schema.sql</code> e in <code>aggiungi-tabelle.ts</code>. I database sono due: quello di prova, usato sul Mac, e quello del sito. Prima si fa <code>npm run copia:sito</code>, poi <code>npm run aggiungi-tabelle:sito</code> (e <code>npm run aggiungi-tabelle</code> per quello di prova), e solo dopo si pubblica: con la colonna <code>locale</code> dei biglietti mancante, il sito nuovo non riuscirebbe a salvarli.</div>
 
 <h2 id="c26"><span class="n">26</span>La logica, passo per passo</h2>
 <h3>Quando salvi qualcosa</h3>

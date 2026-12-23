@@ -1,5 +1,6 @@
 // Copia di sicurezza del database, tutte le tabelle, in un file sul Mac.
-//   npm run copia                       → scrive server/copie/<data>.gz (legge soltanto)
+//   npm run copia:sito                  → il database del sito, in server/copie/<data>.gz (legge soltanto)
+//   npm run copia                       → lo stesso per quello di prova del Mac (DATABASE_URL)
 //   npm run ripristina -- <file.gz>     → la rimette in un database VUOTO; se ci sono già viaggi si ferma
 // Nel file ci sono dati e documenti veri: la cartella copie/ non va su GitHub.
 // Una riga per riga del database, scritta da Postgres stesso, così date, soldi e file tornano identici.
@@ -16,6 +17,8 @@ export async function copia(db: Client): Promise<string> {
   await db.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");   // tutte le tabelle allo stesso istante, senza poter scrivere
   try {
     for (const t of TABELLE) {
+      // la copia si fa prima di aggiungi-tabelle: le tabelle nuove possono non esserci ancora
+      if (!(await db.query("SELECT to_regclass($1) AS c", [t])).rows[0].c) continue;
       const { rows } = await db.query(`SELECT to_jsonb(t)::text AS riga FROM "${t}" t`);
       for (const r of rows) righe.push(`${t} ${r.riga}`);
     }

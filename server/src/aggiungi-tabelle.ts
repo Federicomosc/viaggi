@@ -1,5 +1,5 @@
 // Aggiunge le tabelle nuove (spese, allegati, notifiche, luoghi, idee, letture) e le colonne nuove
-// a un database che c'è già: `npm run aggiungi-tabelle`.
+// a un database che c'è già: `npm run aggiungi-tabelle` per quello di prova del Mac, `npm run aggiungi-tabelle:sito` per quello del sito.
 // Prende da schema.sql solo quelle. Si può lanciare più volte (IF NOT EXISTS).
 import { readFileSync } from "node:fs";
 import { esegui } from "./db";

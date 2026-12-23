@@ -20,6 +20,9 @@ test("copia, svuota, ripristina: torna tutto uguale", async () => {
     assert.equal(await copia(db), prima);
     const { rows: [n] } = await db.query(`INSERT INTO trips (name, start, "end", creato_da, invito) VALUES ('Dopo', '2027-07-15', '2027-07-30', 'copia-a', 'copia-2') RETURNING id`);
     assert.ok(n.id > t.id);
+    // Il database del sito, prima di aggiungi-tabelle: una tabella nuova manca, la copia si fa lo stesso
+    await db.query("ALTER TABLE richieste RENAME TO richieste_via");
+    try { assert.match(await copia(db), /^trips /m); } finally { await db.query("ALTER TABLE richieste_via RENAME TO richieste"); }
     await db.query("DELETE FROM trips WHERE creato_da = 'copia-a'");
     await db.query("DELETE FROM utenti WHERE uid = 'copia-a'");
   } finally {
