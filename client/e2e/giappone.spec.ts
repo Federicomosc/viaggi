@@ -62,7 +62,7 @@ test("i numeri d'emergenza si chiamano con un tocco", async ({ page }) => {
 
 test("nel PDF i codici ci sono solo se li chiedi", async ({ page }) => {
   await apri(page);
-  const [senza, con] = await page.evaluate(() => (0, eval)("[documento(), documento(new Map(), true)]") as string[]);
+  const [senza, con] = await page.evaluate(() => (0, eval)("KIPPU.atlante().then(() => [documento(), documento(new Map(), true)])") as Promise<string[]>);
   expect(senza).not.toContain("PROVA1");
   expect(con).toContain("PROVA1");
 });

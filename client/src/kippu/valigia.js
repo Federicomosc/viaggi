@@ -180,7 +180,6 @@ const metti=(nome,d,uno)=>{
 
 // ---- Il meteo delle tappe: le previsioni vere se mancano due settimane, se no gli stessi giorni dell'ultimo anno disponibile
 async function arricchisci(){
- if(OFF)return;
  const tappe=T.stops.map(s=>[s,stopXY(s)]).filter(([,p])=>validXY(p)).slice(0,20),chiave=JSON.stringify([T.id,T.start,T.end,tappe.map(([s,p])=>[s.start,s.end,p])]),io=T.id;
  const viaggi=state.trips.filter(t=>t.id!==T.id&&t.end<oggiQui()).sort((a,b)=>b.end.localeCompare(a.end)).slice(0,3);
  const aggiorna=()=>{if(nav==='bag'&&T.id===io)ridisegnaValigia()};

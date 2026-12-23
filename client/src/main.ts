@@ -16,6 +16,7 @@ import { creaPiani, fotografa, mostraPiano, separa, tieniPiano, type Nomi, type 
 import { accesso, invito, testo } from "./accesso";
 import icons from "./kippu/icons.js?url";
 import atlas from "./kippu/atlas.js?url";
+import citta from "./kippu/citta.js?url";
 import valigia from "./kippu/valigia.js?url";
 import guida from "./kippu/guida.js?url";
 import kippu from "./kippu/kippu.js?url";
@@ -149,7 +150,7 @@ async function manda(T: Viaggio, file: File, dove: Record<string, string>) {
 
 const K: any = {
   stato,
-  risorse: { icons, atlas, valigia, guida, kippu, css: document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href },
+  risorse: { icons, citta, atlas, valigia, guida, kippu, css: document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href },
   salva(T: Viaggio) {
     separa(T);
     void spedisci(T.id);
@@ -203,7 +204,8 @@ const K: any = {
     }
   },
   valigia: (id: string) => chiedi<any[]>(`/api/trips/${id}/checklist`),   // quella di un altro viaggio, per i consigli
-  mappa,
+  mappa: async () => (await Promise.all([mappa(), K.atlante()]))[0],
+  atlante: () => (contorni ??= carica(atlas).catch((e) => { contorni = undefined; throw e; })),
   aeroporti: () => fetch(aeroporti).then((r) => r.json()),
   // Gli impegni li prepara kippu.js; l'id del server serve perché riaprendo il file il calendario aggiorni, senza doppioni
   async calendario(T: Viaggio, nome: string, impegni: (Impegno & { tabella: string; id: string })[]) {
@@ -261,6 +263,9 @@ const K: any = {
 };
 
 // ---- Avvio
+let contorni: Promise<void> | undefined;
+// I pezzi dell'interfaccia si scaricano mentre si controlla chi sei, non dopo
+for (const href of [icons, citta, valigia, guida, kippu]) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href }));
 const carica = (src: string) => new Promise<void>((ok, no) => {
   const s = document.createElement("script");
   s.src = src;
@@ -289,22 +294,23 @@ async function avvia() {
   // Se esci (o cambi account) da un'altra scheda, questa non deve restare con i tuoi viaggi
   if (!utenteLocale) onAuthStateChanged(auth, (u) => { if (u?.uid !== mio) location.reload(); });
 
-  profilo = await chiedi("/api/me");
+  const codice = location.pathname.match(/^\/invito\/([^/]+)/)?.[1];
+  const [io, elenco] = await Promise.all([chiedi<any>("/api/me"), codice ? null : chiedi<any[]>("/api/trips")]);
+  profilo = io;
   stato.theme = ({ chiaro: "light", scuro: "dark" } as Record<string, string>)[profilo.tema] ?? "auto";
   K.io = { nome: profilo.nome, cognome: profilo.cognome, email: profilo.email, foto: utente.photoURL ?? null };
 
-  const codice = location.pathname.match(/^\/invito\/([^/]+)/)?.[1];
   const daInvito = codice ? await invito(decodeURIComponent(codice)) : null;
   if (codice) history.replaceState(null, "", daInvito ? `/trips/${daInvito}/panoramica` : "/");
 
-  stato.trips = (await chiedi<any[]>("/api/trips")).map(inElenco);
+  stato.trips = (elenco ?? (await chiedi<any[]>("/api/trips"))).map(inElenco);
   const primo = primoDaAprire(daInvito);
-  await Promise.all([primo && K.apri(primo.id).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(atlas), carica(valigia), carica(guida)]);
+  await Promise.all([primo && K.apri(primo.id).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(citta), carica(valigia), carica(guida)]);
   if (primo) K.scelto(primo.id);
   (window as any).KIPPU = K;
   await carica(kippu);
   // La libreria della mappa si scarica con calma: così la mappa si apre subito, e anche senza rete
-  setTimeout(scaricaMappa, 3000);
+  setTimeout(() => { scaricaMappa(); K.atlante().catch(() => {}); }, 3000);
 
   Promise.all(stato.trips.map(conFoto)).then(() => { if (stato.trips.some((t) => !t.caricato && t.picture) && !K.occupato()) K.aggiorna(); });
   setInterval(controlla, CONTROLLA_OGNI);
@@ -326,6 +332,7 @@ async function archivia() {
   if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
   await navigator.serviceWorker.register("/sw.js");
   await navigator.serviceWorker.ready;
+  await K.atlante().catch(() => {});   // serve alla mappa e al PDF anche senza rete
   const cassetto = await caches.open("kippu-app");
   const pezzi = performance.getEntriesByType("resource").map((r) => r.name).filter((u) => u.startsWith(location.origin + "/assets/"));
   for (const u of new Set(pezzi)) if (!(await cassetto.match(u, { ignoreVary: true }))) await cassetto.add(u).catch(() => {});

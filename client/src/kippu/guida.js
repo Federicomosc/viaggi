@@ -59,7 +59,7 @@ document.addEventListener('input',e=>{
   el.nextElementSibling.onclick=()=>{el.value=p.name;el.dispatchEvent(new Event('input',{bubbles:true}));el.parentElement.querySelector('.intendevi')?.remove();el.focus()}
  };
  proponi(nomiSimili(v));
- if(!OFF)guAttesa=setTimeout(()=>correggi(v).then(proponi).catch(()=>{}),500)
+ guAttesa=setTimeout(()=>correggi(v).then(proponi).catch(()=>{}),500)
 });
 
 // ---- Leggere una pagina della guida
@@ -126,7 +126,7 @@ function postoFoto(a){
 }
 const guCerco=new Set();
 async function cercaFoto(posti){
- const manca=OFF?[]:posti.filter((p,i)=>guRicordo(p.k)===undefined&&!guCerco.has(p.k)&&posti.findIndex(x=>x.k===p.k)===i),trovate=new Map();let tutto=true;
+ const manca=posti.filter((p,i)=>guRicordo(p.k)===undefined&&!guCerco.has(p.k)&&posti.findIndex(x=>x.k===p.k)===i),trovate=new Map();let tutto=true;
  if(!manca.length)return;
  for(const p of manca)guCerco.add(p.k);
  const qui=(p,c,km)=>!!c&&distance(p.xy,[c.lat,c.lon])<km,resta=()=>manca.filter(p=>!trovate.has(p.k));
@@ -150,7 +150,7 @@ async function cercaFoto(posti){
 // ---- Le idee sulla Panoramica, finché il viaggio non è finito: le città della meta, e cosa fare in ognuna
 let guMeta={chiave:''},guPosti={chiave:''},guScheda='fare',guTappa='';
 const GUSCHEDE={fare:['Cosa fare','Landmark','Nel programma'],mangiare:['Dove mangiare','Utensils','Nel programma'],dormire:['Dove dormire','BedDouble','Da prenotare']};
-const ideeServono=()=>!OFF&&T.end>=oggiQui();
+const ideeServono=()=>T.end>=oggiQui();
 const guCitta=()=>(guMeta.voci||[]).filter(v=>v.tipo==='citta');
 // Dove cercare le attività: nelle tappe o, se non ce ne sono ancora, nelle città consigliate
 const guTappe=()=>T.stops.length?T.stops:guCitta().length?guCitta().slice(0,8).map((v,i)=>({id:'g'+i,city:v.nome,titolo:v.titolo||v.nome,xy:v.xy})):guMeta.meta?[{id:'g0',city:senzaPaese(guMeta.meta),titolo:guMeta.meta}]:[];
@@ -266,12 +266,12 @@ function azioneIdee(act,id){
 }
 
 // ---- "Lo legge Kippu": la mail si incolla direttamente sulla Panoramica
-const leggeUI=grande=>OFF?'':`<section class="legge ${grande?'grande':''}"><div class="lg-testo"><b>${ico('Sparkles',19)}${grande?'Hai già prenotato qualcosa?':'Aggiungi senza scrivere'}</b><p>${grande?'Incolla la mail di conferma di un volo, un treno o un hotel: Kippu legge date, orari e codice e ti prepara il biglietto.':'Incolla una mail di conferma e Kippu ti prepara il biglietto.'}</p></div>
+const leggeUI=grande=>`<section class="legge ${grande?'grande':''}"><div class="lg-testo"><b>${ico('Sparkles',19)}${grande?'Hai già prenotato qualcosa?':'Aggiungi senza scrivere'}</b><p>${grande?'Incolla la mail di conferma di un volo, un treno o un hotel: Kippu legge date, orari e codice e ti prepara il biglietto.':'Incolla una mail di conferma e Kippu ti prepara il biglietto.'}</p></div>
  <div class="lg-campo"><textarea id="incolla" rows="1" aria-label="Testo della mail di conferma" placeholder="Incolla qui la mail…"></textarea>${btn('leggimail','Leggi','','btn redbtn')}</div>
  <div class="lg-altri">${btn('import','PDF o foto del biglietto','ScanText','textbtn')}${btn('video','Posti da un video','Video','textbtn')}<small>Lo legge Gemini (Google), controlli tu prima di salvare.</small></div></section>`;
 // Incollare fuori da un campo, ovunque nell'app: se sembra una mail o è un file, apre la lettura
 document.addEventListener('paste',e=>{
- if(OFF||modal.open||nav==='trips'||e.target.closest?.('input,textarea,[contenteditable]'))return;
+ if(modal.open||nav==='trips'||e.target.closest?.('input,textarea,[contenteditable]'))return;
  const f=[...(e.clipboardData?.files||[])].find(f=>/^image\/|pdf$/.test(f.type)),t=e.clipboardData?.getData('text')||'';
  if(f||t.trim().length>80){e.preventDefault();importBox(t,f)}
 });

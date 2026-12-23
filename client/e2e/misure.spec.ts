@@ -9,7 +9,7 @@ const misura = () => {
   const num = (c: string) => (c.match(/[\d.]+/g) ?? []).map((v, i) => Number(v) * (c.startsWith("color(srgb") && i < 3 ? 255 : 1));
   const lum = ([r, g, b]: number[]) => { const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const radice = document.querySelector("dialog[open]") ?? document.body;
-  const chi = (e: Element) => `${e.tagName.toLowerCase()}.${String((e as HTMLElement).className?.baseVal ?? e.className).trim().replace(/\s+/g, ".")} «${(e.textContent || e.getAttribute("aria-label") || e.getAttribute("name") || "").trim().slice(0, 28)}»`;
+  const chi = (e: Element) => `${e.tagName.toLowerCase()}.${(e.getAttribute("class") ?? "").trim().replace(/\s+/g, ".")} «${(e.textContent || e.getAttribute("aria-label") || e.getAttribute("name") || "").trim().slice(0, 28)}»`;
   const vede = (e: Element) => (e as HTMLElement).checkVisibility({ opacityProperty: true, visibilityProperty: true } as object);
   const pallidi = new Set<string>(), piccoli = new Set<string>();
   for (const e of radice.querySelectorAll("*")) {
