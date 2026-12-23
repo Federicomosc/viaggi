@@ -266,7 +266,7 @@ const menuViaggi=()=>{
  return `<nav class="nt" aria-label="I tuoi viaggi">${gruppo('In programma',per.filter(t=>t.end>=oggi))}${gruppo('Già fatti',per.filter(t=>t.end<oggi).reverse())}</nav>`
 };
 function render(){
- disegnando(disegna)
+ disegnando(disegna);void guardaMancanti()
 }
 function disegna(){
  const oldtab=shownScreen&&shownScreen.nav!==nav?$('.tabs .navitem.active')?.getBoundingClientRect?.():null;
@@ -2831,8 +2831,21 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='edit')return;e.pr
 function dopoAddio(){
  T=state.trips[0]||initTrip('Kippu',oggiQui(),oggiQui());state.selected=T.id;day=T.start;go('trips')
 }
+// Senza rete si sa già quali file non si apriranno: una scheda vuota che si apre e si chiude non serve a nessuno.
+// Si guarda una volta per volta che la rete manca, non a ogni disegno: rileggere le copie costa
+const mancanti=new Set();let guardati='';
+async function guardaMancanti(){
+ if(!K.offline?.()){guardati='';return mancanti.clear()}
+ const file=[...sortedBooks().flatMap(b=>b.files||[]),...T.docs],ora=T.id+':'+file.map(f=>f.id);if(ora===guardati)return;
+ guardati=ora;mancanti.clear();
+ for(const f of file){const {stato}=await K.copia(f);if(guardati!==ora)return;if(stato==='manca'&&!f.data)mancanti.add(f.id)}
+}
 // Il file si apre in una scheda tutta sua, col lettore del telefono o del computer: da lì si salva o si stampa
 async function apriFile(f){
+ if(mancanti.has(f.id)){
+  const s=await K.salvaCopia(f,T);if(s!=='rete')mancanti.delete(f.id);
+  return toast(s==='rete'?'Questo file non è su questo dispositivo: per aprirlo serve la rete.':s==='tolto'?'Questo file non c’è più, o è stato sostituito.':'La rete è tornata: toccalo di nuovo per aprirlo.')
+ }
  const scheda=attesa('Apro il file…');
  if(!scheda)return toast(BLOCCATA);
  try{scheda.location=URL.createObjectURL(await leggiFile(f))}catch(x){scheda.close();toast(x.message||'Non sono riuscito ad aprirlo. Riprova.')}
@@ -3104,7 +3117,7 @@ modal.addEventListener('input',segnaToccato);modal.addEventListener('change',seg
  K.occupato=()=>modal.open||!!gesture||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
  K.aggiorna=t=>{if(t&&t.id===T.id){T=t;riprendiAnnulli()}if(nav!=='trips')day=boundDay(day);render()};
  K.toast=toast;
- K.daDecidere=daDecidere;K.moduloModificato=toccato;
+ K.daDecidere=daDecidere;K.guardaMancanti=guardaMancanti;K.moduloModificato=toccato;
  modal.addEventListener('close',()=>{if(modal.open)return;if(modal.contains(statusBox))posaMessaggio();K.libero()});
  window.matchMedia?.('(prefers-color-scheme: dark)')?.addEventListener?.('change',()=>{document.documentElement.dataset.theme=temaVero()});
  const {id,pagina}=daIndirizzo();

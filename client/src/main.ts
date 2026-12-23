@@ -202,6 +202,7 @@ function statoDi(id: string) {
 }
 // La striscia in alto c'è solo se c'è qualcosa da sapere: una copia, modifiche ferme, una scelta da fare
 function striscia() {
+  void K.guardaMancanti?.();
   const el = document.querySelector<HTMLElement>("#offline");
   if (!el) return;
   const tutti = [...sincri], conta = (f: (s: Sincro) => number) => tutti.reduce((n, [, s]) => n + f(s), 0);

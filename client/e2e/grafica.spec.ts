@@ -238,3 +238,16 @@ test("solo tastiera: si attraversa ogni pagina, il contorno si vede sempre e non
   expect(visti).toBeGreaterThan(60);
   expect([...new Set(guai)]).toEqual([]);
 });
+
+// Era fuori posto dappertutto, non solo in Safari: appoggiata al nome, a metà riga
+for (const w of [390, 1440]) test(`togliere un compagno: la × sta al bordo destro della riga (${w} px)`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: 844 });
+  const f = await serverFinto(page);
+  f.viaggio.members.push({ id: 2, uid: "bea", name: "Bea", creatore: false });
+  await page.goto("/trips/7/panoramica");
+  await page.locator(".stage").waitFor();
+  await js(page, "settings('viaggio')");
+  const x = page.locator('[data-do="togli:2"]');
+  await x.scrollIntoViewIfNeeded();
+  expect(await x.evaluate((e) => { const riga = e.parentElement!; return Math.round(riga.getBoundingClientRect().right - parseFloat(getComputedStyle(riga).paddingRight) - e.getBoundingClientRect().right); })).toBe(0);
+});

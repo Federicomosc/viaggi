@@ -179,11 +179,14 @@ test("riavvio a freddo senza rete: due titoli si aprono davvero, il terzo dice c
     await page.locator(`.deck [data-do="titoli:${d.treno}"]`).click();   // dalla Home, due tocchi: quale titolo, e si apre
     const righe = page.locator('dialog [data-do^="getfile:"]');
     await expect(righe).toHaveText([/titolo-1.*Disponibile senza rete/s, /titolo-2.*Disponibile senza rete/s, /titolo-3.*serve la rete/s]);   // si sa prima di toccare
+    let schede = 0;
+    c.on("page", () => schede++);
     await righe.nth(2).click();
     const detto = page.locator("#status");
     await expect(detto).toContainText(/rete/i);
     // Si vede davvero: niente sopra, neanche la finestra aperta. Il messaggio lascia passare il tocco, quindi per chiedere «chi c'è qui» glielo si fa prendere
-    expect(await detto.evaluate((e) => { const r = e.getBoundingClientRect(); e.style.pointerEvents = "auto"; const sopra = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); e.style.pointerEvents = ""; return !!e.closest("dialog[open]") && sopra === e && r.top >= 0 && r.bottom <= innerHeight; })).toBe(true);
+    await expect.poll(() => detto.evaluate((e) => { const r = e.getBoundingClientRect(); e.style.pointerEvents = "auto"; const sopra = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); e.style.pointerEvents = ""; return !!e.closest("dialog[open]") && sopra === e && r.top >= 0 && r.bottom <= innerHeight; }), { timeout: 2500 }).toBe(true);
+    expect(schede).toBe(0);   // si sapeva già: niente scheda vuota che si apre e si chiude
     const [scheda] = await Promise.all([page.waitForEvent("popup"), page.locator(`dialog [data-do="getfile:${d.treno}:${d.file[0]}"]`).click()]);
     await expect.poll(() => scheda.url()).toMatch(/^blob:/);
     expect(await byte(page, d.file[0])).toBe("%PDF-1.4 titolo 1");
