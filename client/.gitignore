@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Quello che lasciano le prove nel browser
+test-results
+playwright-report

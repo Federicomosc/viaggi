@@ -5,3 +5,8 @@ dist
 .env
 firebase-chiave.json
 .superpowers/
+
+# Dati veri dei viaggi: il progetto su GitHub è pubblico, questi restano solo sul Mac
+doc/prenotazioni.md
+server/copia-*.json
+server/*.mjs

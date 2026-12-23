@@ -3,13 +3,17 @@
 //  L'interfaccia cambia il viaggio T e chiama salva(). Qui si confronta T con l'ultima versione
 //  che il server conosce e si mandano solo le righe diverse, una alla volta e in ordine:
 //  così due persone possono cambiare cose diverse dello stesso viaggio senza cancellarsi a vicenda.
-//  Senza rete le modifiche restano in attesa e ripartono da sole.
+//  Senza rete le modifiche restano in attesa e ripartono da sole, anche dopo aver chiuso l'app (sospesi.ts).
 //  I test stanno in sincro.test.ts.
 // =============================================================
 import { righe, type Riga, type Viaggio } from "./dati.ts";
 import { ErroreServer } from "./errore.ts";
 
-export type Chiedi = (url: string, metodo?: string, corpo?: object | Blob) => Promise<unknown>;
+export type Chiedi = (url: string, metodo?: string, corpo?: object | Blob, codice?: string) => Promise<unknown>;
+// Tutto quello che serve per riprendere da dove si era rimasti
+export type Ripresa = { T: Viaggio; noto: [string, string][]; ids: [string, string][] };
+// Non è un no: la rete manca, il pass è scaduto o il server è occupato. Si riprova
+const PER_ORA = [0, 401, 429, 502, 503, 504];
 const RIPROVA_TRA = 15_000;
 const chiave = (r: { tabella: string; id: string }) => `${r.tabella}:${r.id}`;
 
@@ -21,16 +25,20 @@ export class Sincro {
   private noto = new Map<string, string>();         // le righe come le conosce il server
   private ids = new Map<string, string>();          // id provvisorio → id del server
   private trattenute = new Map<string, number>();   // eliminazioni da mandare solo dopo quest'ora ("Annulla")
+  private rifiuti: string[] = [];                   // i no del server: gli altri cambiamenti partono lo stesso
   private corsa: Promise<void> | null = null;
   private ancora = false;
   private sveglia?: ReturnType<typeof setTimeout>;
 
-  constructor(T: Viaggio, chiedi: Chiedi, rifiutata: (m: string) => void, inAttesa: () => void) {
+  constructor(T: Viaggio, chiedi: Chiedi, rifiutata: (m: string) => void, inAttesa: () => void, ripresa?: Ripresa) {
     this.T = T;
     this.chiedi = chiedi;
     this.rifiutata = rifiutata;
     this.inAttesa = inAttesa;
-    this.registra();
+    if (ripresa) {
+      this.noto = new Map(ripresa.noto);
+      this.ids = new Map(ripresa.ids);
+    } else this.registra();
   }
 
   idServer = (tabella: string, id: string) => this.ids.get(`${tabella}:${id}`) ?? id;
@@ -54,6 +62,11 @@ export class Sincro {
   get inSospeso() {
     const { cambiate, tolte } = this.daMandare();
     return !!this.corsa || cambiate.length + tolte.length > 0;
+  }
+
+  // Una copia, non T: mentre la si scrive sul telefono T può cambiare ancora
+  ripresa(): Ripresa {
+    return structuredClone({ T: this.T, noto: [...this.noto], ids: [...this.ids] });
   }
 
   trattieni(k: string, millisecondi: number) {
@@ -82,20 +95,29 @@ export class Sincro {
       this.ancora = false;
       const { cambiate, tolte } = this.daMandare();
       try {
-        // I segni per ultimi, riletti: parlano anche di righe nuove, che solo adesso hanno l'id del server
-        for (const [k, r] of cambiate) if (r.tabella !== "segni") await this.manda(k, r);
-        for (const [k, r] of this.daMandare().cambiate) if (r.tabella === "segni") await this.manda(k, r);
-        for (const k of tolte) await this.togli(k);
-      } catch (e) {
-        const errore = e as ErroreServer;
-        if (errore.stato !== 0) return this.rifiutata(errore.message);
-        // shortcut: se la rete cade proprio mentre il server risponde, riprovando una riga nuova può nascere doppia;
-        // per evitarlo servirebbe un codice unico per ogni richiesta, controllato dal server
+        // Se l'app si chiude a metà, il server non deve restare con le cose di un piano sparse negli altri. Quindi:
+        // le date del viaggio, i nomi dei piani, ogni riga nuova col suo piano, gli altri segni, e solo dopo le modifiche
+        const nomi = (k: string) => /^segni:piano\/.$/.test(k), nuova = (k: string, r: Riga) => !this.noto.has(k) && ["stops", "bookings", "activities"].includes(r.tabella);
+        const mandaSegni = async (quali: (k: string) => boolean) => {
+          for (const [k, r] of this.daMandare().cambiate) if (r.tabella === "segni" && quali(k)) await this.manda(k, r);
+        };
+        for (const [k, r] of cambiate) if (r.tabella === "trips" || nomi(k)) await this.manda(k, r);
+        for (const [k, r] of cambiate) if (nuova(k, r)) {
+          const creata = await this.manda(k, r);
+          const piano = `segni:piano/${r.tabella}${this.idServer(r.tabella, r.id)}`;
+          if (!creata) for (const [q, s] of this.daMandare().cambiate) if (q === piano) this.noto.set(q, JSON.stringify(s.corpo));   // la riga non è nata: il suo piano non serve
+          await mandaSegni((q) => q === piano);
+        }
+        await mandaSegni(() => true);
+        for (const [k, r] of cambiate) if (this.noto.get(k) !== JSON.stringify(r.corpo) && r.tabella !== "segni") await this.manda(k, r);
+        for (const k of tolte.sort((a, b) => Number(a.startsWith("segni:")) - Number(b.startsWith("segni:")))) await this.togli(k);
+      } catch {
         this.inAttesa();
         this.riprovaTra(RIPROVA_TRA);
         return;
       }
     } while (this.ancora);
+    if (this.rifiuti.length) return this.rifiutata(this.rifiuti.splice(0)[0]);
     const ora = this.adesso();   // chi è tornato con "Annulla" non aspetta più niente
     for (const k of this.trattenute.keys()) if (ora.has(k)) this.trattenute.delete(k);
     const attese = [...this.trattenute.values()];
@@ -107,7 +129,25 @@ export class Sincro {
     this.sveglia = setTimeout(() => this.salva(), ms);
   }
 
+  // Un no del server riguarda una riga sola: la si lascia perdere e si va avanti con le altre
+  private async prova(fai: () => Promise<void>) {
+    try {
+      await fai();
+      return true;
+    } catch (e) {
+      if (PER_ORA.includes((e as ErroreServer).stato ?? 0)) throw e;
+      this.rifiuti.push((e as ErroreServer).message);
+      return false;
+    }
+  }
+
   private async manda(k: string, r: Riga) {
+    const andata = await this.prova(() => this.spedisci(k, r));
+    if (!andata) this.noto.set(k, JSON.stringify(r.corpo));
+    return andata;
+  }
+
+  private async spedisci(k: string, r: Riga) {
     const viaggio = `/api/trips/${this.T.id}`, corpo = JSON.stringify(r.corpo);
     if (r.tabella === "trips") await this.chiedi(viaggio, "PUT", r.corpo);
     else if (r.tabella === "segni") await this.chiedi(`${viaggio}/segni`, "PUT", r.corpo);
@@ -115,13 +155,17 @@ export class Sincro {
     else if (r.tabella === "allegati") await this.chiedi(`/api/allegati/${r.id}`, "PATCH", r.corpo.biglietto ? { biglietto: Number(this.idServer("bookings", r.corpo.biglietto)) } : r.corpo);   // i file nuovi li manda main.ts
     else if (this.noto.has(k)) await this.chiedi(`/api/${r.tabella}/${this.idServer(r.tabella, r.id)}`, "PUT", r.corpo);
     else {
-      const nuova = (await this.chiedi(`${viaggio}/${r.tabella}`, "POST", r.corpo)) as { id: number };
+      const nuova = (await this.chiedi(`${viaggio}/${r.tabella}`, "POST", r.corpo, `${r.tabella}:${r.id}`)) as { id: number };
       this.ids.set(k, String(nuova.id));
     }
     this.noto.set(k, corpo);
   }
 
   private async togli(k: string) {
+    if (!(await this.prova(() => this.elimina(k)))) this.noto.delete(k);
+  }
+
+  private async elimina(k: string) {
     // i file di un biglietto trattenuto aspettano con lui
     const biglietto = k.startsWith("allegati:") && JSON.parse(this.noto.get(k)!).biglietto;
     if ([k, `bookings:${biglietto}`].some((q) => (this.trattenute.get(q) ?? 0) > Date.now())) return;

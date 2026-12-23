@@ -5,7 +5,7 @@ export { ErroreServer };
 
 export const PERCHE_FUORI = "kippu-perche-fuori";   // perché sei stato fatto uscire: lo legge accesso.ts
 
-async function richiesta(url: string, metodo: string, corpo?: object | Blob) {
+async function richiesta(url: string, metodo: string, corpo?: object | Blob, codice?: string) {
   // si rinnova da solo quando scade; in locale il server non lo guarda.
   // Senza rete non si rinnova: si chiede lo stesso, e risponde la copia salvata (public/sw.js)
   const token = utenteLocale ? "locale" : await auth.currentUser?.getIdToken().catch(() => undefined);
@@ -14,7 +14,7 @@ async function richiesta(url: string, metodo: string, corpo?: object | Blob) {
   try {
     res = await fetch(url, {
       method: metodo,
-      headers: { Authorization: `Bearer ${token}`, ...(corpo ? { "Content-Type": file ? corpo.type : "application/json" } : {}) },
+      headers: { Authorization: `Bearer ${token}`, ...(corpo ? { "Content-Type": file ? corpo.type : "application/json" } : {}), ...(codice ? { "X-Richiesta": codice } : {}) },
       body: file ? corpo : corpo && JSON.stringify(corpo),
     });
   } catch {
@@ -31,9 +31,10 @@ async function richiesta(url: string, metodo: string, corpo?: object | Blob) {
   throw new ErroreServer(messaggio, res.status);
 }
 
-// Chiede o manda dei dati: chiedi("/api/trips"), chiedi("/api/stops/3", "PUT", {...}). Se va male lancia ErroreServer
-export async function chiedi<T = unknown>(url: string, metodo = "GET", corpo?: object | Blob): Promise<T> {
-  const res = await richiesta(url, metodo, corpo);
+// Chiede o manda dei dati: chiedi("/api/trips"), chiedi("/api/stops/3", "PUT", {...}). Se va male lancia ErroreServer.
+// `codice` distingue una riga nuova: se il server l'ha già salvata non la crea due volte (server/src/richieste.ts)
+export async function chiedi<T = unknown>(url: string, metodo = "GET", corpo?: object | Blob, codice?: string): Promise<T> {
+  const res = await richiesta(url, metodo, corpo, codice);
   return res.status === 204 ? (undefined as T) : res.json();
 }
 

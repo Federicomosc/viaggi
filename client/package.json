@@ -9,13 +9,18 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test src/*/*.test.ts"
+    "test": "node --test src/*/*.test.ts",
+    "test:browser": "playwright test"
   },
   "dependencies": {
-    "firebase": "^13.4.0"
+    "firebase": "^13.4.0",
+    "ics": "^3.13.3",
+    "idb-keyval": "^6.3.0",
+    "maplibre-gl": "^6.23.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.6",
     "eslint": "^10.15.0",
     "globals": "^17.14.0",

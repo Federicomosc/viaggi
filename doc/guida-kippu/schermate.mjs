@@ -1,0 +1,98 @@
+// Rifà le schermate della guida col viaggio finto: `node schermate.mjs [cartella]`, da questa cartella. Non tocca né il server né il database.
+import { chromium } from "../../client/node_modules/@playwright/test/index.mjs";
+import { spawn } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { viaggi } from "./viaggio-finto.mjs";
+
+const dove = resolve(process.argv[2] ?? "schermate"), solo = process.argv[3], porta = solo ? 5195 + (solo.charCodeAt(0) % 5) : 5195, client = new URL("../../client/", import.meta.url).pathname;
+mkdirSync(dove, { recursive: true });
+const accendi = (p, uid) => spawn("node", ["node_modules/vite/bin/vite.js", "--config", "e2e/vite.config.ts", "--port", p, "--strictPort", "--bypass-lock"], { cwd: client, stdio: "ignore", env: { ...process.env, VITE_LOGIN_LOCALE: uid } });
+const server = accendi(porta, "io"), testi = {};
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu"] });
+
+async function pagina(largo, alto, tema = "chiaro", p = porta) {
+  const c = await browser.newContext({ viewport: { width: largo, height: alto }, deviceScaleFactor: 2, locale: "it-IT", timezoneId: "Europe/Rome", hasTouch: largo < 800 });
+  const pg = await c.newPage();
+  await pg.route((u) => u.pathname.startsWith("/api/"), (r) => {
+    const url = new URL(r.request().url()).pathname, id = Number(url.match(/trips\/(\d+)/)?.[1]);
+    if (r.request().method() !== "GET") return r.fulfill({ json: { id: 900, ok: true } });
+    if (url === "/api/me") return r.fulfill({ json: { nome: "Ada", cognome: "Prova", email: "ada@esempio.it", tema } });
+    if (url === "/api/trips") return r.fulfill({ json: viaggi.map((v) => v.trip) });
+    if (url.startsWith("/api/inviti/")) return r.fulfill({ json: { trip: viaggi[0].trip, persone: [{ name: "Ada" }], ci_sei: false } });
+    if (url.endsWith("/tutto")) return r.fulfill({ json: viaggi.find((v) => v.trip.id === id) });
+    if (url.endsWith("/cambiato")) return r.fulfill({ json: { cambiato: "1", tu: true, nome: "Ada" } });
+    if (url.endsWith("/copertina")) return r.fulfill({ json: { dati: null } });
+    return r.fulfill({ json: [] });
+  });
+  pg.setDefaultTimeout(6000);
+  return pg;
+}
+const vai = async (pg, indirizzo, p = porta) => { await pg.goto(`http://localhost:${p}${indirizzo}`); await pg.waitForSelector(".stage, .accesso"); };
+async function foto(pg, nome, attesa = 900) {
+  await pg.waitForTimeout(attesa);
+  await pg.evaluate(() => { const s = document.querySelector("#status,.status,[role=status]"); s?.classList.remove("visible"); });
+  await pg.screenshot({ path: `${dove}/${nome}.jpg`, type: "jpeg", quality: 82 });
+  testi[nome] = await pg.evaluate(() => (document.querySelector("dialog[open]") ?? document.querySelector("main"))?.innerText.replace(/\n+/g, " | "));
+}
+// Esegue un'azione dell'app come se si toccasse il suo bottone
+const tocca = (pg, az) => pg.evaluate((d) => { const b = document.createElement("button"); b.dataset.do = d; (document.querySelector("dialog[open]") ?? document.querySelector("main")).append(b); b.click(); b.remove(); }, az);
+const T1 = "/trips/1/";
+
+const passi = {
+  async a() {
+    const pg = await pagina(390, 844);
+    await vai(pg, "/"); await tocca(pg, "go:trips"); await foto(pg, "viaggi", 1500);
+    await tocca(pg, "newtrip"); await foto(pg, "nuovo-viaggio"); await tocca(pg, "close");
+    await vai(pg, T1 + "panoramica"); await foto(pg, "home", 2500);
+    for (const [i, y] of [[2, 720], [3, 1440]]) { await pg.evaluate((y) => scrollTo(0, y), y); await foto(pg, "home-" + i, 1200); }
+    for (const [n, az] of [["aggiungi", "add"], ["da-sistemare", "tasks"], ["invita", "invite"], ["altro", "more"], ["impostazioni", "settings"], ["mio-profilo", "settings:tu"], ["alternativa", "piani"], ["cerca", "search"], ["passaporto", "passport"], ["cambia-viaggio", "trips"], ["mail", "import"], ["video", "video"]]) { await tocca(pg, az); await foto(pg, n); await tocca(pg, "close"); }
+    await pg.evaluate(() => { KIPPU.creaPiani(T, { a: "Classico", b: "Con Nara" }); go("plan"); }); await foto(pg, "piani", 1500);
+    await tocca(pg, "piani"); await foto(pg, "piani-scelta");
+  },
+  async b() {
+    const pg = await pagina(390, 844);
+    await vai(pg, T1 + "programma"); await pg.evaluate(() => selectDay("2027-04-07")); await pg.evaluate(() => scrollTo(0, 0)); await foto(pg, "programma", 1500);
+    await pg.evaluate(() => scrollTo(0, 420)); await foto(pg, "programma-giorno");
+    await pg.evaluate(() => scrollTo(0, 0)); await tocca(pg, "calendar:week"); await foto(pg, "programma-settimana");
+    await tocca(pg, "newact"); await foto(pg, "modulo-attivita"); await tocca(pg, "close");
+    await tocca(pg, "newstop"); await foto(pg, "modulo-tappa"); await tocca(pg, "close");
+    await tocca(pg, "city:1"); await foto(pg, "citta", 4000); await tocca(pg, "close");
+    await tocca(pg, "places"); await foto(pg, "cerca-posto"); await tocca(pg, "close");
+    await vai(pg, T1 + "prenotazioni"); await foto(pg, "biglietti", 1500);
+    await pg.evaluate(() => scrollTo(0, 600)); await foto(pg, "biglietti-2");
+    await tocca(pg, "ticket:1"); await foto(pg, "biglietto"); await tocca(pg, "close");
+    await tocca(pg, "newbook"); await foto(pg, "modulo-volo"); await tocca(pg, "close");
+    await tocca(pg, "addkind:hotel"); await foto(pg, "modulo-hotel"); await tocca(pg, "close");
+    await tocca(pg, "refine"); await foto(pg, "filtri"); await tocca(pg, "close");
+  },
+  async c() {
+    const pg = await pagina(390, 844);
+    await vai(pg, T1 + "spese"); await foto(pg, "spese", 1500);
+    await pg.evaluate(() => scrollTo(0, 700)); await foto(pg, "spese-2");
+    await tocca(pg, "newmoney"); await foto(pg, "modulo-spesa"); await tocca(pg, "close");
+    await vai(pg, T1 + "valigia"); await foto(pg, "valigia", 1500); await pg.evaluate(() => scrollTo(0, 700)); await foto(pg, "valigia-2");
+    await vai(pg, T1 + "documenti"); await foto(pg, "documenti", 1200); await tocca(pg, "newdoc"); await foto(pg, "modulo-documento"); await tocca(pg, "close");
+    await vai(pg, T1 + "mappa"); await foto(pg, "mappa", 6000);
+    await pg.evaluate(() => chooseMap("day", "2027-04-07")); await foto(pg, "mappa-giorno", 5000);
+    await pg.evaluate(() => chooseMap("ideas")); await foto(pg, "mappa-idee", 4000); await tocca(pg, "whichmap"); await foto(pg, "mappa-scelta"); await tocca(pg, "close");
+    await vai(pg, "/invito/ESEMPIO").catch(() => {}); await foto(pg, "invito");
+  },
+  async d() {
+    const pg = await pagina(1440, 900);
+    await vai(pg, T1 + "panoramica"); await foto(pg, "computer-home", 3000);
+    await pg.evaluate(() => { go("plan"); selectDay("2027-04-07"); }); await foto(pg, "computer-programma", 5000);
+    for (const [n, p, t] of [["computer-biglietti", "book", 1500], ["computer-spese", "money", 1200], ["computer-valigia", "bag", 1200], ["computer-mappa", "map", 5000]]) { await pg.evaluate((p) => go(p), p); await foto(pg, n, t); }
+    const sc = await pagina(390, 844, "scuro");
+    await vai(sc, T1 + "panoramica"); await foto(sc, "scuro-home", 2000);
+    await sc.evaluate(() => { go("plan"); selectDay("2027-04-07"); scrollTo(0, 0); }); await foto(sc, "scuro-programma"); await sc.evaluate(() => go("book")); await foto(sc, "scuro-biglietti");
+    const senza = accendi(5189, ""); await new Promise((r) => setTimeout(r, 1500));
+    try { const l = await pagina(390, 844, "chiaro", 5189); await vai(l, "/", 5189); await foto(l, "accesso"); await l.click("[data-modo=crea]"); await foto(l, "accesso-crea"); } finally { senza.kill(); }
+  },
+};
+try {
+  await new Promise((r) => setTimeout(r, 1500));
+  await Promise.all(Object.entries(passi).filter(([k]) => !solo || k === solo).map(([k, f]) => f().catch((e) => { console.error(k, e.message.split("\n").slice(0, 4).join(" ")); process.exitCode = 1; })));
+} finally { await browser.close(); server.kill(); }
+if (process.env.TESTI) writeFileSync(process.env.TESTI, Object.entries(testi).map(([k, v]) => `## ${k}\n${v}`).join("\n\n"));
+console.log(Object.keys(testi).length, "schermate in", dove);

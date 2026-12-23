@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS copertine (
 --   assegnato → chi pensa a un promemoria               (chiave: il promemoria, valore: uid)
 --   libero    → "Lascia la giornata libera"             (chiave: il giorno)
 --   preferito → il posto consigliato di una tappa       (chiave: l'id della tappa)
---   piano     → due versioni dello stesso viaggio       (chiave "a" e "b": i nomi; "stops12": sta solo nel piano a o b)
+--   piano     → due versioni dello stesso viaggio       (chiave "a", "b", "c": i nomi; "stops12": in quali piani sta, es. "bc")
 CREATE TABLE IF NOT EXISTS segni (
   trip_id INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
   tipo    TEXT NOT NULL CHECK (tipo IN ('risolto', 'assegnato', 'libero', 'preferito', 'piano')),
@@ -253,4 +253,14 @@ CREATE TABLE IF NOT EXISTS letture (
   giorno TEXT NOT NULL,          -- "AAAA-MM-GG", il giorno di Greenwich
   n      INTEGER NOT NULL,
   PRIMARY KEY (uid, giorno)
+);
+
+-- Le righe nuove già arrivate, col codice che dà loro il telefono: così rimandarle non le crea due volte (richieste.ts).
+-- riga = l'id creato, vuota mentre si sta salvando
+CREATE TABLE IF NOT EXISTS richieste (
+  chiave    TEXT NOT NULL,
+  trip_id   INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  riga      INTEGER,
+  creata_il TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (chiave, trip_id)
 );

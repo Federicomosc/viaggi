@@ -32,6 +32,7 @@ import { ristorantiRouter } from "./routes/ristoranti";
 import { richiediLogin } from "./login";
 import { controllaViaggio } from "./viaggio";
 import { mandaPromemoria } from "./notifiche";
+import { nienteDoppioni } from "./richieste";
 
 const PORT = 3001;
 
@@ -55,7 +56,7 @@ app.get("/api/cron/promemoria", async (req, res) => {
   res.json({ viaggi_avvisati: await mandaPromemoria(new Date().toISOString().slice(0, 10)) });
 });
 
-app.use("/api", richiediLogin, controllaViaggio);
+app.use("/api", richiediLogin, controllaViaggio, nienteDoppioni);
 
 app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter, meRouter, invitiRouter, speseRouter, allegatiRouter, mappaRouter, ideeRouter, ristorantiRouter);
 

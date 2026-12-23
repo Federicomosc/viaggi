@@ -45,9 +45,9 @@ export function daServer(t: Dati, io: string): Viaggio {
   for (const p of t.spese.persone) if (!persone.some((q) => q.uid === p.uid)) persone.push({ id: "", uid: p.uid, nome: p.name, foto: p.foto, ex: true });
   const chi = (uid: string) => persone.findIndex((p) => p.uid === uid);
   const segni = (tipo: string) => t.segni.filter((s: Dati) => s.tipo === tipo);
-  // Due piani per lo stesso viaggio (piani.ts): i nomi stanno sotto "a" e "b", poi una riga per ogni cosa che sta in uno solo
+  // Più piani per lo stesso viaggio (piani.ts): i nomi stanno sotto "a", "b" e "c", poi una riga per ogni cosa che non sta in tutti ("stops12" → "bc")
   const segnati = Object.fromEntries(segni("piano").map((s: Dati) => [s.chiave, s.valore]));
-  const piani = segnati.a && segnati.b ? { a: segnati.a, b: segnati.b } : undefined;
+  const piani = segnati.a && segnati.b ? { a: segnati.a, b: segnati.b, ...(segnati.c ? { c: segnati.c } : {}) } : undefined;
   const piano = (tabella: string, id: number) => (piani && segnati[tabella + id] ? { piano: segnati[tabella + id] } : {});
   const tasso = (giorno: string, valuta: string) => (valuta === "EUR" ? 1 : t.spese.cambi[giorno]?.[valuta] ?? t.spese.cambi.oggi?.[valuta] ?? 1);
   const file = (a: Dati) => ({
@@ -144,7 +144,7 @@ export function righe(T: Dati, idServer: (tabella: string, id: string) => string
     ...Object.entries(T.assign).map(([k, i]) => segno("assegnato", promemoria(k), uid(i as number) ?? "")),
     ...T.daysOff.map((d: string) => segno("libero", d)),
     ...T.fav.map((id: string) => segno("preferito", idServer("stops", id))),
-    ...(T.piani ? [segno("piano", "a", T.piani.a), segno("piano", "b", T.piani.b)] : []),
+    ...(T.piani ? Object.entries(T.piani).map(([k, nome]) => segno("piano", k, nome as string)) : []),
     ...nelPiano("stops", "stops"), ...nelPiano("books", "bookings"), ...nelPiano("activities", "activities"),
     ...(T.design === "own" && T.picture ? [{ tabella: "copertina", id: "", corpo: { dati: T.picture } }] : []),
   ];

@@ -13,7 +13,7 @@ test("l'interfaccia col viaggio di esempio", async () => {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const handlers: any={};
 const salvati: any[]=[],schede: any[]=[];
-const risorse={css:'kippu.css',icons:'icons.js',atlas:'atlas.js',valigia:'valigia.js',guida:'guida.js',kippu:'kippu.js',maplibre:'assets/maplibre-gl.js',maplibreCss:'assets/maplibre-gl.css'};
+const risorse={css:'kippu.css',icons:'icons.js',atlas:'atlas.js',valigia:'valigia.js',guida:'guida.js',kippu:'kippu.js'};
 const esempio=JSON.parse(read('esempio.json'));
 const sandbox: any={
  console,assert,salvati:()=>salvati.length,handlers,requestAnimationFrame(){},
@@ -92,6 +92,17 @@ assert.equal(guSchede('{{Destinationlist|1={{Destinazione|nome=[[Kamakura]]}}|2=
  ;[T.pack,T.resolved,T.docs,T.activities,meteo]=prima
 }
 assert.ok(mapPage().includes('Osaka'))
+// Aeroporti: dalla sigla si sanno città (in italiano), fuso e posizione, anche per quelli fuori dagli elenchi scritti a mano
+assert.equal(fusoDi('YVR',''),undefined);AEROPORTI={YVR:['Vancouver','America/Vancouver',49.19,-123.18],LIN:['Milan','Europe/Rome',45.45,9.28]}
+assert.equal(fusoDi('yvr',''),'America/Vancouver');assert.equal(cittaDi('lin'),'Milano');assert.equal(cittaDi('constructor')+cittaDi('XXX'),'');assert.equal(geo('YVR').join(),'49.19,-123.18');assert.equal(siglaDi('YVR').join(),'YVR,America/Vancouver')
+// Calendario: ogni cosa ha un inizio prima della fine; le ore sono quelle del posto
+{
+ const l=impegni();assert.equal(l.length,T.books.length+T.activities.length);
+ assert.ok(l.every(e=>e.dal?e.dal<e.al:e.inizio<e.fine));
+ const v=l.find(e=>e.id===T.books[0].id);assert.equal(v.fine-v.inizio,(17*60+55)*60000);
+ const a=T.activities.find(a=>a.time&&a.date>T.books[0].end);assert.equal(l.find(e=>e.tabella==='activities'&&e.id===a.id).inizio,instant(a.date,a.time,'Asia/Tokyo'));
+ assert.equal(impegni(T.books[0]).length,1)
+}
 assert.ok(docsPage().includes('Solo io'))
 // "Cosa vede il gruppo" mostra solo quelli condivisi; toccato di nuovo li rimostra tutti
 {

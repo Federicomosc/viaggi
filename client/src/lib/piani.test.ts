@@ -4,11 +4,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { daServer } from "./dati.ts";
 import { creaPiani, mostraPiano, separa, tieniPiano } from "./piani.ts";
+import { ErroreServer } from "./errore.ts";
 import { Sincro } from "./sincro.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function prova() {
   let n = 100;
+  const rete = { restano: Infinity };
   const db: any = {
     trip: { id: 7, name: "G", start: "2027-07-15", end: "2027-08-01" }, members: [{ id: 1, uid: "io", name: "Ada" }],
     stops: [{ id: 1, city: "Nagoya", start: "2027-07-24", end: "2027-07-25" }, { id: 2, city: "Shimoda", start: "2027-07-27", end: "2027-07-28" }],
@@ -17,8 +19,9 @@ function prova() {
     allegati: [{ id: 9, booking_id: 3, nome: "ibis.pdf", tipo: "application/pdf", dimensione: 1, creato_da: "io", privato: false }],
     spese: { persone: [], cambi: {}, rimborsi: [], spese: [] },
   };
-  const apri = (piano: "a" | "b") => { const T = daServer(structuredClone(db), "io"); mostraPiano(T, piano); return T; };
+  const apri = (piano: string) => { const T = daServer(structuredClone(db), "io"); mostraPiano(T, piano); return T; };
   const chiedi = async (url: string, metodo = "GET", corpo: any = {}) => {
+    if (rete.restano-- <= 0) throw new ErroreServer("giù", 0);
     const [, tabella, id] = url.match(/^\/api\/(?:trips\/7\/)?(\w+)(?:\/(\w+))?$/)!;
     if (tabella === "segni") {
       db.segni = db.segni.filter((s: any) => s.tipo !== corpo.tipo || s.chiave !== corpo.chiave);
@@ -28,9 +31,9 @@ function prova() {
     else if (tabella === "allegati") Object.assign(db.allegati.find((r: any) => r.id === Number(id)), { booking_id: corpo.biglietto ?? null });
     else Object.assign(db[tabella].find((r: any) => r.id === Number(id)), corpo);
   };
-  const T = apri("a"), s = new Sincro(T, chiedi, (m) => assert.fail(m), () => assert.fail("offline"));
+  const T = apri("a"), s = new Sincro(T, chiedi, (m) => assert.fail(m), () => { if (rete.restano > 0) assert.fail("offline"); });
   const salva = async () => { separa(T); await s.salva(); assert.equal(s.inSospeso, false); };
-  return { T, db, apri, salva };
+  return { T, db, apri, salva, rete, s };
 }
 const vede = (T: any) => [T.stops.map((x: any) => `${x.city} ${x.start.slice(8)}-${x.end.slice(8)}`), T.books.map((b: any) => b.name + (b.code ? ` ${b.code}` : "")), T.activities.map((a: any) => a.name)];
 
@@ -86,4 +89,50 @@ test("scelto un piano, l'altro sparisce ma i suoi file restano", async () => {
   await salva();
   assert.deepEqual([db.segni, db.bookings.map((b: any) => b.title), db.stops.map((s: any) => s.end)], [[], ["Fuji"], ["2027-07-25", "2027-07-29"]]);
   assert.deepEqual(db.allegati.map((a: any) => a.booking_id), [null]);
+});
+
+test("il terzo piano parte da quello che guardi e non tocca gli altri", async () => {
+  const { T, apri, salva } = prova();
+  creaPiani(T, { a: "A", b: "B" });
+  T.stops = T.stops.filter((s: any) => s.city !== "Nagoya");
+  T.activities.push({ id: "tmp", name: "Mare", date: "2027-07-27", time: "", until: "", kind: "other", via: "", reserve: "" });
+  await salva();
+  const a = vede(apri("a")), b = vede(apri("b"));
+  creaPiani(T, { ...T.piani, c: "C" });
+  await salva();
+  assert.deepEqual(["a", "b", "c"].map((p) => vede(apri(p))), [a, b, b]);
+  T.stops[0].start = "2027-07-26";                                    // in tutti e tre
+  T.activities.find((x: any) => x.name === "Mare").name = "Scogli";   // solo in b e c
+  const [via] = T.books.splice(1, 1);
+  await salva();
+  const c = [["Shimoda 26-28"], ["ibis"], ["Castello", "Scogli"]];
+  assert.deepEqual(["a", "b", "c"].map((p) => vede(apri(p))), [a, b, c]);
+  T.books.push(via);
+  await salva();
+  assert.equal(via.piano, undefined);
+  mostraPiano(T, "b");
+  T.activities = [];
+  await salva();
+  assert.deepEqual(["a", "c"].map((p) => vede(apri(p))), [a, [c[0], ["ibis", "Fuji"], c[2]]]);
+});
+
+test("se il salvataggio si ferma a metà, l'altro piano non perde e non cambia niente", async () => {
+  for (let dopo = 0; dopo < 12; dopo++) {
+    const { T, apri, salva, rete, s } = prova(), prima = vede(T);
+    creaPiani(T, { a: "A", b: "B" });
+    await salva();
+    T.stops[1].start = "2027-07-26";
+    T.activities[0].name = "Scogli";
+    T.activities.push({ id: "tmp", name: "Mare", date: "2027-07-27", time: "", until: "", kind: "other", via: "", reserve: "" });
+    rete.restano = dopo;
+    separa(T);
+    await s.salva();
+    const a = vede(apri("a"));
+    // finché non riprende, una cosa può essere doppia e una nuova può vedersi anche qui: mai una persa o cambiata
+    prima.forEach((l: string[], i: number) => assert.ok(l.every((x) => a[i].includes(x)), `dopo ${dopo}: ${JSON.stringify(a)}`));
+    assert.ok(new Set(a.flat()).size <= prima.flat().length + 1, `dopo ${dopo}: ${JSON.stringify(a)}`);
+    rete.restano = Infinity;
+    await s.salva();
+    assert.deepEqual([vede(apri("a")), vede(apri("b"))], [prima, vede(T)]);
+  }
 });

@@ -215,23 +215,23 @@ function go(next,keep=false){
  nav=next;bookFilter='all';query=freshQuery();layoutMode='cards';docKind='all';docFind='';docScope='all';expenseFilter='all';spCat='';spDay='';if(!keep){day=during()||T.start;stopIndex=0;month=day.slice(0,7)}opened='';render();window.scrollTo(0,0)
 }
 const pageHead=(title,desc,action='')=>`<header class="pagehead"><div><h1>${esc(title)}</h1><p>${esc(desc)}</p></div>${action}</header>`;
-// Due piani per lo stesso viaggio (lib/piani.ts): si passa dall'uno all'altro con un tocco
-const barraPiani=()=>T.piani?`<div class="piani"><div role="group" aria-label="Quale piano vuoi vedere?">${['a','b'].map(k=>click('piano:'+k,'<span>'+esc(T.piani[k])+'</span>',T.piano===k?'current':'','aria-pressed="'+(T.piano===k)+'"')).join('')}</div>${ib('piani','Pencil','Nomi dei piani e scelta finale','icon',17)}</div>`:'';
-function pianiForm(){
- const p=T.piani;
- submitBox(p?'I due piani':'Crea un’alternativa',`${p?'':'<p>Il viaggio di adesso resta com’è. L’alternativa parte uguale: poi togli, sposti e aggiungi quello che vuoi.</p>'}
- ${input('Il viaggio di adesso','a',p?.a||'Piano A','text','maxlength="30"')}${input('L’alternativa','b',p?.b||'Piano B','text','maxlength="30"')}
+// Due o tre piani per lo stesso viaggio (lib/piani.ts): si passa dall'uno all'altro con un tocco
+const barraPiani=()=>T.piani?`<div class="piani"><div role="group" aria-label="Quale piano vuoi vedere?">${Object.keys(T.piani).map(k=>click('piano:'+k,'<span>'+esc(T.piani[k])+'</span>',T.piano===k?'current':'','aria-pressed="'+(T.piano===k)+'"')).join('')}</div>${ib('piani','Pencil','Nomi dei piani e scelta finale','icon',17)}</div>`:'';
+function pianiForm(nuovo=!T.piani){
+ const p=T.piani,terzo=nuovo&&p,k=terzo?['c']:p?Object.keys(p):['a','b'];
+ submitBox(terzo?'Un terzo piano':p?'I tuoi piani':'Crea un’alternativa',`${terzo?`<p>Parte uguale a «${esc(p[T.piano])}»: poi togli, sposti e aggiungi quello che vuoi.</p>`:p?'':'<p>Il viaggio di adesso resta com’è. L’alternativa parte uguale: poi togli, sposti e aggiungi quello che vuoi.</p>'}
+ ${k.map(x=>input(p?{a:'Primo piano',b:'Secondo piano',c:'Terzo piano'}[x]:x==='a'?'Il viaggio di adesso':'L’alternativa',x,p?.[x]||'Piano '+x.toUpperCase(),'text','maxlength="30"')).join('')}
  ${info('Tappe, attività e cose da prenotare cambiano solo nel piano che guardi. Prenotazioni già fatte, spese, valigia e documenti sono in comune.')}
- ${p?`<div class="card">${row('tienipiano',dot('Check','green'),'Scelgo «'+p[T.piano]+'»','L’altro piano si elimina')}</div>`:''}`,v=>{
-  const nomi={a:v.a.trim(),b:v.b.trim()};
-  if(!nomi.a||!nomi.b)return err('Dai un nome a tutti e due.');
-  if(p)T.piani=nomi;else{K.creaPiani(T,nomi);lastRemoved=null}
-  stopIndex=0;save(p?'Nomi aggiornati':'Ora sei in «'+nomi.b+'»')
- },p?'Salva':'Crea')
+ ${nuovo?'':`<div class="card">${p.c?'':row('nuovopiano',dot('Plus','lilac'),'Aggiungi un terzo piano','Parte uguale a «'+p[T.piano]+'»')}${row('tienipiano',dot('Check','green'),'Scelgo «'+p[T.piano]+'»',p.c?'Gli altri piani si eliminano':'L’altro piano si elimina')}</div>`}`,v=>{
+  const nomi={...p,...Object.fromEntries(k.map(x=>[x,v[x].trim()]))};
+  if(k.some(x=>!nomi[x]))return err('Dai un nome a ogni piano.');
+  if(nuovo){K.creaPiani(T,nomi);lastRemoved=null}else T.piani=nomi;
+  stopIndex=0;save(nuovo?'Ora sei in «'+T.piani[T.piano]+'»':'Nomi aggiornati')
+ },nuovo?'Crea':'Salva')
 }
 function confermaPiano(){
  const n=T.nascoste,persi=[...n.stops.map(s=>s.city),...n.books.map(b=>b.name),...n.activities.map(a=>a.name)],fatte=n.books.filter(isBooked);
- confirmD('Scegli «'+T.piani[T.piano]+'»?',(persi.length?'Per tutto il gruppo si eliminano '+(persi.length===1?'una cosa che sta':persi.length+' cose che stanno')+' solo nell’altro piano: '+persi.slice(0,6).join(', ')+(persi.length>6?' e altro':'')+'. Non si può annullare.':'I due piani sono uguali: resta un viaggio solo.')+(fatte.length?' Attenzione: '+fatte.map(b=>b.name).join(', ')+' risulta già prenotato. Toglierlo da Kippu non disdice la prenotazione.':''),'pianoscelto','Scelgo questo')
+ confirmD('Scegli «'+T.piani[T.piano]+'»?',(persi.length?'Per tutto il gruppo si eliminano '+(persi.length===1?'una cosa che sta':persi.length+' cose che stanno')+' fuori da questo piano: '+persi.slice(0,6).join(', ')+(persi.length>6?' e altro':'')+'. Non si può annullare.':'I piani sono uguali: resta un viaggio solo.')+(fatte.length?' Attenzione: '+fatte.map(b=>b.name).join(', ')+' risulta già prenotato. Toglierlo da Kippu non disdice la prenotazione.':''),'pianoscelto','Scelgo questo')
 }
 const row=(act,icon,title,sub,extra='',cls='')=>click(act,`${icon}<span class="rowtext"><b>${esc(title)}</b><small>${esc(sub)}</small></span>${extra}${ico('ChevronRight',18)}`,'row '+cls);
 const empty=(icon,title,desc,cta='')=>`<div class="empty">${ico(icon,30)}<h3>${esc(title)}</h3><p>${esc(desc)}</p>${cta}</div>`;
@@ -341,7 +341,7 @@ function tripForm(create=false,scheda='viaggio',nome=''){
  <div class="mezzi">${sotto('Partenza',campo('Partenza','start',create?localDate():T.start,'date','',true))}${sotto('Ritorno',campo('Ritorno','end',create?plus(localDate(),3):T.end,'date','',true))}</div><small id="durata"></small></article><b class="sp-tit">Copertina</b><div class="coverchoices"></div>
  <input id="artfile" type="file" accept="image/*" hidden><label id="printlab" hidden><input type="checkbox" id="print" checked> Effetto poster</label><small id="artnote"></small>${create?'</div>':`${T.piani?'<b class="sp-tit">Quale piano vuoi vedere?</b>'+barraPiani():''}<b class="sp-tit">Chi viene con te</b>
  ${compagni(OFF?'':row('condividi',dot('UserPlus','green'),'Aggiungi persone','Manda il link: chi lo apre entra nel viaggio'))}
- <div class="card">${T.piani?'':row('piani',dot('Route','lilac'),'Crea un’alternativa','Un secondo piano, per confrontare e poi scegliere')}${row('planpdf',dot('Download','blue'),'Scarica PDF','Il programma da stampare o mandare')}${OFF?'':T.creatore?row('eliminaviaggio',dot('Trash2','red'),'Elimina viaggio','Sparisce per tutti'):row('lasciaviaggio',dot('DoorOpen','red'),'Esci dal viaggio','Gli altri continuano senza di te')}</div></div>
+ <div class="card">${T.piani?'':row('piani',dot('Route','lilac'),'Crea un’alternativa','Un secondo piano, per confrontare e poi scegliere')}${row('planpdf',dot('Download','blue'),'Scarica PDF','Il programma da stampare o mandare')}${row('calendario',dot('CalendarPlus','green'),'Aggiungi al calendario','Voli, hotel e attività nel calendario del telefono')}${OFF?'':T.creatore?row('eliminaviaggio',dot('Trash2','red'),'Elimina viaggio','Sparisce per tutti'):row('lasciaviaggio',dot('DoorOpen','red'),'Esci dal viaggio','Gli altri continuano senza di te')}</div></div>
  <div class="scheda" data-scheda="tu">${profiloImpostazioni()}</div>`}`,async v=>{
  if(loading)return err('Attendi il caricamento della foto.');
  if(diff(v.start,v.end)<0||diff(v.start,v.end)>365||!v.name.trim())return err('Scegli un nome e un intervallo valido entro 366 giorni.');
@@ -622,7 +622,7 @@ function details(b){
  show(types[b.type][1]+' · '+bookLabel(b),ticket(b,true)+
  `<div class="tripinfo">${times.map(([l,d,t,z])=>`<div><small>${l}${b.senzaFuso?'':' · '+esc(z.split('/').pop().replaceAll('_',' '))}</small><b>${short(d)} · ${esc(t)}</b></div>`).join('')}</div>
  ${b.note?'<p>'+esc(b.note)+'</p>':''}${safeLink(b.url)?'<a href="'+esc(b.url)+'" target="_blank" rel="noopener noreferrer">'+ico('ExternalLink',16)+'Apri la prenotazione</a>':''}
- ${files}<div class="filetools">${btn('allega:'+b.id,'Allega biglietto','Plus','btn subtle')}${btn('downloadticket:'+b.id,'Esporta','Download','btn subtle')}</div>
+ ${files}<div class="filetools">${btn('allega:'+b.id,'Allega biglietto','Plus','btn subtle')}${btn('downloadticket:'+b.id,'Esporta','Download','btn subtle')}${btn('calendario:'+b.id,'Calendario','CalendarPlus','btn subtle')}</div>
  <small>Gli allegati li vedono tutti quelli del viaggio. Questa scheda non vale come titolo di viaggio.</small>
  <div class="actions">${directions(isHotel?validXY(b.xy)?b.xy.join(','):[b.name,b.area,b.b].filter(Boolean).join(' '):b.b||b.name)}${del('books',b.id)}${btn('editbook:'+b.id,'Modifica','Pencil','btn ink')}</div>`);
 }
@@ -698,7 +698,7 @@ const stopsData=[
 ];
 const spots={...CENTERS,...coords,...Object.fromEntries(stopsData.map(([n,x,y])=>[n,[x,y]]))};
 const localPlaces=new Map(Object.keys(spots).map(n=>[clean(n),spots[n]]));
-const geo=v=>localPlaces.get(clean(v))||null;
+const geo=v=>localPlaces.get(clean(v))||(/^[A-Z]{3}$/.test(v)&&aeroporto(v)?.slice(2))||null;
 const miniPic=(i,icon='MapPin',tone='red')=>i==null?dot(icon,tone,23):`<span class="placepic" style="--x:${i%4*100/3}%;--y:${Math.floor(i/4)*100/3}%"></span>`;
 const picIndex=a=>types[a.type]?null:stopsData.find(p=>p[0]===a.name)?.[3];
 const stopsAt=d=>T.stops.filter(s=>s.start<=d&&d<=s.end);
@@ -892,9 +892,15 @@ function passportButton(){
 }
 
 // ---- La giornata: ogni cosa ha una forma sua (volo, posto con la foto, hotel, spostamento, riposo)
-// shortcut: solo gli aeroporti più usati; gli altri si leggono col nome della città
+// Tutti gli aeroporti con una sigla: { MXP: ['Milan','Europe/Rome',lat,lng] }. Arrivano dopo l'avvio (aeroporti.json, da mwgg/Airports)
+let AEROPORTI={};
+const aeroporto=v=>{const k=String(v||'').trim().toUpperCase();return Object.hasOwn(AEROPORTI,k)?AEROPORTI[k]:null};
+// Le città che in italiano si chiamano in un altro modo
+const IN_ITALIANO={Milan:'Milano',Rome:'Roma',Venice:'Venezia',Naples:'Napoli',Turin:'Torino',Florence:'Firenze',Genoa:'Genova',London:'Londra',Paris:'Parigi',Nice:'Nizza',Marseille:'Marsiglia',Lyon:'Lione',Zurich:'Zurigo',Geneva:'Ginevra',Barcelona:'Barcellona',Seville:'Siviglia',Lisbon:'Lisbona',Berlin:'Berlino',Munich:'Monaco di Baviera',Frankfurt:'Francoforte',Hamburg:'Amburgo',Brussels:'Bruxelles',Prague:'Praga',Athens:'Atene',Dublin:'Dublino',Copenhagen:'Copenaghen',Stockholm:'Stoccolma',Warsaw:'Varsavia',Krakow:'Cracovia',Cairo:'Il Cairo',Beijing:'Pechino','Mexico City':'Città del Messico',Seoul:'Seul',Havana:'L’Avana'};
+const cittaDi=v=>{const c=aeroporto(v)?.[0];return c?IN_ITALIANO[c]||c:''};
+// I nomi scritti nelle attività («Milano Malpensa»); le sigle le conosce AEROPORTI
 const SIGLE={malpensa:['MXP','Europe/Rome'],linate:['LIN','Europe/Rome'],bergamo:['BGY','Europe/Rome'],fiumicino:['FCO','Europe/Rome'],taipei:['TPE','Asia/Taipei'],kansai:['KIX','Asia/Tokyo'],narita:['NRT','Asia/Tokyo'],haneda:['HND','Asia/Tokyo'],'hong kong':['HKG','Asia/Hong_Kong']};
-const siglaDi=n=>Object.entries(SIGLE).find(([k])=>clean(n).includes(k))?.[1]||[];
+const siglaDi=n=>Object.entries(SIGLE).find(([k])=>clean(n).includes(k))?.[1]||(/^[A-Z]{3}$/.test(n)&&aeroporto(n)?[n,aeroporto(n)[1]]:[]);
 function leggiVolo(nome){
  const m=String(nome).match(/\b([A-Z]{2}\d{2,4})\s+(.+?)\s*→\s*(.+)$/);if(!m)return null;
  const [a,...altro]=m[3].split(', ');return {codice:m[1],da:m[2],a,altro:altro.join(', ')}
@@ -1237,11 +1243,9 @@ function photoList(sort='dist'){
 const lngLat=p=>[p[1],p[0]];
 let cartina=null,mapTurn=0,treD=false,stileOnline,mapLibrary,mapEvents=[],gruppi=[],alloggi=[];
 function libreriaMappa(){
- if(window.maplibregl)return Promise.resolve();
- return mapLibrary??=new Promise((ok,no)=>{
- const l=document.createElement('link');l.rel='stylesheet';l.href=K.risorse.maplibreCss;document.head.append(l);
- const t=document.createElement('script');t.src=K.risorse.maplibre;t.async=true;t.onload=ok;t.onerror=()=>{mapLibrary=null;no()};document.head.append(t)
- })
+ // Senza WebGL 2 la libreria non dà errore: la mappa resterebbe vuota per sempre
+ if(!document.createElement('canvas').getContext('webgl2'))return Promise.reject(Error('WebGL'));
+ return mapLibrary??=K.mappa().then(m=>{window.maplibregl=m},e=>{mapLibrary=null;throw e})
 }
 // Senza rete (o nella copia offline) si disegna l'atlante che abbiamo in casa
 const atlante=()=>({version:8,sources:{terra:{type:'geojson',data:EARTH},giappone:{type:'geojson',data:JP}},layers:[
@@ -1265,12 +1269,12 @@ async function prendiCartina(){
  const [stile]=await Promise.all([stileCartina(),libreriaMappa()]);
  // Era partita senza rete e la rete è tornata: si rifà con le strade
  if(cartina?.atlante&&stile){cartina.map.remove();cartina=null}
- if(cartina)return cartina;
+ if(cartina)return cartina.pronta;   // può essere ancora in costruzione: si aspetta la stessa
  const nodo=document.createElement('div');nodo.className='cartina';$('#geo').prepend(nodo);
  const map=new maplibregl.Map({container:nodo,style:stile||atlante(),center:[14,35],zoom:1,minZoom:1,maxZoom:18.5,maxPitch:70,attributionControl:false,trackResize:false,dragRotate:false,pitchWithRotate:false,touchPitch:false});
  map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();
  const nuova=cartina={map,nodo,atlante:!stile};
- await new Promise(ok=>map.once('style.load',ok));
+ return nuova.pronta=new Promise(ok=>map.once('style.load',ok)).then(()=>{
  map.addSource('giro',{type:'geojson',data:linee([])});map.addSource('steli',{type:'geojson',data:linee([])});
  const linea=(id,source,paint)=>map.addLayer({id,type:'line',source,layout:{'line-cap':'round','line-join':'round'},paint});
  linea('giro-bordo','giro',{'line-color':'#fff','line-width':6,'line-opacity':.88});
@@ -1278,6 +1282,7 @@ async function prendiCartina(){
  linea('steli','steli',{'line-color':'#202427','line-width':1.75});
  map.addLayer({id:'piedi',type:'circle',source:'steli',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':3,'circle-color':'#242422','circle-stroke-color':'#fff','circle-stroke-width':1.2}});
  return nuova
+ })
 }
 const linee=righe=>({type:'FeatureCollection',features:righe.flatMap(({punti,colore,piede})=>[
  {type:'Feature',properties:{colore:colore||''},geometry:{type:'LineString',coordinates:punti}},
@@ -1902,7 +1907,8 @@ function bookingDraft(b,values,oldType,xy){
  return x
 }
 // Il fuso di una città o di un aeroporto: prima i voli già salvati nel viaggio, poi questo elenco dei più comuni.
-// shortcut: elenco corto scritto a mano, se non c'è si sceglie in "Altri dettagli"; da sostituire se servono tutte le città del mondo
+// Le sigle degli altri aeroporti le conosce AEROPORTI.
+// shortcut: le città senza sigla sono un elenco corto scritto a mano, se non c'è si sceglie in "Altri dettagli"
 const FUSI={
  'Europe/Rome':'mxp,lin,bgy,fco,cia,vce,tsf,nap,cta,pmo,bri,bds,blq,trn,psa,flr,vrn,cag,olb,goa,milano,malpensa,bergamo,roma,venezia,napoli,catania,palermo,bari,bologna,torino,pisa,firenze,verona,cagliari,genova',
  'Asia/Tokyo':'nrt,hnd,kix,itm,ngo,cts,fuk,oka,hij,sapporo,fukuoka,hiroshima,okinawa,nara,kobe,nikko,kanazawa,takayama',
@@ -1917,7 +1923,7 @@ const FUSI={
 function fusoDi(...luoghi){
  for(const l of luoghi.map(clean).filter(Boolean)){
    const v=T.books.filter(b=>b.type==='flight'&&!b.senzaFuso),da=v.find(b=>[b.from,b.a].some(x=>clean(x)===l)),a=v.find(b=>[b.to,b.b].some(x=>clean(x)===l));
-   const z=da?.zone||a?.toZone||Object.keys(FUSI).find(k=>FUSI[k].split(',').includes(l))||(themeFor(l)==='fuji'?'Asia/Tokyo':'');
+   const z=da?.zone||a?.toZone||Object.keys(FUSI).find(k=>FUSI[k].split(',').includes(l))||(l.length===3&&aeroporto(l)?.[1])||(themeFor(l)==='fuji'?'Asia/Tokyo':'');
    if(z)return z
  }
 }
@@ -1995,6 +2001,8 @@ function bookingForm(b={},kind='flight',cambia=false){
    if(!el.end.value||el.end.value<start||(hotel&&el.end.value===start)||(!hotel&&el.end.value===previousDate))el.end.value=boundDay(plus(start,el.end.value?Math.max(hotel?1:0,diff(previousDate,el.end.value)):hotel?1:0))
   }
   if(nome==='date')previousDate=start;
+  // Dalla sigla dell'aeroporto si sa anche la città, finché non la scrivi tu
+  if(fl&&(nome==='from'||nome==='to')){const c=el[nome==='from'?'a':'b'];if(cittaDi(el[nome].value)&&!dirty.has(c.name))c.value=cittaDi(el[nome].value)}
   if(auto.has('zone')&&(fl||transport||nome==='b'||!nome)){
    const v=values(),da=fusoDi(v.from,v.a),a=fusoDi(v.to,v.b);
    if(!transport)el.zone.value=a||z;else{el.zone.value=da||(fl?z:a||z);if(auto.has('toZone'))el.toZone.value=a||(fl?z:da||z)}
@@ -2356,6 +2364,32 @@ async function inJpeg(u){
  const i=new Image();i.src=u;await i.decode();
  const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0);return c.toDataURL('image/jpeg',.86)
 }
+// Il fuso di una giornata: quello dove ti ha portato l'ultimo volo; prima di partire, quello di partenza
+function fusoDelGiorno(d,ora='23:59'){
+ const voli=sortedBooks().filter(b=>b.type==='flight'&&!b.senzaFuso),v=voli.filter(b=>b.end+b.arr<=d+ora).at(-1);
+ return v?.toZone||voli[0]?.zone||fusoDi(cityAt(d)?.city)||'Europe/Rome'
+}
+function impegni(b){
+ const viaggio=b?[b]:T.books,ore=(d,o,z)=>instant(d,o,z);
+ return [...viaggio.map(b=>{
+  const x={tabella:'bookings',id:b.id,titolo:(isBooked(b)?'':'Da prenotare · ')+(isTransport(b)?types[b.type][1]+' · ':'')+bookLabel(b),luogo:[b.type==='hotel'?b.area:b.from||b.a,b.type==='hotel'?b.b:b.from?b.a:''].filter(Boolean).join(', '),
+   note:[isTransport(b)&&b.name,b.number,b.code&&'Codice: '+b.code,b.seat,b.note].filter(Boolean).join('\n'),link:safeLink(b.url)?b.url:''};
+  if(b.type==='hotel')return {...x,dal:b.date,al:b.end};
+  const inizio=ore(b.date,b.dep,b.senzaFuso?fusoDi(b.from,b.a)||fusoDelGiorno(b.date,b.dep):b.zone),fine=ore(b.end,b.arr,b.senzaFuso?fusoDi(b.to,b.b)||fusoDelGiorno(b.end,b.arr):b.toZone);
+  return b.dep&&b.arr&&fine>inizio?{...x,inizio,fine}:{...x,dal:b.date,al:plus(b.end||b.date,1)}
+ }),...(b?[]:T.activities.map(a=>{
+  const x={tabella:'activities',id:a.id,titolo:a.name,luogo:a.place,note:[a.via&&'Come arrivare: '+a.via,a.reserve&&'Prenotato: '+a.reserve].filter(Boolean).join('\n')};
+  if(!a.time)return {...x,dal:a.date,al:plus(a.date,1)};
+  const z=fusoDelGiorno(a.date,a.time),inizio=ore(a.date,a.time,z),fine=a.until?ore(a.date,a.until,z):0;
+  return {...x,inizio,fine:fine>inizio?fine:inizio+3600000}
+ }))]
+}
+async function nelCalendario(b){
+ const lista=impegni(b);if(!lista.length)return toast('Non c’è ancora niente da mettere nel calendario.');
+ const a=document.createElement('a');a.href=URL.createObjectURL(await K.calendario(T,T.name,lista));
+ a.download=(b?bookLabel(b):T.name).replace(/[^\p{L}\p{N}]+/gu,'-')+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ toast('Apri il file per aggiungerlo al calendario')
+}
 async function exportPlan(b){
  const scheda=attesa('Preparo le pagine e le foto…'),titolo=b?'Kippu · '+miniTitle(b):T.name;
  if(!scheda)return toast(BLOCCATA);
@@ -2551,7 +2585,7 @@ document.addEventListener('click',async e=>{
  case 'theme':state.theme=id;render();for(const b of modal.querySelectorAll('[data-do^="theme:"]'))b.classList.toggle('on',b.dataset.do==='theme:'+id);if(!OFF)chiediServer(()=>K.profilo({tema:{light:'chiaro',dark:'scuro'}[id]||id}));return;
  case 'profilo':return profilo();
  case 'notifiche':return chiediServer(async()=>toast(await K.notifiche()));
- case 'esci':return K.esci();
+ case 'esci':return chiediServer(K.esci);
  case 'eliminaaccount':return confirmD('Eliminare il tuo account?','Non si può tornare indietro. Esci da tutti i viaggi: quelli che hai creato passano a chi c’è con te, oppure si eliminano se ci sei solo tu. Spariscono nome, email, foto e documenti privati. Nelle spese già divise resti come «Utente eliminato».','eliminaaccountsi','Elimina per sempre');
  case 'eliminaaccountsi':return chiediServer(K.eliminaAccount);
  case 'condividi':{
@@ -2572,19 +2606,21 @@ document.addEventListener('click',async e=>{
  case 'soloGruppo':docScope=docScope==='shared'?'all':'shared';docKind='all';docFind='';return render();
  case 'piano':if(T.piano!==id){K.mostraPiano(T,id);lastRemoved=null;stopIndex=0;const y=window.scrollY;render();window.scrollTo(0,y);toast('Ora vedi «'+T.piani[id]+'»')}return close();
  case 'piani':return pianiForm();
+ case 'nuovopiano':return pianiForm(true);
  case 'tienipiano':return confermaPiano();
  case 'pianoscelto':K.tieniPiano(T);lastRemoved=null;return save('Hai scelto il piano');
  case 'trips':return show('I miei viaggi',state.trips.map(t=>row('selecttrip:'+t.id,dot(t.id===T.id?'Check':'Luggage','red'),t.name,range(t.start,t.end,true))+(t.id===T.id?barraPiani():'')).join('')+`<div class="actions">${T.id&&!T.piani?btn('piani','Crea un’alternativa','Route','btn subtle'):''}${btn('newtrip','Nuovo viaggio','Plus','btn ink')}</div>`);
  case 'selecttrip':return goTrip(id);
  case 'newtrip':return tripForm(true,'viaggio',id||'');
  case 'custom':return tripForm();
- case 'more':return show('Altri strumenti',menu([['go:money','Wallet','Spese'],['go:bag','Backpack','Valigia'],['go:docs','Files','Documenti'],['planpdf','Download','Scarica PDF'],['passport','Stamp','Passaporto'],['settings','Settings','Impostazioni']]));
+ case 'more':return show('Altri strumenti',menu([['go:money','Wallet','Spese'],['go:bag','Backpack','Valigia'],['go:docs','Files','Documenti'],['planpdf','Download','Scarica PDF'],['calendario','CalendarPlus','Calendario'],['passport','Stamp','Passaporto'],['settings','Settings','Impostazioni']]));
  case 'settings':return settings(id);
  case 'add':return show('Aggiungi',aggiungiUI());
  case 'bell':return show('Promemoria',(T.books.length?row('go:book',dot('Ticket','blue'),'Riepilogo delle prenotazioni',T.books.length+' prenotazioni disponibili'):'')+tasks().map(taskRow).join('')||'<p>Tutto pronto per partire.</p>');
  case 'search':return searchModal();
  case 'invite':return invite();
  case 'planpdf':return exportPlan();
+ case 'calendario':return chiediServer(()=>nelCalendario(id&&get('books',id)));
  case 'downloadticket':return exportPlan(get('books',id));
  case 'prev':case 'next':{const r=el.closest('section').querySelector('.cityrail,.vl-striscia');r.scrollBy({left:(act==='next'?1:-1)*r.clientWidth*.85,behavior:'smooth'});return}
  case 'tasks':return show('Da sistemare',(tasks().map(taskRow).join('')||'<p>Tutto pronto per partire.</p>')+(Object.keys(T.resolved).some(k=>!k.startsWith('val-'))?'<h3>Già organizzato</h3>'+Object.entries(T.resolved).filter(([k])=>!k.startsWith('val-')).map(([q,n])=>row('undo:'+q,dot('Check','green'),n,'Tocca per riaprire')).join(''):''));
@@ -2697,9 +2733,9 @@ document.addEventListener('click',async e=>{
  case 'aprifile':return apriFile(get('docs',id));
  case 'privacy':if(get('docs',id).priv)return confirmD('Condividere con il gruppo?','Il documento sarà visibile a tutti quelli del viaggio.','share:'+id,'Condividi');get('docs',id).priv=true;return save('Documento privato');
  case 'share':get('docs',id).priv=false;return save('Ora lo vede il gruppo');
- case 'delete':return confirmD('Eliminare questa voce?',T.piani&&['stops','books','activities'].includes(id)&&!get(id,x).piano?'Sparisce solo da «'+T.piani[T.piano]+'». Nell’altro piano resta.':id==='stops'?'Le prenotazioni e le attività resteranno nel viaggio.':id==='books'&&get('books',x).files?.length?'Sparisce per tutti quelli del viaggio. I file allegati restano nei Documenti.':'Sparisce per tutti quelli del viaggio.','remove:'+id+':'+x,'Elimina');
+ case 'delete':return confirmD('Eliminare questa voce?',T.piani&&['stops','books','activities'].includes(id)&&get(id,x).piano!==T.piano?'Sparisce solo da «'+T.piani[T.piano]+'». Negli altri piani resta.':id==='stops'?'Le prenotazioni e le attività resteranno nel viaggio.':id==='books'&&get('books',x).files?.length?'Sparisce per tutti quelli del viaggio. I file allegati restano nei Documenti.':'Sparisce per tutti quelli del viaggio.','remove:'+id+':'+x,'Elimina');
  case 'remove':if(id==='books'){
- const b=get('books',x);lastRemoved={b,tid:T.id};T.books=T.books.filter(y=>y.id!==x);if(!T.piani||b.piano)scollega(b.files||[]);stopIndex=0;
+ const b=get('books',x);lastRemoved={b,tid:T.id};T.books=T.books.filter(y=>y.id!==x);if(!T.piani||b.piano===T.piano)scollega(b.files||[]);stopIndex=0;
  // Il server lo elimina solo passato il tempo di «Annulla». I suoi file tornano nei Documenti
  if(!OFF)K.trattieni(T,'bookings:'+x,5500);
  if(save()){clearTimeout(notice);statusBox.innerHTML='Biglietto eliminato '+btn('restorebook','Annulla','','recover');statusBox.classList.add('visible','interactive');notice=setTimeout(()=>{lastRemoved=null;statusBox.classList.remove('visible','interactive')},5000)}return
@@ -2737,6 +2773,7 @@ if(!OFF){
  nav=id===T.id?pagina:'home';
  day=during()||T.start;
  if(!state.trips.length)nav='trips';
- history.replaceState(null,'',indirizzo())
+ history.replaceState(null,'',indirizzo());
+ K.aeroporti?.().then(a=>{AEROPORTI=a}).catch(()=>{})
 }
 render();

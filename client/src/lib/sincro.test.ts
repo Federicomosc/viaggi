@@ -28,15 +28,16 @@ const tutto = () => ({
 });
 
 function prova(rispondi?: (url: string) => unknown) {
-  const chiamate: string[] = [], corpi: Record<string, unknown>[] = [], rifiuti: string[] = [];
+  const chiamate: string[] = [], codici: (string | undefined)[] = [], corpi: Record<string, unknown>[] = [], rifiuti: string[] = [];
   let attese = 0;
   const T = daServer(tutto(), "io");
-  const s = new Sincro(T, async (url, metodo = "GET", corpo) => {
+  const s = new Sincro(T, async (url, metodo = "GET", corpo, codice) => {
+    codici.push(codice);
     chiamate.push(`${metodo} ${url}`);
     corpi.push(corpo as Record<string, unknown>);
     return rispondi?.(url) ?? { id: 99 };
   }, (m) => rifiuti.push(m), () => attese++);
-  return { T, s, chiamate, corpi, rifiuti, attese: () => attese };
+  return { T, s, chiamate, codici, corpi, rifiuti, attese: () => attese };
 }
 
 test("appena caricato non c'è niente da mandare", () => {
@@ -73,8 +74,8 @@ test("una riga nuova usa poi l'id del server, anche nei promemoria", async () =>
   T.resolved.ridetmp = "Trasporto per Kyoto";
   T.stops[1].city = "Nara";
   await s.salva();
-  assert.deepEqual(chiamate, ["POST /api/trips/7/stops", "PUT /api/stops/99", "PUT /api/trips/7/segni"]);
-  assert.equal(corpi[2].chiave, "ride99");
+  assert.deepEqual(chiamate, ["POST /api/trips/7/stops", "PUT /api/trips/7/segni", "PUT /api/stops/99"]);
+  assert.equal(corpi[1].chiave, "ride99");
 });
 
 test("un biglietto eliminato aspetta l'Annulla, coi suoi file", async () => {
@@ -120,6 +121,41 @@ test("senza rete la modifica resta in attesa; se il server rifiuta, avvisa", asy
   b.T.stops[0].end = "2028-01-01";
   await b.s.salva();
   assert.deepEqual(b.rifiuti, ["La tappa deve stare dentro le date"]);
+});
+
+test("chiusa l'app senza rete, alla riapertura parte solo quello che mancava, con lo stesso codice", async () => {
+  let rete = false;
+  const a = prova(() => { if (!rete) throw new ErroreServer("offline", 0); });
+  a.T.activities.push({ id: "tmp", name: "Museo", date: "2027-07-17", time: "", until: "", place: "", kind: "visit", via: "", reserve: "" });
+  a.T.stops[0].city = "Kyoto";
+  await a.s.salva();
+  const r = structuredClone(a.s.ripresa()), chiamate: string[] = [], codici: (string | undefined)[] = [];
+  const s = new Sincro(r.T, async (url, metodo, _corpo, codice) => { chiamate.push(`${metodo} ${url}`); codici.push(codice); return { id: 31 }; }, () => {}, () => {}, r);
+  assert.equal(s.inSospeso, true);
+  await s.salva();
+  assert.deepEqual(chiamate, ["POST /api/trips/7/activities", "PUT /api/stops/10"]);
+  assert.equal(codici[0], "activities:tmp");
+  assert.equal(a.codici[0], "activities:tmp");
+  assert.equal(s.inSospeso, false);
+  rete = true;
+  await a.s.salva();   // spegne il suo orologio: se no il test non finisce mai
+});
+
+test("un no del server non ferma le altre modifiche; un server occupato le tiene in attesa", async () => {
+  const { T, s, chiamate, rifiuti } = prova((url) => { if (url.includes("stops")) throw new ErroreServer("Date sbagliate", 400); });
+  T.stops[0].end = "2028-01-01";
+  T.activities[0].name = "Castello di sera";
+  await s.salva();
+  assert.deepEqual(chiamate, ["PUT /api/stops/10", "PUT /api/activities/30"]);
+  assert.deepEqual(rifiuti, ["Date sbagliate"]);
+
+  let occupato = true;
+  const b = prova(() => { if (occupato) throw new ErroreServer("Riprova", 503); });
+  b.T.name = "Altro";
+  await b.s.salva();
+  assert.deepEqual([b.rifiuti, b.attese(), b.s.inSospeso], [[], 1, true]);
+  occupato = false;
+  await b.s.salva();
 });
 
 test("l'eco di una modifica tua ha la stessa impronta", () => {

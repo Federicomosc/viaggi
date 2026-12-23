@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'src/kippu']),   // src/kippu: script classici e librerie, controllati da src/kippu/kippu.test.ts
+  globalIgnores(['dist', 'test-results', 'playwright-report', 'src/kippu']),   // src/kippu: script classici e librerie, controllati da src/kippu/kippu.test.ts
   {
     files: ['**/*.ts'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
