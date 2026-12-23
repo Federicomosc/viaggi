@@ -312,3 +312,21 @@ test("le modifiche in attesa si riportano sul viaggio cambiato da un altro", asy
   assert.ok(q.chiamate.includes("DELETE /api/stops/10") && q.chiamate.includes("POST /api/trips/7/activities"));
   assert.equal(q.s.inSospeso, false);
 });
+
+test("risposta persa: una cancellazione fatta da un altro non passa per mia, neanche contro uno 0 o un falso", async () => {
+  const p = prova(rete);
+  p.T.pack[0].done = true;
+  await p.s.salva();
+  p.T.pack[0].done = false;          // forse è arrivato «vero», forse «falso»
+  p.T.pack[0].name = "Spazzolino nuovo";
+  await p.riparti();
+  for (const [adesso, chiede] of [[null, true], [0, false]] as const) {   // 0 è il falso del server: quello sì che è mio
+    let volte = 0;
+    const q = prova((url) => { if (url.includes("checklist") && !volte++) throw new ErroreServer("Conflitto", 409, { done: adesso }); }, p.s.ripresa());
+    q.T.pack[0].done = true;
+    q.T.pack[0].name = "Spazzolino";
+    q.T.pack[0].who = null;
+    await q.s.salva();
+    assert.equal(q.s.conflitti.size, chiede ? 1 : 0, `adesso ${adesso}`);
+  }
+});

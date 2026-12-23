@@ -10,6 +10,7 @@
 // =============================================================
 import type { Request, Response, NextFunction } from "express";
 import { tutte, una } from "./db";
+import { giorniDopo } from "./testo";
 
 type Riga = Record<string, unknown>;
 const TABELLE = ["trips", "stops", "bookings", "activities", "checklist", "spese", "allegati"];
@@ -25,13 +26,34 @@ function forma(v: unknown): string {
 export const uguali = (a: unknown, b: unknown) =>
   forma(a) === forma(b) || ((typeof a === "number" || typeof b === "number") && forma(a) !== "" && forma(b) !== "" && Number(a) === Number(b));
 
-export function unisci(attuale: Riga, nuova: Riga, prima: Riga) {
+// Vuoto è uno stato come gli altri: se qualcuno ha tolto l'ora e tu la cambi, si chiede.
+// Alcuni campi però sono vuoti solo perché la riga è vecchia, e l'app li riempie da sé (client/src/lib/dati.ts): qui valgono quello che si vede sullo schermo.
+// undefined = da questa riga non si può sapere: non si chiede
+function siVede(tabella: string, r: Riga, campo: string): unknown {
+  if (forma(r[campo])) return r[campo];
+  const vista: Record<string, () => unknown> = {
+    "bookings.end_date": () => (r.type !== "hotel" && r.depart_time && r.arrive_time && r.arrive_time < r.depart_time ? giorniDopo(String(r.date), 1) : r.date),
+    "bookings.origin_city": () => r.origin,
+    "bookings.destination_city": () => (r.type === "hotel" ? undefined : r.destination || r.place),   // la città di un hotel vecchio è quella della tappa
+    "activities.category": () => "altro", "checklist.category": () => "altro", "allegati.titolare": () => "gruppo",
+  };
+  const f = vista[`${tabella}.${campo}`];
+  return f ? f() : r[campo] ?? null;
+}
+const discordi = (tabella: string, attuale: Riga, prima: Riga, campo: string) => {
+  const ora = siVede(tabella, attuale, campo);
+  return campo in attuale && !SENZA_CHIEDERE.includes(campo) && ora !== undefined && !uguali(ora, prima[campo]) ? { ora } : null;
+};
+
+export function unisci(attuale: Riga, nuova: Riga, prima: Riga, tabella = "") {
   const riga = { ...nuova }, conflitti: Riga = {};
   for (const campo of Object.keys(nuova)) {
     if (!(campo in attuale)) continue;
     if (!(campo in prima)) riga[campo] = attuale[campo];
-    // un campo rimasto vuoto nel database non è la modifica di qualcuno: spesso è una riga vecchia
-    else if (forma(attuale[campo]) && !SENZA_CHIEDERE.includes(campo) && !uguali(attuale[campo], prima[campo]) && !uguali(attuale[campo], nuova[campo])) conflitti[campo] = attuale[campo];
+    else {
+      const d = discordi(tabella, attuale, prima, campo);
+      if (d && !uguali(d.ora, nuova[campo])) conflitti[campo] = d.ora;
+    }
   }
   return { riga, conflitti, cambiati: Object.keys(prima).filter((c) => c in nuova) };
 }
@@ -55,12 +77,12 @@ export async function unisciModifiche(req: Request, res: Response, next: NextFun
   const attuale = await leggiRiga(tabella, Number(id), res.locals.utente.uid);
   if (!attuale) return next();   // risponde la rotta: 404
   if (req.method === "DELETE") {
-    const conflitti = Object.fromEntries(Object.entries(prima).filter(([c, v]) => c in attuale && !SENZA_CHIEDERE.includes(c) && !uguali(attuale[c], v)).map(([c]) => [c, attuale[c]]));
+    const conflitti = Object.fromEntries(Object.keys(prima).flatMap((c) => { const d = discordi(tabella, attuale, prima, c); return d ? [[c, d.ora]] : []; }));
     if (!Object.keys(conflitti).length) return next();
     res.status(409).json({ error: "Un tuo compagno l'ha appena cambiata", conflitti });
     return;
   }
-  const { riga, conflitti, cambiati } = unisci(attuale, nuova, prima);
+  const { riga, conflitti, cambiati } = unisci(attuale, nuova, prima, tabella);
   if (Object.keys(conflitti).length) {
     res.status(409).json({ error: "Un tuo compagno ha cambiato la stessa cosa", conflitti });
     return;

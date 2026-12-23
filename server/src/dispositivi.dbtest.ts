@@ -34,7 +34,7 @@ async function telefono(chi: string, ripresa?: Ripresa) {
     const res = await fetch(base + url, { method: metodo, headers: { "x-chi": chi, "Content-Type": "application/json", ...(codice ? { "X-Richiesta": codice } : {}) }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
     const testo = await res.text(), dati = testo ? JSON.parse(testo) : null;
     if (rete.persa) throw new ErroreServer("Risposta persa", 0);
-    if (!res.ok) throw new ErroreServer(dati?.error ?? "", res.status, dati?.conflitti ?? undefined, dati?.riga);
+    if (!res.ok) throw new ErroreServer(dati?.error ?? "", res.status, dati?.conflitti ?? undefined, { riga: dati?.riga });
     return dati;
   };
   const leggi = async () => daServer(await chiedi(`/api/trips/${viaggio}/tutto`), chi);
@@ -69,6 +69,31 @@ test("F: campi diversi restano tutti e due; lo stesso campo chiede; alla fine i 
   await b.s.risolvi(chiave, true);
   assert.deepEqual([veduto(await a.leggi()), veduto(await b.leggi())], [[["Museo", "15:00", "Nara"]], [["Museo", "15:00", "Nara"]]]);
 });
+
+// Q01: chi toglie e chi cambia. L'ordine d'arrivo non deve decidere al posto delle persone
+for (const primo of ["toglie", "cambia"] as const) for (const [campo, colonna, base, altro] of [["time", "time", "10:00", "11:00"], ["place", "place", "Tokyo", "Osaka"]] as const)
+  test(`F: ${campo === "time" ? "l'ora" : "il luogo"}: uno la toglie, l'altro la cambia; arriva prima chi ${primo}`, async () => {
+    const semina = await telefono(ADA), nome = `Q01-${primo}-${campo}`;
+    semina.T.activities.push({ ...visita(nome), [campo]: base });
+    await semina.salva();
+    const [a, b] = [await telefono(ADA), await telefono(BEA)], mia = (T: any) => T.activities.find((x: any) => x.name === nome);
+    const nelDb = async () => (await una(`SELECT ${colonna} AS v FROM activities WHERE title = ?`, nome))!.v;
+    mia(a.T)[campo] = primo === "toglie" ? "" : altro;
+    mia(b.T)[campo] = primo === "toglie" ? altro : "";
+    await a.salva();
+    const dopoA = await nelDb();
+    await b.salva();
+    assert.equal(b.s.conflitti.size, 1, "si chiede");
+    assert.equal((([...b.s.conflitti.values()][0]) as any).adesso[colonna] ?? "", primo === "toglie" ? "" : altro);
+    assert.equal(await nelDb(), dopoA, "finché non si sceglie il database non cambia");
+    const riaperto = await telefono(BEA, JSON.parse(JSON.stringify(b.s.ripresa())));   // l'app si chiude e si riapre
+    await riaperto.salva();
+    assert.deepEqual([riaperto.s.conflitti.size, await nelDb()], [1, dopoA]);
+    await riaperto.s.risolvi([...riaperto.s.conflitti.keys()][0], true);
+    const voluto = primo === "toglie" ? altro : "";
+    assert.deepEqual([(await nelDb()) ?? "", mia(await a.leggi())[campo], mia(await b.leggi())[campo]], [voluto, voluto, voluto]);
+    await esegui("DELETE FROM activities WHERE title = ?", nome);
+  });
 
 test("F: una spesa con la risposta persa non raddoppia i saldi", async () => {
   const ada = await telefono(ADA);

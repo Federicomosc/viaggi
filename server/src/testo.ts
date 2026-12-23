@@ -8,6 +8,7 @@ export const parola = (v: unknown) => (typeof v === "string" && /^[a-z]{1,20}$/.
 // "2027-07-15", e che esista davvero (niente 31 febbraio). Le date si confrontano come testo: una storta rompe il viaggio per tutti
 export const dataValida = (v: unknown) =>
   typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+export const giorniDopo = (data: string, n: number) => new Date(Date.parse(data + "T12:00:00Z") + n * 86_400_000).toISOString().slice(0, 10);
 // "09:30" (o "9:30"); vuota va bene, le ore sono facoltative
 const oraValida = (v: unknown) => v == null || v === "" || (typeof v === "string" && /^([01]?\d|2[0-3]):[0-5]\d$/.test(v));
 

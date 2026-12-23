@@ -60,6 +60,16 @@ test("stesso campo: 409 coi valori di adesso, e chi insiste vince", async () => 
   assert.equal((await chiedi(BEA, "PUT", `/activities/${a.id}`, { ...attivita, time: "09:00", prima: no.dati.conflitti })).dati.time, "09:00");
 });
 
+test("una prenotazione vecchia si elimina e si cambia senza domande inventate; se il giorno è cambiato davvero si chiede", async () => {
+  const nuova = async () => (await una("INSERT INTO bookings (trip_id, type, title, date, depart_time, arrive_time, origin, destination) VALUES (?, 'treno', 'Notturno', '2027-07-17', '22:00', '07:00', 'Osaka', 'Kyoto') RETURNING id", viaggio))!.id;
+  const prima = { type: "treno", title: "Notturno", date: "2027-07-17", end_date: "2027-07-18", origin_city: "Osaka", destination_city: "Kyoto" }, a = await nuova();
+  assert.equal((await chiedi(ADA, "DELETE", `/bookings/${a}`, { prima })).stato, 204);
+  const b = await nuova();
+  await esegui("UPDATE bookings SET date = '2027-07-20' WHERE id = ?", b);
+  assert.deepEqual((await chiedi(ADA, "DELETE", `/bookings/${b}`, { prima })).dati.conflitti, { date: "2027-07-20", end_date: "2027-07-21" });
+  await esegui("DELETE FROM bookings WHERE id = ?", b);
+});
+
 test("l'app vecchia, senza `prima`, salva come una volta", async () => {
   const { dati: a } = await chiedi(ADA, "POST", `/trips/${viaggio}/activities`, attivita);
   assert.equal((await chiedi(BEA, "PUT", `/activities/${a.id}`, { ...attivita, time: "18:00" })).dati.time, "18:00");

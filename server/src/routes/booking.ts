@@ -13,7 +13,7 @@ import { aggiorna, esegui, tutte, una, trovaViaggio } from "../db";
 import { avvisaViaggio, quando } from "../notifiche";
 import { corpoFile } from "./allegati";
 import { leggiPrenotazioni, tipoAmmesso } from "../leggi";
-import { dateStorte, troppoLungo } from "../testo";
+import { dateStorte, troppoLungo, giorniDopo } from "../testo";
 import { coordinate } from "../posto";
 
 const COSA: Record<string, string> = { volo: "il volo", hotel: "l'hotel", treno: "il treno", bus: "il bus", auto: "l'auto", altro: "la prenotazione" };
@@ -39,7 +39,6 @@ bookingsRouter.get("/trips/:id/bookings", async (req, res) => {
   ));
 });
 
-const giorniDopo = (data: string, n: number) => new Date(Date.parse(data + "T12:00:00Z") + n * 86_400_000).toISOString().slice(0, 10);
 
 function fusoValido(z: unknown) {
   try {

@@ -45,6 +45,8 @@ const INSIEME: Record<string, string[]> = {
 const PRIMA_ATTESA = 5_000, ULTIMA_ATTESA = 300_000;
 const chiave = (r: { tabella: string; id: string }) => `${r.tabella}:${r.id}`;
 const uguale = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+// Quello che c'è sul server è quello che avevo mandato io? Vuoto è vuoto, ma 0 e «no» sono valori: contro un campo tolto da un altro non tornano
+const forma = (v: unknown) => (v == null || v === "" ? null : typeof v === "boolean" ? Number(v) : v);
 const COMUNI = ["stops", "bookings", "activities"];   // le tabelle che stanno nei piani
 
 export class Sincro {
@@ -384,7 +386,7 @@ export class Sincro {
         const { stato, conflitti } = e as ErroreServer;
         if (temporaneo(stato)) this.forse.set(k, [...(this.forse.get(k) ?? []), corpo]);
         // Se quello che c'è adesso è una modifica mia di cui non avevo saputo la risposta, non c'è niente da chiedere
-        const mia = stato === 409 && conflitti && Object.entries(conflitti).every(([c, v]) => this.forse.get(k)?.some((f) => uguale(f[c] || null, v || null)));
+        const mia = stato === 409 && conflitti && Object.entries(conflitti).every(([c, v]) => this.forse.get(k)?.some((f) => c in f && uguale(forma(f[c]), forma(v))));
         if (!mia) throw e;
         this.noto.set(k, JSON.stringify({ ...noto, ...conflitti }));
       }
