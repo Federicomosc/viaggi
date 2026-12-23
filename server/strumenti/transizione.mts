@@ -74,7 +74,7 @@ async function telefono(app: App, server: string, chi: string, viaggio: number, 
     const r = await fetch(server + url, { method: metodo, headers: { "x-chi": chi, "Content-Type": "application/json", ...(codice ? { "X-Richiesta": codice } : {}) }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
     const testo = await r.text(), dati = testo ? JSON.parse(testo) : null;
     if (rete.persa) throw new app.ErroreServer("Risposta persa", 0);
-    if (!r.ok) throw new app.ErroreServer(dati?.error ?? "", r.status, dati?.conflitti ?? undefined, dati?.riga);
+    if (!r.ok) throw new app.ErroreServer(dati?.error ?? "", r.status, dati?.conflitti ?? undefined, { riga: dati?.riga });   // la versione di prima ha solo tre argomenti
     return dati;
   };
   const leggi = async () => app.daServer(await chiedi(`/api/trips/${viaggio}/tutto`), chi);
@@ -248,7 +248,7 @@ Client.prototype.query = function (...a) { if (++n === Number(process.env.MUORI)
   await prova(er, "permessi: chi c'era entra, chi non c'era no", async () => { const [a, b] = [await manda(due.url, "bea", `/api/trips/${v4}/tutto`), await manda(due.url, "eva", `/api/trips/${v4}/tutto`)]; return se(a.ok && b.status === 404, [a.status, b.status]); });
   await prova(er, "si continua a scrivere, con numeri nuovi", async () => { const r = await manda(due.url, "ada", "/api/trips", "POST", { name: "Dopo", start: "2027-07-01", end: "2027-07-02" }), t = await r.json(); return se(r.ok && t.id > v5, [r.status, t.id]); });
   await due.spegni();
-  await prova(er, "non si ripristina sopra a dei viaggi", async () => { try { await rimetti(secondo, file); return "NO: ha scritto sopra"; } catch (x) { return se(/già dei viaggi/.test(String((x as { stderr: Buffer }).stderr)), String((x as { stderr: Buffer }).stderr)); } });
+  await prova(er, "non si ripristina sopra a dei dati", async () => { try { await rimetti(secondo, file); return "NO: ha scritto sopra"; } catch (x) { return se(/non è vuoto/.test(String((x as { stderr: Buffer }).stderr)), String((x as { stderr: Buffer }).stderr)); } });
   const terzo = await database(VUOTO);
   await prova(er, "la copia fatta prima della migrazione, nello schema nuovo", async () => { await rimetti(terzo, primaDellaMigrazione); const [n] = await terzo.q("SELECT (SELECT count(*)::int FROM trips) AS viaggi, (SELECT count(*)::int FROM allegati) AS file, (SELECT count(*)::int FROM trips WHERE invito_scade > now()) AS inviti"); return se(n.viaggi === 1 && n.file === 1 && n.inviti === 1, n); });
 } finally {

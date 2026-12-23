@@ -1,7 +1,7 @@
 // Copia di sicurezza del database, tutte le tabelle, in un file sul Mac.
 //   npm run copia:sito                  → il database del sito, in server/copie/<data>.gz (legge soltanto)
 //   npm run copia                       → lo stesso per quello di prova del Mac (DATABASE_URL)
-//   npm run ripristina -- <file.gz>     → la rimette in un database VUOTO; se ci sono già viaggi si ferma
+//   npm run ripristina -- <file.gz>     → la rimette in un database VUOTO; se c'è già qualcosa di Kippu si ferma
 // Nel file ci sono dati e documenti veri: la cartella copie/ non va su GitHub.
 // Una riga per riga del database, scritta da Postgres stesso, così date, soldi e file tornano identici.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -28,24 +28,28 @@ export async function copia(db: Client): Promise<string> {
   return righe.join("\n");
 }
 
+// Tutto o niente. Prima si legge tutto l'archivio, poi si guarda la destinazione, e solo allora si scrive
 export async function ripristina(db: Client, testo: string) {
+  const righe = testo.split("\n").filter(Boolean).map((riga) => {
+    const spazio = riga.indexOf(" "), t = riga.slice(0, spazio), dati = riga.slice(spazio + 1);
+    if (!TABELLE.includes(t)) throw new Error("Questo file non è una copia di Kippu, o è rovinato: non ho toccato niente.");
+    return { t, dati, colonne: Object.keys(JSON.parse(dati)).map((c) => `"${c.replaceAll('"', '""')}"`).join(", ") };   // solo le colonne che la copia conosce: in quelle arrivate dopo resta il valore di partenza
+  });
+  if (!righe.length) throw new Error("La copia è vuota: non ho toccato niente.");
   await db.query("BEGIN");
   try {
+    const piene: string[] = [];
+    for (const t of TABELLE) if ((await db.query("SELECT to_regclass($1) AS c", [t])).rows[0].c && (await db.query(`SELECT 1 FROM "${t}" LIMIT 1`)).rowCount) piene.push(t);
+    if (piene.length) throw new Error(`Questo database non è vuoto (${piene.join(", ")}): si ripristina solo in uno vuoto. Non ho toccato niente.`);
     await db.query(schema);
-    if ((await db.query("SELECT 1 FROM trips LIMIT 1")).rowCount) throw new Error("Questo database ha già dei viaggi: si ripristina solo in uno vuoto.");
-    for (const riga of testo.split("\n").filter(Boolean)) {
-      const spazio = riga.indexOf(" "), t = riga.slice(0, spazio);
-      if (!TABELLE.includes(t)) throw new Error(`Tabella sconosciuta nella copia: ${t}`);
-      // Solo le colonne che la copia conosce: in quelle arrivate dopo resta il valore di partenza
-      const colonne = Object.keys(JSON.parse(riga.slice(spazio + 1))).map((c) => `"${c.replaceAll('"', '""')}"`).join(", ");
-      await db.query(`INSERT INTO "${t}" (${colonne}) SELECT ${colonne} FROM jsonb_populate_record(NULL::"${t}", $1::jsonb)`, [riga.slice(spazio + 1)]);
-    }
-    // I prossimi numeri partono dopo quelli ripristinati
-    const { rows } = await db.query("SELECT table_name AS t FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'id'");
-    for (const { t } of rows) await db.query(`SELECT setval(pg_get_serial_sequence('"${t}"', 'id'), (SELECT max(id) FROM "${t}")) WHERE EXISTS (SELECT 1 FROM "${t}")`);
+    for (const { t, dati, colonne } of righe) await db.query(`INSERT INTO "${t}" (${colonne}) SELECT ${colonne} FROM jsonb_populate_record(NULL::"${t}", $1::jsonb)`, [dati]);
+    // I prossimi numeri partono dopo quelli ripristinati. Solo le tabelle di Kippu, e solo le colonne che hanno davvero un numeratore
+    const { rows } = await db.query(`SELECT * FROM (SELECT table_name AS t, column_name AS c, pg_get_serial_sequence(quote_ident(table_name), column_name) AS s
+      FROM information_schema.columns WHERE table_schema = 'public' AND table_name = ANY($1)) x WHERE s IS NOT NULL`, [TABELLE]);
+    for (const { t, c, s } of rows) await db.query(`SELECT setval($1::regclass, (SELECT max("${c}") FROM "${t}")) WHERE EXISTS (SELECT 1 FROM "${t}")`, [s]);
     await db.query("COMMIT");
   } catch (e) {
-    await db.query("ROLLBACK");
+    await db.query("ROLLBACK").catch(() => {});   // collegamento caduto: annulla Postgres da solo, e l'errore da dire è il primo
     throw e;
   }
 }
