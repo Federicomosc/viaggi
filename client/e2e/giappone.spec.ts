@@ -113,3 +113,16 @@ test("le note su più righe restano su più righe", async ({ page }) => {
   await page.locator("#edit .redbtn").click();
   await expect.poll(() => finto.arrivate.find((a) => a.url.endsWith("/bookings/21"))?.corpo.note).toBe(nota);
 });
+
+test("il numero del volo sta nel tagliando, e nel PDF non si perde", async ({ page }) => {
+  const finto = await serverFinto(page);
+  Object.assign(finto.viaggio.bookings[0], { title: "EVA Air", numero: "BR96 + BR132" });
+  await page.goto("/trips/7/programma");
+  await page.locator(".tabs").waitFor();
+  await page.evaluate(() => (0, eval)("selectDay('2027-07-15')"));
+  await expect(page.locator(".ev-tagliando b")).toHaveText(["BR96", "BR132"]);
+  await page.locator(".ev-tagliando").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/volo.png" });
+  const pdf = await page.evaluate(() => (0, eval)("KIPPU.atlante().then(() => documento(new Map(), false))")) as string;
+  expect(pdf).toContain("<small>BR96 + BR132 · ");
+});
