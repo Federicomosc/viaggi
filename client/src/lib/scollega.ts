@@ -1,5 +1,6 @@
 // Uscendo, questo telefono non deve più ricevere le notifiche di chi c'era. Sta a parte: non serve la libreria di Firebase
 import { chiedi } from "./api";
+import { ricorda } from "./ricorda";
 
 export const INDIRIZZO = "kippu-notifiche";
 // Non si è riusciti a spegnerle né di qua né di là: potrebbero ancora arrivare. Si ricorda solo questo, senza dire di chi erano
@@ -14,7 +15,7 @@ const spegniQui = () => entro((async () => {
 })(), false);
 function segna(spente: boolean) {
   if (spente) for (const k of [INDIRIZZO, INCERTE]) localStorage.removeItem(k);
-  else localStorage.setItem(INCERTE, "1");
+  else ricorda(INCERTE, "1");
   return spente;
 }
 // Senza passare dal server: chi c'era non è più dentro

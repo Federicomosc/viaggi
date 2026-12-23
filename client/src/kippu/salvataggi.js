@@ -59,7 +59,7 @@ async function riprendiCreazione(codice){
  const b=modal.querySelector('.redbtn');if(b)b.disabled=true;
  try{apriNuovo(await K.riprendiCreazione(codice))}
  catch(x){
-  if(x.creato){close();return toast(x.message+' Lo trovi nell’elenco dei viaggi.')}   // c'è: basta toccarlo
+  if(x.creato){close();return toast(x.message)}   // c'è: basta toccarlo
   err(x.message);if(b)b.disabled=false
  }
 }

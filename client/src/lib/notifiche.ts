@@ -2,6 +2,7 @@
 import { getMessaging, getToken, isSupported } from "firebase/messaging";
 import { app } from "./firebase";
 import { chiedi } from "./api";
+import { ricorda } from "./ricorda";
 import { INCERTE, INDIRIZZO } from "./scollega";
 
 // Chiede il permesso, registra il postino (public/sw.js), prende da Firebase l'indirizzo
@@ -16,7 +17,7 @@ export async function attivaNotifiche(dettagli = false): Promise<string> {
     serviceWorkerRegistration: postino,
   });
   await chiedi("/api/me/notifiche", "POST", { token, dettagli });
-  localStorage.setItem(INDIRIZZO, token);   // serve per scollegarlo quando esci
+  ricorda(INDIRIZZO, token);   // serve per scollegarlo quando esci
   localStorage.removeItem(INCERTE);   // l'indirizzo adesso è di chi è dentro
   return "Notifiche attive su questo dispositivo";
 }

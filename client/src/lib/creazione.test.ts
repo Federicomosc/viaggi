@@ -2,9 +2,14 @@ import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { completa, confermata, creazioni, finita, incerte, segna } from "./creazione.ts";
 
-const M = new Map<string, string>();
-Object.assign(globalThis, { localStorage: { getItem: (k: string) => M.get(k) ?? null, setItem: (k: string, v: string) => void M.set(k, v), removeItem: (k: string) => void M.delete(k) } });
-beforeEach(() => M.clear());
+const M = new Map<string, string>(), nega = new Set<string>();   // quello che il telefono non lascia fare
+const vieta = (cosa: string) => { if (nega.has(cosa)) throw new DOMException("no", "QuotaExceededError"); };
+Object.assign(globalThis, { localStorage: {
+  getItem: (k: string) => { vieta("leggi"); return M.get(k) ?? null; },
+  setItem: (k: string, v: string) => { vieta("scrivi"); M.set(k, v); },
+  removeItem: (k: string) => { vieta("togli"); M.delete(k); },
+} });
+beforeEach(() => { M.clear(); nega.clear(); });
 const roma = { name: "Roma", start: "2027-01-01", end: "2027-01-05" };
 
 test("incerta, creata, aperta: una per persona e per codice, e alla fine non resta niente", () => {
@@ -30,4 +35,32 @@ test("il nome corretto dopo l'invio si applica, quello cambiato da un altro rest
     completa(T, c);
     assert.deepEqual([T.name, T.design], [dopo, "fuji"]);
   }
+});
+
+test("la memoria dice di no: chi scrive lo sa, e la pagina aperta ricorda lo stesso, ognuno il suo", () => {
+  nega.add("scrivi");
+  assert.equal(segna("dora", "c1", roma, "auto"), false);
+  confermata("dora", "c1", "7");
+  assert.deepEqual([creazioni("dora")[0].id, creazioni("elio"), M.size], ["7", [], 0]);
+  nega.clear();
+  assert.equal(segna("dora", "c2", roma, "auto"), true);   // liberato lo spazio si scrive anche quello rimasto indietro
+  assert.deepEqual(JSON.parse(M.get("kippu-creazioni-dora")!).map((c: { codice: string; id?: string }) => [c.codice, c.id]), [["c1", "7"], ["c2", undefined]]);
+  finita("dora", "c1");
+  nega.add("togli");
+  finita("dora", "c2");
+  assert.deepEqual([creazioni("dora"), M.size], [[], 1]);   // aperto: non si propone più, anche se il record è ancora lì
+});
+
+test("memoria negata, record a metà, vecchio o di un orologio sbagliato: si tiene solo quello che si può usare", () => {
+  nega.add("leggi");
+  assert.deepEqual(creazioni("fede"), []);
+  nega.clear();
+  const buona = { codice: "ok", vuole: roma, design: "auto", mandati: [roma], quando: Date.now() };
+  for (const scritto of ['[{"codice":"c', "{}", "null", '"ciao"']) {
+    M.set("kippu-creazioni-fede", scritto);
+    assert.deepEqual(creazioni("fede"), [], scritto);
+  }
+  const fra = (giorni: number) => ({ ...buona, codice: "x" + giorni, quando: Date.now() + giorni * 86_400_000 });
+  M.set("kippu-creazioni-fede", JSON.stringify([null, 3, { codice: "a" }, { ...buona, mandati: undefined }, fra(-31), fra(31), buona]));
+  assert.deepEqual(creazioni("fede").map((c) => c.codice), ["ok"]);
 });

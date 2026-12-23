@@ -2,6 +2,7 @@
 // i file li mette qui l'app, uno per uno, e una copia vale solo se riletta è intera.
 import { chiediFile } from "./api";
 import { ErroreServer } from "./errore";
+import { ricorda } from "./ricorda";
 
 type File = { id: string; dimensione?: number };
 export type StatoFile = "pronto" | "manca" | "spazio" | "tolto" | "rete";
@@ -106,9 +107,9 @@ export async function copiaDi(uid: string, f: File): Promise<{ stato: StatoFile;
 
 const senza = (): string[] => JSON.parse(localStorage.getItem(SENZA) ?? "[]");
 export const nonVoluto = (f: File) => senza().includes(f.id);
-export const scordaNonVoluti = (file: string[]) => { if (senza().some((id) => file.includes(id))) localStorage.setItem(SENZA, JSON.stringify(senza().filter((id) => !file.includes(id)))); };
+export const scordaNonVoluti = (file: string[]) => { if (senza().some((id) => file.includes(id))) ricorda(SENZA, JSON.stringify(senza().filter((id) => !file.includes(id)))); };
 export async function togliCopia(uid: string, f: File) {
-  localStorage.setItem(SENZA, JSON.stringify([...new Set([...senza(), f.id])]));
+  ricorda(SENZA, JSON.stringify([...new Set([...senza(), f.id])]));
   await (await scatola(uid))?.delete(indirizzo(f), { ignoreVary: true });
 }
 
@@ -127,6 +128,6 @@ export async function salvaCopia(uid: string, f: File, viaggio: string): Promise
   } catch {
     return "spazio";
   }
-  if (nonVoluto(f)) localStorage.setItem(SENZA, JSON.stringify(senza().filter((id) => id !== f.id)));
+  if (nonVoluto(f)) ricorda(SENZA, JSON.stringify(senza().filter((id) => id !== f.id)));
   return (await copiaDi(uid, f)).stato === "pronto" ? "pronto" : "spazio";
 }

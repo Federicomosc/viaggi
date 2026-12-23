@@ -1,7 +1,7 @@
 // Le prove nel browser: `npm run test:browser` (cartella client/). Usa Chrome del Mac; il server è finto (e2e/finto.ts), il database vero non si tocca mai.
 import { defineConfig } from "@playwright/test";
 
-const VERI = [["vero", /\/vero\.spec/, 5194], ["mirate", /mirate\.vero/, 5197], ["versioni", /versioni\.vero/, 5198]] as const;
+const VERI = [["vero", /\/vero\.spec/, 5194], ["mirate", /mirate\.vero/, 5197], ["versioni", /versioni\.vero/, 5198], ["creazione", /creazione\.vero/, 5199]] as const;
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,

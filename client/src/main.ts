@@ -12,6 +12,7 @@ import type { Impegno } from "./lib/calendario";
 import { daServer, prenotazione, type Viaggio } from "./lib/dati";
 import { mappa } from "./lib/mappa";
 import { completa, confermata, creazioni, finita, incerte, segna } from "./lib/creazione";
+import { ricorda } from "./lib/ricorda";
 import { riporta, Sincro, temporaneo, type Ripresa } from "./lib/sincro";
 import { entro, INCERTE, scollegaNotifiche, spegniDaFuori } from "./lib/scollega";
 import * as tempo from "./lib/tempo";
@@ -323,6 +324,7 @@ let modulo: { chi: unknown; codice: string; foto: string } | undefined;
 const K: any = {
   stato,
   tempo,
+  ricorda,
   risorse: { icons, citta, atlas, valigia, guida, salvataggi, kippu, css: document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href },
   salva(T: Viaggio) {
     separa(T);
@@ -353,7 +355,7 @@ const K: any = {
     return T;
   },
   scelto(id: string) {
-    localStorage.setItem(ULTIMO, id);
+    ricorda(ULTIMO, id);
     void scaricaBiglietti();
   },
   // ---- Le copie per quando non c'è rete
@@ -376,35 +378,20 @@ const K: any = {
   async crea(d: { name: string; start: string; end: string; design: string; picture: string }, chi?: unknown) {
     if (!modulo || modulo.chi !== chi) modulo = { chi, codice: crypto.randomUUID(), foto: "" };
     modulo.foto = d.picture;
-    segna(mio, modulo.codice, { name: d.name, start: d.start, end: d.end }, d.design);
+    // Se il telefono non lascia segnare la richiesta non si manda: persa la risposta, non si saprebbe più se il viaggio c'è. Già creato, invece, resta solo da aprirlo
+    const prima = creazioni(mio).find((c) => c.codice === modulo!.codice);
+    if (!segna(mio, modulo.codice, { name: d.name, start: d.start, end: d.end }, d.design) && !prima?.id) {
+      if (!prima) finita(mio, modulo.codice);
+      throw new ErroreServer("Impossibile salvare la richiesta su questo dispositivo. Libera spazio e riprova.", 0);
+    }
     return K.riprendiCreazione(modulo.codice);
   },
   creazione: () => incerte(mio).at(-1),   // una creazione di cui si è persa la risposta: kippu.js chiede che farne
   lasciaCreazione: (codice: string) => finita(mio, codice),
   // Finché non c'è l'id si rimanda la stessa richiesta; quando c'è, resta solo da aprirlo
-  async riprendiCreazione(codice: string): Promise<Viaggio> {
-    const c = creazioni(mio).find((x) => x.codice === codice)!;
-    let { id } = c;
-    if (!id) {
-      try {
-        id = String((await chiedi<{ id: number }>("/api/trips", "POST", c.vuole, codice)).id);
-      } catch (e) {
-        if (!temporaneo((e as ErroreServer).stato)) finita(mio, codice);   // un no è un no: non è nato niente
-        throw e;
-      }
-      confermata(mio, codice, id);
-      if (!stato.trips.some((t) => t.id === id)) stato.trips.push(inElenco({ id, name: c.vuole.name, start: c.vuole.start, end: c.vuole.end, design: c.design }));
-      void chiediFile("/api/trips").catch(() => {});   // la copia dell'elenco deve avere anche questo
-    }
-    try {
-      const T = await K.apri(id);
-      K.scelto(T.id);
-      return T;
-    } catch (e) {
-      K.aggiorna?.();   // nell'elenco c'è già
-      if ((e as ErroreServer).fuori) { finita(mio, codice); throw e; }
-      throw Object.assign(new ErroreServer("Viaggio creato. Non riesco ad aprirlo: controlla la rete.", (e as ErroreServer).stato), { creato: true });
-    }
+  riprendiCreazione(codice: string): Promise<Viaggio> {   // due tocchi, una richiesta
+    if (!inCreazione.has(codice)) inCreazione.set(codice, creaEApri(codice).finally(() => inCreazione.delete(codice)));
+    return inCreazione.get(codice)!;
   },
   async allega(T: Viaggio, b: any, file: File) {
     await sincro(T).salva();
@@ -418,11 +405,11 @@ const K: any = {
   },
   mostraPiano(T: Viaggio, piano: Piano) {
     mostraPiano(T, piano);
-    localStorage.setItem(PIANO + T.id, piano);
+    ricorda(PIANO + T.id, piano);
   },
   creaPiani(T: Viaggio, nomi: Nomi) {
     creaPiani(T, nomi);
-    localStorage.setItem(PIANO + T.id, T.piano);
+    ricorda(PIANO + T.id, T.piano);
   },
   tieniPiano,
   async documento(T: Viaggio, d: any, file: File) {
@@ -498,8 +485,8 @@ const K: any = {
     localStorage.removeItem("kippu-sessione");   // da qui nessuna scheda e nessuna risposta in ritardo scrive più niente (sospesi.ts, copie.ts)
     const pulito = await entro(svuotaTutto(mio), false);
     for (const k of Object.keys(localStorage)) if (k.startsWith("kippu-")) localStorage.removeItem(k);
-    if (!server && !telefono) localStorage.setItem(INCERTE, "1");
-    if (!pulito) localStorage.setItem(DA_PULIRE, mio);
+    if (!server && !telefono) ricorda(INCERTE, "1");
+    if (!pulito) ricorda(DA_PULIRE, mio);
     try {
       await esci();
     } finally {
@@ -527,6 +514,38 @@ const K: any = {
     await togliViaggio(T.id);
   },
 };
+
+const inCreazione = new Map<string, Promise<Viaggio>>();
+async function creaEApri(codice: string): Promise<Viaggio> {
+  const c = creazioni(mio).find((x) => x.codice === codice);
+  if (!c) {   // cancellata dal telefono, o finita da un'altra scheda: con un codice nuovo ne nascerebbero due
+    const elenco = await chiediFresco<any[]>("/api/trips").catch(() => null);
+    for (const r of elenco ?? []) if (!stato.trips.some((t) => t.id === String(r.id))) stato.trips.push(inElenco(r));
+    K.aggiorna?.();
+    throw new ErroreServer(elenco ? "Non trovo più questa richiesta. Guarda nell'elenco se il viaggio c'è già, prima di crearne un altro." : "Non trovo più questa richiesta, e senza rete non so se il viaggio c'è già. Riprova con la rete.", 0);
+  }
+  let { id } = c;
+  if (!id) {
+    try {
+      id = String((await chiedi<{ id: number }>("/api/trips", "POST", c.vuole, codice)).id);
+    } catch (e) {
+      if (!temporaneo((e as ErroreServer).stato)) finita(mio, codice);   // un no è un no: non è nato niente
+      throw e;
+    }
+    confermata(mio, codice, id);
+    if (!stato.trips.some((t) => t.id === id)) stato.trips.push(inElenco({ id, name: c.vuole.name, start: c.vuole.start, end: c.vuole.end, design: c.design }));
+    void chiediFile("/api/trips").catch(() => {});   // la copia dell'elenco deve avere anche questo
+  }
+  try {
+    const T = await K.apri(id);
+    K.scelto(T.id);
+    return T;
+  } catch (e) {
+    K.aggiorna?.();   // nell'elenco c'è già
+    if ((e as ErroreServer).fuori) { finita(mio, codice); throw e; }
+    throw Object.assign(new ErroreServer("Viaggio creato. Riprova ad aprirlo: intanto è nell'elenco.", (e as ErroreServer).stato), { creato: true });
+  }
+}
 
 const DA_PULIRE = "kippu-da-pulire";   // di chi è rimasto qualcosa dopo un'uscita
 async function svuotaTutto(uid: string) {
@@ -584,7 +603,7 @@ async function avvia() {
     localStorage.removeItem(ULTIMO);
     localStorage.removeItem("kippu-sessione");
   }
-  localStorage.setItem(CHI, mio);
+  ricorda(CHI, mio);
   apriSessione();
   await apriScatola(mio);   // la scatola c'è solo mentre sei dentro: dopo l'uscita il postino non può rifarla
   await travasaCopie(mio).catch(() => {});

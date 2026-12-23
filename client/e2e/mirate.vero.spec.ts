@@ -49,7 +49,7 @@ for (const guasto of ["la rete cade", "il server risponde 503"] as const) test(`
   await banco({ guasto: { indirizzo: "/tutto$", stato: guasto === "la rete cade" ? 0 : 503, corpo: '{"error":"Riprova"}' } });
   await compila(page, "Lisbna");
   await bottone(page).dblclick();
-  await expect(page.locator("dialog [role=alert]").first()).toContainText("Viaggio creato. Non riesco ad aprirlo");
+  await expect(page.locator("dialog [role=alert]").first()).toContainText("Viaggio creato. Riprova ad aprirlo");
   await expect(bottone(page)).toHaveText("Riprova ad aprire");
   expect([await nuovi(), (await post()).length]).toEqual([{ viaggi: ["Lisbna"], persone: 1, richieste: 1 }, 1]);
   await page.locator("dialog [name=name]").fill("Lisbona");   // intanto si accorge dell'errore di battitura

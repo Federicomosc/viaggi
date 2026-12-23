@@ -807,7 +807,7 @@ const PERCHEFUSO={scelta:'L’hai scelto tu, solo su questo dispositivo. Vale fi
 function fusoUI(){
  const d=doveSei(),zone=[...new Set([d.zona,...T.stops.map(s=>fusoDi(s.city)),...T.books.flatMap(b=>[b.zone,b.toZone]),fusoTelefono].filter(Boolean))];
  submitBox('Che ora è dove sei?',`<p>${K.tempo.oraIn(Date.now(),d.zona)}, ora di <b>${esc(nomeZona(d.zona))}</b>. ${PERCHEFUSO[d.certezza]}</p>${select('Fuso da usare','zona',{'':'Automatico, dal viaggio',...options([...zone,...zones.filter(z=>!zone.includes(z))])},d.certezza==='scelta'?d.zona:'')}${info('Cambia solo che cosa consideri «adesso» e «oggi»: gli orari del programma restano quelli scritti.')}`,v=>{
-  if(v.zona)localStorage.setItem('kippu-fuso-'+T.id,JSON.stringify({zona:v.zona,quando:Date.now()}));else localStorage.removeItem('kippu-fuso-'+T.id);
+  if(v.zona)K.ricorda('kippu-fuso-'+T.id,JSON.stringify({zona:v.zona,quando:Date.now()}));else localStorage.removeItem('kippu-fuso-'+T.id);
   close();day=during()||day;render()
  },'Usa questo')
 }
@@ -2976,7 +2976,7 @@ async function fai(el){
  case 'calendar':{
    if(calendarMode===id)return;
    const focus=el===document.activeElement;
-   calendarMode=id;localStorage.setItem('kippu-vista-'+T.id,id);
+   calendarMode=id;K.ricorda('kippu-vista-'+T.id,id);
    $('.plantitle').outerHTML=planHeading();
    $('.fieldCalendar').outerHTML=disegnando(monthGrid);
    afterNavigation(null);
