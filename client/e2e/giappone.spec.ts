@@ -90,5 +90,9 @@ test("anche sul computer, dove non c'è Altro, si arriva alle emergenze", async 
   await page.locator('.sidebar [data-do="emergenze"]').click();
   await expect(page.locator('dialog a[href="tel:119"]')).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.screenshot({ path: "test-results/computer.png" });
+  // finestra stretta: restano le icone, e il nome compare passandoci sopra
+  await page.setViewportSize({ width: 960, height: 720 });
+  const voce = page.locator('.sidebar [data-do="emergenze"]');
+  await voce.hover();
+  expect(await voce.evaluate((e) => getComputedStyle(e, "::after").content)).toBe('"Emergenze"');
 });
