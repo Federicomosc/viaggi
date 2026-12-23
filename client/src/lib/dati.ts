@@ -29,7 +29,7 @@ export function prenotazione(r: Dati, citta?: string): Dati {
   const fine = r.end_date || (!hotel && r.depart_time && r.arrive_time && r.arrive_time < r.depart_time ? giornoDopo(r.date) : r.date);
   return {
     type: tipo, name: r.title, date: r.date, end: fine, dep: r.depart_time ?? "", arr: r.arrive_time ?? "", code: r.code ?? "",
-    number: r.numero ?? "", via: r.scalo ?? "", seat: r.posto ?? "", note: r.note ?? "", url: r.link ?? "",
+    number: r.numero ?? "", via: r.scalo ?? "", seat: r.posto ?? "", note: r.note ?? "", url: r.link ?? "", locale: r.locale ?? "",
     from: volo && /^[A-Za-z]{3}$/.test(r.origin ?? "") ? r.origin : "", to: volo && /^[A-Za-z]{3}$/.test(r.destination ?? "") ? r.destination : "",
     a: viaggia ? r.origin_city || r.origin || "" : "",
     b: r.destination_city || (viaggia ? r.destination : hotel ? citta || r.place : r.place) || "",
@@ -120,7 +120,7 @@ export function righe(T: Dati, idServer: (tabella: string, id: string) => string
         // le stazioni scritte con la versione di prima restano, finché non cambi la città
         origin: volo ? b.from || v.origin : v.origin === b.a ? v.origin : null, destination: volo ? b.to || v.destination : v.destination === b.b ? v.destination : null,
         origin_city: b.a, destination_city: b.b, place: hotel ? b.area : v.place, baggage: v.baggage, duration: b.senzaFuso ? b.durata : null,
-        numero: b.number, scalo: b.via, posto: b.seat, note: b.note, link: b.url, prenotato: b.booked !== false,
+        numero: b.number, scalo: b.via, posto: b.seat, note: b.note, locale: b.locale ?? "", link: b.url, prenotato: b.booked !== false,
         zona_partenza: b.senzaFuso ? null : b.zone, zona_arrivo: b.senzaFuso ? null : b.toZone, ...latLng(b.xy),
       } };
     }),

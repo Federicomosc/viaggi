@@ -227,9 +227,18 @@ const K: any = {
     Object.assign(K.io, { nome: profilo.nome, cognome: profilo.cognome });
   },
   notifiche: async () => (await import("./lib/notifiche")).attivaNotifiche(),
-  async esci() {
+  async tuttoMandato() {
     await Promise.all([...sincri.keys()].map(spedisci));
     if ([...sincri.values()].some((s) => s.inSospeso)) throw new Error("Hai modifiche che non sono ancora partite: esci quando torna la rete.");
+  },
+  async esciOvunque() {
+    await K.tuttoMandato();
+    await chiedi("/api/me/esci-ovunque", "POST", {});
+    await esci();
+    location.assign("/");
+  },
+  async esci() {
+    await K.tuttoMandato();
     await esci();
     location.assign("/");
   },

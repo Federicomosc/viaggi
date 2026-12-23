@@ -1,0 +1,84 @@
+// Quello che serve quando qualcosa va storto: spostare una giornata, il tassista, le emergenze, il PDF coi codici
+import { expect, test } from "@playwright/test";
+import { serverFinto } from "./finto.ts";
+
+test.use({ viewport: { width: 390, height: 844 } });
+const apri = async (page: import("@playwright/test").Page, dove = "panoramica") => {
+  const finto = await serverFinto(page);
+  await page.goto("/trips/7/" + dove);
+  await page.locator(".tabs").waitFor();
+  return finto;
+};
+// La stessa strada di un tocco: un pulsante con data-do
+const biglietto = (page: import("@playwright/test").Page) => page.evaluate(() => {
+  const b = Object.assign(document.createElement("button"), { hidden: true });
+  b.dataset.do = "ticket:21";
+  document.body.append(b);
+  b.click();
+  b.remove();
+});
+const date = (f: Awaited<ReturnType<typeof apri>>) => f.arrivate.filter((a) => a.metodo === "PUT" && a.url.startsWith("/api/activities/")).map((a) => [a.url.split("/").pop(), a.corpo.date, a.corpo.prima]);
+
+test("una giornata si scambia con un'altra, e si torna indietro", async ({ page }) => {
+  const finto = await apri(page);
+  await page.locator('.tabs [data-do="go:plan"]').click();
+  await page.locator('[data-do="day:2027-07-17"]').first().click();
+  await page.locator('[data-do="spostagiorno"]').click();
+  await page.locator('dialog select[name="a"]').selectOption("2027-07-19");
+  await page.waitForTimeout(400).then(() => page.screenshot({ path: "test-results/sposta.png" }));
+  await page.locator('dialog .redbtn').click();
+  await expect.poll(() => date(finto).length).toBe(2);
+  expect(date(finto).sort()).toEqual([["30", "2027-07-19", { date: "2027-07-17" }], ["31", "2027-07-19", { date: "2027-07-17" }]]);
+  await page.getByRole("button", { name: "Annulla" }).click();
+  await expect.poll(() => date(finto).length).toBe(4);
+  expect(date(finto).slice(2).every(([, d]) => d === "2027-07-17")).toBe(true);
+});
+
+test("l'indirizzo in giapponese si scrive nell'hotel e si mostra al tassista", async ({ page }) => {
+  const finto = await apri(page);
+  await biglietto(page);
+  await page.getByRole("button", { name: "Aggiungi l’indirizzo in giapponese" }).click();
+  await expect(page.locator('dialog input[name="locale"]')).toBeFocused();
+  await page.locator('dialog input[name="locale"]').fill("大阪府大阪市中央区難波1-1");
+  await page.locator('dialog .redbtn').click();
+  await expect.poll(() => finto.arrivate.at(-1)?.corpo.locale).toBe("大阪府大阪市中央区難波1-1");
+  await biglietto(page);
+  await page.getByRole("button", { name: "Mostra al tassista" }).click();
+  await expect(page.locator(".taxi b")).toHaveText("大阪府大阪市中央区難波1-1");
+  await expect(page.locator(".taxi b")).toHaveAttribute("lang", "ja");
+  await page.waitForTimeout(400).then(() => page.screenshot({ path: "test-results/taxi.png" }));
+});
+
+test("i numeri d'emergenza si chiamano con un tocco", async ({ page }) => {
+  await apri(page);
+  await page.locator('.tabs [data-do="more"]').click();
+  await page.locator('[data-do="emergenze"]').click();
+  await expect(page.locator('dialog a[href="tel:119"]')).toBeVisible();
+  await expect(page.locator('dialog a[href="tel:110"]')).toBeVisible();
+  await expect(page.locator('dialog a[href="tel:+815038162787"]')).toBeVisible();
+  await expect(page.locator('dialog a[href="tel:+819039081006"]')).toBeVisible();
+  await page.waitForTimeout(400).then(() => page.screenshot({ path: "test-results/emergenze.png" }));
+});
+
+test("nel PDF i codici ci sono solo se li chiedi", async ({ page }) => {
+  await apri(page);
+  const [senza, con] = await page.evaluate(() => (0, eval)("[documento(), documento(new Map(), true)]") as string[]);
+  expect(senza).not.toContain("PROVA1");
+  expect(con).toContain("PROVA1");
+});
+
+test("due persone, lo stesso campo: si sceglie quale tenere", async ({ page }) => {
+  const finto = await apri(page);
+  const corpi: Record<string, unknown>[] = [];
+  await page.route("**/api/activities/30", (r) => {
+    corpi.push(r.request().postDataJSON());
+    return corpi.length === 1 ? r.fulfill({ status: 409, json: { error: "x", conflitti: { time: "15:00" } } }) : r.fulfill({ json: { ok: true } });
+  });
+  await page.evaluate(() => (0, eval)("upsert('activities',{...get('activities','30'),time:'09:00'},'Fatto')"));
+  await expect(page.locator("dialog .scelta")).toContainText("15:00");
+  await page.waitForTimeout(400).then(() => page.screenshot({ path: "test-results/scelta.png" }));
+  await page.getByRole("button", { name: "Tieni la mia" }).click();
+  await expect.poll(() => corpi.length).toBe(2);
+  expect([corpi[1].time, corpi[1].prima]).toEqual(["09:00", { time: "15:00" }]);
+  expect(finto.rete).toBe(true);
+});
