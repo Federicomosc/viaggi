@@ -13,6 +13,7 @@ import { coordinate, fotoConsentita } from "../posto";
 import { leggiPosti, videoValido } from "../leggi";
 import { corpoFile } from "./allegati";
 import { puoLeggere } from "./booking";
+import { guasto } from "../guasto";
 
 export const ideeRouter = Router();
 
@@ -53,7 +54,7 @@ ideeRouter.post("/trips/:id/idee/video", corpoFile, async (req, res) => {
     else if (posti.length === 0) res.status(422).json({ error: "Non ho trovato nomi di posti. Prova a incollare anche la descrizione del post, o uno screenshot dove si legge il nome" });
     else res.json({ posti });
   } catch (err) {
-    console.error("Lettura del video:", err);
+    console.error("Lettura del video:", guasto(err));
     res.status(502).json({ error: "Non sono riuscito a leggerlo. Riprova tra poco" });
   }
 });

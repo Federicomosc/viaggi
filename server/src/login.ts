@@ -11,6 +11,7 @@
 import { initializeApp, applicationDefault, cert } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import type { Request, Response, NextFunction } from "express";
+import { guasto } from "./guasto";
 
 // La chiave del progetto Firebase:
 // - su Vercel non ci sono file, quindi il contenuto del JSON sta in FIREBASE_CHIAVE
@@ -50,7 +51,7 @@ export async function richiediLogin(req: Request, res: Response, next: NextFunct
   } catch (err) {
     // Pass scaduto o falso → 401. Altri errori (chiave sbagliata) → 500
     if (googleNonRisponde(err)) {
-      console.error("Chiavi di Google:", err);
+      console.error("Chiavi di Google:", guasto(err));
       res.status(503).json({ error: "Non riesco a controllare il tuo accesso: riprova tra poco." });
       return;
     }

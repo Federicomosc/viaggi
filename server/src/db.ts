@@ -13,6 +13,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { Pool, type PoolClient } from "pg";
 import type { Request, Response } from "express";
+import { guasto } from "./guasto";
 
 if (!process.env.DATABASE_URL) {
   console.warn("DATABASE_URL manca nel file .env: il server non può leggere i dati.");
@@ -77,7 +78,7 @@ export async function apri() {
         if (bene) throw e;
         return;
       }
-      if (bene) for (const fn of t.dopo) await fn().catch((e) => console.error("Dopo il salvataggio:", e));
+      if (bene) for (const fn of t.dopo) await fn().catch((e) => console.error("Dopo il salvataggio:", guasto(e)));
     },
   };
 }

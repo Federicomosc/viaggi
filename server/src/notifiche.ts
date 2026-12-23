@@ -9,6 +9,7 @@
 
 import { getMessaging } from "firebase-admin/messaging";
 import { dopo, tutte, esegui } from "./db";
+import { guasto } from "./guasto";
 
 // I telefoni degli altri del viaggio, con il nome del viaggio e di chi ha fatto la cosa.
 // `solo`: solo i telefoni di quella persona (es. chi ha ricevuto un pagamento)
@@ -31,7 +32,7 @@ export async function avvisaViaggio(tripId: number, autore: string, cosa: string
     const righe = await destinatari(tripId, autore, solo);
     if (righe.length) await dopo(() => manda(righe, righe[0].viaggio, `${righe[0].autore} ${cosa}`, link, "C'è una novità in un tuo viaggio"));
   } catch (err) {
-    console.error("Notifica non partita:", err);
+    console.error("Notifica non partita:", guasto(err));
   }
 }
 
@@ -71,7 +72,7 @@ export async function mandaPromemoria(oggi: string) {
       await manda(telefoni, p.titolo, p.corpo, p.link, "Hai un promemoria per un viaggio vicino");
       avvisati++;
     } catch (err) {
-      console.error("Promemoria non partito:", err);   // un viaggio che fallisce non ferma gli altri
+      console.error("Promemoria non partito:", guasto(err));   // un viaggio che fallisce non ferma gli altri
     }
   }
   return avvisati;

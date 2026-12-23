@@ -15,6 +15,7 @@ import { corpoFile } from "./allegati";
 import { leggiPrenotazioni, tipoAmmesso } from "../leggi";
 import { dateStorte, troppoLungo, giorniDopo, type Corpo } from "../testo";
 import { coordinate } from "../posto";
+import { guasto } from "../guasto";
 
 const COSA: Record<string, string> = { volo: "il volo", hotel: "l'hotel", treno: "il treno", bus: "il bus", auto: "l'auto", altro: "la prenotazione" };
 
@@ -150,7 +151,7 @@ bookingsRouter.post("/trips/:id/bookings/leggi", corpoFile, async (req, res) => 
     else if (prenotazioni.length === 0) res.status(422).json({ error: "Non ho trovato prenotazioni: controlla che sia la mail di conferma" });
     else res.json({ prenotazioni });
   } catch (err) {
-    console.error("Lettura della prenotazione:", err);
+    console.error("Lettura della prenotazione:", guasto(err));
     const fuori = [401, 403].includes((err as { status?: number }).status ?? 0);   // la chiave di Gemini non va
     res.status(502).json({ error: fuori ? "La lettura delle mail non è ancora attiva su questo server" : "Non sono riuscito a leggerla. Riprova tra poco, o compila a mano" });
   }

@@ -14,6 +14,7 @@
 import type { Request, Response, NextFunction } from "express";
 import express from "express";
 import { apri, una, esegui } from "./db";
+import { guasto } from "./guasto";
 
 export type Tabella = "trips" | "activities" | "bookings" | "checklist" | "stops" | "members" | "spese" | "rimborsi" | "allegati" | "idee";
 
@@ -83,7 +84,7 @@ async function inTransazione(req: Request, res: Response, next: NextFunction, tr
       if (bene) await t.dentro(() => segnaCambiato(tripId, uid));
       await t.chiudi(bene);
     })().then(() => rispondi(...a), async (err) => {
-      console.error("Modifica non confermata:", err);
+      console.error("Modifica non confermata:", guasto(err));
       await t.chiudi(false);
       for (const h of ["Content-Length", "ETag"]) res.removeHeader(h);
       res.status(500).type("json");

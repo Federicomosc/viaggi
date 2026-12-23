@@ -19,6 +19,7 @@ import { mandaPromemoria } from "./notifiche";
 import { esegui } from "./db";
 import { nienteDoppioni } from "./richieste";
 import { unisciModifiche } from "./unione";
+import { guasto } from "./guasto";
 
 export function creaApp(login: RequestHandler, app: Express = express()) {
 app.disable("x-powered-by");
@@ -53,7 +54,7 @@ app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, 
 // Un errore che nessuna rotta ha previsto (database lento, un bug): senza questo Express risponde
 // con una pagina HTML che l'app non sa leggere, e tu non vedi niente. Così vedi l'avviso rosso.
 app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
-  console.error("Errore:", err);   // si legge su Vercel → progetto → Logs
+  console.error("Errore:", guasto(err));   // si legge su Vercel → progetto → Logs
   if (res.headersSent) return next(err);
   // Una richiesta scritta male o troppo grande: la colpa non è del server
   const stato = (err as { status?: number }).status;

@@ -16,6 +16,7 @@ import { getMessaging } from "firebase-admin/messaging";
 import { getAuth } from "firebase-admin/auth";
 import { tutte, una, esegui, transazione } from "../db";
 import { controllaProfilo, nomeDaGoogle } from "../profilo";
+import { guasto } from "../guasto";
 
 export const meRouter = Router();
 
@@ -87,7 +88,7 @@ meRouter.post("/me/notifiche", async (req, res) => {
   try {
     await getMessaging().send({ token, notification: { title: "Notifiche attive", body: "Da ora Kippu ti avvisa qui." } });
   } catch (err) {
-    console.error("Notifica di prova:", err);
+    console.error("Notifica di prova:", guasto(err));
     await esegui("DELETE FROM notifiche_token WHERE token = ?", token);
     res.status(502).json({ error: "Non riesco a mandare notifiche a questo dispositivo. Riprova più tardi." });
     return;
