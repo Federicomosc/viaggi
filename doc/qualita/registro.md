@@ -1,6 +1,6 @@
 # Registro della revisione di qualità
 
-23 dicembre 2026 · base: commit `a8f06fb` (ramo `main`) · codice provato: `3bab3a5`, ramo locale `quality/kippu-pre-release`.
+23 dicembre 2026 · base: commit `a8f06fb` (ramo `main`) · codice provato: `cf7f21e`, ramo locale `quality/kippu-correzioni-mirate`.
 Specifica: `Kippu-Prompt-Claude-Opus-5.6.md`. Collaudo sui telefoni e rilascio: [collaudo-e-rilascio.md](collaudo-e-rilascio.md). Build, casi ambigui, prestazioni e migrazione: [verifica-finale.md](verifica-finale.md).
 
 **Ambiente**: macOS (Darwin 25.6.0), Node 26.8.2, Chrome di sistema guidato da Playwright. I controlli su GitHub usano Node 24 e non sono ancora girati su queste modifiche.
@@ -14,49 +14,49 @@ Dove non c'è cartella: `kippu.js`, `valigia.js`, `salvataggi.js`, `guida.js`, `
 | ID | Com'era | Che cosa è cambiato | Dove | Prova | Stato e limite |
 | --- | --- | --- | --- | --- | --- |
 | F01 | Il fuso guardava solo i voli, anche in sospeso; senza voli valeva Roma | Una funzione sola sceglie il posto da tappe e trasporti confermati; si può correggere a mano | `tempo.ts:67`, `kippu.js:52` | `tempo.test.ts` (13), «allo scoccare del minuto la Home cambia» | CV |
-| F02 | «Indicazioni» apriva sempre una ricerca, e per un treno mostrava l'arrivo | Percorso se il posto è preciso, «Cerca…» se è una città; prima di partire porta alla partenza | `kippu.js:701`, `:715` | «un posto preciso apre un percorso…», «prima di partire le indicazioni…», scenario C | CV |
-| F03 | Il prossimo impegno guardava solo l'ora di oggi, separato dai biglietti | Una cronologia unica: adesso, dopo, e domani col giorno scritto | `kippu.js:759`, `:774`, `:788`, `tempo.ts:89` | «07:50, 08:05, 08:20…», «il treno partito resta in cima…» | CV |
-| F04 | Lo stato offline c'era solo nel dettaglio, senza controllo del contenuto | Pannello di preparazione, stato file per file, segno verde solo dopo la rilettura, titolo dalla Home con un tocco | `salvataggi.js:109`, `copie.ts:48`, `:63` | «due file su tre…», «non ha spazio…», «dopo una sola visita…» | DC: manca iPhone e Android |
-| F05 | L'unione c'era, ma due modifiche nello stesso istante potevano coprirsi | Lettura e scrittura nella stessa transazione; «Decidi dopo» | `server:unione.ts:54`, `salvataggi.js:16`, `sincro.ts:318` | `richiesta.dbtest` «Museo…», «nello stesso istante»; scenario F | CV |
-| F06 | Un biglietto comprato mentre guardi un piano restava solo in quel piano | Di base vale per tutti; si può scegliere uno solo | `kippu.js:562`, `piani.ts` | «comprato in un piano…», `piani.test.ts` | CV |
-| F07 | Si scopriva di aver bisogno di un invito solo dopo aver compilato tutto | Lo dicono accesso, I miei viaggi e modulo; dall'invito si torna all'invito | `client/src/accesso.ts:27`, `kippu.js:364` | «chi non ha un invito lo sa prima», scenario A | CV |
-| F08 | Spostando una tappa non si vedeva che cosa restava fuori | «Sposta con la sua durata», «In giornata», elenco delle conseguenze | `kippu.js:2059`, `:2092`, `server:routes/trips.ts:154` | «una tappa si sposta…», «accorciare il viaggio…», scenario B | CV |
-| F09 | I file dei biglietti risultavano privati e mancavano da «Gruppo» | Visibilità e collegamento separati; i nomi di chi vedrà il file prima di condividerlo | `kippu.js:1886` | «Documenti: i filtri…», `richiesta.dbtest` «Ada vede 3 file, Bea 2» | CV |
+| F02 | «Indicazioni» apriva sempre una ricerca, e per un treno mostrava l'arrivo | Percorso se il posto è preciso, «Cerca…» se è una città; prima di partire porta alla partenza | `kippu.js:705`, `:719` | «un posto preciso apre un percorso…», «prima di partire le indicazioni…», scenario C | CV |
+| F03 | Il prossimo impegno guardava solo l'ora di oggi, separato dai biglietti | Una cronologia unica: adesso, dopo, e domani col giorno scritto | `kippu.js:763`, `:778`, `:792`, `tempo.ts:89` | «07:50, 08:05, 08:20…», «il treno partito resta in cima…» | CV |
+| F04 | Lo stato offline c'era solo nel dettaglio, senza controllo del contenuto | Pannello di preparazione, stato file per file, segno verde solo dopo la rilettura, titolo dalla Home con un tocco | `salvataggi.js:136`, `copie.ts:99`, `:115` | «due file su tre…», «non ha spazio…», «dopo una sola visita…» | DC: manca iPhone e Android |
+| F05 | L'unione c'era, ma due modifiche nello stesso istante potevano coprirsi | Lettura e scrittura nella stessa transazione; «Decidi dopo» | `server:unione.ts:76`, `salvataggi.js:18`, `sincro.ts:325` | `richiesta.dbtest` «Museo…», «nello stesso istante»; scenario F | CV |
+| F06 | Un biglietto comprato mentre guardi un piano restava solo in quel piano | Di base vale per tutti; si può scegliere uno solo | `kippu.js:566`, `piani.ts` | «comprato in un piano…», `piani.test.ts` | CV |
+| F07 | Si scopriva di aver bisogno di un invito solo dopo aver compilato tutto | Lo dicono accesso, I miei viaggi e modulo; dall'invito si torna all'invito | `client/src/accesso.ts:28`, `kippu.js:364` | «chi non ha un invito lo sa prima», scenario A | CV |
+| F08 | Spostando una tappa non si vedeva che cosa restava fuori | «Sposta con la sua durata», «In giornata», elenco delle conseguenze | `kippu.js:2063`, `:2096`, `server:routes/trips.ts:154` | «una tappa si sposta…», «accorciare il viaggio…», scenario B | CV |
+| F09 | I file dei biglietti risultavano privati e mancavano da «Gruppo» | Visibilità e collegamento separati; i nomi di chi vedrà il file prima di condividerlo | `kippu.js:1890` | «Documenti: i filtri…», `richiesta.dbtest` «Ada vede 3 file, Bea 2» | CV |
 | F10 | Due hotel nella stessa tappa facevano comparire «senza hotel» | Conto notte per notte | `tempo.ts:105`, `kippu.js:82` | «Kyoto dal 6 al 9: ogni notte per sé» | CV |
 | F11 | Le spunte del ritorno usavano il nome: due «Torcia» o tre nomi giapponesi si confondevano | Ogni voce ha la sua chiave; vecchie spunte spostate solo se non c'è dubbio | `valigia.js:132` | «al ritorno una spunta cambia un solo oggetto…» | CV |
 | F12 | Previsioni e anno scorso sommati insieme | Separati, con la fonte per ogni città | `valigia.js:57` | «previsioni e anno scorso restano separati» | CV |
-| F13 | Chiudendo l'app durante Annulla l'eliminazione partiva subito | Scadenza conservata: si può annullare anche riaprendo | `sincro.ts:136` | «eliminato e poi riaperta l'app…», `sincro.test.ts` | CV |
+| F13 | Chiudendo l'app durante Annulla l'eliminazione partiva subito | Scadenza conservata: si può annullare anche riaprendo | `sincro.ts:143` | «eliminato e poi riaperta l'app…», `sincro.test.ts` | CV |
 | F14 | Un errore 500 faceva perdere la bozza | Guasti temporanei riprovati con attese crescenti; una riga guasta non ferma le altre | `sincro.ts:45` | «un guasto su una riga (500)…», «modifica rifiutata resta da parte» | CV |
 | F15 | «31 febbraio» diventava una data | Resta testo e viene segnalato | `valigia.js:151` | «le date impossibili restano testo» | CV |
-| R01 | Una scatola di copie uguale per tutti gli account | Una scatola per persona, vuotata all'uscita e al cambio di account | `copie.ts:13`, `:19`, `:33`, `client/public/sw.js:49` | «stesso telefono, un'altra persona…», «sessione chiusa…», «due schede…», «esci con una risposta ancora in viaggio…» | CV |
-| R02 | Il precaricamento c'era, senza prova | Dimostrato anche con biglietti mai aperti | `client/src/main.ts:508`, `client/public/sw.js:20` | «dopo una sola visita…», «riavvio a freddo senza rete…», `passaggio.vero.ts` | DC: manca l'app installata su telefono |
-| R03 | Se la copia non si scriveva, si perdeva anche la risposta buona | La risposta vale comunque, e si dice che la copia manca | `client/public/sw.js:72`, `client/src/main.ts` (`senzaCopia`) | «il file arriva ma il telefono non ha spazio», «risposta buona ma telefono pieno…» | CV |
+| R01 | Una scatola di copie uguale per tutti gli account | Una scatola per persona, vuotata all'uscita e al cambio di account | `copie.ts:44`, `:69`, `:83`, `client/public/sw.js:51` | «stesso telefono, un'altra persona…», «sessione chiusa…», «due schede…», «esci con una risposta ancora in viaggio…» | CV |
+| R02 | Il precaricamento c'era, senza prova | Dimostrato anche con biglietti mai aperti | `client/src/main.ts:652`, `client/public/sw.js:20` | «dopo una sola visita…», «riavvio a freddo senza rete…», `passaggio.vero.ts` | DC: manca l'app installata su telefono |
+| R03 | Se la copia non si scriveva, si perdeva anche la risposta buona | La risposta vale comunque, e si dice che la copia manca | `client/public/sw.js:99`, `client/src/main.ts` (`senzaCopia`) | «il file arriva ma il telefono non ha spazio», «risposta buona ma telefono pieno…» | CV |
 | R04 | Il database già teneva i file eliminando il biglietto | Staccati nella stessa transazione | `server:routes/booking.ts` | «eliminato il biglietto, i suoi file restano…» | CV |
-| R05 | Il codice anti-doppioni non guardava il contenuto e, senza tabella, lasciava passare | Codice, contenuto e scrittura in una transazione; senza tabella non salva | `server:richieste.ts:19`, `server:viaggio.ts:74`, `client/src/main.ts:300` | «mandata due volte (anche insieme)…», «lo stesso viaggio creato due volte…», «un'operazione un viaggio…» | CV |
-| R06 | Uscendo, il telefono continuava a ricevere notifiche coi dettagli | L'uscita scollega quel telefono; di base niente dettagli | `scollega.ts:4`, `salvataggi.js:85`, `server:notifiche.ts` | «uscendo si scollega solo quel telefono…» | DC: manca una notifica vera |
+| R05 | Il codice anti-doppioni non guardava il contenuto e, senza tabella, lasciava passare | Codice, contenuto e scrittura in una transazione; senza tabella non salva | `server:richieste.ts:19`, `server:viaggio.ts:75`, `client/src/main.ts:377` | «mandata due volte (anche insieme)…», «lo stesso viaggio creato due volte…», «un'operazione un viaggio…» | CV |
+| R06 | Uscendo, il telefono continuava a ricevere notifiche coi dettagli | L'uscita scollega quel telefono; di base niente dettagli | `scollega.ts:4`, `salvataggi.js:104`, `server:notifiche.ts` | «uscendo si scollega solo quel telefono…» | DC: manca una notifica vera |
 | R07 | Inviti senza scadenza; chi usciva da solo teneva il link buono | 30 giorni; il link cambia a ogni uscita; ingresso in transazione | `server:routes/inviti.ts:48`, `server:routes/members.ts:43` | «l'invito scade…», «chi esce da solo…», «entrare mentre il link…» | CV |
-| R08 | Un aggiornamento degli altri poteva coprire le modifiche in attesa | Le modifiche in attesa si riportano sul viaggio aggiornato | `sincro.ts:431` | «le modifiche in attesa si riportano…», scenario F | CV |
-| R09 | Limiti unici da 15 e 90 secondi | 10 s per leggere, 15 per scrivere, 45 per i file, 65 per Gemini | `api.ts:13` | «una richiesta bloccata si interrompe…» | CV |
+| R08 | Un aggiornamento degli altri poteva coprire le modifiche in attesa | Le modifiche in attesa si riportano sul viaggio aggiornato | `sincro.ts:438` | «le modifiche in attesa si riportano…», scenario F | CV |
+| R09 | Limiti unici da 15 e 90 secondi | 10 s per leggere, 15 per scrivere, 45 per i file, 65 per Gemini | `api.ts:14` | «una richiesta bloccata si interrompe…» | CV |
 | R10 | Qualche data impossibile arrivava al database | Respinta con il motivo | `server:testo.ts:9` | «date, importi e persone impossibili: 400…» | CV |
 | R11 | Due file insieme potevano superare i 50 MB; il tipo era quello dichiarato | Blocco del viaggio durante il conto; tipo letto dai byte | `server:routes/allegati.ts:27`, `:42` | «due file insieme con spazio per uno», «conta il contenuto…» | CV |
-| R12 | Mappa scaricata da sola dopo 3 secondi | Solo quando serve; controlli una volta al minuto per i viaggi finiti | `client/src/main.ts:488` | «la mappa si avvia solo quando serve», misure sotto | DC: manca la batteria |
-| R13 | La versione nuova subentrava a metà lavoro; i pezzi vecchi restavano | Aspetta la riapertura; restano due versioni | `client/public/sw.js:20`, `client/src/main.ts:508`, `:524` | «esce una versione nuova mentre scrivi…», «versione nuova con un salvataggio in volo…» (4), «finché la A aspetta…» | CV |
+| R12 | Mappa scaricata da sola dopo 3 secondi | Solo quando serve; controlli una volta al minuto per i viaggi finiti | `client/src/main.ts:630` | «la mappa si avvia solo quando serve», misure sotto | DC: manca la batteria |
+| R13 | La versione nuova subentrava a metà lavoro; i pezzi vecchi restavano | Aspetta la riapertura; restano due versioni | `client/public/sw.js:20`, `client/src/main.ts:652`, `:668` | «esce una versione nuova mentre scrivi…», «versione nuova con un salvataggio in volo…» (4), «finché la A aspetta…» | CV |
 | R14 | Doppio ramo `idea` già tolto, controlli già estesi all'interfaccia | Aggiunto il controllo del server su GitHub | `client/eslint.config.js`, `.github/workflows/controlli.yml` | `npm run lint`: 0 errori; «Salva, nella guida di una città…» | GR |
 | R15 | Tipi del server già puliti | Provate anche risposte malformate di Gemini | `server:leggi.ts` | `npm run controlla`, `leggi.test.ts` | GR |
-| R16 | Se Google non rispondeva, l'account restava eliminato a metà | L'eliminazione è segnata e si completa dopo | `server:routes/me.ts:127` | «account: se Google non risponde…» | DC: Firebase vero mai chiamato |
+| R16 | Se Google non rispondeva, l'account restava eliminato a metà | L'eliminazione è segnata e si completa dopo | `server:routes/me.ts:129` | «account: se Google non risponde…» | DC: Firebase vero mai chiamato |
 | UI-01 | Il Programma si apriva sempre sul mese | Ricorda vista, giorno e punto; in viaggio, sul telefono, settimana | `kippu.js:122`, `:219` | «nel Programma la prima cosa di oggi…», «il Programma: calendario…» | CV |
-| UI-02 | Il timbro faceva aspettare 850 ms prima di salvare | Salva subito, il timbro va in parallelo; due tocchi fanno una cosa sola | `kippu.js:1982` | «due tocchi su Salva…» | CV |
+| UI-02 | Il timbro faceva aspettare 850 ms prima di salvare | Salva subito, il timbro va in parallelo; due tocchi fanno una cosa sola | `kippu.js:1986` | «due tocchi su Salva…» | CV |
 | UI-03 | Rossi vicini e diversi, contrasto incerto | Colore d'azione unico, chiaro e scuro | `kippu.css:5`, `:9` | `misure.spec.ts` (contrasti) | CV |
-| UI-04 | «Manca un dato: lo vedi in rosso» | Un messaggio sotto ogni campo, cursore sul primo | `kippu.js:1996` | «gli errori dicono quale campo…» | CV |
+| UI-04 | «Manca un dato: lo vedi in rosso» | Un messaggio sotto ogni campo, cursore sul primo | `kippu.js:2000` | «gli errori dicono quale campo…» | CV |
 | UI-05 | Contorno del focus chiaro e a volte assente | Un contorno unico, visibile su ogni sfondo | `kippu.css:15` | «gli errori dicono…», contrasti | CV |
-| UI-06 | Lo stato attivo si vedeva solo dal colore | Detto anche ai lettori di schermo | `kippu.js:1258` | «filtri, viste e tema: lo stato attivo è detto…» | CV. La voce di VoiceOver resta da ascoltare |
+| UI-06 | Lo stato attivo si vedeva solo dal colore | Detto anche ai lettori di schermo | `kippu.js:1262` | «filtri, viste e tema: lo stato attivo è detto…» | CV. La voce di VoiceOver resta da ascoltare |
 | UI-07 | La striscia offline copriva la barra | Occupa il suo posto | `kippu.css:1216` | «la striscia senza rete occupa il suo posto» (3 misure) | CV |
-| UI-08 | Etichette della barra tagliate col testo grande | Crescono e restano intere | `kippu.css` (`.tabs`) | matrice, 320 px al 200% | CV |
+| UI-08 | Etichette della barra tagliate col testo grande | Crescono e restano intere | `kippu.css` (`.tabs`) | `grafica.spec.ts`, 320 px al 200% | CV. Al 200% le cinque voci non crescono |
 | UI-09 | Un tocco fuori chiudeva il modulo e perdeva tutto | Chiede se continuare o scartare, solo se hai scritto | `kippu.js:92` | «un modulo toccato non si chiude da solo» | CV |
-| UI-10 | «Prenotato?» non si capiva | «Prenotato» o «Da prenotare», sempre leggibile | `kippu.js:460` | «comprato in un piano…» | CV |
-| UI-11 | Comandi piccoli sulla mappa e nella Home | Almeno 44 px da toccare | `kippu.css:1776` | «ogni comando in vista ha almeno 44 px», su 7 pagine | CV |
-| UI-12 | «Annulla» spariva al messaggio dopo | Uno per ogni eliminazione, 8 secondi | `salvataggi.js:54` | «due biglietti eliminati…» | CV |
-| UI-13 | Scorrimenti animati anche con «riduci movimento» | Immediati | `kippu.js:2935`, `kippu.css:53` | «con meno movimento le frecce…» | CV |
+| UI-10 | «Prenotato?» non si capiva | «Prenotato» o «Da prenotare», sempre leggibile | `kippu.js:464` | «comprato in un piano…» | CV |
+| UI-11 | Comandi piccoli sulla mappa e nella Home | Almeno 44 px da toccare | `kippu.css:1796` | «ogni comando risponde su almeno 44×44 px», 7 pagine e 8 finestre | CV |
+| UI-12 | «Annulla» spariva al messaggio dopo | Uno per ogni eliminazione, 8 secondi | `salvataggi.js:70` | «due biglietti eliminati…» | CV |
+| UI-13 | Scorrimenti animati anche con «riduci movimento» | Immediati | `kippu.js:2941`, `kippu.css:53` | «con meno movimento le frecce…» | CV |
 | E-01 | Nella Valigia la cartolina occupava 264 px | 176 px: conteggio e liste salgono | `kippu.css:1430` | foto prima e dopo, 320, 390 e 1440 px | CV |
 | E-02 | Biglietti quasi bianchi nel tema scuro | Carta meno abbagliante, contrasto conservato | `kippu.css:9` | contrasti in tema scuro, foto | DC: manca la lettura al buio |
 | E-03 | Raggio definito tre volte (19, 16, 15) e rossi ripetuti | Un valore solo per carte e colori | `kippu.css:5` | foto prima e dopo | CV per le carte. Restano raggi scritti a mano nei componenti speciali |
@@ -69,14 +69,36 @@ In tutti il codice c'è e le prove automatiche passano. Manca quello che il Mac 
 
 | ID | Prova che manca | Come farla | Dove |
 | --- | --- | --- | --- |
-| F04 · pronto senza rete | Pannello e titoli su iPhone e Android, anche col telefono pieno | parte 4, righe 2, 3 e 4 | `salvataggi.js:109`, `copie.ts:48` |
-| R02 · primo riavvio senza rete | App **installata**, telefono riavviato, modalità aereo | parte 4, righe 3 e 5 | `client/src/main.ts:508`, `client/public/sw.js:20` |
+| F04 · pronto senza rete | Pannello e titoli su iPhone e Android, anche col telefono pieno | parte 4, righe 2, 3 e 4 | `salvataggi.js:136`, `copie.ts:99` |
+| R02 · primo riavvio senza rete | App **installata**, telefono riavviato, modalità aereo | parte 4, righe 3 e 5 | `client/src/main.ts:652`, `client/public/sw.js:20` |
 | R06 · notifiche | Una notifica vera a schermo bloccato, e nessuna dopo l'uscita | parte 4, riga 6 | `scollega.ts:5`, `server:notifiche.ts:16` |
-| R12 · batteria e dati | Mezz'ora di uso misurata | parte 4, «con tutti e due» | `client/src/main.ts:488` |
-| R16 · account eliminato | Un account di prova su un Firebase di prova | serve un progetto Firebase separato | `server:routes/me.ts:127` |
+| R12 · batteria e dati | Mezz'ora di uso misurata | parte 4, «con tutti e due» | `client/src/main.ts:630` |
+| R16 · account eliminato | Un account di prova su un Firebase di prova | serve un progetto Firebase separato | `server:routes/me.ts:129` |
 | E-02 · tema scuro | Una persona che legga un biglietto al buio e al sole | parte 4, «con tutti e due» | `kippu.css:9` |
 
 Il numero è rimasto sei, ma F04, R02 e R03 ora hanno prove più forti: riavvio completo di Chrome, byte confrontati, passaggio dalla versione di prima. Non bastano a chiuderli.
+
+### Dopo la revisione dello ZIP
+
+Una revisione esterna ha trovato altri dodici problemi (Q01–Q12), tutti riprodotti e corretti: [correzioni-mirate.md](correzioni-mirate.md). Tredici rilievi qui sopra erano segnati a posto troppo presto, o sono stati completati. Lo stato della tabella vale **con** queste correzioni.
+
+| ID | Che cosa mancava | Prova nuova |
+| --- | --- | --- |
+| F04 | Riaperto da Q03 e Q08: ora si controllano anche app, profilo, elenco e mappa | «Q03…» (7), «Q08…» (4) |
+| F05 | Riaperto da Q01: togliere e cambiare lo stesso campo | `unione.test.ts`, «Q01…» |
+| R01 | Riaperto da Q04: risposte in ritardo dopo l'uscita | «Q04…» (8) |
+| R02 | Riaperto da Q03: manca un pezzo dell'app, e si dice | «Q03…» (7) |
+| R03 | Riaperto da Q08 e Q03: anche profilo ed elenco | «telefono pieno per il profilo e per l'elenco» |
+| R05 | Riaperto da Q02: riprovare solo l'apertura | `creazione.test.ts`, «Q02…» (4) |
+| R06 | Riaperto da Q09: «disattivate» solo con una conferma | «Q09…» (2) |
+| R07 | Completato da Q06: neanche tornando indietro | `prova:transizione` |
+| R08 | Completato da Q08 | «Q08…» (4) |
+| UI-08 | Riaperto da Q11: 320 px al 200% prima **non era provato**; le cinque voci non crescono | `grafica.spec.ts` |
+| UI-11 | Riaperto da Q11: si accettavano 41,5 e 43 px | `grafica.spec.ts`, 320 comandi |
+| UI-13 | Riaperto da Q11: il test passava anche senza gesti | «con meno movimento…», 350 px osservati |
+| E-02 | Completato da Q11: anche il biglietto della Home | contrasti, foto |
+
+Gli altri 34 non cambiano. I sei DC restano aperti.
 
 ## 2. Problemi trovati lungo la strada
 
@@ -95,16 +117,17 @@ Il numero è rimasto sei, ma F04, R02 e R03 ora hanno prove più forti: riavvio 
 | --- | --- | --- | --- |
 | client | `npx eslint .` | pulito | pulito |
 | client | `npx tsc -b --force` | pulito | pulito |
-| client | `npm test` | 21 su 21 | 47 su 47 |
-| client | `npx playwright test` | 47 su 47 | 110 su 110 (82 app, 13 versione finale, 15 con il server vero) |
-| client | `npx playwright test --config e2e/ordinaria.config.ts` | — | 2 su 2 sulla build ordinaria, 2 su 2 sul passaggio di versione |
+| client | `npm test` | 21 su 21 | 50 su 50 |
+| client | `npx playwright test` | 47 su 47 | 149 su 149 (90 app, 13 versione finale, 46 con il server vero) |
+| client | `npm run test:ordinaria`, `npm run test:passaggio` | — | 2 su 2, 3 su 3 |
 | server | `npm run controlla` | pulito | pulito |
-| server | `npm run lint` | — | 0 errori, 32 avvisi sul tipo `any` |
-| server | `npm test` | 55 su 55 | 55 su 55 |
-| server | `npm run test:db` | 38 su 38 | 63 su 63 |
-| server | `npm run prova:transizione` | — | tutto a posto |
+| server | `npm run lint` | — | 0 errori, 35 avvisi sul tipo `any` |
+| server | `npm test` | 55 su 55 | 57 su 57 |
+| server | `npm run test:db` | 38 su 38 | 72 su 72 |
+| server | `npm run prova:transizione` | — | 106 verifiche, tutto a posto |
+| server | `npm run test:postgres` | — | **non eseguito**: manca un PostgreSQL completo |
 
-Nessuna saltata. Due fallite al primo giro in copia pulita, corrette, e tutto rifatto da capo: [verifica-finale.md, parte 2](verifica-finale.md), con l'evoluzione dei conteggi.
+Nessuna saltata. Ogni differenza nei conteggi è spiegata in [correzioni-mirate.md, parte 2](correzioni-mirate.md).
 
 **Non eseguiti**: `npm audit` (manda fuori l'elenco delle dipendenze) e i controlli su GitHub. La build ordinaria è stata fatta con valori inventati, non con la configurazione del sito.
 
@@ -128,7 +151,7 @@ Sono percorsi automatici: dicono quante azioni servono, non se una persona le tr
 
 ## 5. Prestazioni
 
-Il confronto valido è quello della verifica finale, con le due versioni a turno nello stesso Chrome: [verifica-finale.md, parte 5](verifica-finale.md). Il peggioramento del Programma segnalato prima è stato spiegato e tolto.
+La misura nuova, con gli scorrimenti, è **da allegare**: [correzioni-mirate.md, parte 4](correzioni-mirate.md). Il confronto con la versione sul sito è in [verifica-finale.md, parte 5](verifica-finale.md). Il peggioramento del Programma segnalato prima è stato spiegato e tolto.
 
 Dalle misure precedenti (`prestazioni/prima-*.json`, `dopo-*.json`), non rifatte:
 
@@ -144,7 +167,7 @@ L'apertura pesa 24 KB in più. In cambio la mappa non si scarica più da sola: 6
 
 `prima/` e `dopo/`: 28 foto ciascuna, sette sezioni a 390 e 1440 px, tema chiaro e scuro, stesso viaggio inventato e stesso orologio.
 
-**Dettagli estetici secondari**, non corretti: raggi da 7 a 17 px scritti a mano nei componenti speciali; la cartina resta chiara nel tema scuro; a 320 px la barra in alto è stretta.
+**Dettagli estetici secondari**, non corretti: raggi da 7 a 17 px scritti a mano nei componenti speciali; la cartina resta chiara nel tema scuro.
 
 ## 7. Revisione critica con la griglia della sezione 14
 
@@ -156,21 +179,21 @@ La revisione è di **chi ha scritto il codice**: non vale come revisione indipen
 | Estetica | 1 | Colori, caratteri, spazi e bordi coerenti | 2 | foto prima e dopo di 7 sezioni, 2 misure, 2 temi; `misure.spec.ts` |
 |  | 2 | Gerarchia di prossimo impegno, titolo e Valigia | 2 | scenario C, E-01, foto a 320, 390 e 1440 px |
 |  | 3 | Chiaro, scuro, automatico, anche al sole e al buio | 1 | contrasti calcolati nei due temi. Manca la lettura vera (E-02) |
-|  | 4 | Niente testo tagliato o sovrapposto | 2 | matrice di dimensioni, 320 px al 200% |
+|  | 4 | Niente testo tagliato o sovrapposto | 2 | dieci misure, 320 px al 200%, finestre aperte |
 |  | 5 | Una persona guarda le schermate nell'uso | NV | serve una persona |
 | UX | 1 | Primo accesso comprensibile da solo | 1 | scenario A, «chi non ha un invito lo sa prima». Mai provato da una persona nuova |
 |  | 2 | Prossimo evento e titolo entro gli obiettivi | 2 | scenari C e D |
 |  | 3 | Errori, conferme, annullamento e ripresa | 2 | «gli errori dicono quale campo…», «modulo toccato…», «eliminato e poi riaperta…», conflitto rinviato |
 |  | 4 | Tastiera, una mano, voce, movimento ridotto | 1 | 44 px, focus, stati detti ai lettori. VoiceOver e TalkBack mai ascoltati |
 |  | 5 | Sette scenari e osservazioni di persone | 1 | sette percorsi automatici. Nessuna osservazione umana |
-| Funzionalità | 1 | Nessuna funzione persa, ogni promessa tracciata | 1 | 82 prove dell'interfaccia. Le promesse della guida non sono tracciate una per una |
+| Funzionalità | 1 | Nessuna funzione persa, ogni promessa tracciata | 1 | 90 prove dell'interfaccia. Le promesse della guida non sono tracciate una per una |
 |  | 2 | Date, fusi, mezzi e notti coerenti | 2 | `tempo.test.ts` (13), «07:50, 08:05…», «ogni notte per sé» |
 |  | 3 | Spostamenti, piani, idee e file restano collegati | 2 | «una tappa si sposta…», `piani.test.ts`, file dopo eliminazione e «Annulla» |
 |  | 4 | Conti, valigia, scadenze, meteo | 2 | `conti.test.ts`, `spese.dbtest.ts`, F11, F12 |
 |  | 5 | Importazione, notifiche, PDF, calendario | 1 | formati provati in locale. Gemini, notifiche e calendari veri no |
 | Prestazioni | 1 | Misure prima e dopo ripetibili, build confrontabili | 2 | `confronto.ts`: due build, 20 ripetizioni a turno, due viaggi |
 |  | 2 | Core Web Vitals sul campo | NV | servono visite vere |
-|  | 3 | Gesti e scorrimento fluidi | 1 | laboratorio col processore rallentato 4 volte. Non su un telefono |
+|  | 3 | Gesti e scorrimento fluidi | 1 | strumento per scorrimenti veri con dito sintetico; misura completa da allegare. Non su un telefono |
 |  | 4 | Caricamento differito, dati, thread principale | 1 | KB misurati, blocchi contati, causa del rallentamento dimostrata. Mancano tracce lunghe |
 |  | 5 | Memoria e batteria nel tempo | 1 | memoria stabile dopo 20 giri. Batteria mai misurata |
 | Sicurezza e privacy | 1 | Accesso e ruoli su ogni percorso | 2 | `viaggio.dbtest.ts`, `richiesta.dbtest.ts`, permessi dopo il ripristino |
@@ -200,7 +223,7 @@ I punti dimostrati **non sono un voto**: dicono quanto è provato oggi. Nessuna 
 ## 8. Rischi residui
 
 - Il sito va aggiornato **prima nel database, poi nel codice**. Al contrario risponde «Kippu si sta aggiornando» e non salva; le modifiche restano nel telefono.
-- Tornando alla versione di prima, gli inviti scaduti tornano validi.
+- La versione di prima **non va ripubblicata così com'è**: fa entrare dai link scaduti e perde le modifiche non inviate. C'è un ritorno compatibile ([collaudo-e-rilascio.md, parte 3](collaudo-e-rilascio.md)).
 - Il telefono può cancellare le copie offline se manca spazio: il pannello lo mostra, ma non può impedirlo.
 - Le modifiche mai arrivate al gruppo si perdono con il telefono.
 - Chi ha il link d'invito può entrare finché vale.

@@ -1,5 +1,8 @@
 # Verifica finale prima del rilascio
 
+> **Superata in parte.** Una revisione successiva ha trovato altri dodici problemi: [correzioni-mirate.md](correzioni-mirate.md). I numeri qui sotto sono quelli del codice di allora (`3bab3a5`) e restano come storia. Due cose da leggere in un altro modo:
+> «Calcolo» è solo il lavoro del tocco: **54 ms non è il tempo per aprire i Biglietti** (alla fine di tutto sono 356). E il ritorno alla versione di prima **non è ammesso**.
+
 23 dicembre 2026 · ramo locale `quality/kippu-pre-release`, mai pubblicato.
 Partenza: `a8f06fb`. Salvaguardia: `164d35b`. Correzioni di questa verifica: `408f064` e `3bab3a5`. **Il codice provato è `3bab3a5`**: i commit successivi toccano solo la documentazione.
 

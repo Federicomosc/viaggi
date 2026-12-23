@@ -11,6 +11,8 @@ Dalla cartella `client/`:
 | `npm run lint` e `npm run build` | regole e tipi |
 | `npm test` | le regole dell'app (date, conti, sincronizzazione) |
 | `npm run test:browser` | l'app in Chrome: con server finto, compilata senza rete, e con il server vero su un database in memoria |
+| `npm run test:ordinaria` | la build ordinaria, quella di `npm run build` |
+| `npm run test:passaggio` | il passaggio dalla versione di prima a questa, il ritorno compatibile e il rientro. Serve la storia di Git |
 
 Dalla cartella `server/`:
 
@@ -19,9 +21,11 @@ Dalla cartella `server/`:
 | `npm run controlla`, `npm run lint` | tipi e regole |
 | `npm test` | conti, letture, cambi |
 | `npm run test:db` | il server vero su un database in memoria che poi sparisce, compresi due telefoni simulati insieme, copia e ripristino |
+| `npm run test:postgres` | due richieste insieme su due connessioni vere. Serve un PostgreSQL vuoto **su questo computer**, indicato in `POSTGRES_PROVA`; senza, si ferma e dice che non ha provato niente |
 | `npm run prova:transizione` | app e database di prima e di adesso in tutte le combinazioni, migrazione interrotta, copia in un secondo database. In fondo dice **se si può tornare indietro, e con che cosa** |
 
-La build ordinaria è stata provata in una copia pulita con valori inventati. Quella vera la fa Vercel: la sua configurazione resta da controllare. I risultati sono in [verifica-finale.md](verifica-finale.md).
+La build ordinaria è stata provata in una copia pulita con valori inventati. Quella vera la fa Vercel: la sua configurazione resta da controllare. I risultati sono in [correzioni-mirate.md](correzioni-mirate.md).
+
 
 ## 2. Pubblicare, in quest'ordine
 
@@ -105,6 +109,7 @@ Il computer non può dimostrare queste cose. **Nessuna è stata fatta.** Serve u
 | 6 | Attiva le notifiche, blocca lo schermo, fai cambiare qualcosa all'altro telefono | Arriva «C'è una novità in un tuo viaggio», senza dettagli | Impostazioni di iOS → Notifiche → Kippu |
 | 7 | VoiceOver: trova il treno, apri il titolo, lascia vuoti due campi e salva | Si sentono nome, stato e i due errori | Il comando che resta muto |
 | 8 | Lascia passare più di 7 giorni senza aprirla, poi aprila senza rete | I titoli ci sono, oppure Kippu dice che mancano | iOS può cancellare le copie: mai un verde falso |
+| 9 | Impostazioni → Accessibilità → Testo più grande, al massimo; poi lo zoom della pagina in Safari al 200% | Niente tagliato né fuori dallo schermo | Una foto del punto |
 
 ### Android, con Chrome
 
@@ -118,6 +123,7 @@ Il computer non può dimostrare queste cose. **Nessuna è stata fatta.** Serve u
 | 6 | Come 6 dell'iPhone, poi esci dall'account e fai cambiare un'altra cosa | La prima arriva, la seconda no | Impostazioni → Notifiche → Kippu |
 | 7 | TalkBack, come 7 | Uguale | Uguale |
 | 8 | Il tasto Indietro con un modulo scritto a metà | Chiede se continuare o scartare | Che cosa si è perso |
+| 9 | Impostazioni → Schermo → Dimensioni carattere al massimo, poi apri Home, Programma e un modulo | Niente tagliato né fuori dallo schermo | Una foto del punto |
 
 ### Con tutti e due
 
@@ -127,6 +133,7 @@ Il computer non può dimostrare queste cose. **Nessuna è stata fatta.** Serve u
 | Stessa visita, due orari, uno in modalità aereo | Compare la scelta; «Decidi dopo» resta anche riaprendo |
 | Togli una persona dal viaggio mentre ha l'app chiusa | Riaprendo con la rete il viaggio non c'è più, neanche dopo in modalità aereo |
 | Esci e fai entrare l'altro account | Nessun dato del primo |
+| Con una modifica non inviata, «Esci da tutti i dispositivi» | Dice quante modifiche perderesti, e lascia sincronizzare prima |
 | Un biglietto al sole a mezzogiorno e al buio | Orario e codice si leggono |
 | Mezz'ora di uso, scorrendo Biglietti e Mappa. Segna la batteria prima e dopo, e confrontala con mezz'ora di un'altra app di mappe | Niente scatti; consumo simile |
 | Una mail inventata letta con Gemini | Compila il modulo, o dice perché no |

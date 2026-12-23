@@ -14,7 +14,8 @@ const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=m
 async function pagina(largo, alto, tema = "chiaro", p = porta) {
   const c = await browser.newContext({ viewport: { width: largo, height: alto }, deviceScaleFactor: 2, locale: "it-IT", timezoneId: "Europe/Rome", hasTouch: largo < 800 });
   const pg = await c.newPage();
-  await pg.route((u) => u.pathname.startsWith("/api/"), (r) => {
+  await pg.route((u) => u.pathname.startsWith("/api/"), (vera) => {
+    const r = { request: () => vera.request(), abort: () => vera.abort(), fulfill: (f) => vera.fulfill({ headers: { "x-kippu": "1" }, ...f }) };   // firmate come quelle del server vero
     const url = new URL(r.request().url()).pathname, id = Number(url.match(/trips\/(\d+)/)?.[1]);
     if (r.request().method() !== "GET") return r.fulfill({ json: { id: 900, ok: true } });
     if (url === "/api/me") return r.fulfill({ json: { nome: "Ada", cognome: "Prova", email: "ada@esempio.it", tema } });
