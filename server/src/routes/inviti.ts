@@ -58,6 +58,12 @@ export const unisciti = (uid: string, codice: string) => transazione(async (): P
   return trip.id;
 });
 
+// INVITI_FERMI=1 nelle variabili del server: nessuno entra da un link e tutto il resto funziona. Per fermare solo questo, senza tornare a una versione vecchia
+invitiRouter.use("/inviti", (_req, res, next) => {
+  if (process.env.INVITI_FERMI) return void res.status(503).json({ error: "Gli inviti sono fermi per qualche ora: riprova più tardi." });
+  next();
+});
+
 invitiRouter.get("/inviti/:codice", async (req, res) => {
   const invito = await trovaInvito(req.params.codice, res.locals.utente.uid);
   if (!invito) {

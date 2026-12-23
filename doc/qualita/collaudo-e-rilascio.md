@@ -19,13 +19,15 @@ Dalla cartella `server/`:
 | `npm run controlla`, `npm run lint` | tipi e regole |
 | `npm test` | conti, letture, cambi |
 | `npm run test:db` | il server vero su un database in memoria che poi sparisce, compresi due telefoni simulati insieme, copia e ripristino |
-| `npm run prova:transizione` | app e database di prima e di adesso in tutte le combinazioni, migrazione interrotta, copia in un secondo database |
+| `npm run prova:transizione` | app e database di prima e di adesso in tutte le combinazioni, migrazione interrotta, copia in un secondo database. In fondo dice **se si può tornare indietro, e con che cosa** |
 
 La build ordinaria è stata provata in una copia pulita con valori inventati. Quella vera la fa Vercel: la sua configurazione resta da controllare. I risultati sono in [verifica-finale.md](verifica-finale.md).
 
 ## 2. Pubblicare, in quest'ordine
 
-**Prima di cominciare**: qualcuno ha fatto le prove della parte 4 sui telefoni; sul Mac le prove della parte 1 sono verdi; nessun compagno sta usando Kippu in quel momento, se puoi.
+**Prima di cominciare**: qualcuno ha fatto le prove della parte 4 sui telefoni; sul Mac le prove della parte 1 sono verdi, e `prova:transizione` finisce con «AMMESSO solo il ritorno compatibile». Se dice «NON DISPONIBILE», non pubblicare: non avresti una strada per tornare indietro.
+
+**Il viaggio per i controlli.** Prima di tutto crea tu un viaggio inventato, «Prova rilascio», da solo e senza compagni. Tutti i controlli qui sotto si fanno lì, con dati inventati. Non si aprono e non si toccano i viaggi veri, neanche per una visita da cancellare subito: gli altri la vedrebbero e riceverebbero la notifica. Alla fine lo elimini.
 
 1. **Copia di sicurezza**, da `server/`: `npm run copia:sito`. Il file finisce in `server/copie/` e contiene dati veri: resta sul Mac. *Fermati se* il comando dà errore o dice «Copiate 0 righe».
 2. **Aggiorna il database del sito**, da `server/`: `npm run aggiungi-tabelle:sito`. Aggiunge quattro colonne e non cancella niente. Se si interrompe annulla tutto e si rilancia. *Fermati se* non finisce con «Fatto»: il sito di adesso continua a funzionare com'è.
@@ -33,19 +35,57 @@ La build ordinaria è stata provata in una copia pulita con valori inventati. Qu
    - `notifiche_token.dettagli`: di base le notifiche non mostrano dettagli
    - `utenti.eliminazione`: per completare un'eliminazione interrotta
    - `richieste.impronta`: per riconoscere i doppioni
-3. **Controlla il sito di adesso**: apri un viaggio e aggiungi una visita di prova. Deve funzionare come prima.
+3. **Controlla il sito di adesso**: in «Prova rilascio» aggiungi una visita. Deve funzionare come prima.
 4. **Pubblica** il codice (commit e push).
-5. **Controlla**: crea una visita di prova e cancellala. Se compare «Kippu si sta aggiornando» manca il passo 2.
+5. **Controlla**: in «Prova rilascio» crea una visita e cancellala. Se compare «Kippu si sta aggiornando» manca il passo 2.
 6. **Chiedi a tutti di aprire Kippu una volta con la rete**, chiuderla del tutto e riaprirla. La seconda volta è la versione nuova. I titoli già scaricati restano.
 
 L'app di prima funziona con il database aggiornato: tra il passo 2 e il 4 non c'è fretta. Al contrario no.
 
-## 3. Tornare alla versione precedente
+## 3. Se qualcosa va storto
 
-- **Il codice**: su Vercel, Deployments → la versione di prima → Promote to Production. **Il database si lascia com'è**: la versione di prima lo legge e ci scrive, anche dopo che la nuova ha salvato.
-- **Le modifiche rimaste sui telefoni**: quelle semplici ripartono anche con la versione di prima. Le scelte fra due versioni e le modifiche rifiutate no: se puoi, prima fai aprire Kippu a tutti con la rete finché la striscia in alto sparisce.
-- **Gli inviti**: la versione di prima non guarda la scadenza. Se un link vecchio non deve più valere, cambialo.
-- **I dati**: il ripristino (`npm run ripristina -- copie/nome-file`) serve solo se i dati si sono rovinati, e funziona solo su un database **vuoto**. Crea un ramo nuovo su Neon, ripristina lì, controlla, e solo dopo cambia l'indirizzo. Non svuotare mai quello in uso. Quello che è stato scritto dopo la copia non c'è.
+**Non usare «Promote to Production» sulla versione di prima.** Sembra il modo più svelto, ma quella versione (`a8f06fb`):
+
+- fa entrare nei viaggi chiunque abbia un link d'invito **scaduto**;
+- **cancella dal telefono le modifiche non ancora inviate** scritte con la versione nuova, perché non ne riconosce il nome;
+- non butta le copie dei viaggi scritte dalla versione nuova quando esci dall'account.
+
+Le prime due sono state riprodotte. In ordine di preferenza:
+
+### A. Correggere andando avanti
+
+Se il problema è in un punto solo, si corregge e si pubblica di nuovo. È la strada normale.
+
+### B. Fermare solo gli inviti
+
+Se il problema è negli inviti: su Vercel, Settings → Environment Variables, aggiungi `INVITI_FERMI` con valore `1` e ripubblica la stessa versione (Redeploy). Nessuno apre o usa un link, il resto funziona. Per riaprirli togli la variabile e ripubblica.
+
+### C. Il ritorno compatibile
+
+È la versione di prima con dentro solo quello che serve a non fare danni: il controllo sugli inviti, e la lettura di quello che la nuova ha lasciato sui telefoni. È in `server/strumenti/ritorno.patch`. Si prepara in un ramo a parte:
+
+```bash
+git switch -c ritorno-compatibile a8f06fb
+```
+
+Poi prendi la correzione dal ramo di questa revisione e la applichi:
+
+```bash
+git show quality/kippu-correzioni-mirate:server/strumenti/ritorno.patch | git apply
+```
+
+Poi un commit, e si pubblica **quel ramo**. Prima di farlo, `npm run prova:transizione` (dal ramo nuovo) deve dire che è ammesso: controlla gli inviti nuovi, validi, scaduti, cambiati e di chi è già dentro.
+
+Che cosa sapere:
+
+- **Il database si lascia com'è.** Il ritorno lo legge e ci scrive, anche dopo che la nuova ha salvato.
+- **Le modifiche rimaste sui telefoni** ripartono. Le scelte fra due versioni e le modifiche rifiutate invece no: non si copre il lavoro degli altri, ma la scelta va rifatta. Se puoi, prima fai aprire Kippu a tutti con la rete finché la striscia in alto sparisce.
+- **È provvisorio.** Tornano gli altri difetti della versione di prima, per esempio le copie che restano sul telefono di chi viene tolto da un viaggio. Va bene per qualche ora, non per restarci.
+- **Rientrare** nella versione corrente è provato: la modifica scritta prima del ritorno arriva una volta sola.
+
+### D. I dati
+
+Il ripristino (`npm run ripristina -- copie/nome-file`) serve solo se i dati si sono rovinati, e funziona solo su un database **vuoto**. Crea un ramo nuovo su Neon, ripristina lì, controlla, e solo dopo cambia l'indirizzo. Non svuotare mai quello in uso. Quello che è stato scritto dopo la copia non c'è.
 
 ## 4. Da provare sui telefoni veri
 

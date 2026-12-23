@@ -1,0 +1,247 @@
+Il ritorno compatibile: la versione a8f06fb (quella sul sito prima di questa revisione) con in più i controlli sugli inviti, e la lettura di
+quello che la versione nuova ha lasciato sui telefoni (modifiche da inviare, copie per persona). Nient’altro.
+Si applica sopra a quel commit: git apply server/strumenti/ritorno.patch. Come usarlo: doc/qualita/collaudo-e-rilascio.md, parte 3.
+La prova che tiene (npm run prova:transizione) la applica da sola e controlla che nessuno entri da un link scaduto o cambiato.
+
+diff --git a/client/src/lib/firebase.ts b/client/src/lib/firebase.ts
+index 804ce3e..deaa59c 100644
+--- a/client/src/lib/firebase.ts
++++ b/client/src/lib/firebase.ts
+@@ -5,6 +5,7 @@ import {
+   createUserWithEmailAndPassword, getAuth, GoogleAuthProvider, sendPasswordResetEmail,
+   signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile, type User,
+ } from "firebase/auth";
++import { svuotaCopie } from "./sospesi";
+ 
+ export const app = initializeApp({
+   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+@@ -52,6 +53,6 @@ export function erroreAccesso(err: unknown): string {
+ // All'uscita si svuota l'archivio dei dati salvati per quando non c'è rete
+ // (public/sw.js): chi entra dopo non vede i tuoi viaggi
+ export const esci = async () => {
+-  await globalThis.caches?.delete("kippu-dati");   // caches manca se la pagina non è https (es. dal telefono in sviluppo)
++  await svuotaCopie();
+   return signOut(auth);
+ };
+diff --git a/client/src/lib/sospesi.ts b/client/src/lib/sospesi.ts
+index 81444b5..632cafa 100644
+--- a/client/src/lib/sospesi.ts
++++ b/client/src/lib/sospesi.ts
+@@ -7,7 +7,24 @@ export type Sospeso = Ripresa & { versione: string };
+ const inizio = (uid: string) => `kippu-sospeso-${uid}-`;
+ 
+ export const tieni = (uid: string, id: string, s: Sospeso) => set(inizio(uid) + id, s).then(() => true, () => false);
+-export const riprendi = (uid: string, id: string) => get<Sospeso>(inizio(uid) + id).catch(() => undefined);
+ export const scorda = (uid: string, id: string) => del(inizio(uid) + id).catch(() => {});
+-export const viaggiSospesi = (uid: string) =>
+-  keys<string>().then((k) => k.filter((x) => x.startsWith(inizio(uid))).map((x) => x.slice(inizio(uid).length)), () => [] as string[]);
++
++// La versione più nuova scrive "<viaggio>~<scheda>", e tiene anche delle fotografie già confermate dal server: qui si riconoscono tutte e due
++const tutte = (uid: string) => keys<string>().then((k) => k.filter((x) => x.startsWith(inizio(uid))), () => [] as string[]);
++const viaggio = (uid: string, k: string) => k.slice(inizio(uid).length).split("~")[0];
++export async function riprendi(uid: string, id: string) {
++  for (const k of (await tutte(uid)).filter((x) => viaggio(uid, x) === id).sort()) {
++    const s = await get<Sospeso & { confermato?: boolean }>(k).catch(() => undefined);
++    if (s && !s.confermato) {
++      if (k !== inizio(uid) + id && (await tieni(uid, id, s))) await del(k);   // da qui in poi ha il nome che questa versione conosce
++      return s as Sospeso;
++    }
++    if (s) await del(k);
++  }
++}
++export const viaggiSospesi = async (uid: string) => [...new Set((await tutte(uid)).map((k) => viaggio(uid, k)))];
++
++// Anche le scatole della versione più nuova, una per persona: chi esce non deve lasciarle qui
++export async function svuotaCopie() {
++  for (const k of (await globalThis.caches?.keys()) ?? []) if (k.startsWith("kippu-dati")) await caches.delete(k);
++}
+diff --git a/client/src/main.ts b/client/src/main.ts
+index f31e438..4fdd51b 100644
+--- a/client/src/main.ts
++++ b/client/src/main.ts
+@@ -10,7 +10,7 @@ import type { Impegno } from "./lib/calendario";
+ import { daServer, prenotazione, type Viaggio } from "./lib/dati";
+ import { mappa, scaricaMappa } from "./lib/mappa";
+ import { Sincro } from "./lib/sincro";
+-import { riprendi, scorda, tieni, viaggiSospesi } from "./lib/sospesi";
++import { riprendi, scorda, svuotaCopie, tieni, viaggiSospesi } from "./lib/sospesi";
+ import { fotogrammi, prepara } from "./lib/file";
+ import { creaPiani, fotografa, mostraPiano, separa, tieniPiano, type Nomi, type Piano } from "./lib/piani";
+ import { accesso, invito, testo } from "./accesso";
+@@ -289,7 +289,7 @@ async function avvia() {
+   }
+   mio = utente.uid;
+   // Le copie per quando non c'è rete sono di chi è entrato per ultimo: se sei un altro, si buttano
+-  if ((localStorage.getItem(CHI) ?? mio) !== mio) await globalThis.caches?.delete("kippu-dati");
++  if ((localStorage.getItem(CHI) ?? mio) !== mio) await svuotaCopie();
+   localStorage.setItem(CHI, mio);
+   // Se esci (o cambi account) da un'altra scheda, questa non deve restare con i tuoi viaggi
+   if (!utenteLocale) onAuthStateChanged(auth, (u) => { if (u?.uid !== mio) location.reload(); });
+diff --git a/server/src/index.ts b/server/src/index.ts
+index f4abca9..958df01 100644
+--- a/server/src/index.ts
++++ b/server/src/index.ts
+@@ -60,6 +60,8 @@ app.get("/api/cron/promemoria", async (req, res) => {
+   res.json({ viaggi_avvisati: await mandaPromemoria(new Date().toISOString().slice(0, 10)) });
+ });
+ 
++// L'app più nuova, rimasta su un telefono, crede solo alle risposte firmate: senza questa riga lavorerebbe come senza rete finché non si aggiorna
++app.use("/api", (_req, res, next) => { res.set("X-Kippu", "1"); next(); });
+ app.use("/api", richiediLogin, controllaViaggio, nienteDoppioni, unisciModifiche);
+ 
+ app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter, meRouter, invitiRouter, speseRouter, allegatiRouter, mappaRouter, ideeRouter, ristorantiRouter);
+diff --git a/server/src/invito.ts b/server/src/invito.ts
+index 4e42b19..85c025a 100644
+--- a/server/src/invito.ts
++++ b/server/src/invito.ts
+@@ -2,11 +2,16 @@
+ //  IL CODICE D'INVITO
+ //  Sta nel link che mandi agli amici: kippu…/invito/<codice>.
+ //  9 byte casuali → 12 caratteri "da link" (base64url: lettere, numeri, - e _).
+-//  Sono 2^72 combinazioni: impossibile indovinarne uno.
++//  Sono 2^72 combinazioni: impossibile indovinarne uno. Vale 30 giorni (trips.invito_scade), poi se ne fa un altro.
+ // =============================================================
+ 
+ import { randomBytes } from "node:crypto";
++import { una } from "./db";
+ 
+ export function nuovoCodice() {
+   return randomBytes(9).toString("base64url");
+ }
++
++// Il link di prima smette di valere subito
++export const nuovoInvito = async (tripId: number) =>
++  (await una<{ invito: string; scade: Date }>("UPDATE trips SET invito = ?, invito_scade = now() + interval '30 days' WHERE id = ? RETURNING invito, invito_scade AS scade", nuovoCodice(), tripId))!;
+diff --git a/server/src/routes/inviti.ts b/server/src/routes/inviti.ts
+index 922d5c7..4daa52f 100644
+--- a/server/src/routes/inviti.ts
++++ b/server/src/routes/inviti.ts
+@@ -9,7 +9,7 @@
+ // =============================================================
+ 
+ import { Router } from "express";
+-import { tutte, una, esegui } from "../db";
++import { tutte, una, transazione } from "../db";
+ import { assicuraProfilo } from "./me";
+ import { avvisaViaggio } from "../notifiche";
+ import { segnaCambiato } from "../viaggio";
+@@ -20,13 +20,17 @@ export type Invito = {
+   trip: { id: number; name: string; start: string; end: string; code: string | null };
+   persone: { name: string; foto: string | null }[];
+   ci_sei: boolean;
++  scaduto: boolean;
+ };
+ 
+-const NON_VALIDO = "Questo invito non è più valido";
++const NON_VALIDO = "Questo invito non è più valido: il link è stato cambiato o il viaggio non c'è più. Chiedine uno nuovo a chi viaggia con te";
++const SCADUTO = "Questo invito è scaduto: chiedi un link nuovo a chi viaggia con te";
++const VALE = "(invito_scade IS NULL OR invito_scade > now())";   // vuoto = un link di prima che avessero una scadenza
+ 
+ export async function trovaInvito(codice: string, uid: string): Promise<Invito | null> {
+-  const trip = await una<Invito["trip"]>(`SELECT id, name, start, "end", code FROM trips WHERE invito = ?`, codice);
+-  if (!trip) return null;
++  const riga = await una<Invito["trip"] & { vale: boolean }>(`SELECT id, name, start, "end", code, ${VALE} AS vale FROM trips WHERE invito = ?`, codice);
++  if (!riga) return null;
++  const { vale, ...trip } = riga;
+   const persone = await tutte<{ name: string; foto: string | null; uid: string }>(
+     "SELECT u.nome AS name, u.foto, m.uid FROM members m JOIN utenti u ON u.uid = m.uid WHERE m.trip_id = ? ORDER BY m.id",
+     trip.id
+@@ -35,28 +39,45 @@ export async function trovaInvito(codice: string, uid: string): Promise<Invito |
+     trip,
+     persone: persone.map(({ name, foto }) => ({ name, foto })),
+     ci_sei: persone.some((p) => p.uid === uid),
++    scaduto: !vale,
+   };
+ }
+ 
+ // Se ci sei già non succede niente (ON CONFLICT): aprire il link due volte è innocuo
+-export async function unisciti(uid: string, codice: string): Promise<number | null> {
+-  const trip = await una<{ id: number }>("SELECT id FROM trips WHERE invito = ?", codice);
+-  if (!trip) return null;
+-  const nuovo = await esegui("INSERT INTO members (trip_id, uid) VALUES (?, ?) ON CONFLICT (trip_id, uid) DO NOTHING", trip.id, uid);
+-  await esegui("UPDATE utenti SET ammesso = TRUE WHERE uid = ? AND NOT ammesso", uid);   // ora può creare viaggi suoi
+-  if (nuovo) {   // è entrato adesso (non era già dentro): gli altri lo vedono subito e ricevono la notifica
+-    await segnaCambiato(trip.id, uid);
+-    await avvisaViaggio(trip.id, uid, "è entrato nel viaggio", `/trips/${trip.id}/panoramica`);
++// FOR UPDATE: se intanto il link viene cambiato, o entri prima o il link non vale già più
++export async function unisciti(uid: string, codice: string): Promise<number | "scaduto" | null> {
++  const entrato = await transazione(async (q) => {
++    const trip = await q.una<{ id: number; vale: boolean }>(`SELECT id, ${VALE} AS vale FROM trips WHERE invito = ? FOR UPDATE`, codice);
++    if (!trip) return null;
++    if (!trip.vale && !(await q.una("SELECT 1 FROM members WHERE trip_id = ? AND uid = ?", trip.id, uid))) return "scaduto" as const;
++    const nuovo = await q.esegui("INSERT INTO members (trip_id, uid) VALUES (?, ?) ON CONFLICT (trip_id, uid) DO NOTHING", trip.id, uid);
++    await q.esegui("UPDATE utenti SET ammesso = TRUE WHERE uid = ? AND NOT ammesso", uid);   // ora può creare viaggi suoi
++    return { id: trip.id, nuovo };
++  });
++  if (!entrato || entrato === "scaduto") return entrato;
++  if (entrato.nuovo) {   // è entrato adesso (non era già dentro): gli altri lo vedono subito e ricevono la notifica
++    await segnaCambiato(entrato.id, uid);
++    await avvisaViaggio(entrato.id, uid, "è entrato nel viaggio", `/trips/${entrato.id}/panoramica`);
+   }
+-  return trip.id;
++  return entrato.id;
+ }
+ 
++// INVITI_FERMI=1 nelle variabili del server: nessuno entra da un link e tutto il resto funziona. Per fermare solo questo, senza tornare a una versione vecchia
++invitiRouter.use("/inviti", (_req, res, next) => {
++  if (process.env.INVITI_FERMI) return void res.status(503).json({ error: "Gli inviti sono fermi per qualche ora: riprova più tardi." });
++  next();
++});
++
+ invitiRouter.get("/inviti/:codice", async (req, res) => {
+   const invito = await trovaInvito(req.params.codice, res.locals.utente.uid);
+   if (!invito) {
+     res.status(404).json({ error: NON_VALIDO });
+     return;
+   }
++  if (invito.scaduto && !invito.ci_sei) {
++    res.status(410).json({ error: SCADUTO });
++    return;
++  }
+   res.json(invito);
+ });
+ 
+@@ -68,5 +89,9 @@ invitiRouter.post("/inviti/:codice", async (req, res) => {
+     res.status(404).json({ error: NON_VALIDO });
+     return;
+   }
++  if (tripId === "scaduto") {
++    res.status(410).json({ error: SCADUTO });
++    return;
++  }
+   res.json({ trip_id: tripId });
+ });
+diff --git a/server/src/routes/trips.ts b/server/src/routes/trips.ts
+index e544382..943951f 100644
+--- a/server/src/routes/trips.ts
++++ b/server/src/routes/trips.ts
+@@ -18,7 +18,7 @@
+ 
+ import { Router } from "express";
+ import { aggiorna, tutte, una, esegui, trovaViaggio } from "../db";
+-import { nuovoCodice } from "../invito";
++import { nuovoCodice, nuovoInvito } from "../invito";
+ import { dateStorte, parola, troppoLungo } from "../testo";
+ import { corpoFile, leggiAllegati } from "./allegati";
+ import { leggiSpese } from "./spese";
+@@ -228,7 +228,5 @@ tripsRouter.delete("/trips/:id", async (req, res) => {
+ 
+ // NUOVO LINK: cambia il codice d'invito, così il link vecchio smette di funzionare
+ tripsRouter.post("/trips/:id/nuovo-link", async (_req, res) => {
+-  const invito = nuovoCodice();
+-  await esegui("UPDATE trips SET invito = ? WHERE id = ?", invito, res.locals.viaggio.id);
+-  res.json({ invito });
++  res.json(await nuovoInvito(res.locals.viaggio.id));   // il codice nuovo ha una scadenza nuova
+ });
+diff --git a/server/src/viaggio.ts b/server/src/viaggio.ts
+index 03c18a8..e829fe2 100644
+--- a/server/src/viaggio.ts
++++ b/server/src/viaggio.ts
+@@ -49,6 +49,7 @@ export async function controllaViaggio(req: Request, res: Response, next: NextFu
+ 
+   const trovato = Number.isInteger(cosa.id) && (await permesso(res.locals.utente.uid, cosa.tabella, cosa.id));
+   if (!trovato) {
++    if (cosa.tabella === "trips" && cosa.id > 0) res.set("X-Kippu", "fuori");
+     res.status(404).json({ error: "Viaggio non trovato" });
+     return;
+   }
