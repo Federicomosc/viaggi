@@ -98,6 +98,7 @@ async function inTransazione(req: Request, res: Response, next: NextFunction, tr
     });
     if (!ancora && cosa.tabella === "trips") res.set("X-Kippu", "fuori");
     if (!ancora) return void res.status(404).json({ error: "Viaggio non trovato" });
+    res.locals.viaggio.seiCreatore = ancora.seiCreatore;   // chi l'aveva creato può averlo appena passato a te
     t.dentro(next);
   } catch (e) {
     next(e);   // risponde la rotta degli errori, e res.end annulla tutto

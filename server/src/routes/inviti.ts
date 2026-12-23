@@ -10,7 +10,7 @@
 
 import { Router } from "express";
 import { tutte, una, esegui, transazione } from "../db";
-import { assicuraProfilo } from "./me";
+import { assicuraProfilo, fermaPersona } from "./me";
 import { avvisaViaggio } from "../notifiche";
 import { segnaCambiato } from "../viaggio";
 
@@ -49,6 +49,7 @@ export const unisciti = (uid: string, codice: string) => transazione(async (): P
   const trip = await una<{ id: number; vale: boolean }>(`SELECT id, ${VALE} AS vale FROM trips WHERE invito = ? FOR UPDATE`, codice);
   if (!trip) return null;
   if (!trip.vale && !(await una("SELECT 1 FROM members WHERE trip_id = ? AND uid = ?", trip.id, uid))) return "scaduto";
+  await fermaPersona(uid);
   const nuovo = await esegui("INSERT INTO members (trip_id, uid) VALUES (?, ?) ON CONFLICT (trip_id, uid) DO NOTHING", trip.id, uid);
   await esegui("UPDATE utenti SET ammesso = TRUE WHERE uid = ? AND NOT ammesso", uid);   // ora può creare viaggi suoi
   if (nuovo) {   // è entrato adesso (non era già dentro): gli altri lo vedono subito e ricevono la notifica

@@ -1,6 +1,7 @@
 // Test col database: due persone cambiano la stessa riga, con richieste HTTP vere. Anche i permessi di ogni indirizzo.
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import express from "express";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -38,7 +39,8 @@ before(async () => {
   const app = express();
   app.use(express.json(), (req, res, next) => { res.locals.utente = { uid: req.get("x-chi"), email: "x@test.it", foto: null }; next(); }, controllaViaggio, unisciModifiche);
   app.use(tripsRouter, activitiesRouter, stopsRouter, bookingsRouter, checklistRouter, membersRouter, invitiRouter, speseRouter, ideeRouter, allegatiRouter);
-  server = app.listen(0);
+  server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");   // un indirizzo solo: con tutti, su macOS può rispondere un altro programma sulla stessa porta
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 after(async () => { server.closeAllConnections(); server.close(); await pulisci(); });

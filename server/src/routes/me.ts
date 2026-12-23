@@ -33,8 +33,14 @@ export async function assicuraProfilo(utente: { uid: string; email: string; name
      ON CONFLICT (uid) DO UPDATE SET foto = CASE WHEN utenti.eliminazione IS NULL THEN EXCLUDED.foto END RETURNING eliminazione`,
     utente.uid, utente.email, nome, cognome, utente.foto
   );
-  // Un account eliminato a metà non ricomincia da capo: si può solo finire di eliminarlo
-  if (r!.eliminazione) throw Object.assign(new Error("Hai chiesto di eliminare questo account: manca solo l'ultimo passaggio."), { status: 410 });
+  if (r!.eliminazione) throw eliminato();
+}
+// Un account eliminato a metà non ricomincia da capo: si può solo finire di eliminarlo
+const eliminato = () => Object.assign(new Error("Hai chiesto di eliminare questo account: manca solo l'ultimo passaggio."), { status: 410 });
+// Dentro una transazione che ti mette in un viaggio: se dall'altro telefono stai eliminando l'account si aspetta, e poi si dice di no.
+// L'ordine è sempre lo stesso, prima i viaggi e poi la persona: se no due richieste si aspettano a vicenda
+export async function fermaPersona(uid: string) {
+  if ((await una<{ eliminazione: string | null }>("SELECT eliminazione FROM utenti WHERE uid = ? FOR UPDATE", uid))?.eliminazione) throw eliminato();
 }
 
 meRouter.get("/me", async (_req, res) => {
@@ -108,8 +114,18 @@ export async function esciOvunque(uid: string, revoca: (uid: string) => Promise<
 // Eliminare l'account. Il profilo non si cancella del tutto: le spese divise con gli amici puntano a te,
 // e i loro conti devono tornare. Diventi "Utente eliminato", senza email né foto.
 // I viaggi che hai creato: se ci sono altri passano al primo arrivato dopo di te, altrimenti si eliminano.
-export function eliminaAccount(uid: string) {
+export async function eliminaAccount(uid: string) {
+  const RIPARTI = new Error("Intanto sei entrato in un altro viaggio");
+  for (let giro = 0; ; giro++) try { return await elimina(uid, RIPARTI); } catch (e) { if (e !== RIPARTI || giro > 4) throw e; }
+}
+// Prima si fermano tutti i tuoi viaggi: chi ci entra, chi ne esce e chi elimina l'account insieme a te passa prima o dopo, mai in mezzo.
+// Poi la tua persona. Se nel frattempo sei entrato in un viaggio non ancora fermo si ricomincia da capo
+function elimina(uid: string, riparti: Error) {
   return transazione(async (q) => {
+    const tuoi = "FROM trips WHERE creato_da = ? OR id IN (SELECT trip_id FROM members WHERE uid = ?)";
+    const fermi = new Set((await q.tutte<{ id: number }>(`SELECT id ${tuoi} ORDER BY id FOR UPDATE`, uid, uid)).map((t) => t.id));
+    await q.esegui("SELECT 1 FROM utenti WHERE uid = ? FOR UPDATE", uid);
+    if ((await q.tutte<{ id: number }>(`SELECT id ${tuoi}`, uid, uid)).some((t) => !fermi.has(t.id))) throw riparti;
     await q.esegui(
       `UPDATE trips t SET creato_da = (SELECT m.uid FROM members m WHERE m.trip_id = t.id AND m.uid <> ? ORDER BY m.id LIMIT 1)
        WHERE t.creato_da = ? AND EXISTS (SELECT 1 FROM members m WHERE m.trip_id = t.id AND m.uid <> ?)`, uid, uid, uid);

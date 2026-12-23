@@ -23,7 +23,7 @@ import { dateStorte, parola, troppoLungo } from "../testo";
 import { corpoFile, leggiAllegati } from "./allegati";
 import { leggiSpese } from "./spese";
 import { leggiMembri } from "./members";
-import { assicuraProfilo } from "./me";
+import { assicuraProfilo, fermaPersona } from "./me";
 
 // Un Router è un "mini-app": raccoglie un gruppo di rotte,
 // che poi index.ts aggancia al server con app.use(...)
@@ -126,8 +126,8 @@ tripsRouter.post("/trips", async (req, res) => {
   // Qui non c'è ancora un viaggio da bloccare (viaggio.ts): due gemelle si mettono in fila sulla persona, finché la transazione non è chiusa
   const uid = res.locals.utente.uid, codice = req.get("X-Richiesta"), chiave = codice && /^[\w:-]{1,100}$/.test(codice) ? `${uid}:trips:${codice}` : null;
   const [stato, trip] = await transazione(async () => {
+    await fermaPersona(uid);
     if (chiave) {
-      await una("SELECT 1 FROM utenti WHERE uid = ? FOR UPDATE", uid);
       const gia = await una("SELECT t.* FROM richieste r JOIN trips t ON t.id = r.riga AND t.id = r.trip_id WHERE r.chiave = ?", chiave);
       if (gia) return [200, gia];
     }

@@ -2,6 +2,7 @@
 // Doppioni, spazio dei file, eliminazioni, inviti, uscita dal gruppo, account, notifiche.
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { esegui, tutte, una } from "./db";
@@ -31,7 +32,8 @@ before(async () => {
   for (const u of [ADA, BEA, FUORI]) await esegui("INSERT INTO utenti (uid, email, nome) VALUES (?, ?, ?)", u, `${u}@test.it`, u);
   viaggio = (await creaViaggio(ADA, { name: "Prova", start: "2027-04-01", end: "2027-04-30", code: null })).id;
   await esegui("INSERT INTO members (trip_id, uid) VALUES (?, ?)", viaggio, BEA);
-  server = creaApp((req, res, next) => { res.locals.utente = { uid: req.get("x-chi"), email: `${req.get("x-chi")}@test.it`, foto: null }; next(); }).listen(0);
+  server = creaApp((req, res, next) => { res.locals.utente = { uid: req.get("x-chi"), email: `${req.get("x-chi")}@test.it`, foto: null }; next(); }).listen(0, "127.0.0.1");
+  await once(server, "listening");   // un indirizzo solo: con tutti, su macOS può rispondere un altro programma sulla stessa porta
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 after(async () => { server.closeAllConnections(); server.close(); await pulisci(); });

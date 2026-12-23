@@ -3,6 +3,7 @@
 // Scenari F (collaborazione) e G (telefono perso) della revisione di qualità
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { esegui, una } from "./db";
@@ -21,7 +22,8 @@ before(async () => {
   await esegui(`INSERT INTO cambi (data, valuta, per_euro) SELECT to_char(now() + g * interval '1 day', 'YYYY-MM-DD'), v, c FROM generate_series(-1, 1) g, (VALUES ('EUR', 1), ('JPY', 160)) x (v, c) ON CONFLICT DO NOTHING`);   // se no la spesa chiede i cambi a internet
   viaggio = (await creaViaggio(ADA, { name: "Due telefoni", start: "2027-04-01", end: "2027-04-30", code: null })).id;
   await esegui("INSERT INTO members (trip_id, uid) VALUES (?, ?)", viaggio, BEA);
-  server = creaApp((req, res, next) => { res.locals.utente = { uid: req.get("x-chi"), email: "", foto: null }; next(); }).listen(0);
+  server = creaApp((req, res, next) => { res.locals.utente = { uid: req.get("x-chi"), email: "", foto: null }; next(); }).listen(0, "127.0.0.1");
+  await once(server, "listening");   // un indirizzo solo: con tutti, su macOS può rispondere un altro programma sulla stessa porta
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 after(async () => { server.closeAllConnections(); server.close(); await pulisci(); });
