@@ -3,6 +3,10 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "e2e",
+  fullyParallel: true,
+  workers: 3,
   use: { baseURL: "http://localhost:5190", channel: "chrome", locale: "it-IT", timezoneId: "Europe/Rome" },
-  webServer: { command: "npx vite --config e2e/vite.config.ts --port 5190 --strictPort --bypass-lock", url: "http://localhost:5190", env: { VITE_LOGIN_LOCALE: "io" } },
+  projects: [{ name: "app", testIgnore: /finale/ }, { name: "finale", testMatch: /finale/, use: { baseURL: "http://localhost:5192" }, fullyParallel: false }],
+  webServer: [{ command: "npx vite --config e2e/vite.config.ts --port 5190 --strictPort --bypass-lock", url: "http://localhost:5190", env: { VITE_LOGIN_LOCALE: "io" } },
+    { command: "npx vite build --config e2e/finale.config.ts && npx vite preview --config e2e/finale.config.ts --port 5192 --strictPort", url: "http://localhost:5192" }],
 });

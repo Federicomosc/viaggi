@@ -82,10 +82,20 @@ export async function chiediFile(url: string) {
 // La rete può cadere anche a metà della risposta
 const leggi = <T>(corpo: () => Promise<T>) => corpo().catch(() => { throw new ErroreServer(OFFLINE, 0); });
 
-// Se la risposta è la copia salvata (ha l'ora "x-salvato", vedi public/sw.js), la striscia "Sei offline" lo dice
+// La striscia in alto dice se guardi una copia salvata (ha l'ora "x-salvato", vedi public/sw.js) e quante modifiche aspettano la rete
+let salvato = 0, sospese = 0;
 function segnaArchivio(res: Response) {
-  const quando = Number(res.headers.get("x-salvato"));
-  const striscia = document.querySelector<HTMLElement>("#offline")!;
-  striscia.hidden = !quando;
-  if (quando) striscia.textContent = `Offline · dati ${new Date(quando).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`;
+  salvato = Number(res.headers.get("x-salvato"));
+  striscia();
+}
+export function segnaSospese(quante: number) {
+  if (quante === sospese) return;
+  sospese = quante;
+  striscia();
+}
+function striscia() {
+  const el = document.querySelector<HTMLElement>("#offline")!;
+  const quando = salvato && `dati ${new Date(salvato).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`;
+  el.hidden = !salvato && !sospese;
+  if (!el.hidden) el.textContent = ["Offline", quando, sospese && (sospese === 1 ? "1 modifica da mandare" : `${sospese} modifiche da mandare`)].filter(Boolean).join(" · ");
 }

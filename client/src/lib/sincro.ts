@@ -59,6 +59,11 @@ export class Sincro {
     const tolte = [...this.noto.keys()].filter((k) => !ora.has(k));
     return { cambiate, tolte };
   }
+  // Le modifiche non ancora arrivate. Il segno che dice in quale piano sta una riga non conta: per chi guarda la modifica è una
+  get quante() {
+    const { cambiate, tolte } = this.daMandare();
+    return [...cambiate.map(([k]) => k), ...tolte].filter((k) => !k.startsWith("segni:piano/")).length;
+  }
   get inSospeso() {
     const { cambiate, tolte } = this.daMandare();
     return !!this.corsa || cambiate.length + tolte.length > 0;

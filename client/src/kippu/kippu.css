@@ -981,6 +981,15 @@ dialog .tripinfo small{font-size:.8rem}
  .miniink{min-width:102px}.miniink .rubber{width:70px;height:70px}
 }
 @media(max-width:370px){.dispatch>.poster{min-height:194px;padding-inline:12px}.dispatch .deck{padding-inline:13px}.stubtools .btn{font-size:.81rem;padding-inline:10px}.flystub strong{font-size:1.45rem}.postcity{flex-basis:144px}.collector{padding:18px}.passinside b{font-size:.99rem}.miniink .rubber{width:61px;height:61px}.miniink{min-width:88px}.accesspad button{font-size:.76rem}.dispatch .deck>header>b{font-size:.93rem}.cityShelf .shead h2{font-size:.99rem}}
+/* In viaggio il biglietto viene prima della copertina: è quello che serve in mano */
+.dispatch.ora>.poster{order:-1}
+.today.card{margin-bottom:14px}
+@media(max-width:760px){
+ .dispatch.ora>.poster{order:0;border-radius:0 0 18px 18px;min-height:clamp(170px,44vw,220px)}
+ .dispatch.ora .deck{border:1px solid #e6ddd0;border-bottom:0;border-radius:18px 18px 0 0}
+ .dispatch.ora .deck:before,.dispatch.ora .deck:after{top:auto;bottom:-9px}
+ .dispatch.ora .deck>header:before{inset:auto 9px 0 9px}
+}
 /* Guida di una città */
 .reader .dbody{padding:0 0 calc(18px + env(safe-area-inset-bottom))}
 .reader .dhead{padding:10px 17px}

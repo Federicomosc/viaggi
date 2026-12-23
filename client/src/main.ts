@@ -4,7 +4,7 @@
 // =============================================================
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth, esci, utenteLocale } from "./lib/firebase";
-import { chiedi, chiediFile, chiediFresco } from "./lib/api";
+import { chiedi, chiediFile, chiediFresco, segnaSospese } from "./lib/api";
 import type { ErroreServer } from "./lib/errore";
 import type { Impegno } from "./lib/calendario";
 import { daServer, prenotazione, type Viaggio } from "./lib/dati";
@@ -63,6 +63,7 @@ async function leggi(id: string, fresco = false) {
   const s = new Sincro(T, chiedi, (m) => rifiutata(id, m), () => {
     if (!avvisatoOffline) avvisa(alSicuro.has(id) ? "Sei offline: tengo le modifiche sul telefono e le mando appena torna la rete." : "Sei offline: salvo appena torna la rete. Tieni aperta l'app.");
     avvisatoOffline = true;
+    contaSospese();
   }, sospeso);
   if (sospeso) alSicuro.add(id);
   return { T, s, versione: sospeso?.versione ?? String(dati.trip.cambiato) };
@@ -85,8 +86,11 @@ async function spedisci(id: string) {
   await s.salva();   // l'errore vero arriva da rifiutata()
   if (sincri.get(id) !== s || s.inSospeso) return;
   avvisatoOffline = false;
+  contaSospese();
   await dimentica(id);
 }
+// Quante modifiche aspettano la rete: si conta solo dopo un invio fallito, se no la striscia lampeggerebbe a ogni salvataggio
+const contaSospese = () => segnaSospese(avvisatoOffline ? [...sincri.values()].reduce((n, s) => n + s.quante, 0) : 0);
 async function dimentica(id: string) {
   if (alSicuro.delete(id)) await scorda(mio, id);
 }
@@ -125,6 +129,7 @@ async function controlla() {
     if (nuovo.s.impronta() === s.impronta()) versioni.set(id, nuovo.versione);
     else {
       K.aggiorna?.(metti(nuovo));
+      void scaricaBiglietti();
       if (!c.tu && c.nome) avvisa(`${c.nome} ha aggiornato il viaggio`);
     }
   } catch (e) {
@@ -148,13 +153,19 @@ const K: any = {
   salva(T: Viaggio) {
     separa(T);
     void spedisci(T.id);
+    contaSospese();
   },
+  offline: () => avvisatoOffline || !navigator.onLine,   // "Salvato" non basta: la modifica è solo sul telefono
   libero: () => void controlla(),
   trattieni: (T: Viaggio, chiave: string, ms: number) => sincro(T).trattieni(chiave, ms),
   async apri(id: string) {
     return metti(await leggi(id));
   },
-  scelto: (id: string) => localStorage.setItem(ULTIMO, id),
+  scelto(id: string) {
+    localStorage.setItem(ULTIMO, id);
+    void scaricaBiglietti();
+  },
+  disponibile: (f: { id: string }) => inCopia(`/api/allegati/${f.id}`),   // si apre anche senza rete?
   async crea(d: { name: string; start: string; end: string; design: string; picture: string }) {
     const { id } = await chiedi<{ id: number }>("/api/trips", "POST", { name: d.name, start: d.start, end: d.end });
     const T = await K.apri(String(id));
@@ -309,6 +320,30 @@ async function archivia() {
   const cassetto = await caches.open("kippu-app");
   const pezzi = performance.getEntriesByType("resource").map((r) => r.name).filter((u) => u.startsWith(location.origin + "/assets/"));
   for (const u of new Set(pezzi)) if (!(await cassetto.match(u, { ignoreVary: true }))) await cassetto.add(u).catch(() => {});
+  // Anche i dati: alla prima visita sono arrivati prima del postino. Richiesti di nuovo, li mette da parte lui
+  if (!navigator.serviceWorker.controller) await new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));
+  await navigator.storage?.persist?.().catch(() => false);   // chiede al browser di non buttare le copie quando manca spazio
+  const id = stato.selected;
+  for (const u of ["/api/me", "/api/trips", ...(id ? [`/api/trips/${id}/tutto`] : [])]) await mettiDaParte(u);
+  await scaricaBiglietti();
+}
+
+const copie = () => globalThis.caches?.open("kippu-dati");
+const inCopia = async (u: string) => !!(await (await copie())?.match(u, { ignoreVary: true }));
+async function mettiDaParte(u: string) {
+  return (await inCopia(u)) || chiediFile(u).then(() => true, () => false);
+}
+// I file dei biglietti si scaricano prima che servano: in stazione la rete può non esserci. Uno alla volta, e non col risparmio dati
+let scaricando = false;
+async function scaricaBiglietti() {
+  const T = stato.trips.find((t) => t.id === stato.selected);
+  if (scaricando || !T?.books || !navigator.serviceWorker?.controller || (navigator as any).connection?.saveData) return;
+  scaricando = true;
+  try {
+    for (const f of T.books.flatMap((b: any) => b.files ?? [])) if (!(await mettiDaParte(`/api/allegati/${f.id}`))) break;
+  } finally {
+    scaricando = false;
+  }
 }
 
 avvia().catch((e) => {
