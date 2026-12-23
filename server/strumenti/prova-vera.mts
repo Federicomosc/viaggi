@@ -24,6 +24,7 @@ async function daCapo() {
   await esegui("DELETE FROM trips");
   await esegui("DELETE FROM utenti");
   for (const [uid, nome] of [["ada", "Ada"], ["bea", "Bea"]]) await esegui("INSERT INTO utenti (uid, email, nome, ammesso, tema) VALUES (?, ?, ?, TRUE, 'chiaro')", uid, `${uid}@test.it`, nome);
+  await esegui(`INSERT INTO cambi (data, valuta, per_euro) SELECT to_char(now() + g * interval '1 day', 'YYYY-MM-DD'), v, c FROM generate_series(-1, 1) g, (VALUES ('EUR', 1), ('JPY', 160)) x (v, c) ON CONFLICT DO NOTHING`);   // se no una spesa chiede i cambi a internet
   const t = (await una(`INSERT INTO trips (name, start, "end", creato_da, invito) VALUES ('Giappone vero', '2027-07-01', '2027-07-20', 'ada', 'invito-vero') RETURNING id`)).id;
   for (const u of ["ada", "bea"]) await esegui("INSERT INTO members (trip_id, uid) VALUES (?, ?)", t, u);
   await esegui(`INSERT INTO stops (trip_id, city, start, "end", lat, lng) VALUES (?, 'Osaka', '2027-07-01', '2027-07-20', 34.69, 135.5)`, t);

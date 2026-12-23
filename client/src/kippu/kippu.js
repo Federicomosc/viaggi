@@ -2945,7 +2945,7 @@ async function fai(el){
  case 'emergenze':return emergenze();
  case 'spostagiorno':return spostaGiorno();
  case 'editbook':bookingForm(get('books',id));
-  if(x==='locale'){const campo=modal.querySelector('[name=locale]'),altro=campo.closest('.altro');if(!altro.classList.contains('su'))altro.querySelector('button').click();setTimeout(()=>campo.focus(),60)}   // appena aperto è ancora invisibile, e non prende il cursore
+  if(x==='locale'){const campo=modal.querySelector('[name=locale]'),altro=campo.closest('.altro');if(!altro.classList.contains('su'))altro.querySelector('button').click();const metti=(n=60)=>{campo.focus();if(document.activeElement!==campo&&n)requestAnimationFrame(()=>metti(n-1))};metti()}   // appena aperto è ancora invisibile, e non prende il cursore: si riprova a ogni fotogramma
   return;
  case 'newbook':return bookingForm();
  case 'scartaletta':lette.splice(+id,1);return lette.length?sceltaLette():close();

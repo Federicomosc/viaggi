@@ -57,7 +57,9 @@ async function accendi(quale: "vecchia" | "nuova", d: Db) {
 }
 const migra = (d: Db) => nodo(process.execPath, ["--import", TSX, join(qui, "src/aggiungi-tabelle.ts")], { cwd: base, env: ambiente({ DATABASE_URL: d.url }) });
 const colonne = async (d: Db) => (await d.q("SELECT table_name AS t, column_name AS c, data_type AS d, is_nullable AS n FROM information_schema.columns WHERE table_schema = 'public' ORDER BY 1, 2")).map((r) => Object.values(r).join(" ")).join("\n");
-const semina = async (d: Db) => { for (const u of ["ada", "bea", "eva"]) await d.q("INSERT INTO utenti (uid, email, nome, ammesso) VALUES ($1, $1 || '@test.it', $1, TRUE)", [u]); };
+const semina = async (d: Db) => { for (const u of ["ada", "bea", "eva"]) await d.q("INSERT INTO utenti (uid, email, nome, ammesso) VALUES ($1, $1 || '@test.it', $1, TRUE)", [u]);
+  await d.q(`INSERT INTO cambi (data, valuta, per_euro) SELECT to_char(now() + g * interval '1 day', 'YYYY-MM-DD'), v, c FROM generate_series(-1, 1) g, (VALUES ('EUR', 1), ('JPY', 160)) x (v, c) ON CONFLICT DO NOTHING`);   // se no una spesa chiede i cambi a internet
+};
 
 // ---- Il telefono: la sincronizzazione vera di quella versione, contro il server che c'è
 const moduli = async (quale: "vecchia" | "nuova") => {
