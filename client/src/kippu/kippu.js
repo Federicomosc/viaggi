@@ -1451,9 +1451,10 @@ async function publicPlaces(kind,center,rad){
  return trovati.filter(p=>p.properties.name).map(p=>({name:p.properties.name,place:[p.properties.street,p.properties.city].filter(Boolean).join(' · '),xy:p.geometry.coordinates.slice(0,2).reverse()}))
 }
 async function explore(kind,again=false){
- let point=again?null:around;
- if(!mapEngine)return;
- const current=mapEngine.getCenter(),center=point?.xy||[current.lat,current.lng];
+ // Se la cartina si sta ancora aprendo (o non può), si cerca intorno al primo luogo: il tocco non va perso
+ const point=(again?null:around)||(!mapEngine&&mapped().find(p=>validXY(p.xy)));
+ if(!point&&!mapEngine)return toast('La mappa si sta ancora aprendo: riprova tra un attimo.');
+ const current=mapEngine?.getCenter(),center=point?.xy||[current.lat,current.lng];
  const rad=point?5:Math.min(55,Math.max(1.5,distance(center,[mapEngine.getBounds().getNorth(),current.lng])*1.15));
  const seq=++nearSeq,rows=localPoints(kind,center,rad);
  show(kinds[kind][0],`<div class="searchwait">${ico('Compass',24)}<b>Cerco vicino a ${esc(point?.name||'questa zona')}…</b></div>`);
@@ -1540,7 +1541,7 @@ function vaiA(xy,zoom,anima=true){
 }
 // 3D: la stessa cartina si inclina e si avvicina finché si vedono gli edifici; lì si può anche girare con due dita
 function inclina(su){
- const m=mapEngine;if(!m)return;
+ const m=mapEngine;if(!m)return toast('La mappa si sta ancora aprendo: riprova tra un attimo.');
  if(su&&cartina.atlante)return toast('Per il 3D serve la connessione.');
  treD=su;const b=$('.tiltbutton');if(b)b.textContent=su?'2D':'3D';
  for(const x of [m.dragRotate,m.touchPitch])su?x.enable():x.disable();
@@ -1789,8 +1790,7 @@ async function searchWorld(){
 }
 function locateMe(){
  if(!navigator.geolocation)return toast('Posizione non disponibile su questo dispositivo.');
- const orig=mapEngine;
- navigator.geolocation.getCurrentPosition(p=>{if(orig===mapEngine)placeDetail({name:'La mia posizione',xy:[p.coords.latitude,p.coords.longitude]})},()=>toast('Posizione non disponibile. Verifica i permessi del browser.'),{timeout:10000})
+ navigator.geolocation.getCurrentPosition(p=>{if(nav==='map')placeDetail({name:'La mia posizione',xy:[p.coords.latitude,p.coords.longitude]})},()=>toast('Posizione non disponibile. Verifica i permessi del browser.'),{timeout:10000})
 }
 
 

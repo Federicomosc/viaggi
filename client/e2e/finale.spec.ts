@@ -66,6 +66,9 @@ test("due file su tre: si vede quale manca, e poi si completa", async ({ page })
   await page.locator('dialog [data-do="toglicopia:80"]').click();
   await expect(page.locator('dialog [data-copia="80"]')).toContainText("Da scaricare");
   await expect(page.locator("dialog")).toContainText("2 su 3");
+  await page.locator('dialog [data-do="salvacopia:80"]').click();
+  await expect(page.locator('dialog [data-copia="80"]')).toContainText("Disponibile senza rete");
+  await expect(page.locator("dialog")).toContainText("3 su 3");
 });
 
 test("il file arriva ma il telefono non ha spazio: niente segno verde", async ({ page }) => {

@@ -67,3 +67,16 @@ export function viaggioPieno(giorni: number, prenotazioni: number, quante: numbe
   v.activities = Array.from({ length: quante }, (_, i) => attivita(5000 + i, `Visita numero ${i}`, giorno(i % giorni), `${String(9 + (i % 11)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`, 34.6 + (i % 20) / 100, 135.4 + (i % 17) / 100));
   return v;
 }
+
+// Un viaggio con un po' di tutto: due persone, un treno, una spesa, la valigia, due piani
+export function riempi(v: ReturnType<typeof viaggioFinto>) {
+  const segno = (tipo: string, chiave: string, valore: string) => ({ tipo, chiave, valore, uid: null });
+  v.members.push({ id: 2, uid: "bea", name: "Bea", creatore: false });
+  v.bookings.push({ id: 22, type: "treno", title: "Haruka 12", date: "2027-07-18", end_date: "2027-07-18", depart_time: "08:05", arrive_time: "08:39", code: "T1", origin_city: "Osaka", destination_city: "Kyoto", prenotato: false, zona_partenza: "Asia/Tokyo", zona_arrivo: "Asia/Tokyo" } as never);
+  v.checklist = [{ id: 1, text: "Adattatore", done: 0, member_id: null, category: "elettronica" }, { id: 2, text: "Passaporto", done: 1, member_id: 1, category: "documenti" }] as never;
+  v.allegati.push({ ...v.allegati[0], id: 81, booking_id: null as never, nome: "assicurazione.pdf", categoria: "assicurazione" as never });
+  Object.assign(v.spese, { cambi: { oggi: { JPY: 160 } } });
+  v.spese.persone.push({ uid: "bea", name: "Bea" });
+  v.spese.spese = [{ id: 1, titolo: "Cena", categoria: "cibo", data: "2027-07-16", importo: 160000, valuta: "JPY", divisione: "uguale", cambio_del: "2027-07-16", creata_da: "io", pagata: true, pagatori: [{ uid: "io", importo: 160000 }], quote: [{ uid: "io", valore: 1, importo: 80000 }, { uid: "bea", valore: 1, importo: 80000 }] }] as never;
+  v.segni = [segno("piano", "a", "Primo"), segno("piano", "b", "Con pioggia"), segno("piano", "activities31", "b")];
+}
