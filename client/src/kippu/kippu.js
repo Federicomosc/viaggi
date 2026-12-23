@@ -40,7 +40,9 @@ const oggiQui=()=>new Date().toLocaleDateString('sv-SE');
 let state=K.stato;
 let T=state.trips.find(t=>t.id===state.selected)||state.trips[0]||initTrip('Kippu',oggiQui(),oggiQui()),nav='home',day=T.start,stopIndex=0,bookFilter='all',expenseFilter='all',zoom=1,formAction;
 let notice;
-function toast(text){statusBox.textContent=text;statusBox.classList.add('visible');clearTimeout(notice);notice=setTimeout(()=>statusBox.classList.remove('visible'),3250)}
+// Una finestra aperta copre il resto della pagina, e chi legge lo schermo sente solo lei: il messaggio va dentro, e sopra
+const posaMessaggio=()=>{(modal.open?modal:document.body).append(statusBox);statusBox.showPopover?.()};
+function toast(text){posaMessaggio();statusBox.textContent=text;statusBox.classList.add('visible');clearTimeout(notice);notice=setTimeout(()=>statusBox.classList.remove('visible'),3250)}
 // Dove sei adesso e che fuso vale: lo dicono i biglietti e le tappe (lib/tempo.ts). Quello che scegli tu a mano vince, solo su questo dispositivo
 const fusoTelefono=Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Rome';
 // Mentre si disegna una pagina i dati non cambiano: quello che costa si calcola una volta sola. Fuori dal disegno, sempre da capo
@@ -84,7 +86,7 @@ const diceNotti=l=>{const n=l.reduce((t,[a,b])=>t+diff(a,b),0);return n===1?'Man
 function days(){return Array.from({length:diff(T.start,T.end)+1},(_,i)=>plus(T.start,i))}
 function nights(s){let n=diff(s.start,s.end);return n===0?'In giornata':n+' '+(n>1?'notti':'notte')}
 function cityAt(d){return T.stops.filter(s=>d>=s.start&&d<=s.end).at(-1)}
-function close(){modal.close();modal.innerHTML='';formAction=null}
+function close(){modal.close();if(modal.contains(statusBox))posaMessaggio();modal.innerHTML='';formAction=null}
 // Chi ha scritto qualcosa e chiude (X, sfondo, Esc, indietro) decide prima che farne. Dopo un salvataggio close() chiude e basta
 const toccato=()=>modal.open&&!!modal.querySelector('#edit[data-toccato]');
 const segnaToccato=()=>{const f=modal.querySelector('#edit:not([data-libero])');if(f)f.dataset.toccato='1'};
@@ -101,7 +103,7 @@ function continua(){modal.querySelector('.scarto')?.remove();for(const x of moda
 function show(title,html,wide=false){
  modal.className=wide?'wide':'';
  modal.innerHTML=`<div class="dhead"><h2 id="modalName">${esc(title)}</h2>${ib('close','X','Chiudi')}</div><div class="dbody">${html}</div>`;
- if(!modal.open)modal.showModal();modal.scrollTop=0;modal.querySelector('[autofocus]')?.focus()
+ if(!modal.open)modal.showModal();if(statusBox.classList.contains('visible'))posaMessaggio();modal.scrollTop=0;modal.querySelector('[autofocus]')?.focus()
 }
 function submitBox(title,body,fn,label='Salva',extra=''){
  show(title,`<form id="edit">${body}<div class="formerr" role="alert"></div><div class="actions">${extra}${btn('close','Annulla','','btn subtle')}<button class="btn redbtn">${label}</button></div></form>`);formAction=fn;
@@ -483,7 +485,15 @@ function passStub(p){
  <div class="stubtools">${b.code?click('copy:'+b.id,ico('Copy',15)+esc(b.code),'stubcopy','aria-label="Copia codice '+esc(b.code)+'"'):'<span></span>'}${b.files?.length?btn(b.files.length>1?'titoli:'+b.id:'getfile:'+b.id+':'+b.files[0].id,'Apri titolo','Ticket','btn ink'):btn('ticket:'+b.id,'Apri biglietto','Ticket','btn ink')}</div>`
 }
 // Più file nello stesso biglietto: si sceglie quale mostrare
-const titoli=b=>show('Quale titolo?',`<p>${esc(bookLabel(b))} · ${short(b.date)}</p><div class="card">${b.files.map(f=>row('getfile:'+b.id+':'+f.id,dot('FileText','blue'),f.name,docExt(f))).join('')}</div>`);
+const titoli=b=>{
+ show('Quale titolo?',`<p>${esc(bookLabel(b))} · ${short(b.date)}</p><div class="card">${b.files.map(f=>row('getfile:'+b.id+':'+f.id,dot('FileText','blue'),f.name,docExt(f))).join('')}</div>`);
+ // Quale si apre anche senza rete si vede prima di toccarlo
+ modal.querySelectorAll('.rowtext').forEach(async(t,i)=>{
+  const scrivi=s=>`<small class="copiaStato" data-stato="${s}">${statoFile(s)}</small>`;
+  t.insertAdjacentHTML('beforeend',scrivi('controllo'));
+  const {stato}=await K.copia(b.files[i]);t.lastChild.outerHTML=scrivi(stato==='manca'&&K.offline?.()?'rete':stato)
+ })
+};
 // I biglietti già presi che servono da adesso in poi, in ordine
 function mazzo(){
  const now=Date.now();
@@ -3094,7 +3104,7 @@ modal.addEventListener('input',segnaToccato);modal.addEventListener('change',seg
  K.aggiorna=t=>{if(t&&t.id===T.id){T=t;riprendiAnnulli()}if(nav!=='trips')day=boundDay(day);render()};
  K.toast=toast;
  K.daDecidere=daDecidere;K.moduloModificato=toccato;
- modal.addEventListener('close',()=>{if(!modal.open)K.libero()});
+ modal.addEventListener('close',()=>{if(modal.open)return;if(modal.contains(statusBox))posaMessaggio();K.libero()});
  window.matchMedia?.('(prefers-color-scheme: dark)')?.addEventListener?.('change',()=>{document.documentElement.dataset.theme=temaVero()});
  const {id,pagina}=daIndirizzo();
  nav=id===T.id?pagina:'home';

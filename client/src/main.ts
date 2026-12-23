@@ -330,7 +330,7 @@ const K: any = {
     separa(T);
     void spedisci(T.id);
   },
-  offline: () => avvisatoOffline || !navigator.onLine,   // "Salvato" non basta: la modifica è solo sul telefono
+  offline: () => avvisatoOffline || !!copia.quando || !navigator.onLine,   // "Salvato" non basta: la modifica è solo sul telefono
   libero: () => { if (daRicaricare.has(stato.selected)) void ricarica(stato.selected); else void controlla(); },
   riprova: () => sincri.forEach((_, id) => void spedisci(id)),
   statoDi: (T: Viaggio) => ({ testo: statoDi(T.id), quante: sincri.get(T.id)?.quante ?? 0, copia: copia.quando, scoperte: scoperti.has(T.id) }),
