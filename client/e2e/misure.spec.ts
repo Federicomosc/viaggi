@@ -1,4 +1,4 @@
-// I testi si leggono (contrasto 4,5:1; 3:1 se grandi) e i pulsanti si toccano (44 px, o 42 se hanno un vicino attaccato, contando l'area invisibile intorno)
+// I testi si leggono: contrasto 4,5:1, o 3:1 se grandi (WCAG 1.4.3). Quanto si toccano i pulsanti è in grafica.spec.ts
 import { expect, test } from "@playwright/test";
 import { serverFinto } from "./finto.ts";
 
@@ -11,7 +11,7 @@ const misura = () => {
   const radice = document.querySelector("dialog[open]") ?? document.body;
   const chi = (e: Element) => `${e.tagName.toLowerCase()}.${(e.getAttribute("class") ?? "").trim().replace(/\s+/g, ".")} «${(e.textContent || e.getAttribute("aria-label") || e.getAttribute("name") || "").trim().slice(0, 28)}»`;
   const vede = (e: Element) => (e as HTMLElement).checkVisibility({ opacityProperty: true, visibilityProperty: true } as object);
-  const pallidi = new Set<string>(), piccoli = new Set<string>();
+  const pallidi = new Set<string>();
   for (const e of radice.querySelectorAll("*")) {
     if (!vede(e) || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())) continue;
     if (e.closest(":disabled,[aria-hidden=true],svg,.maplibregl-map,.vl-scena,.poster")) continue;   // la mappa e le copertine sono foto
@@ -27,17 +27,7 @@ const misura = () => {
     const [a, b] = [lum(t), lum(sfondo)].sort((x, y) => y - x), c = (a + 0.05) / (b + 0.05), px = parseFloat(s.fontSize);
     if (c < (px >= 24 || (px >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5)) pallidi.add(`${c.toFixed(2)} ${s.color} su rgb(${sfondo.slice(0, 3)}) ${px}px ${chi(e)}`);
   }
-  for (const e of radice.querySelectorAll("button,a[href],select,summary,input:not([type=hidden]):not([type=file])")) {
-    if (!vede(e) || e.closest("p,.maplibregl-map") || e.matches(".grab")) continue;   // la maniglia è larga tutto lo schermo: 30 px bastano
-    const zona = (e.matches("input[type=checkbox],input[type=radio]") && e.closest("label")) || e, r = zona.getBoundingClientRect();
-    if (!r.width) continue;
-    // l'area vera: quanto lontano dal centro si tocca ancora questo elemento
-    const cx = r.x + r.width / 2, cy = r.y + r.height / 2, suo = (x: number, y: number) => { const q = document.elementFromPoint(x, y); return !!q && (zona.contains(q) || q === zona); };
-    if (cx < 0 || cx > innerWidth || cy < 23 || cy > innerHeight - 23 || !suo(cx, cy)) continue;
-    const ok = (dx: number, dy: number, lato: number) => lato >= 41.5 || (suo(cx + dx * 21, cy + dy * 21) && suo(cx - dx * 21, cy - dy * 21));
-    if (!ok(0, 1, r.height) || !ok(1, 0, r.width)) piccoli.add(`${Math.round(r.width)}x${Math.round(r.height)} ${chi(zona)}`);
-  }
-  return { pallidi: [...pallidi], piccoli: [...piccoli] };
+  return [...pallidi];
 };
 
 const pagine: [string, string[]][] = [
@@ -55,9 +45,7 @@ for (const tema of ["chiaro", "scuro"]) for (const [nome, passi] of pagine)
     const righe = new Set<string>(), alto = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < Math.min(alto, 6000); y += 700) {
       await page.evaluate((v) => (document.querySelector("dialog[open]") ?? window).scrollTo(0, v), y);
-      const m = await page.evaluate(misura);
-      m.pallidi.forEach((x) => righe.add("testo " + x));
-      m.piccoli.forEach((x) => righe.add("tocco " + x));
+      (await page.evaluate(misura)).forEach((x) => righe.add(x));
     }
     expect([...righe]).toEqual([]);
   });

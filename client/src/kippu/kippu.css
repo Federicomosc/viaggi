@@ -685,7 +685,7 @@ dialog .tripinfo small{font-size:.8rem}
  .decknav>span{font-size:.715rem}
  .decknav{margin-right:-4px}
 }
-@media(max-width:370px){.flytop em,.flytop i{font-size:.75rem}.airfield b{font-size:1.49rem}.airfield strong{font-size:.91rem}.flycenter{font-size:.75rem}.flyroute{padding-inline:13px}.tearstrip{padding-inline:12px}.walletTitle>div+div{gap:6px}.dashboard .shead h2{font-size:.9rem}.decknav .icon{width:25px}.bookstate.pending,.bookstate.spring,.bookstate.returning{width:119px}.stations>span{gap:8px}.filetools .btn{font-size:.79rem}}
+@media(max-width:370px){.flytop em,.flytop i{font-size:.75rem}.airfield b{font-size:min(1.49rem,9vw)}.airfield strong{font-size:.91rem}.flycenter{font-size:.75rem}.flyroute{padding-inline:13px}.tearstrip{padding-inline:12px}.walletTitle>div+div{gap:6px}.dashboard .shead h2{font-size:.9rem}.decknav .icon{width:25px}.bookstate.pending,.bookstate.spring,.bookstate.returning{width:119px}.stations>span{gap:8px}.filetools .btn{font-size:.79rem}}
 
 
 /* Atlante di viaggio */
@@ -982,7 +982,7 @@ dialog .tripinfo small{font-size:.8rem}
  .passinside>span:last-child{font-size:.875rem}
  .miniink{min-width:102px}.miniink .rubber{width:70px;height:70px}
 }
-@media(max-width:370px){.dispatch>.poster{min-height:194px;padding-inline:12px}.dispatch .deck{padding-inline:13px}.stubtools .btn{font-size:.81rem;padding-inline:10px}.flystub strong{font-size:1.45rem}.postcity{flex-basis:144px}.collector{padding:18px}.passinside b{font-size:.99rem}.miniink .rubber{width:61px;height:61px}.miniink{min-width:88px}.accesspad button{font-size:.76rem}.dispatch .deck>header>b{font-size:.93rem}.cityShelf .shead h2{font-size:.99rem}}
+@media(max-width:370px){.dispatch>.poster{min-height:194px;padding-inline:12px}.dispatch .deck{padding-inline:13px}.stubtools .btn{font-size:.81rem;padding-inline:10px}.flystub strong{font-size:min(1.45rem,8.4vw)}.postcity{flex-basis:144px}.collector{padding:18px}.passinside b{font-size:.99rem}.miniink .rubber{width:61px;height:61px}.miniink{min-width:88px}.accesspad button{font-size:.76rem}.dispatch .deck>header>b{font-size:.93rem}.cityShelf .shead h2{font-size:.99rem}}
 /* In viaggio il biglietto viene prima della copertina: è quello che serve in mano */
 .dispatch.ora>.poster{order:-1}
 .today.card{margin-bottom:16px;padding:14px 16px 6px}
@@ -1387,7 +1387,7 @@ html{overscroll-behavior-y:contain;scroll-behavior:auto}
 .tipi [data-k=shop]{--c:#734484;--l:#f1e6f6}.tipi [data-k=ride]{--c:#343e73;--l:#e4e8fc}
 .tipi:has([data-k=visit]) [data-k=other]{--c:#196453;--l:#dff0e7}
 .prenota .coupon .nome{font:400 1.02rem Kippu;letter-spacing:-.03em}
-.prenota .coupon .geoNote{justify-content:space-between;gap:2px 9px;min-height:34px;flex-wrap:wrap;margin:3px 0 0}.prenota .coupon .geoNote .textbtn{font-size:.85rem;flex:none}
+.prenota .coupon .geoNote{justify-content:space-between;gap:2px 9px;min-height:34px;flex-wrap:wrap;margin:3px 0 0}.prenota .coupon .geoNote .textbtn{font-size:.85rem;flex:0 1 auto}
 .giornata{--k:#b5341f;--kl:#fff5f1;background:var(--kl);transition:background .2s}.giornata[data-tipo=food]{--k:#8f530c;--kl:#fef6e6}.giornata[data-tipo=tour]{--k:#14608e;--kl:#f1f8fc}.giornata[data-tipo=shop]{--k:#734484;--kl:#faf5fc}.giornata[data-tipo=ride]{--k:#343e73;--kl:#f4f6fe}.giornata[data-tipo=other]{--k:#196453;--kl:#f0f8f3}
 .fascia{position:relative;background:var(--k);color:#fff;padding:17px 18px 11px;text-align:center;font:400 .95rem Kippu;transition:background .2s}.fascia b{font-weight:400}
 .fascia i{position:absolute;top:-7px;left:24%;width:7px;height:19px;border-radius:4px;background:#1a1918;border:1px solid #fff}.fascia i:last-child{left:auto;right:24%}
@@ -1476,7 +1476,7 @@ html{overscroll-behavior-y:contain;scroll-behavior:auto}
 .legge{margin-top:20px;padding:15px 18px;border-radius:17px;background:var(--soft);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:9px 22px;align-items:center}
 .lg-testo b{display:flex;align-items:center;gap:8px;font-size:1.03rem}.lg-testo b svg{color:var(--accentText);flex:none}.lg-testo p{margin:4px 0 0;font-size:.9rem;line-height:1.4;color:var(--ink)}
 .lg-campo{display:flex;align-items:flex-end;gap:10px;padding:6px 6px 6px 17px;border:1px solid var(--line);border-radius:16px;background:var(--panel);transition:border-color .15s}.lg-campo:focus-within{border-color:var(--ink)}
-.lg-campo textarea{flex:1;min-width:0;min-height:44px;max-height:170px;margin:0;padding:11px 0;border:0;background:none;resize:none;line-height:1.4;field-sizing:content}.lg-campo textarea:focus{outline:none}.lg-campo .btn{min-height:44px}
+.lg-campo textarea{flex:1;min-width:0;min-height:44px;max-height:170px;margin:0;padding:11px 0;border:0;background:none;resize:none;line-height:1.4;field-sizing:content}.lg-campo textarea:focus{outline:none}.lg-campo:has(textarea:focus-visible){outline:3px solid var(--focus);outline-offset:3px}.lg-campo .btn{min-height:44px}
 .lg-altri{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px}.lg-altri .textbtn{min-height:36px}.lg-altri small{margin-left:auto;font-size:.79rem;color:var(--muted)}
 .legge.grande{padding:22px 24px 15px}.legge.grande .lg-testo b{font:400 1.3rem/1.2 Kippu;letter-spacing:-.04em}
 /* ---- Idee dalla guida */
@@ -1756,6 +1756,8 @@ dialog .row+.piani{margin:10px 0 12px}
 
 /* Al buio la carta dei biglietti è meno bianca: gli stessi colori, un gradino più scuri */
 [data-theme=dark] .coupon{background-color:#dee8ef;--muted:#53524c;--accentText:#a62810;--control-border:#726d65}
+/* Lo stesso biglietto sulla Home: era quasi bianco (luminanza .98 contro .79), adesso è la carta calda dei treni */
+[data-theme=dark] .dispatch .deck{background:#ece2d0;border-color:#cfc2aa;--accentText:#a62810}
 [data-theme=dark] .coupon-flight{background:#dee8ef}
 [data-theme=dark] .coupon-train{background:#ece2d0}
 [data-theme=dark] .coupon-hotel{background:#e9e4ec}
@@ -1770,8 +1772,33 @@ dialog .row+.piani{margin:10px 0 12px}
  .logo.moblogo{font-size:min(1.48rem,7.4vw)}.tripswitch{font-size:min(.91rem,4.6vw)}
  .walletTitle,.plantitle,.pagehead{flex-wrap:wrap}
  .walletTitle .btn,.pagehead .btn{white-space:normal}
- .cityShelf .shead,.homeTasks .shead{flex-wrap:wrap}
+ .cityShelf .shead,.homeTasks .shead,#idee .shead,#altre .shead{flex-wrap:wrap}
+ #idee .shead .inline,#altre .shead .inline{flex:0 1 auto;flex-wrap:wrap}
 }
+/* Lo stesso per il resto: dove prima una parola usciva o finiva sotto un'altra, adesso va a capo. Col testo normale non cambia niente */
+.accesspad{grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 12px)/4),4.4rem),1fr))}
+@media(max-width:750px){.vl-pronti>div{grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 20px)/3),min(100%,5.4rem)),1fr))}}
+.tipi{grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - (var(--n) - 1)*7px)/var(--n)),2.6rem),1fr))}
+.tipi:has([data-k=visit]){grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 35px)/6),3.6rem),1fr))}
+@media(max-width:375px){.tipi:has([data-k=visit]){grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 14px)/3),3.6rem),1fr))}}
+.menuitem{min-width:0;overflow-wrap:anywhere}
+.ev-rotta,.sp-conto .flytop,.geoNote,.copiaFai,.tearstrip,.walletTitle>div+div,.walletTitle .modebar,.displayTools,.vl-tit{flex-wrap:wrap}
+.copia .btn,.vl-vuota .btn{white-space:normal}.copia .btn,.geoNote .textbtn{flex:0 1 auto}
+.tearstrip>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.designpick{flex-basis:max(104px,6.4rem)}
+.vl-conto b{font-size:min(4.1rem,22vw)}.vl-conto span{font-size:min(.95rem,4.9vw)}
+.avatar{font-size:min(.85rem,18px)}
+.fieldCalendar .letterdays{font-size:min(.77rem,3.9vw)}
 /* La maniglia della mappa è sottile da vedere e comoda da prendere */
-.grab{position:relative;z-index:1}.grab::after{content:"";position:absolute;inset:0 0 -14px}
+.grab{position:relative;z-index:1}.grab::after{content:"";position:absolute;inset:0 157px -14px 0}
 .lg-altri .textbtn{min-height:44px}
+.lg-altri .textbtn::before,.mapDay.mapDay::before{inset:0}
+/* 44 px veri: la maniglia della mappa non passa sopra i pulsanti a destra, gli altri crescono */
+.filter{min-height:44px}
+.vl-cosa>button:last-child{min-width:44px;min-height:44px}.actions a{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+@media(max-width:860px){
+ .utility .icon{width:44px;height:44px}.utility{gap:0}:is(.utility,.maplayout) .icon.icon.icon::before,.drawerTitle .icon.icon::after{inset:0}.prenota .fusi{min-height:44px}.prenota .fusi::before{inset:0}
+ .mapDay.mapDay{min-width:44px;height:44px;min-height:44px}.dayTools .turnDay{flex:none}
+ .mapsearch.mapsearch,.mapchoice.mapchoice{height:44px;min-height:44px}
+}
+@media(max-width:350px){.mobileBrand{gap:6px}.tripswitch{padding:3px 0 3px 7px;gap:2px}.logo.moblogo{font-size:min(1.16rem,5.8vw);gap:4px}.utility{margin-right:-4px}}

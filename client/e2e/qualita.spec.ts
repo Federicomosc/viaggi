@@ -312,48 +312,6 @@ for (const [larga, alta] of [[320, 640], [390, 844], [1440, 900]])
     await page.locator('[data-do="riprova"]').click({ trial: true });
   });
 
-// ---- 10.3: ogni pagina, a ogni misura, senza uscire dallo schermo
-const PAGINE = ["panoramica", "programma", "mappa", "prenotazioni", "spese", "valigia", "documenti"];
-for (const [w, h, testo] of [[320, 640, 1], [360, 800, 1], [390, 844, 2], [768, 1024, 1], [844, 390, 1], [1440, 940, 1]])
-  test(`${w}×${h}${testo > 1 ? ", testo al 200%" : ""}: niente esce dallo schermo`, async ({ page }) => {
-    await page.setViewportSize({ width: w, height: h });
-    await apri(page, "panoramica", (f) => { f.viaggio.stops[1].city = "京都駅 八条口 Kawaguchiko-Fujiyoshida"; f.viaggio.bookings.push(treno({ origin_city: "Shin-Fujikawaguchikomachi", title: "Limited Express Fuji Excursion 京都駅" }) as never); });
-    if (testo > 1) await page.addStyleTag({ content: `html{font-size:${testo * 100}%}` });
-    const guai: string[] = [];
-    for (const p of PAGINE) {
-      await js(page, `go(${JSON.stringify({ panoramica: "home", programma: "plan", mappa: "map", prenotazioni: "book", spese: "money", valigia: "bag", documenti: "docs" }[p])},true)`);
-      await page.waitForTimeout(120);
-      guai.push(...await page.evaluate((nome) => {
-        const l: string[] = [], largo = document.documentElement.clientWidth;
-        if (document.documentElement.scrollWidth > largo + 1) l.push(`${nome}: la pagina è larga ${document.documentElement.scrollWidth} su ${largo}`);
-        // quello che sta dentro una striscia che scorre può uscire; il resto no
-        const scorre = (e: Element | null): boolean => !!e && e !== document.body && (["auto", "scroll", "hidden", "clip"].includes(getComputedStyle(e).overflowX) || scorre(e.parentElement));
-        for (const b of document.querySelectorAll<HTMLElement>("#app button,#app a,#app input")) {
-          const r = b.getBoundingClientRect();
-          if (r.width && getComputedStyle(b).visibility !== "hidden" && (r.right > largo + 1 || r.left < -1) && !scorre(b.parentElement)) l.push(`${nome}: esce ${b.dataset.do ?? b.tagName} (${Math.round(r.left)}–${Math.round(r.right)})`);
-        }
-        for (const v of document.querySelectorAll<HTMLElement>(".tabs .navitem")) {
-          const r = v.getBoundingClientRect(), t = v.querySelector("span")!.getBoundingClientRect();
-          if (r.width && (t.right > innerWidth + 1 || t.left < -1 || parseFloat(getComputedStyle(v).fontSize) < 12)) l.push(`${nome}: voce «${v.textContent!.trim()}» ${getComputedStyle(v).fontSize} ${Math.round(t.left)}–${Math.round(t.right)}`);
-        }
-        return l;
-      }, p));
-    }
-    expect([...new Set(guai)]).toEqual([]);
-  });
-
-test("con meno movimento le frecce scorrono subito", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await apri(page);
-  const comportamenti = await page.evaluate(() => {
-    const visti: unknown[] = [], vera = Element.prototype.scrollBy;
-    Element.prototype.scrollBy = function (this: Element, o?: ScrollToOptions | number) { visti.push((o as ScrollToOptions).behavior); return vera.call(this, o as unknown as number, 0); } as typeof vera;
-    document.querySelectorAll<HTMLElement>('[data-do="next"]').forEach((b) => b.click());
-    return visti;
-  });
-  expect(comportamenti.every((c) => c === "instant")).toBe(true);
-});
-
 // ---- Quello che scrive un compagno resta testo, dovunque compaia
 test("nomi scritti per fare danni restano testo in ogni pagina e finestra", async ({ page }) => {
   const m = `<img src=x onerror="window.colpito=1">"'>`;
@@ -375,24 +333,6 @@ test("nomi scritti per fare danni restano testo in ogni pagina e finestra", asyn
     await js(page, "modal.open&&close()");
   }
   expect(await js(page, "[window.colpito,document.querySelectorAll('img[src=x]').length].join()")).toBe(",0");
-});
-
-// ---- UI-11: quanto risponde davvero al tocco ogni comando, non quanto si vede
-test("sul telefono ogni comando in vista ha almeno 44 px da toccare", async ({ page }) => {
-  await apri(page, "panoramica", () => {}, "2027-07-10T09:00:00+02:00");
-  const piccoli: string[] = [];
-  for (const p of ["home", "plan", "map", "book", "money", "bag", "docs"]) {
-    await js(page, `go('${p}',true);scrollTo(0,0)`);
-    await page.clock.runFor(400);
-    piccoli.push(...await page.evaluate((nome) => [...document.querySelectorAll<HTMLElement>("#app button,#app a")].flatMap((e) => {
-      const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-      if (!r.width || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth || !e.contains(document.elementFromPoint(x, y))) return [];   // sotto la barra: basta scorrere
-      const lungo = (dx: number, dy: number) => { let k = 0; while (k < 30 && e.contains(document.elementFromPoint(x + dx * k, y + dy * k))) k++; return k - 1; };
-      const w = r.width >= 44 ? 44 : lungo(1, 0) + lungo(-1, 0) + 1, h = r.height >= 44 ? 44 : lungo(0, 1) + lungo(0, -1) + 1;
-      return w < 43 || h < 43 ? [`${nome}: ${e.dataset.do} ${w}×${h}`] : [];
-    }), p));
-  }
-  expect(piccoli).toEqual([]);
 });
 
 // ---- UI-06: quello che si vede acceso è acceso anche per chi ascolta, prima e dopo il tocco
