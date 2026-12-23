@@ -44,10 +44,12 @@ self.addEventListener("fetch", (e) => {
 
 // I pezzi in /assets/ (codice, immagini, caratteri) hanno un nome nuovo a ogni versione: se c'è la copia, vale quella
 async function primaLaCopia(req) {
+  // Chi chiede un pezzo che non c'è più riceve la pagina iniziale con «200»: non è un pezzo, e non si tiene (come in src/lib/pronto.ts)
+  const buono = (r) => r?.ok && !(r.headers.get("content-type") ?? "").startsWith("text/html");
   const copia = await caches.match(req, { ignoreVary: true });   // certi server aggiungono "Vary: Origin": il pezzo è lo stesso
-  if (copia) return copia;
+  if (buono(copia)) return copia;
   const res = await fetch(req);
-  if (res.ok) (await caches.open(APP)).put(req, res.clone()).catch(() => {});   // niente spazio: il pezzo serve lo stesso
+  if (buono(res)) (await caches.open(APP)).put(req, res.clone()).catch(() => {});   // niente spazio: il pezzo serve lo stesso
   return res;
 }
 
@@ -115,7 +117,7 @@ async function metti(archivio, chiave, res, prima) {
   const intestazioni = new Headers(res.headers);   // anche quelle di sicurezza della pagina
   intestazioni.set("x-salvato", String(Date.now()));
   const copia = new Response(await res.blob(), { headers: intestazioni });
-  if (archivio === APP) return void (await (await caches.open(APP)).put(chiave, copia));
+  if (archivio === APP) return (await copia.clone().text()).includes('id="app"') ? void (await (await caches.open(APP)).put(chiave, copia)) : undefined;   // solo la pagina di Kippu, non quella di un Wi-Fi
   return inOrdine("shared", async () => {
     // La scatola di una persona la crea l'app quando entra, non il postino
     if (!(await caches.has(archivio)) || generazione(await segni(archivio), chiave) !== prima) return undefined;

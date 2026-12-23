@@ -104,7 +104,7 @@ const notificheUI=()=>show('Notifiche su questo dispositivo',K.notificheAttive()
 // ---- Pronto senza rete: i dati del viaggio e i file, uno per uno. Un segno verde solo dopo aver riletto la copia
 const STATIFILE={controllo:['Clock3','Controllo…','sand'],pronto:['CircleCheck','Disponibile senza rete','green'],manca:['Download','Da scaricare','sand'],carico:['RefreshCw','Download in corso…','blue'],spazio:['CircleAlert','Spazio insufficiente: la copia non c’è','red'],tolto:['CircleAlert','File non disponibile','red'],rete:['CircleAlert','Non scaricato: serve la rete','red']};
 const quandoCopia=ms=>ms?new Date(ms).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
-const statoFile=(stato,quando)=>{const [i,t]=STATIFILE[stato];return ico(i,15)+'<span>'+t+(stato==='pronto'&&quando?' · verificato '+quandoCopia(Date.now()):'')+'</span>'};
+const statoFile=(stato,quando)=>{const [i,t]=STATIFILE[stato];return ico(i,15)+'<span>'+t+(stato==='pronto'&&quando?' · scaricato il '+quandoCopia(quando):'')+'</span>'};
 const titoliViaggio=()=>sortedBooks().flatMap(b=>(b.files||[]).map(f=>({f,b})));
 const fileDi=id=>[...T.docs,...T.books.flatMap(b=>b.files||[])].find(f=>f.id===id);
 // v: {f: il file, b: il suo biglietto, apri: l'azione del nome, senzaNome, extra: altri bottoni}
@@ -124,15 +124,24 @@ async function segnaOffline(){
 }
 async function prontoUI(){
  const titoli=titoliViaggio(),docs=T.docs.map(f=>({f}));
- show('Pronto senza rete',`<p id="prontoDati" role="status">Controllo le copie…</p>${titoli.length?`<h3 id="prontoTitoli">Titoli di viaggio</h3>`:'<p>Non hai ancora allegato file ai biglietti.</p>'}<div id="copieTitoli" class="copie">${titoli.map(v=>rigaCopia(v)).join('')}</div>${docs.length?'<h3>Documenti</h3><small>Questi non si scaricano da soli: scegli tu quali tenere su questo dispositivo.</small><div class="copie">'+docs.map(v=>rigaCopia(v)).join('')+'</div>':''}
- ${info('Le copie servono quando non c’è rete. Il browser può comunque cancellarle se manca spazio: ricontrolla prima di partire. Un titolo che il vettore vuole nella sua app resta solo lì.')}
+ show('Pronto senza rete',`<p id="prontoDati" role="status">Controllo le copie…</p><div id="prontoVoci" class="copie"></div>${titoli.length?`<h3 id="prontoTitoli">Titoli di viaggio</h3>`:'<p>Non hai ancora allegato file ai biglietti.</p>'}<div id="copieTitoli" class="copie">${titoli.map(v=>rigaCopia(v)).join('')}</div>${docs.length?'<h3>Documenti</h3><small>Questi non si scaricano da soli: scegli tu quali tenere su questo dispositivo.</small><div class="copie">'+docs.map(v=>rigaCopia(v)).join('')+'</div>':''}
+ ${info('Le copie servono quando non c’è rete. La mappa di riserva ha i contorni e le tue tappe, non le strade. Il browser può comunque cancellarle se manca spazio: ricontrolla prima di partire. Un titolo che il vettore vuole nella sua app resta solo lì.')}
  <div class="actions">${btn('preparatutto','Prepara per l’uso offline','Download','btn redbtn')}</div>`);
- const dati=await K.datiInCopia(T);if($('#prontoDati'))disegnaDati(dati);
- await segnaOffline()
+ await segnaOffline();disegnaDati(await K.prontezza(T))
 }
-function disegnaDati(quando){
- const n=K.statoDi(T).quante;
- $('#prontoDati').innerHTML=(quando?ico('CircleCheck',17)+' <b>Dati del viaggio disponibili</b> · copia del '+quandoCopia(quando):ico('CircleAlert',17)+' <b>I dati del viaggio non sono ancora su questo dispositivo</b>')+(n?' · '+n+(n===1?' modifica da inviare':' modifiche da inviare'):'')
+// Che cosa serve per riaprire l'app su questo viaggio, voce per voce. La mappa è un di più: se manca lo si dice, ma il resto è pronto lo stesso
+const VOCI={app:'L’app',profilo:'Il tuo profilo',elenco:'L’elenco dei viaggi',dettaglio:'Questo viaggio',mappa:'Mappa di riserva'};
+const STATIVOCE={disponibile:['CircleCheck','pronto',q=>'Disponibile'+(q?' · scaricato il '+q:'')],vecchia:['CircleAlert','rete',q=>'Aggiornamento non riuscito: resta la copia del '+q],manca:['CircleAlert','rete',()=>'Manca'],ignoto:['CircleAlert','rete',()=>'Controllo impossibile']};
+function disegnaDati(p){
+ if(!$('#prontoDati'))return;
+ const st=Object.keys(VOCI).filter(k=>k!=='mappa').map(k=>p[k].stato),{quante:n,scoperte}=K.statoDi(T);
+ const l=[...document.querySelectorAll('#copieTitoli .copiaStato')],si=l.filter(x=>x.dataset.stato==='pronto').length;
+ const titoli=!l.length?' disponibile':si===l.length?(si===1?' e 1 titolo':' e '+si+' titoli')+' disponibili':' e '+si+' titoli su '+l.length+' disponibili';
+ const testo=st.includes('ignoto')?'Non riesco a controllare le copie su questo dispositivo':st.includes('manca')?'Non è pronto: senza rete questo viaggio non si apre':st.includes('vecchia')?'Aggiornamento non riuscito: senza rete vedi la copia di prima':'Viaggio'+titoli;
+ const bene=st.every(x=>x==='disponibile')&&si===l.length&&!(n&&scoperte);
+ $('#prontoDati').innerHTML=ico(bene?'CircleCheck':'CircleAlert',17)+' <b>'+testo+'.</b> '+(p.mappa.stato==='disponibile'?'Mappa di riserva scaricata.':'Mappa non scaricata.')+(n?' '+n+(n===1?' modifica solo ':' modifiche solo ')+(scoperte?'in questa pagina: non chiuderla.':'su questo dispositivo, da inviare.'):'')+' <small>Controllato alle '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+'</small>';
+ $('#prontoVoci').innerHTML=Object.entries(VOCI).map(([k,nome])=>{const [i,colore,t]=STATIVOCE[p[k].stato];return `<div class="copia" data-voce="${k}" data-stato="${p[k].stato}"><div>${nome}<small class="copiaStato" data-stato="${k==='mappa'&&colore==='rete'?'':colore}">${ico(i,15)}<span>${t(quandoCopia(p[k].quando))}</span></small></div></div>`}).join('');
+ return bene
 }
 function contaTitoli(){
  const h=$('#prontoTitoli'),l=[...document.querySelectorAll('#copieTitoli .copiaStato')];
@@ -149,11 +158,11 @@ async function rifaiCopia(id,togli){
  if(s!=='pronto'&&prima.stato==='pronto')toast('Non aggiornato: resta la copia di prima')
 }
 async function preparaTutto(el){
- el.disabled=true;
+ el.disabled=true;$('#prontoDati').textContent='Scarico e ricontrollo…';
  try{
-  const ok=await K.preparaDati(T).catch(()=>false),dati=await K.datiInCopia(T);if($('#prontoDati'))disegnaDati(dati);
+  const p=await K.preparaDati(T);
   for(const {f} of titoliViaggio())if((await K.copia(f)).stato!=='pronto')await rifaiCopia(f.id);
-  const copie=await Promise.all(titoliViaggio().map(v=>K.copia(v.f))),n=copie.filter(c=>c.stato==='pronto').length;
-  toast(!dati?'Non è pronto: i dati del viaggio non si sono salvati':n<copie.length?'Pronti '+n+' titoli su '+copie.length:ok?'Pronto per l’uso offline':'Aggiornato con quello che c’era')
+  $('#prontoDati')?.scrollIntoView({block:'nearest'});
+  toast(disegnaDati(p)?'Pronto per l’uso senza rete':'Non è ancora tutto pronto: guarda cosa manca')
  }finally{el.disabled=false}
 }

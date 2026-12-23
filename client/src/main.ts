@@ -6,7 +6,7 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth, esci, utenteLocale } from "./lib/firebase";
 import { chiedi, chiediConCopia, chiediFile, chiediFresco, copia } from "./lib/api";
 import { apriScatola, copiaDi, inOrdine, leggiCopia, nonVoluto, potaCopie, pulisciViaggio, salvaCopia, scordaNonVoluti, svuotaCopie, togliCopia, travasaCopie, viaggiInCopia } from "./lib/copie";
-import { aggiornaCopia, viaggioBuono } from "./lib/pronto";
+import { aggiornaCopia, prontezza, scaricaPezzi, tieniPezzo, viaggioBuono } from "./lib/pronto";
 import { ErroreServer } from "./lib/errore";
 import type { Impegno } from "./lib/calendario";
 import { daServer, prenotazione, type Viaggio } from "./lib/dati";
@@ -330,7 +330,7 @@ const K: any = {
   offline: () => avvisatoOffline || !navigator.onLine,   // "Salvato" non basta: la modifica è solo sul telefono
   libero: () => { if (daRicaricare.has(stato.selected)) void ricarica(stato.selected); else void controlla(); },
   riprova: () => sincri.forEach((_, id) => void spedisci(id)),
-  statoDi: (T: Viaggio) => ({ testo: statoDi(T.id), quante: sincri.get(T.id)?.quante ?? 0, copia: copia.quando }),
+  statoDi: (T: Viaggio) => ({ testo: statoDi(T.id), quante: sincri.get(T.id)?.quante ?? 0, copia: copia.quando, scoperte: scoperti.has(T.id) }),
   trattieni: (T: Viaggio, chiave: string, ms: number, cosa: object) => sincro(T).trattieni(chiave, ms, cosa),
   annullabili: (T: Viaggio) => sincri.get(T.id)?.annullabili ?? [],
   // Le scelte e le correzioni che aspettano la persona. I nomi delle righe li conosce kippu.js
@@ -360,12 +360,18 @@ const K: any = {
   copia: (f: { id: string }) => copiaDi(mio, f),
   salvaCopia: (f: { id: string }, T: Viaggio) => salvaCopia(mio, f, T.id),
   togliCopia: (f: { id: string }) => togliCopia(mio, f),
-  datiInCopia: async (T: Viaggio) => Number((await leggiCopia(mio, `/api/trips/${T.id}/tutto`))?.headers.get("x-salvato")) || 0,
-  // Quello che serve per riaprire l'app e questo viaggio, e la mappa
+  prontezza: (T: Viaggio) => prontezza(mio, T.id, versioni.get(T.id)),
+  // Scarica di nuovo quello che serve per riaprire l'app su questo viaggio, e la mappa di riserva. Dice com'è andata rileggendo, non da come ha risposto la rete
   async preparaDati(T: Viaggio) {
-    for (const u of ["/api/me", "/api/trips", `/api/trips/${T.id}/tutto`]) await chiediFile(u);
-    await Promise.all([K.mappa().catch(() => {}), archiviaPezzi().catch(() => {})]);
-    return !!(await K.datiInCopia(T));
+    const dettaglio = `/api/trips/${T.id}/tutto`, falliti = new Set<string>();
+    await Promise.all(["/api/me", "/api/trips", dettaglio].map(async (u) => {
+      const r = await aggiornaCopia(mio, u, u === dettaglio ? viaggioBuono : undefined);
+      if (r.fuori) void fuori(T.id);
+      if (r.stato !== "aggiornata") falliti.add(u);
+    }));
+    await archiviaPezzi().catch(() => {});
+    await scaricaPezzi().catch(() => {});
+    return prontezza(mio, T.id, versioni.get(T.id), falliti);
   },
   async crea(d: { name: string; start: string; end: string; design: string; picture: string }, chi?: unknown) {
     if (!modulo || modulo.chi !== chi) modulo = { chi, codice: crypto.randomUUID(), foto: "" };
@@ -630,7 +636,7 @@ async function archiviaPezzi() {
   const scatola = await caches.open("kippu-app"), nome = (u: string) => new URL(u, location.origin).pathname;
   const usati = performance.getEntriesByType("resource").map((r) => r.name).filter((u) => u.startsWith(location.origin + "/assets/"));
   let mancano = 0;
-  for (const u of new Set(usati)) if (!(await scatola.match(u, { ignoreVary: true }))) await scatola.add(u).catch(() => { mancano++; });
+  for (const u of new Set(usati)) if (!(await tieniPezzo(scatola, u))) mancano++;
   const elenco: string[] = await fetch("/pezzi.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : []), () => []);
   if (mancano || !elenco.length) return;
   const salvato: string[][] = JSON.parse(localStorage.getItem("kippu-versioni") ?? "[]");

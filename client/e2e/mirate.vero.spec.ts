@@ -343,3 +343,112 @@ test("Q08: salvato online ma telefono pieno: lo dice, e quando c'è spazio l'avv
   await expect(page.locator("#offline")).toBeHidden({ timeout: 15_000 });
   expect(await testoCopia(page, `/api/trips/${d.viaggio}/tutto`)).toContain("Nara");
 });
+
+type Postino = { libera: (() => void)[]; normale: () => void; vera: Cache["put"] };   // quello che le prove appendono al service worker
+// ---- Q03: «pronto» vuol dire che, chiuso tutto e senza rete, si riapre davvero
+const pronto = async (page: Page) => { await js(page, "prontoUI()"); await expect(page.locator("#prontoDati")).not.toContainText("Controllo"); };
+const prepara = async (page: Page) => { await page.locator('dialog [data-do="preparatutto"]').click(); await expect(page.locator('dialog [data-do="preparatutto"]')).toBeEnabled({ timeout: 25_000 }); };
+// Il nome di un pezzo dell'app nella copia, per toglierlo o sciuparlo
+const pezzo = (page: Page, nome: string) => page.evaluate(async (n) => (await (await caches.open("kippu-app")).keys()).map((r) => new URL(r.url).pathname).find((u) => u.includes(`/${n}-`))!, nome);
+const copiaApp = (page: Page, u: string, corpo: string | null) => page.evaluate(async ([k, c]) => { const s = await caches.open("kippu-app"); await s.delete(k!, { ignoreVary: true }); if (c !== null) await s.put(k!, new Response(c, { headers: { "content-type": "text/html" } })); }, [u, corpo]);
+const sciupa = (page: Page, u: string, corpo: string | null) => page.evaluate(async ([k, c]) => { const s = await caches.open("kippu-dati-ada"); await s.delete(k!, { ignoreVary: true }); if (c !== null) await s.put(k!, new Response(c, { headers: { "x-salvato": "1798000000000" } })); }, [u, corpo]);
+
+for (const [cosa, guasta, voce] of [
+  ["il profilo assente", (p: Page) => sciupa(p, "/api/me", null), "profilo"],
+  ["l'elenco senza questo viaggio", (p: Page) => sciupa(p, "/api/trips", "[]"), "elenco"],
+  ["un pezzo dell'app mancante", async (p: Page) => copiaApp(p, await pezzo(p, "icons"), null), "app"],
+  ["una pagina al posto di un pezzo", async (p: Page) => copiaApp(p, await pezzo(p, "salvataggi"), "<h1>Kippu</h1>"), "app"],
+] as [string, (p: Page) => Promise<void>, string][])
+  test(`Q03: con ${cosa} non è pronto. Dopo «Prepara» lo è, e si riapre davvero senza rete`, async ({ context }) => {
+    let page = await entra(context);
+    await guasta(page);
+    await pronto(page);
+    await expect(page.locator("#prontoDati")).toContainText("Non è pronto");
+    await expect(page.locator(`[data-voce="${voce}"]`)).toHaveAttribute("data-stato", "manca");
+    await prepara(page);
+    await expect(page.locator("#prontoDati")).toContainText("Viaggio e 3 titoli disponibili");
+    await expect(page.locator('[data-voce="mappa"]')).toHaveAttribute("data-stato", "disponibile");
+    await page.close();
+    await banco({ giu: true });
+    page = await riapri(context, "panoramica");
+    expect(await js(page, "T.name")).toBe("Giappone vero");
+    for (const [i, f] of d.file.entries()) expect(await js(page, `KIPPU.file({id:'${f}'}).then(b=>b.text())`)).toBe(`%PDF-1.4 titolo ${i + 1}`);
+    await js(page, "KIPPU.mappa()");   // l'atlante e la libreria ci sono davvero
+  });
+
+test("Q03: la risposta arriva ma la scrittura no: non si dice pronto prima, e se non riesce resta la copia di prima con la sua data", async ({ context }) => {
+  test.setTimeout(60_000);
+  let page = await entra(context);
+  await cambia(page, { place: "Nara" });
+  await tuttoInviato(page);
+  await expect.poll(() => code(page), { timeout: 15_000 }).toEqual([]);
+  const prima = await testoCopia(page, `/api/trips/${d.viaggio}/tutto`), w = context.serviceWorkers()[0];
+  // Il telefono scrive piano: la pagina ha già la risposta, la copia ancora no
+  await w.evaluate(() => { const g = globalThis as unknown as Postino, vera = Cache.prototype.put; g.libera = []; Cache.prototype.put = function (this: Cache, ...a) { return new Promise<void>((ok, no) => g.libera.push(() => vera.apply(this, a).then(ok, no))); }; g.normale = () => { Cache.prototype.put = vera; g.libera.forEach((f: () => void) => f()); }; });
+  await sql("UPDATE activities SET place = 'Kobe' WHERE id = ? RETURNING id", d.visita);
+  await pronto(page);
+  await page.locator('dialog [data-do="preparatutto"]').click();
+  await expect.poll(() => w.evaluate(() => (globalThis as unknown as Postino).libera.length)).toBeGreaterThan(0);
+  await expect(page.locator("#prontoDati")).toContainText("Scarico");
+  await expect(page.locator('dialog [data-do="preparatutto"]')).toBeDisabled();
+  await w.evaluate(() => (globalThis as unknown as Postino).normale());
+  await expect(page.locator("#prontoDati")).toContainText("Viaggio e 3 titoli disponibili", { timeout: 25_000 });
+  expect(await testoCopia(page, `/api/trips/${d.viaggio}/tutto`)).toContain("Kobe");
+  // Adesso è pieno: niente di nuovo si scrive, e quello che c'era resta
+  await w.evaluate(() => { Cache.prototype.put = () => Promise.reject(new DOMException("pieno", "QuotaExceededError")); });
+  const buona = await testoCopia(page, `/api/trips/${d.viaggio}/tutto`);
+  expect(buona).not.toBe(prima);
+  await sql("UPDATE activities SET place = 'Uji' WHERE id = ? RETURNING id", d.visita);
+  await prepara(page);
+  await expect(page.locator("#prontoDati")).toContainText("Aggiornamento non riuscito");
+  await expect(page.locator('[data-voce="dettaglio"]')).toContainText(/copia del \d+ \w+/);
+  expect(await testoCopia(page, `/api/trips/${d.viaggio}/tutto`)).toBe(buona);
+  await page.close();
+  await banco({ giu: true });
+  page = await riapri(context, "panoramica");
+  expect(await js(page, "T.activities[0].place")).toBe("Kobe");
+});
+
+test("Q03: col risparmio dati i titoli non si scaricano da soli e si dice; senza titoli si parla solo del viaggio; una modifica solo qui si conta", async ({ context }) => {
+  await context.addInitScript(() => { Object.defineProperty(navigator, "connection", { value: { saveData: true } }); });
+  let page = await context.newPage();
+  await page.addInitScript(() => { if (!localStorage.getItem("prova-chi")) localStorage.setItem("prova-chi", "ada"); });
+  await page.goto(`/trips/${d.viaggio}/programma`);
+  await expect.poll(() => copie(page), { timeout: 15_000 }).toEqual(expect.arrayContaining(["/api/me", "/api/trips", `/api/trips/${d.viaggio}/tutto`]));
+  await pronto(page);
+  await expect(page.locator("#prontoDati")).toContainText("0 titoli su 3");
+  await expect(page.locator("#prontoDati")).toContainText("Mappa non scaricata");
+  await banco({ guasto: { indirizzo: `/allegati/${d.file[1]}$`, stato: 0 } });
+  await prepara(page);
+  await expect(page.locator("#prontoDati")).toContainText("Viaggio e 2 titoli su 3 disponibili");
+  await banco({ guasto: { metodo: "PUT", indirizzo: "^/api/", stato: 503 } });
+  await prepara(page);
+  await expect(page.locator("#prontoDati")).toContainText("Viaggio e 3 titoli disponibili");
+  await js(page, "modal.close()");
+  await cambia(page, { place: "Nara" });
+  await daInviare(page, 1);
+  await pronto(page);
+  await expect(page.locator("#prontoDati")).toContainText("1 modifica solo su questo dispositivo");
+  await page.close();
+  await banco({ giu: true, guasto: null });
+  page = await riapri(context, "panoramica");
+  expect(await js(page, "T.activities[0].place")).toBe("Nara");
+  for (const [i, f] of d.file.entries()) expect(await js(page, `KIPPU.file({id:'${f}'}).then(b=>b.text())`)).toBe(`%PDF-1.4 titolo ${i + 1}`);
+  await banco({ giu: false });
+  await js(page, "KIPPU.riprova()");
+  await tuttoInviato(page);
+  await sql("DELETE FROM allegati WHERE trip_id = ? RETURNING id", d.viaggio);
+  await expect.poll(() => js(page, "titoliViaggio().length"), { timeout: 20_000 }).toBe(0);
+  await pronto(page);
+  await expect(page.locator("#prontoDati")).toContainText("Viaggio disponibile");
+  await expect(page.locator("#prontoDati")).not.toContainText("titol");
+});
+
+test("Q03: telefono pieno per il profilo e per l'elenco: si dice, non solo per il viaggio", async ({ context }) => {
+  const page = await entra(context);
+  for (const u of ["/api/me", "/api/trips"]) {
+    await context.serviceWorkers()[0].evaluate((k) => { const g = globalThis as unknown as Postino; g.vera ??= Cache.prototype.put; Cache.prototype.put = function (this: Cache, ...a) { return a[0] === k ? Promise.reject(new DOMException("pieno", "QuotaExceededError")) : g.vera.apply(this, a); }; }, u);
+    await page.reload();
+    await expect(page.locator("#offline")).toContainText("Memoria piena: senza rete Kippu potrebbe non aprirsi");
+  }
+});
