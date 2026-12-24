@@ -11,7 +11,7 @@ Dalla cartella `client/`:
 | `npm run lint` e `npm run build` | regole e tipi |
 | `npm test` | le regole dell'app (date, conti, sincronizzazione) |
 | `npm run test:browser` | l'app in Chrome: con server finto, compilata senza rete, e con il server vero su un database in memoria |
-| `npm run test:ordinaria` | la build ordinaria, quella di `npm run build` |
+| `npm run test:ordinaria` | la build ordinaria. Prima serve `npm run build` |
 | `npm run test:passaggio` | il passaggio dalla versione di prima a questa, il ritorno compatibile e il rientro. Serve la storia di Git |
 
 Dalla cartella `server/`:
