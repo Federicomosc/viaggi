@@ -322,7 +322,7 @@ Il voto delle prestazioni resta 6 su 10: i 4 punti che mancano chiedono telefoni
 
 ### Le tue città (24 dicembre)
 
-Unita in `main` sul Mac il 24 dicembre, da pubblicare. Non tocca il server né il database. Chiesta da Federico: «Cosa fare» sembrava sconnessa dal resto della Home.
+Pubblicata il 24 dicembre (a4ed4da). Non tocca il server né il database. Chiesta da Federico: «Cosa fare» sembrava sconnessa dal resto della Home.
 
 - **Una sezione sola** al posto di «Guide delle città» e «Cosa fare»: la foto scelta apre il riquadro con le sue idee. A viaggio finito resta «Guide delle città» e la foto apre la guida.
 - **Il giorno proposto** (`guGiorno` in `guida.js`): quello della cosa in programma più vicina entro 2,5 km in linea d'aria; se non c'è, quello con meno attività, voli e treni. Non conosce gli orari di apertura.
@@ -334,11 +334,11 @@ Unita in `main` sul Mac il 24 dicembre, da pubblicare. Non tocca il server né i
 
 ### SideQuest (24 dicembre)
 
-Unita in `main` sul Mac il 24 dicembre, da pubblicare. Approvata da Federico dopo due prove. **Usa due tabelle nuove**: prima della pubblicazione servono `copia:sito` e `aggiungi-tabelle:sito`.
+Pubblicata il 24 dicembre (a4ed4da), dopo copia del sito e tabelle nuove `quest` e `missioni`, fatte da Federico. Il sito serve la versione con le missioni segrete; il gioco sul sito, con un account vero, è ancora da provare.
 
 - **Dove si apre**: da Altro (riquadro grande in cima) e dal menu del computer. Non sta nella Home, come chiesto.
 - **Chi comanda è il server** (`quest.ts`, `routes/quest.ts`): mazzo, punti, abilità. Il telefono manda solo la mossa. Riceve la propria missione e quelle già compiute; delle altre in corso sa solo che ci sono, delle coperte solo quante sono. Ogni mossa ha il viaggio bloccato: due tocchi insieme danno una carta sola.
-- **Missioni segrete (24 dicembre, unite in `main` sul Mac, da pubblicare)**: provata l'app, Federico ha bocciato i turni e la domanda «chi l'ha vista?». Ora ognuno pesca quando vuole, vede solo la sua missione e tocca «Fatta!»: punti pieni, e da lì la vedono tutti. Tolti turni, testimoni e il passaggio dopo tre ore. «Passa la palla» la dà di nascosto a chi si sceglie; «In due» la mostra anche all'altra persona. Riscritte 32 missioni, quasi tutte pensate per tutto il gruppo: un test impedisce che ne tornino. Le partite già iniziate si aprono: i punti restano, la carta che era in mano torna nel mazzo. Prove dopo il cambio: server 74 e database 78, client 53, browser 429 su 429. Nel giro precedente erano rosse due prove estranee al gioco (`vero.spec` riavvio a freddo, `apertura.vero` tolti dal viaggio): da sole sono passate tre volte su tre e nella serie intera successiva anche. Causa non trovata.
+- **Missioni segrete (24 dicembre)**: provata l'app, Federico ha bocciato i turni e la domanda «chi l'ha vista?». Ora ognuno pesca quando vuole, vede solo la sua missione e tocca «Fatta!»: punti pieni, e da lì la vedono tutti. Tolti turni, testimoni e il passaggio dopo tre ore. «Passa la palla» la dà di nascosto a chi si sceglie; «In due» la mostra anche all'altra persona. Riscritte 32 missioni, quasi tutte pensate per tutto il gruppo: un test impedisce che ne tornino. Le partite già iniziate si aprono: i punti restano, la carta che era in mano torna nel mazzo. Prove dopo il cambio: server 74 e database 78, client 53, browser 429 su 429. Nel giro precedente erano rosse due prove estranee al gioco (`vero.spec` riavvio a freddo, `apertura.vero` tolti dal viaggio): da sole sono passate tre volte su tre e nella serie intera successiva anche. Causa non trovata.
 - **Missioni** (`missioni.ts`): 52 per Osaka, Kyoto e Tokyo, 30 per tutto il Giappone, 30 per tutto il mondo, e quelle nate da visite e pasti del programma. I codici delle missioni restano nelle partite: non si riusano.
 - **Altre città**: Gemini ne scrive circa 60, solo se si tocca «Scrivi». Riceve nome della città e posizione al grado. La lista vale per tutti i viaggi (tabella `missioni`); sotto le 40 valide non si conserva. Conta nel tetto delle 20 letture al giorno.
 - **Aggiunto rispetto alla prova**: ognuno gioca dal suo telefono; «La faccio dopo» (due al massimo); notifica a chi riceve una missione o è scelto per farla in due, senza dire quale; chi inventa una missione non la pesca.
