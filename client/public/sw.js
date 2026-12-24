@@ -83,7 +83,7 @@ async function paginaInCopia() {
 
 const NON_PRONTA = `<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kippu</title>
 <style>:root{color-scheme:light dark}body{font:1.05rem/1.5 system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1.25rem}a{display:inline-block;padding:.8rem 0}</style>
-<h1>Kippu non è pronto senza rete</h1><p>Su questo dispositivo manca una parte dell'app. I titoli già scaricati e le modifiche non inviate non sono stati toccati.</p><p>Riapri Kippu quando torna la rete.</p><a href="">Riprova</a></html>`;
+<h1>Kippu non è pronto senza rete</h1><p>Su questo dispositivo manca una parte dell'app. I biglietti già scaricati e le modifiche non inviate non sono stati toccati.</p><p>Riapri Kippu quando torna la rete.</p><a href="">Riprova</a></html>`;
 // Prima il sito; senza rete, se ci mette troppo o se si rompe, la copia che si apre davvero
 async function apriPagina(e) {
   const dalServer = fetch(e.request).then((res) => {

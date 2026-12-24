@@ -23,7 +23,7 @@ const sceglie = (d: string) => `document.querySelector('[data-do="${d}"]').getAt
 const campo = (n: string, v: string) => `document.querySelector('dialog[open] [name="${n}"]').value===${JSON.stringify(v)}`;
 const ESITI: [string, string[], Esito][] = [
   // Finestre che si aprono
-  [P, ["add"], { finestra: "Aggiungi" }], [P, ["bell"], { finestra: "Promemoria" }], [P, ["tasks"], { finestra: "Da sistemare" }], [P, ["search"], { finestra: "Cerca nel viaggio" }], [P, ["trips"], { finestra: "I miei viaggi" }],
+  [P, ["add"], { finestra: "Aggiungi" }], [P, ["tasks"], { finestra: "Da sistemare" }], [P, ["search"], { finestra: "Cerca nel viaggio" }], [P, ["trips"], { finestra: "I miei viaggi" }],
   [P, ["more"], { finestra: "Altri strumenti", vero: testo("dialog[open]", "Passaporto") }], [P, ["more", "settings"], { finestra: "Impostazioni" }], [P, ["custom"], { finestra: "Impostazioni", vero: campo("name", "Giappone di prova") }],
   [P, ["passport"], { finestra: "Passaporto di viaggio", vero: testo("dialog[open]", "0 di 2 timbri") }], [P, ["fuso"], { finestra: "Che ora è dove sei?" }], [P, ["invite"], { finestra: "In viaggio insieme", vero: "document.querySelector('#linkinvito').value.endsWith('/invito/abc')" }],
   [P, ["ideameta"], { finestra: "Dove andate?" }], [P, ["video"], { finestra: "Posti da un video" }], [P, ["newstop"], { finestra: "Aggiungi tappa" }], [P, ["trips", "newtrip"], { finestra: "Nuovo viaggio", vero: campo("name", "") }], [P, ["more", "emergenze"], { finestra: /Emergenze/, vero: "['110','119'].every(n=>document.querySelector('dialog[open]').innerHTML.includes('tel:'+n))" }],
@@ -33,8 +33,8 @@ const ESITI: [string, string[], Esito][] = [
   [P, [tu, "profilo"], { finestra: "Il tuo profilo", vero: campo("name", "Ada") }], [P, [tu, "notifiche"], { finestra: "Notifiche su questo dispositivo" }], [P, [tu, "dati"], { finestra: "Dove vanno i tuoi dati" }],
   [G, ["newact"], { finestra: "Nuova attività", vero: campo("date", "2027-07-17") }], [G, ["jumpdates"], { finestra: "Vai a una tappa" }], [G, ["pickday"], { finestra: "Scegli giorno" }], [G, ["spostagiorno"], { finestra: "Sposta o scambia la giornata" }], [G, ["expand:30", "spostavisita:30"], { finestra: "Sposta «Castello di Osaka»" }],
   [G, ["expand:30", "activity:30"], { finestra: "Modifica attività", vero: campo("name", "Castello di Osaka") }],
-  [B, [volo], { finestra: /Volo · Milano/ }], [B, [volo, "editbook:20"], { finestra: "Modifica prenotazione", vero: campo("code", "PROVA1") }], [B, [volo, "allega:20"], { finestra: "Allega al biglietto" }], [B, ["newbook"], { finestra: "Nuova prenotazione" }], [B, ["import"], { finestra: "Compila da una mail o un biglietto" }], [B, ["cercabiglietti", "refine"], { finestra: "Filtra biglietti" }],
-  [B, ["addkind:hotel"], { finestra: "Nuova prenotazione", vero: "document.querySelector('dialog[open] [name=type]:checked, dialog[open] [name=type]').value==='hotel'" }],
+  [B, [volo], { finestra: /Volo · Milano/ }], [B, [volo, "editbook:20"], { finestra: "Modifica biglietto", vero: campo("code", "PROVA1") }], [B, [volo, "allega:20"], { finestra: "Allega al biglietto" }], [B, ["newbook"], { finestra: "Nuovo biglietto" }], [B, ["import"], { finestra: "Compila da una mail o un biglietto" }], [B, ["cercabiglietti", "refine"], { finestra: "Filtra biglietti" }],
+  [B, ["addkind:hotel"], { finestra: "Nuovo biglietto", vero: "document.querySelector('dialog[open] [name=type]:checked, dialog[open] [name=type]').value==='hotel'" }],
   [S, ["newmoney"], { finestra: "Nuova spesa" }], [S, ["expense:1"], { finestra: "Modifica spesa", vero: campo("name", "Cena") }], [S, ["budget"], { finestra: "Budget del viaggio" }],
   [V, ["newpack:mano"], { finestra: "Aggiungi alla valigia" }], [V, ["pack:1"], { finestra: "Modifica voce", vero: campo("name", "Adattatore") }],
   [D, ["newdoc"], { finestra: "Nuovo documento" }], [D, ["doc:81"], { finestra: "Documento", vero: testo("dialog[open]", "assicurazione.pdf") }], [D, ["doc:81", "editdoc:81"], { finestra: "Modifica documento" }],
@@ -80,7 +80,7 @@ const ESITI: [string, string[], Esito][] = [
   [P, ["js:document.querySelector('#incolla').value='Conferma inventata'", "leggimail"], { finestra: /Compila da una mail/, vero: "document.querySelector('dialog[open] [name=mail]').value==='Conferma inventata'" }],
   // I consigli della guida: che cosa si compila per ogni tipo
   [P, ["idea:p0"], { finestra: "Nuova attività", vero: campo("name", "Museo finto") }], [P, ["ideascheda:mangiare", "idea:p1"], { finestra: "Nuova attività", vero: campo("name", "Trattoria finta") + "&&" + campo("time", "12:30") }],
-  [P, ["ideascheda:dormire", "idea:p2"], { finestra: "Nuova prenotazione", vero: campo("name", "Locanda finta") }], [P, ["idea:c0"], { finestra: "Aggiungi tappa", vero: campo("city", "Kanazawa") }],
+  [P, ["ideascheda:dormire", "idea:p2"], { finestra: "Nuovo biglietto", vero: campo("name", "Locanda finta") }], [P, ["idea:c0"], { finestra: "Aggiungi tappa", vero: campo("city", "Kanazawa") }],
   [P, ["ideatappa:11", "ideascheda:mangiare", "ideamia"], { finestra: "Nuova attività", vero: campo("place", "Kyoto") + "&&" + campo("time", "12:30") }],
   [V, ["next"], { largo: true, vero: "document.querySelector('.vl-consigli .vl-striscia').scrollLeft>0" }], [V, ["next", "js:new Promise(r=>setTimeout(r,300))", "prev"], { largo: true, vero: "document.querySelector('.vl-consigli .vl-striscia').scrollLeft===0" }],
   // Qui il browser non dà il permesso: si vede che lo dice. L'arrivo di una notifica vera si prova solo su un telefono

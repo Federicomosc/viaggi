@@ -74,7 +74,7 @@
 </div></section>
 <h2>Indice</h2>
 <ol class="indice"><li><a href="#c1"><span>1</span>Cos'è Kippu</a></li><li><a href="#c2"><span>2</span>La mappa dei collegamenti</a></li><li><a href="#c3"><span>3</span>Entrare</a></li><li><a href="#c4"><span>4</span>I miei viaggi</a></li><li><a href="#c5"><span>5</span>La cornice di un viaggio</a></li><li><a href="#c6"><span>6</span>Home del viaggio</a></li><li><a href="#c7"><span>7</span>Programma</a></li><li><a href="#c8"><span>8</span>Due o tre piani per lo stesso viaggio</a></li><li><a href="#c9"><span>9</span>Mappa</a></li><li><a href="#c10"><span>10</span>Biglietti</a></li><li><a href="#c11"><span>11</span>Lo legge Kippu: mail, biglietti e video</a></li><li><a href="#c12"><span>12</span>Spese</a></li><li><a href="#c13"><span>13</span>Valigia</a></li><li><a href="#c14"><span>14</span>Documenti</a></li><li><a href="#c15"><span>15</span>Guida delle città, Passaporto e SideQuest</a></li><li><a href="#c16"><span>16</span>Le persone</a></li><li><a href="#c17"><span>17</span>Impostazioni e profilo</a></li><li><a href="#c18"><span>18</span>PDF e calendario</a></li><li><a href="#c19"><span>19</span>Notifiche</a></li><li><a href="#c20"><span>20</span>Insieme e senza rete</a></li><li><a href="#c21"><span>21</span>Sul computer</a></li><li><a href="#c22"><span>22</span>L'aspetto</a></li><li><a href="#c23"><span>23</span>Come è costruita</a></li><li><a href="#c24"><span>24</span>Gli indirizzi del server (API)</a></li><li><a href="#c25"><span>25</span>Il database</a></li><li><a href="#c26"><span>26</span>La logica, passo per passo</a></li><li><a href="#c27"><span>27</span>I messaggi del server</a></li><li><a href="#c28"><span>28</span>Sicurezza e limiti</a></li><li><a href="#c29"><span>29</span>Glossario</a></li></ol>
-<div class="riquadro"><div class="titolo">Questa guida e il sito</div>Descrive Kippu com'è sul Mac il 24 dicembre 2026, dopo la revisione di qualità. Queste novità non sono ancora sul sito: la scheda Oggi con l'ora del posto, la preparazione per l'uso senza rete, la scelta tra due versioni e le correzioni, Annulla che resta anche riaprendo l'app, i conti e la valigia corretti, gli inviti che scadono, le notifiche discrete, il controllo di quello che perdi uscendo, il testo molto ingrandito, la pagina «Dove vanno i tuoi dati». Come pubblicarle è scritto in <code>doc/qualita/collaudo-e-rilascio.md</code>.</div>
+<div class="riquadro"><div class="titolo">Questa guida e il sito</div>Descrive Kippu com'è sul Mac il 24 dicembre 2026, dopo la revisione di qualità. Queste novità non sono ancora sul sito: la scheda Oggi con l'ora del posto, la preparazione per l'uso senza rete, la scelta tra due versioni e le correzioni, Annulla che resta anche riaprendo l'app, i conti e la valigia corretti, gli inviti che scadono, le notifiche discrete, il controllo di quello che perdi uscendo, il testo molto ingrandito, la pagina «Dove vanno i tuoi dati», i ritocchi di <code>doc/qualita/cura-esperienza.md</code>. Alcune schermate mostrano ancora le parole di prima. Come pubblicarle è scritto in <code>doc/qualita/collaudo-e-rilascio.md</code>.</div>
 
 <h2 id="c1"><span class="n">1</span>Cos'è Kippu</h2>
 <p><b>Kippu</b> (切符, "biglietto" in giapponese) è un'app per organizzare i viaggi insieme agli amici. Di solito le informazioni di un viaggio sono sparse: i biglietti nelle mail, i codici negli screenshot, il programma in una nota. Con Kippu tutto sta <b>in un posto solo, diviso per viaggio</b>.</p>
@@ -122,10 +122,10 @@
 <tr><td>Ovunque</td><td>Il logo kippu</td><td>I miei viaggi</td></tr>
 <tr><td>Un viaggio</td><td>"Viaggi" accanto al logo</td><td>L'elenco per cambiare viaggio, piano o crearne uno</td></tr>
 <tr><td>Un viaggio</td><td>La lente</td><td>Cerca nel viaggio</td></tr>
-<tr><td>Un viaggio</td><td>La campanella (un puntino se manca qualcosa)</td><td>Promemoria</td></tr>
+<tr><td>Un viaggio</td><td>La campanella (un puntino se manca qualcosa)</td><td>Da sistemare</td></tr>
 <tr><td>Un viaggio</td><td>Il + rosso</td><td>Aggiungi</td></tr>
 <tr><td>Un viaggio</td><td>Altro</td><td>SideQuest, Spese, Valigia, Documenti, Scarica PDF, Calendario, Passaporto, Impostazioni</td></tr>
-<tr><td>Home</td><td>"Apri biglietto"</td><td>Il dettaglio della prenotazione in arrivo</td></tr>
+<tr><td>Home</td><td>"Apri biglietto"</td><td>Il dettaglio del biglietto in arrivo</td></tr>
 <tr><td>Home</td><td>La foto di una città</td><td>Le idee per quella città, nel riquadro sotto</td></tr>
 <tr><td>Home</td><td>"Guida" nel riquadro della città</td><td>La guida di quella città (a viaggio finito basta la foto)</td></tr>
 <tr><td>Home</td><td>"Aggiungi a…" di un'idea, o il + di un'altra città</td><td>Il modulo già compilato: attività col suo giorno, hotel o tappa</td></tr>
@@ -174,8 +174,8 @@
 </ul>
 <h4>Aggiungi (+)</h4>
 <ul>
-<li><b>Prenotazione, Attività, Spesa</b>: le tre più usate.</li>
-<li><b>Lo legge Kippu per te</b>: una mail o un biglietto diventa una prenotazione; un video diventa posti da salvare (capitolo 11).</li>
+<li><b>Biglietto, Attività, Spesa</b>: le tre più usate.</li>
+<li><b>Lo legge Kippu per te</b>: una mail o un file diventa un biglietto di Kippu; un video diventa posti da salvare (capitolo 11).</li>
 <li><b>Tappa, In valigia, Documento, Invita</b>.</li>
 </ul></div></div>
 <div class="fila"><figure><div class="telefono"><img src="schermate/altro.jpg" alt="Altro: tutto quello che non sta nella barra."></div><figcaption>Altro: tutto quello che non sta nella barra.</figcaption></figure><figure><div class="telefono"><img src="schermate/cerca.jpg" alt="La lente cerca in tappe, biglietti, programma, spese, valigia e documenti. Sul computer si apre anche con ⌘K o Ctrl+K."></div><figcaption>La lente cerca in tappe, biglietti, programma, spese, valigia e documenti. Sul computer si apre anche con ⌘K o Ctrl+K.</figcaption></figure><figure><div class="telefono"><img src="schermate/cambia-viaggio.jpg" alt="&quot;Viaggi&quot;: cambi viaggio, crei un'alternativa o un viaggio nuovo."></div><figcaption>"Viaggi": cambi viaggio, crei un'alternativa o un viaggio nuovo.</figcaption></figure></div>
@@ -188,7 +188,7 @@
 <h3>Dall'alto in basso</h3>
 <ol>
 <li><b>La copertina</b>: quanto manca, nome, date e chi viaggia. Il + accanto alle persone apre l'invito, l'icona dell'immagine apre le impostazioni.</li>
-<li><b>In arrivo</b>: i biglietti in ordine. Si scorrono col dito o con le frecce. Il codice si copia con un tocco.</li>
+<li><b>In arrivo</b>: i biglietti in ordine. Quello che è già in «Oggi» non si ripete. Si scorrono col dito o con le frecce. Il codice si copia con un tocco.</li>
 <li><b>Oggi</b> (solo durante il viaggio): che cosa fai adesso e che cosa viene dopo, prenotazioni comprese, con l'ora <b>del posto dove sei</b> anche se il telefono è rimasto su quella italiana. Un treno partito resta <b>In viaggio</b> fino all'arrivo. Toccando l'ora si corregge il fuso.</li>
 <li><b>Aggiungi senza scrivere</b>: incolli una mail di conferma e Kippu prepara il biglietto.</li>
 <li><b>Le tue città</b>: le tappe con le notti e le date, e "Aggiungi tappa" in fondo. Tocca una foto e sotto si aprono le idee per quella città: Cosa fare, Mangiare e Dormire. Ogni idea dice quanto dista, in linea d'aria, da una cosa che hai già in programma, e il bottone propone il giorno più comodo: quello in cui sei già lì vicino o, se non c'è, quello con meno impegni. Gli orari di apertura non li conosce. Quello che è già in programma non viene riproposto. In alto nel riquadro, <b>Guida</b> apre la guida della città e la matita cambia date e tappa.</li>
@@ -203,16 +203,16 @@
 <ul>
 <li>una tappa <b>senza trasporto</b> per arrivarci quel giorno;</li>
 <li>una tappa <b>senza hotel</b> per tutte le notti;</li>
-<li>ogni prenotazione segnata <b>Da prenotare</b>;</li>
+<li>ogni biglietto segnato <b>Da prenotare</b>;</li>
 <li>la <b>valigia</b> da completare, con la cosa più urgente;</li>
 <li>i <b>giorni vuoti</b>, senza attività né biglietti e non segnati come liberi.</li>
 </ul>
 <p>Toccando una riga la risolvi (per esempio con il modulo del treno già compilato), dici <b>Già organizzato</b> se l'hai fatto fuori da Kippu, o la <b>assegni</b> a qualcuno. Quelle organizzate restano in fondo all'elenco e si possono riaprire.</p>
-<p>La <b>campanella</b> mostra lo stesso elenco, con il riepilogo delle prenotazioni in cima.</p></div></div>
+<p>La <b>campanella</b> apre lo stesso elenco.</p></div></div>
 <h3>Le indicazioni</h3>
 <p>Prima della partenza portano alla stazione o all'aeroporto <b>da cui parti</b>; <b>Vedi arrivo</b> mostra l'altro capo. Se Kippu conosce solo la città, il bottone dice <b>Cerca…</b> e non finge un percorso: scrivi la stazione (per esempio Shin-Osaka) e le indicazioni diventano precise.</p>
 <h3>Un viaggio ancora vuoto</h3>
-<p>Al posto di tutto questo la Home ti aiuta a cominciare: incolla una mail di conferma, guarda le idee per la meta, oppure aggiungi a mano la prima tappa, una prenotazione, un'attività o i compagni.</p>
+<p>Al posto di tutto questo la Home ti aiuta a cominciare: incolla una mail di conferma, guarda le idee per la meta, oppure aggiungi a mano la prima tappa, un biglietto, un'attività o i compagni.</p>
 
 <h2 id="c7"><span class="n">7</span>Programma</h2>
 <div class="fila"><figure><div class="telefono"><img src="schermate/programma.jpg" alt="Il mese, con i colori delle tappe."></div><figcaption>Il mese, con i colori delle tappe.</figcaption></figure><figure><div class="telefono"><img src="schermate/programma-settimana.jpg" alt="La vista settimana."></div><figcaption>La vista settimana.</figcaption></figure><figure><div class="telefono"><img src="schermate/programma-giorno.jpg" alt="Il giorno scelto."></div><figcaption>Il giorno scelto.</figcaption></figure></div>
@@ -225,10 +225,10 @@
 <h3>Il giorno</h3>
 <ul>
 <li><b>Stanotte si dorme qui</b>: l'hotel con le lune delle notti, l'orario di check-out e le indicazioni. Se non è prenotato c'è scritto "da prenotare".</li>
-<li><b>Mattina, Pomeriggio, Sera</b> (e "Senza orario"): attività e prenotazioni insieme, in ordine. Voli, treni, check-in e check-out compaiono da soli.</li>
-<li>Toccando un'attività si aprono i suoi strumenti; toccando una prenotazione si apre il biglietto.</li>
+<li><b>Mattina, Pomeriggio, Sera</b> (e "Senza orario"): attività e biglietti insieme, in ordine. Voli, treni, check-in e check-out compaiono da soli. Nel giorno di oggi le cose finite si attenuano, e quella in corso ha l'ora colorata.</li>
+<li>Toccando un'attività si aprono i suoi strumenti; toccando un biglietto si apre il suo dettaglio.</li>
 <li>Se il giorno è vuoto: <b>Lascia la giornata libera</b>, così non finisce in "Da sistemare".</li>
-<li><b>Sposta o scambia la giornata</b>: le attività passano a un altro giorno, o i due giorni si scambiano. Le prenotazioni restano alla loro data. Per 8 secondi c'è <b>Annulla</b>.</li>
+<li><b>Sposta o scambia la giornata</b>: le attività passano a un altro giorno, o i due giorni si scambiano. I biglietti restano alla loro data. Spostando una sola attività resti sul giorno che stavi guardando. Per 8 secondi c'è <b>Annulla</b>.</li>
 </ul>
 <h3>I moduli</h3>
 <div class="fila"><figure><div class="telefono"><img src="schermate/modulo-attivita.jpg" alt="Nuova attività: categoria, cosa, dove, quando."></div><figcaption>Nuova attività: categoria, cosa, dove, quando.</figcaption></figure><figure><div class="telefono"><img src="schermate/modulo-tappa.jpg" alt="Nuova tappa: una cartolina con il suo timbro."></div><figcaption>Nuova tappa: una cartolina con il suo timbro.</figcaption></figure><div class="testo-fila">
@@ -237,8 +237,8 @@
 <p><b>Tappa</b>. Città, arrivo e partenza; se coincidono è "In giornata". Negli altri dettagli scegli l'immagine e il motivo del timbro.</p></div></div>
 
 <h2 id="c8"><span class="n">8</span>Due o tre piani per lo stesso viaggio</h2>
-<div class="fila"><figure><div class="telefono"><img src="schermate/alternativa.jpg" alt="Crea un'alternativa: dai un nome ai due piani."></div><figcaption>Crea un'alternativa: dai un nome ai due piani.</figcaption></figure><figure><div class="telefono"><img src="schermate/piani.jpg" alt="In alto, al posto di &quot;Viaggi&quot;, c'è il piano che guardi."></div><figcaption>In alto, al posto di "Viaggi", c'è il piano che guardi.</figcaption></figure><figure><div class="telefono"><img src="schermate/piani-scelta.jpg" alt="La matita: nomi, terzo piano, scelta finale."></div><figcaption>La matita: nomi, terzo piano, scelta finale.</figcaption></figure></div>
-<p>Serve quando siete indecisi: "Classico" o "Con Nara"? Si crea da "Viaggi" o dalle Impostazioni con <b>Crea un'alternativa</b>. Il piano nuovo <b>parte uguale</b> a quello che guardi, poi togli, sposti e aggiungi.</p>
+<div class="fila"><figure><div class="telefono"><img src="schermate/alternativa.jpg" alt="Aggiungi un piano B: dai un nome ai due piani."></div><figcaption>Aggiungi un piano B: dai un nome ai due piani.</figcaption></figure><figure><div class="telefono"><img src="schermate/piani.jpg" alt="In alto, al posto di &quot;Viaggi&quot;, c'è il piano che guardi."></div><figcaption>In alto, al posto di "Viaggi", c'è il piano che guardi.</figcaption></figure><figure><div class="telefono"><img src="schermate/piani-scelta.jpg" alt="La matita: nomi, terzo piano, scelta finale."></div><figcaption>La matita: nomi, terzo piano, scelta finale.</figcaption></figure></div>
+<p>Serve quando siete indecisi: "Classico" o "Con Nara"? Si crea da "Viaggi" o dalle Impostazioni con <b>Aggiungi un piano B</b>. Il piano nuovo <b>parte uguale</b> a quello che guardi, poi togli, sposti e aggiungi.</p>
 <table class="lungo">
 <tr><th>Cambia solo nel piano che guardi</th><th>È in comune a tutti i piani</th></tr>
 <tr><td>Tappe, attività, cose ancora da prenotare</td><td>Prenotazioni già fatte, spese, valigia, documenti</td></tr>
@@ -280,18 +280,18 @@
 <li><b>Esporta</b>: una pagina da salvare in PDF. <b>Calendario</b>: solo questo impegno.</li>
 <li>La X su un file lo toglie dal biglietto e lo rimette nei Documenti.</li>
 <li><b>Il cestino</b> elimina: per 8 secondi compare <b>Annulla</b>, uno per ogni biglietto tolto. Vale anche se intanto chiudi e riapri l'app. I file allegati tornano nei Documenti.</li>
-<li><b>Mostra al tassista</b> (hotel): nome e indirizzo nella lingua del posto, scritti grandi. Si aggiungono modificando la prenotazione, tra gli altri dettagli.</li>
+<li><b>Mostra al tassista</b> (hotel): nome e indirizzo nella lingua del posto, scritti grandi. Si aggiungono modificando il biglietto, tra gli altri dettagli.</li>
 <li>Accanto a ogni file c'è scritto a che punto è la copia: <b>Disponibile senza rete</b>, Da scaricare, Spazio insufficiente. Il segno verde compare solo dopo aver riletto la copia.</li>
 </ul>
 <div class="riquadro">Un biglietto di Kippu è un promemoria: non vale come titolo di viaggio.</div>
-<h3>Aggiungere una prenotazione</h3>
+<h3>Aggiungere un biglietto</h3>
 <div class="fila"><figure><div class="telefono"><img src="schermate/modulo-volo.jpg" alt="Volo: una carta d'imbarco da compilare."></div><figcaption>Volo: una carta d'imbarco da compilare.</figcaption></figure><figure><div class="telefono"><img src="schermate/modulo-hotel.jpg" alt="Hotel: con Cerca online trovi il posto sulla mappa."></div><figcaption>Hotel: con Cerca online trovi il posto sulla mappa.</figcaption></figure><figure><div class="telefono"><img src="schermate/filtri.jpg" alt="I filtri."></div><figcaption>I filtri.</figcaption></figure></div>
 <ul>
 <li>I tipi sono <b>Volo, Hotel, Treno, Auto, Bus, Altro</b>. Cambiando tipo, quello che hai già scritto resta.</li>
-<li><b>Gli aeroporti</b>: scrivi la sigla (MXP) e Kippu mette la città e il fuso orario. L'elenco è dentro l'app.</li>
+<li><b>Gli aeroporti</b>: scrivi la sigla (MXP) e Kippu mette la città e il fuso orario. L'elenco è dentro l'app. Compagnia, numero e sigla si possono lasciare vuoti: bastano città, date e ore.</li>
 <li><b>Le ore sono locali</b>, quelle stampate sul biglietto. La durata si calcola con i fusi, e il giorno di arrivo si mette da solo.</li>
 <li>Se manca un dato, sotto ogni campo c'è scritto che cosa inserire, e il cursore va sul primo.</li>
-<li>Chiudendo un modulo con qualcosa di scritto, Kippu chiede se scartare o continuare.</li>
+<li>Chiudendo un modulo con qualcosa di scritto, Kippu chiede se scartare o continuare. Se la pagina si ricarica da sola, ritrovi quello che stavi scrivendo; chiudendo il modulo o la scheda non ne resta copia.</li>
 </ul>
 
 <h2 id="c11"><span class="n">11</span>Lo legge Kippu: mail, biglietti e video</h2>
@@ -319,7 +319,7 @@
 <ul>
 <li>La cifra e la valuta (euro, yen, dollaro, franco, sterlina e altre). Vale il cambio del giorno della spesa. Se il cambio non si conosce, la spesa resta fuori dai totali e la pagina lo dice.</li>
 <li><b>Chi ha pagato?</b> Una persona, più persone, o <b>Ancora da pagare</b>: conta nel budget, non nei debiti.</li>
-<li><b>Come si divide?</b> <b>Uguale</b> tra chi spunti, <b>Importi</b> precisi, <b>%</b>, o <b>Quote</b> (per esempio 2 parti a una coppia, 1 a chi è solo).</li>
+<li><b>Come si divide?</b> <b>Uguale</b> tra chi spunti, <b>Importi</b> precisi, <b>%</b>, o <b>Quote</b> (per esempio 2 parti a una coppia, 1 a chi è solo). Se siete più di quattro, <b>Nessuno</b> e <b>Tutti</b> tolgono o mettono tutte le spunte.</li>
 </ul>
 <div class="riquadro"><div class="titolo">I centesimi</div>100 € in tre fanno 33,34 + 33,33 + 33,33: l'avanzo va alle prime persone, così il totale torna sempre. Chi esce dal viaggio resta nei conti già divisi.</div>
 
@@ -384,7 +384,7 @@
 
 <h2 id="c17"><span class="n">17</span>Impostazioni e profilo</h2>
 <div class="fila"><figure><div class="telefono"><img src="schermate/impostazioni.jpg" alt="Il viaggio."></div><figcaption>Il viaggio.</figcaption></figure><figure><div class="telefono"><img src="schermate/mio-profilo.jpg" alt="Il mio profilo."></div><figcaption>Il mio profilo.</figcaption></figure><div class="testo-fila">
-<p><b>Il viaggio</b>: nome, date, copertina, persone, alternativa, PDF, calendario, elimina (o esci). Le date non si possono stringere se lasciano fuori tappe, attività o prenotazioni.</p>
+<p><b>Il viaggio</b>: nome, date, copertina, persone, piano B, PDF, calendario, elimina (o esci). Le date non si possono stringere se lasciano fuori tappe, attività o prenotazioni.</p>
 <p><b>Il mio profilo</b>: nome e cognome, <b>tema</b> (chiaro, scuro, automatico come il telefono), notifiche, <b>Dove vanno i tuoi dati</b> (chi li vede e che cosa esce da Kippu), Esci, <b>Esci da tutti i dispositivi</b> (se perdi il telefono: gli altri si chiudono entro un'ora), Elimina il mio account. Se hai modifiche non ancora inviate, prima di uscire Kippu dice quante sono e ti lascia sincronizzarle. Se non riesce a confermare di aver spento le notifiche, lo dice e puoi riprovare.</p></div></div>
 <div class="riquadro"><div class="titolo">Eliminare l'account</div>Non si torna indietro. Esci da tutti i viaggi: quelli che hai creato passano a un altro partecipante, oppure si eliminano se eri solo. Spariscono nome, email, foto e documenti privati. Nelle spese già divise resti come "Utente eliminato", così i conti degli altri tornano.</div>
 
@@ -429,8 +429,8 @@
 <ul>
 <li><b>Leggere</b>: Kippu si apre sempre con la copia dell'ultima volta, senza aspettare la rete, e subito dopo la aggiorna con quello che hanno cambiato gli altri. Se la rete non risponde entro 4 secondi, la striscia in alto dice di quando sono i dati. Se il telefono è pieno e la copia non si salva, la striscia in alto lo dice.</li>
 <li><b>Modificare</b>: <q>Sei offline: tengo le modifiche su questo dispositivo e le mando appena torna la rete.</q> Restano anche chiudendo l'app: ripartono alla prossima apertura. La striscia in alto dice quante sono.</li>
-<li><b>Prepararsi</b>: da Impostazioni → <b>Prepara per l'uso offline</b> vedi che cosa c'è e che cosa manca: l'app, il profilo, l'elenco dei viaggi, questo viaggio, la mappa di riserva e ogni titolo, con la data della copia. Con un tocco scarichi quello che manca; il verde compare solo dopo averlo riletto. Fallo prima di partire: il telefono può cancellare le copie se manca spazio.</li>
-<li><b>I biglietti</b>: i file allegati si scaricano da soli quando apri il viaggio, uno alla volta, così in stazione ci sono anche senza rete. Con il risparmio dati no. Se una prenotazione ha più titoli, senza rete l'elenco dice quale c'è e quale manca <b>prima</b> di toccarlo.</li>
+<li><b>Prepararsi</b>: da Impostazioni → <b>Prepara per l'uso offline</b> vedi che cosa c'è e che cosa manca: l'app, il profilo, l'elenco dei viaggi, questo viaggio, la mappa di riserva e ogni biglietto, con la data della copia. Con un tocco scarichi quello che manca; il verde compare solo dopo averlo riletto. Fallo prima di partire: il telefono può cancellare le copie se manca spazio.</li>
+<li><b>I biglietti</b>: i file allegati si scaricano da soli quando apri il viaggio, uno alla volta, così in stazione ci sono anche senza rete. Con il risparmio dati no. Se un biglietto ha più file, senza rete l'elenco dice quale c'è e quale manca <b>prima</b> di toccarlo.</li>
 <li><b>Quando esce una versione nuova</b>: Kippu non cambia mentre lo usi. Chiudilo del tutto e riaprilo: le copie e le modifiche in attesa restano.</li>
 <li><b>Niente doppioni</b>: se la rete cade a metà di un salvataggio, Kippu riprova e il server riconosce la riga già arrivata. Se un viaggio è stato creato ma non si è aperto, riprova solo ad aprirlo: non ne nasce un altro. Se il telefono è così pieno da non poter segnare la richiesta, Kippu non la manda e lo dice.</li>
 <li><b>Se il server dice di no</b> a una modifica, quello che avevi scritto non si perde: con <b>Correggi</b> si riapre il modulo.</li>

@@ -510,6 +510,7 @@ const K: any = {
   async esci(notificheGia = false) {
     lascia();
     const { server, telefono } = await scollegaNotifiche(notificheGia);
+    sessionStorage.removeItem("kippu-bozza");
     localStorage.removeItem("kippu-sessione");   // da qui nessuna scheda e nessuna risposta in ritardo scrive più niente (sospesi.ts, copie.ts)
     const pulito = await entro(svuotaTutto(mio), false);
     for (const k of Object.keys(localStorage)) if (k.startsWith("kippu-")) localStorage.removeItem(k);
@@ -636,6 +637,7 @@ async function avvia() {
     if (localStorage.getItem(CHI)) await spegniDaFuori();   // chi c'era prima non è uscito da qui: le notifiche erano sue
     localStorage.removeItem(ULTIMO);
     localStorage.removeItem("kippu-sessione");
+    sessionStorage.removeItem("kippu-bozza");
   }
   ricorda(CHI, mio);
   apriSessione();

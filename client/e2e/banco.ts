@@ -12,7 +12,9 @@ export const daCapo = () => test.beforeEach(async ({ request }) => { req = reque
 
 export const js = (page: Page, codice: string) => page.evaluate((c) => (0, eval)(c), codice);
 export const scatole = (page: Page) => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith("kippu-dati")).sort());
-export const copie = (page: Page, chi = "ada") => page.evaluate(async (c) => ((await caches.has(`kippu-dati-${c}`)) ? (await (await caches.open(`kippu-dati-${c}`)).keys()).map((r) => new URL(r.url).pathname) : []), chi);
+// Se la pagina si sta ricaricando da sola, la lettura cade a metà: si rilegge su quella nuova
+export const copie = (page: Page, chi = "ada") => leggiCopie(page, chi).catch((e: Error) => { if (!/context was destroyed/.test(e.message)) throw e; return page.waitForLoadState().then(() => leggiCopie(page, chi)); });
+const leggiCopie = (page: Page, chi: string) => page.evaluate(async (c) => ((await caches.has(`kippu-dati-${c}`)) ? (await (await caches.open(`kippu-dati-${c}`)).keys()).map((r) => new URL(r.url).pathname) : []), chi);
 // Che versione del postino comanda. E, con `pieno`, se il telefono gli lascia scrivere le copie
 export const postino = (page: Page, corpo: object = {}) => page.evaluate(async (c) => {
   const p = (await navigator.serviceWorker.getRegistration())!.active!, { port1, port2 } = new MessageChannel();
@@ -30,8 +32,9 @@ export async function entra(context: BrowserContext, chi = "ada", pagina = "prog
   return page;
 }
 export const riapri = async (context: BrowserContext, pagina = "programma") => {
-  const page = await context.newPage();
-  await page.goto(`/trips/${d.viaggio}/${pagina}`);
+  const page = await context.newPage(), dove = `/trips/${d.viaggio}/${pagina}`;
+  // Se proprio adesso entra una versione nuova la pagina si ricarica da sola e Chrome dà per interrotta la prima apertura: si riapre, come farebbe chiunque
+  await page.goto(dove).catch((e: Error) => { if (!/ERR_ABORTED/.test(e.message)) throw e; return page.goto(dove); });
   await expect(page.locator(".stage")).toBeVisible();
   return page;
 };

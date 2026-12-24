@@ -179,7 +179,7 @@ test("Q13: la prima installazione si interrompe: lo dice, e con la rete «Prepar
   await expect(page.locator("#prontoDati")).toContainText("Non è pronto");
   await banco({ guasto: null });
   await prepara();
-  await expect(page.locator("#prontoDati")).toContainText("Viaggio e 3 titoli disponibili");
+  await expect(page.locator("#prontoDati")).toContainText("Viaggio e 3 biglietti disponibili");
   await siApreSenzaRete(context, "A");
 });
 

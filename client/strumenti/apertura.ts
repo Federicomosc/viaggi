@@ -1,6 +1,6 @@
 // Quanto ci mette Kippu ad aprirsi quando il viaggio è già sul telefono, con una rete sempre più debole. App compilata, postino e Firebase veri, server in memoria:
 //   VITE_FIREBASE_API_KEY=finta VITE_FIREBASE_PROJECT_ID=finto VITE_FIREBASE_APP_ID=finta npx vite build --outDir <cartella>
-//   node strumenti/apertura.ts <cartella>
+//   ../server/node_modules/.bin/tsx strumenti/apertura.ts <cartella>
 // Il tempo va dall'indirizzo premuto al viaggio sullo schermo. Mediana / peggiore di 5
 import { spawn } from "node:child_process";
 import { chromium, type Page } from "@playwright/test";

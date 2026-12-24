@@ -1,5 +1,5 @@
 // Due versioni compilate dell'app, un gesto alla volta e a turno, nello stesso Chrome: stessi dati, stesso orologio, processore rallentato 4 volte.
-//   node strumenti/confronto.ts http://localhost:5196 http://localhost:5192 normale|grande [ripetizioni]
+//   ../server/node_modules/.bin/tsx strumenti/confronto.ts http://localhost:5196 http://localhost:5192 normale|grande [ripetizioni]
 // Tocchi, tre tempi diversi:
 //  - lavoroSincrono: quanto dura el.click(), cioè il JavaScript del tocco. NON è il tempo per aprire una pagina
 //  - rispostaApprossimata: dal tocco a due requestAnimationFrame dopo. Stima quando si vede qualcosa di nuovo, non lo misura

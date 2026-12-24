@@ -1,5 +1,5 @@
 // Fotografa le sette sezioni a 390 e 1440 px, in chiaro e scuro, col viaggio finto:
-//   node strumenti/galleria.ts http://localhost:5190 ../doc/qualita/dopo
+//   ../server/node_modules/.bin/tsx strumenti/galleria.ts http://localhost:5190 ../doc/qualita/dopo
 // L'indirizzo è quello di un server delle prove (e2e/vite.config.ts): mai il sito vero.
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";

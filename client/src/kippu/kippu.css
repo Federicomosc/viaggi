@@ -1331,7 +1331,7 @@ html{overscroll-behavior-y:contain;scroll-behavior:auto}
 .formerr span{margin-right:6px}
 .prenota .scuro input:not([type=checkbox]){background:#ffffff1c;color:#fff;border-color:#ffffff40}.prenota .scuro input:focus{background:#ffffff2e}
 .prenota .flytop .campoerr{grid-area:2/2/auto/-1;margin:0}.prenota .flytop{display:grid;grid-template-columns:20px 1fr 96px;padding-right:32px;gap:9px}
-.prenota .coupon .sigla{font:400 1.7rem/1.1 Kippu;letter-spacing:-.03em;text-transform:uppercase}
+.prenota .coupon .sigla{font:400 1.7rem/1.1 Kippu;letter-spacing:-.03em;text-transform:uppercase}.prenota .coupon .sigla::placeholder{font:400 1rem 'DM Sans',sans-serif;letter-spacing:0;text-transform:none}
 .prenota .flyroute{grid-template-columns:minmax(0,1fr) 27% minmax(0,1fr);padding:16px 18px 12px}.prenota .flyroute .sigla{margin-bottom:5px}
 .volo{position:relative;width:100%;height:40px;color:var(--accent)}.volo:before{content:'';position:absolute;inset:19px 3px auto;border-top:1.5px dashed}
 .volo i{position:absolute;top:16px;width:7px;height:7px;border-radius:50%;background:currentColor}.volo i:last-of-type{right:0}
@@ -1764,7 +1764,7 @@ dialog .row+.piani{margin:10px 0 12px}
 .vl-fonte{white-space:nowrap}
 
 /* Al buio la carta dei biglietti è meno bianca: gli stessi colori, un gradino più scuri */
-[data-theme=dark] .coupon{background-color:#dee8ef;--muted:#53524c;--accentText:#a62810;--control-border:#726d65}
+[data-theme=dark] .coupon{background-color:#ece2d0;--muted:#53524c;--accentText:#a62810;--control-border:#726d65}
 /* Lo stesso biglietto sulla Home: era quasi bianco (luminanza .98 contro .79), adesso è la carta calda dei treni */
 [data-theme=dark] .dispatch .deck{background:#ece2d0;border-color:#cfc2aa;--accentText:#a62810}
 [data-theme=dark] .coupon-flight{background:#dee8ef}
@@ -1899,7 +1899,7 @@ dialog[open]::backdrop{background:#13192169}
 .typeTab.current span{opacity:1}
 ::placeholder{color:var(--muted);opacity:1}
 [data-theme=dark] .coupon input[type=checkbox]{color-scheme:light}
-[data-theme=dark] .cartolina .veduta{border-color:#dee8ef}
+[data-theme=dark] .cartolina .veduta{border-color:#ece2d0}
 [data-theme=dark] .dotbox:not(.coupon *,.quest *){&.blue{color:#a9c6f5;background:#24344d}&.green{color:#8fd6bb;background:#1f3d34}&.sand{color:#f0c98b;background:#43331c}&.lilac{color:#cdb8f5;background:#372d4c}}
 @media(forced-colors:active){.current,.on,.chosen,.picked,.navitem.active,[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}}
 /* Telefono di traverso: la tacca sta di lato */
@@ -1917,3 +1917,9 @@ dialog[open]::backdrop{background:#13192169}
 #geo .poi:after{content:'';position:absolute;inset:-4px;border-radius:50%}
 .id-fonte a{position:relative}.id-fonte a:after{content:'';position:absolute;inset:-6px 0}
 .dbody p+a[href*="wikipedia.org"]{min-height:44px}
+@media(max-width:540px){dialog{margin-bottom:var(--tastiera,0px);max-height:calc(92dvh - var(--tastiera,0px));box-shadow:0 130px 0 var(--panel)}}
+.mobprof{position:relative}.mobprof:after{content:'';position:absolute;inset:-5px}
+/* Oggi nel Programma: il fatto si spegne, la prossima cosa si accende */
+.ev-fatto{& .clock,& .eventbody b,& .eventbody strong{color:var(--muted)}& .ev-nodo,& .ev-foto,& .ev-tagliando{filter:grayscale(1);opacity:.6}}
+.ev-adesso .clock{color:var(--accentText)}
+#spTutti{margin:4px 0;min-height:44px}

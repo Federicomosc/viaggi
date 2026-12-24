@@ -1,6 +1,6 @@
 # Cura dell'esperienza
 
-24 dicembre 2026 · ramo `cura-esperienza`, partito da `36e8c3b` · **niente è stato unito né pubblicato**.
+24 dicembre 2026 · ramo `cura-esperienza`, partito da `36e8c3b` · primo giro nel commit `824b8ce`, poi le dieci scelte della parte 6 · **niente è stato unito né pubblicato**.
 
 Quindici analisi separate (sette specialisti e otto utenti simulati) hanno dato circa cento segnalazioni. Qui sono unite, senza doppioni, con quello che si è deciso e come si è controllato. Server e `.env` non sono stati toccati; le prove usano solo dati inventati.
 
@@ -128,7 +128,7 @@ Prove: vedi parte 5.
 ## 4. Che cosa non è stato verificato
 
 - **Nessun telefono vero.** Il simulatore usa Safari vero, ma non ha dita, inerzia, tacca di lato né la fluidità del telefono. Android non è stato provato affatto.
-- Con la tastiera aperta su iPhone il campo si vede, ma **«Salva» resta coperto** finché non si tocca la spunta. Su Android dovrebbe salire da solo (`interactive-widget`): da provare.
+- Tastiera su Android: «Salva» dovrebbe salire da solo (`interactive-widget`).
 - VoiceOver e TalkBack, luce del sole, batteria e memoria del telefono.
 - Mappa, meteo, Wikipedia e lettura con Gemini veri: nelle prove la rete è finta.
 - Safari e Chrome non recenti: le finestre si chiudono di colpo, come prima.
@@ -139,24 +139,31 @@ Prove: vedi parte 5.
 | --- | --- |
 | Browser, prima delle modifiche | 427 su 429 |
 | Browser, dopo | 439 su 439 per due giri interi. Nell'ultimo giro, dopo tre ritocchi piccoli, 438 su 439 |
-| Prove nuove | 10, in `cura.spec.ts` |
+| Browser, dopo le dieci scelte | 445 su 445 sulla versione finale. Il giro prima ne aveva 57 cadute: mentre girava era partito un secondo Playwright, che molto probabilmente ha svuotato `test-results`, dove sta la build provata. Mai due insieme |
+| Prove nuove | 16, in `cura.spec.ts` |
 | Unità, tipi, lint | 54 su 54, nessun errore |
 | Uso ordinario (`test:ordinaria`) | 3 su 3, nella copia con valori finti |
 
-Quella caduta è `versioni.vero.spec.ts:43`: ogni tanto l'apertura della pagina si interrompe. Cadeva già prima di questo lavoro; ripetuta da sola passa 5 volte su 5. È una prova instabile, da sistemare a parte.
+Quella caduta è `versioni.vero.spec.ts:43`: ogni tanto l'apertura della pagina si interrompe. Cadeva già prima di questo lavoro; ripetuta da sola passa 5 volte su 5. Ora, se l'apertura si interrompe, la prova riprova una volta; lo stesso per la lettura delle copie in `vero.spec.ts`.
 
 `test:ordinaria` va lanciata in una copia con valori finti (lo dice il file): lanciata qui usa la vecchia `client/dist` e fallisce.
-Trovato per strada, non corretto: `strumenti/prestazioni.ts` e `galleria.ts` non partono da quando c'è SideQuest (importano `server/src/quest.ts`, che è di un altro formato). Per le misure li ho impacchettati con esbuild.
+Gli strumenti di misura si lanciano da `client/` con `../server/node_modules/.bin/tsx strumenti/<nome>.ts`: con `node` da solo non partono, da quando c'è SideQuest.
 
-## 6. Da decidere con Federico
+## 6. Le dieci scelte rimaste aperte
 
-1. **Prenotazione, biglietto, titolo**: tre parole per la stessa cosa. Unirle tocca molti testi.
-2. **Volo**: quasi tutto è obbligatorio, e «MXP» grande sembra già scritto. Bastano città e data?
-3. **Programma di oggi**: attenuare le cose finite e segnare la prossima.
-4. **Tema scuro**: le carte sono tutte dello stesso azzurro, e di sera i moduli sono molto chiari.
-5. **Bozze**: se l'app si ricarica a metà modulo si perde tutto. Salvarle vuol dire tenere dati personali sul telefono.
-6. Dividere fra pochi in un gruppo grande: un «Nessuno / Tutti».
-7. «Crea un'alternativa» non si capisce al primo uso.
-8. La campanella e «Da sistemare» sono la stessa cosa con due nomi.
-9. Spostando una visita si finisce sul giorno di arrivo: restare su quello di partenza?
-10. In Home lo stesso treno compare due volte, in «Oggi» e in «In arrivo».
+Federico ha lasciato decidere a Claude: il più semplice e pulito possibile. Tutte fatte.
+
+| # | Domanda | Scelta | Verifica |
+| --- | --- | --- | --- |
+| 1 | Prenotazione, biglietto o titolo | Sempre «biglietto». Resta «codice prenotazione», che è scritto così anche sulle mail | `esiti.spec.ts` |
+| 2 | Quanto è obbligatorio in un volo | Città, date e ore. Compagnia, numero e sigle no; i suggerimenti non sembrano più valori già scritti | Prova, Sim. |
+| 3 | Programma di oggi | Le cose finite si attenuano, quella in corso ha l'ora colorata | Prova, Sim. |
+| 4 | Moduli di sera | Carta avorio invece che azzurra. Il volo resta azzurro: è il suo colore | `misure.spec.ts`, Sim. |
+| 5 | Bozze | Si ritrova il modulo dopo una ricarica. Solo in quella scheda; via quando chiudi il modulo, esci o cambia l'account. I file scelti vanno rimessi | Prova |
+| 6 | Dividere fra pochi | «Nessuno / Tutti», da cinque persone in su | Prova |
+| 7 | «Crea un'alternativa» | «Aggiungi un piano B» | `esiti.spec.ts` |
+| 8 | Campanella e «Da sistemare» | Una cosa sola: la campanella apre «Da sistemare» | `esiti.spec.ts` |
+| 9 | Spostare una visita | Resti sul giorno che stavi guardando | Codice |
+| 10 | Lo stesso treno due volte in Home | Se è in «Oggi», sotto c'è il successivo. In «Oggi» si legge anche il codice | Prova, `viaggio.spec.ts` |
+
+Trovato durante questo giro, e corretto: su iPhone, con la tastiera aperta, «Salva» era coperto; una volta alzato, il primo tocco chiudeva soltanto la tastiera. Ora si vede e basta un tocco (Sim.: spesa salvata).

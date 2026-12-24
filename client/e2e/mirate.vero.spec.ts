@@ -368,7 +368,7 @@ for (const [cosa, guasta, voce] of [
     await expect(page.locator("#prontoDati")).toContainText("Non è pronto");
     await expect(page.locator(`[data-voce="${voce}"]`)).toHaveAttribute("data-stato", "manca");
     await prepara(page);
-    await expect(page.locator("#prontoDati")).toContainText("Viaggio e 3 titoli disponibili");
+    await expect(page.locator("#prontoDati")).toContainText("Viaggio e 3 biglietti disponibili");
     await expect(page.locator('[data-voce="mappa"]')).toHaveAttribute("data-stato", "disponibile");
     await page.close();
     await banco({ giu: true });
@@ -394,7 +394,7 @@ test("Q03: la risposta arriva ma la scrittura no: non si dice pronto prima, e se
   await expect(page.locator("#prontoDati")).toContainText("Scarico");
   await expect(page.locator('dialog [data-do="preparatutto"]')).toBeDisabled();
   await w.evaluate(() => (globalThis as unknown as Postino).normale());
-  await expect(page.locator("#prontoDati")).toContainText("Viaggio e 3 titoli disponibili", { timeout: 25_000 });
+  await expect(page.locator("#prontoDati")).toContainText("Viaggio e 3 biglietti disponibili", { timeout: 25_000 });
   expect(await testoCopia(page, `/api/trips/${d.viaggio}/tutto`)).toContain("Kobe");
   // Adesso è pieno: niente di nuovo si scrive, e quello che c'era resta
   await w.evaluate(() => { Cache.prototype.put = () => Promise.reject(new DOMException("pieno", "QuotaExceededError")); });
@@ -418,14 +418,14 @@ test("Q03: col risparmio dati i titoli non si scaricano da soli e si dice; senza
   await page.goto(`/trips/${d.viaggio}/programma`);
   await expect.poll(() => copie(page), { timeout: 15_000 }).toEqual(expect.arrayContaining(["/api/me", "/api/trips", `/api/trips/${d.viaggio}/tutto`]));
   await pronto(page);
-  await expect(page.locator("#prontoDati")).toContainText("0 titoli su 3");
+  await expect(page.locator("#prontoDati")).toContainText("0 biglietti su 3");
   await expect(page.locator("#prontoDati")).toContainText("Mappa non scaricata");
   await banco({ guasto: { indirizzo: `/allegati/${d.file[1]}$`, stato: 0 } });
   await prepara(page);
-  await expect(page.locator("#prontoDati")).toContainText("Viaggio e 2 titoli su 3 disponibili");
+  await expect(page.locator("#prontoDati")).toContainText("Viaggio e 2 biglietti su 3 disponibili");
   await banco({ guasto: { metodo: "PUT", indirizzo: "^/api/", stato: 503 } });
   await prepara(page);
-  await expect(page.locator("#prontoDati")).toContainText("Viaggio e 3 titoli disponibili");
+  await expect(page.locator("#prontoDati")).toContainText("Viaggio e 3 biglietti disponibili");
   await js(page, "modal.close()");
   await cambia(page, { place: "Nara" });
   await daInviare(page, 1);

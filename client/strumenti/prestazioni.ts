@@ -1,5 +1,5 @@
 // Misura la versione finale (compilata), col processore rallentato 4 volte e un viaggio inventato:
-//   node strumenti/prestazioni.ts http://localhost:5192 normale|grande
+//   ../server/node_modules/.bin/tsx strumenti/prestazioni.ts http://localhost:5192 normale|grande
 // 5 aperture a freddo e 20 ripetizioni per gesto. Da lanciare da sola: altri programmi pesanti falsano i tempi.
 import { chromium } from "@playwright/test";
 import { serverFinto, viaggioPieno } from "../e2e/finto.ts";

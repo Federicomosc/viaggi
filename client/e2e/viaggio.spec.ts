@@ -18,22 +18,20 @@ const alle = async (page: import("@playwright/test").Page, ora: string) => {
 
 test("prima di partire le indicazioni portano alla stazione di partenza", async ({ page }) => {
   await alle(page, "09:00");
-  await expect(page.locator(".nextdeck")).toContainText("In arrivo");
-  await page.locator('[data-do="deck:1"]').click();   // prima c'è il check-out dell'hotel
-  await page.locator('.nextdeck [data-do="ticket:22"]').first().click();
+  await page.locator('.og-cosa[data-do="ticket:22"]').click();   // il treno è in «Oggi», sotto resta l'hotel
   expect(decodeURIComponent((await page.locator("dialog .vie a").first().getAttribute("href"))!)).toContain("Stazione Osaka");
   await expect(page.locator("dialog .vie a")).toHaveCount(2);   // prima la partenza, poi l'arrivo da guardare
 });
 
 test("il treno partito resta in cima fino all'arrivo, poi se ne va", async ({ page }) => {
   await alle(page, "11:00");
-  await expect(page.locator(".nextdeck")).toContainText("In corso");
-  await expect(page.locator(".nextdeck")).toContainText("TRENO9");
-  await page.locator('.nextdeck [data-do="ticket:22"]').first().click();
+  await expect(page.locator(".og-cosa")).toContainText("In viaggio");
+  await expect(page.locator(".og-cosa")).toContainText("TRENO9");   // il codice serve a bordo
+  await page.locator('.og-cosa').click();
   expect(decodeURIComponent((await page.locator("dialog .vie a").getAttribute("href"))!)).toContain("Stazione Kyoto");
   await page.clock.setFixedTime(new Date("2027-07-18T12:31:00+09:00"));
   await page.reload();
-  await expect(page.locator(".nextdeck")).not.toContainText("TRENO9");
+  await expect(page.locator(".stage")).not.toContainText("TRENO9");
 });
 
 test("la riga Oggi conta anche le prenotazioni e sta sopra la copertina", async ({ page }) => {
