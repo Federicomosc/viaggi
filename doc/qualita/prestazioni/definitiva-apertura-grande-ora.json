@@ -1,0 +1,75 @@
+{
+ "misura": "grande",
+ "base": "http://localhost:5192",
+ "elemento più grande disegnato, LCP di laboratorio (ms)": {
+  "n": 5,
+  "mediana": 316,
+  "p95": 328,
+  "peggiore": 328
+ },
+ "spostamenti da soli, CLS di laboratorio (millesimi)": {
+  "n": 5,
+  "mediana": 6.2,
+  "p95": 6.2,
+  "peggiore": 6.2
+ },
+ "apertura a freddo (ms)": {
+  "n": 5,
+  "mediana": 114.3,
+  "p95": 124.5,
+  "peggiore": 124.5
+ },
+ "KB scaricati all'apertura": {
+  "n": 5,
+  "mediana": 1044.2,
+  "p95": 1044.2,
+  "peggiore": 1044.2
+ },
+ "KB dopo 4,5 s senza toccare niente": {
+  "n": 1,
+  "mediana": 1177.7,
+  "p95": 1177.7,
+  "peggiore": 1177.7
+ },
+ "scorrimento: ms fra i fotogrammi": {
+  "n": 180,
+  "mediana": 16,
+  "p95": 18,
+  "peggiore": 20
+ },
+ "scorrimento: % entro 20 ms": 100,
+ "memoria (MB) prima e dopo 20 giri": "5.9 → 6.1",
+ "gesti (ms)": {
+  "Home → Programma": {
+   "n": 20,
+   "mediana": 47,
+   "p95": 48,
+   "peggiore": 68
+  },
+  "Programma → Biglietti": {
+   "n": 20,
+   "mediana": 35,
+   "p95": 51,
+   "peggiore": 55
+  },
+  "apre un biglietto": {
+   "n": 20,
+   "mediana": 32,
+   "p95": 47,
+   "peggiore": 48
+  },
+  "filtro nei Biglietti": {
+   "n": 20,
+   "mediana": 28,
+   "p95": 43,
+   "peggiore": 47
+  },
+  "Biglietti → Home": {
+   "n": 20,
+   "mediana": 47,
+   "p95": 48,
+   "peggiore": 48
+  }
+ },
+ "blocchi oltre 100 ms durante i gesti": 0
+}

@@ -21,7 +21,7 @@ Dalla cartella `server/`:
 | `npm run controlla`, `npm run lint` | tipi e regole |
 | `npm test` | conti, letture, cambi |
 | `npm run test:db` | il server vero su un database in memoria che poi sparisce, compresi due telefoni simulati insieme, copia e ripristino |
-| `npm run test:postgres` | due richieste insieme su due connessioni vere. Serve un PostgreSQL vuoto **su questo computer**, indicato in `POSTGRES_PROVA`; senza, si ferma e dice che non ha provato niente |
+| `npm run test:postgres` | due richieste insieme su due connessioni vere. Serve un PostgreSQL vuoto **su questo computer**, indicato in `POSTGRES_PROVA`; senza, si ferma e dice che non ha provato niente. Come accenderne uno con Docker: [piano-maestro.md, parte 3](piano-maestro.md#3-postgresql-vero-due-connessioni) |
 | `npm run prova:transizione` | app e database di prima e di adesso in tutte le combinazioni, migrazione interrotta, copia in un secondo database. In fondo dice **se si può tornare indietro, e con che cosa** |
 
 La build ordinaria è stata provata in una copia pulita con valori inventati. Quella vera la fa Vercel: la sua configurazione resta da controllare. I risultati sono in [piano-maestro.md](piano-maestro.md).
@@ -32,6 +32,8 @@ La build ordinaria è stata provata in una copia pulita con valori inventati. Qu
 ## 2. Pubblicare, in quest'ordine
 
 **Prima di cominciare**: qualcuno ha fatto le prove della parte 4 sui telefoni; sul Mac le prove della parte 1 sono verdi, e `prova:transizione` finisce con «AMMESSO solo il ritorno compatibile». Se dice «NON DISPONIBILE», non pubblicare: non avresti una strada per tornare indietro.
+
+**La chiave di Gemini.** In [Google AI Studio](https://aistudio.google.com), alla voce delle chiavi, guarda se il progetto della chiave ha la **fatturazione attiva**. Le [condizioni di Google](https://ai.google.dev/gemini-api/terms) (lette il 24 dicembre 2026) chiedono i servizi a pagamento per le app usate da persone in Europa. Se non è attiva, prima di dare Kippu ad altri attivala, oppure togli `GEMINI_API_KEY`: l'app dice che la lettura non è attiva e si compila a mano. Nella pagina Logs dello stesso progetto spegni i registri: per l'interfaccia che usa Kippu partono accesi.
 
 **Il viaggio per i controlli.** Prima di tutto crea tu un viaggio inventato, «Prova rilascio», da solo e senza compagni. Tutti i controlli qui sotto si fanno lì, con dati inventati. Non si aprono e non si toccano i viaggi veri, neanche per una visita da cancellare subito: gli altri la vedrebbero e riceverebbero la notifica. Alla fine lo elimini.
 
