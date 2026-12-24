@@ -234,7 +234,7 @@ const FORMA_MISSIONI = {
   },
 };
 
-const ISTRUZIONI_MISSIONI = `Scrivi 60 missioni per un gioco da fare in viaggio con gli amici, tutte diverse, per la città indicata. In italiano, con il tu, divertenti e particolari: niente banalità da guida turistica.
+const ISTRUZIONI_MISSIONI = `Scrivi 60 missioni segrete per un gioco da fare in viaggio, tutte diverse, per la città indicata. In italiano, con il tu, divertenti e particolari: niente banalità da guida turistica.
 Regole:
 - diff: 1 facile, 2 media, 3 difficile, 4 folle, 5 quasi impossibile ma innocua. Circa 14 da 1, 20 da 2, 14 da 3, 8 da 4, 4 da 5.
 - tipo: "lingua" (dire qualcosa nella lingua del posto), "cibo", "gente" (incontri), "occhi" (trovare o guardare), "coraggio". Più o meno in parti uguali.
@@ -242,6 +242,7 @@ Regole:
 - nota: una frase breve che spiega o aggiunge una regola, al massimo 120 caratteri.
 - frase, lettura, significato: solo per le missioni in cui si parla: la frase nella lingua del posto, come si pronuncia, che cosa vuol dire in italiano. lingua: il codice, es. "pt-PT". Altrimenti stringhe vuote.
 - Almeno 40 devono valere solo in quella città: i suoi luoghi, piatti, modi di dire e abitudini veri. Nomina un luogo o un'usanza solo se esiste con certezza e da molti anni: nel dubbio scrivi la missione senza nome. Niente orari e prezzi.
+- Ogni missione la riceve e la fa una persona sola, e gli altri non sanno che ce l'ha. Può coinvolgere i compagni senza spiegare perché, ma non deve mai chiedere che tutto il gruppo la conosca, la voti o la controlli.
 - Una missione deve potersi fare in un giorno, a piedi o con i mezzi, spendendo poco.
 - Vietato: tutto ciò che è illegale, pericoloso o offensivo; alcol come obiettivo; disturbare, toccare, seguire o fotografare persone senza chiedere; mancare di rispetto in luoghi di culto o della memoria; stereotipi sul Paese o su chi ci vive.
 - Non dare per scontato se chi gioca è uomo o donna.

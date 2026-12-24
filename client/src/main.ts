@@ -446,7 +446,7 @@ const K: any = {
     }
   },
   valigia: (id: string) => chiedi<any[]>(`/api/trips/${id}/checklist`),   // quella di un altro viaggio, per i consigli
-  // SideQuest (quest.js): la partita sta sul server. Una copia vecchia non va bene, il turno può essere già passato
+  // SideQuest (quest.js): la partita sta sul server. Una copia vecchia non va bene: la missione può essere già compiuta
   quest: (T: Viaggio) => chiediFresco(`/api/trips/${T.id}/quest`),
   questFai: (T: Viaggio, mossa: object) => chiedi(`/api/trips/${T.id}/quest`, "POST", mossa),
   questScrivi: (T: Viaggio, citta: string) => chiedi(`/api/trips/${T.id}/quest/prepara`, "POST", { citta }),

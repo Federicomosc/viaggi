@@ -24,7 +24,7 @@ async function apri(page: Page, tema = "chiaro") {
   // SideQuest con tutto quello che ci può stare: la carta scoperta con la frase, l'imprevisto, una da parte e una compiuta
   const carta = (id: string) => ({ id, citta: "osaka", diff: 5, tipo: "lingua", testo: "Donaudampfschifffahrtsgesellschaftskapitän: dillo tre volte davanti a un tempio", nota: "Senza ridere, e con chi passa che ti guarda.", frase: ["伏見稲荷大社の千本鳥居はどこですか", "Fushimi-inari-taisha no senbon-torii wa doko desu ka", "Dov’è il sentiero dei mille portali?"], lingua: "ja-JP" });
   f.gioca("io");
-  Object.assign(f.quest!, { mano: { m: carta("a"), evento: "oro", doppio: true }, sospese: [{ m: carta("b"), di: "io" }], fatte: [{ m: carta("c"), di: "io", punti: 260, a: ["io"], teste: null }] });
+  Object.assign(f.quest!, { mani: { io: { m: carta("a"), evento: "oro", doppio: true } }, sospese: [{ m: carta("b"), di: "io" }], fatte: [{ m: carta("c"), di: "io", punti: 260, a: ["io"] }] });
   await page.clock.install({ time: new Date("2027-07-10T09:00:00+02:00") });
   await page.goto("/trips/7/panoramica");
   await page.locator(".stage").waitFor();

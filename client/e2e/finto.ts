@@ -33,9 +33,9 @@ export async function serverFinto(page: Page, opzioni: { fuori?: boolean; tema?:
     arrivate: [] as { metodo: string; url: string; corpo: Record<string, unknown>; codice?: string }[],
     viaggio: viaggioFinto(),
     // SideQuest con le regole vere: qui di finto c'è solo il database. `scritte`: le città per cui «Gemini» ha già scritto
-    quest: null as Partita | null, scritte: [] as string[], ora: undefined as number | undefined,
+    quest: null as Partita | null, scritte: [] as string[],
     gioca(chi: string, mossa: Mossa = {}) {
-      const g = finto.viaggio.members.map((m) => m.uid), p = (finto.quest = sistema(finto.quest ?? nuova(g, finto.ora), g, finto.ora));
+      const g = finto.viaggio.members.map((m) => m.uid), p = (finto.quest = sistema(finto.quest ?? nuova(), g));
       const citta = finto.viaggio.stops.map((s) => {
         const chiave = chiaveCitta(s.city), pronta = !chiaveGemini(s) || finto.scritte.includes(chiave);
         const nuove: Missione[] = pronta && chiaveGemini(s) ? Array.from({ length: 60 }, (_, i) => ({ id: `x${chiave}-${i}`, citta: chiave, diff: 1, tipo: "occhi", testo: `Missione scritta ${i}`, nota: "", ia: true })) : [];
@@ -43,7 +43,7 @@ export async function serverFinto(page: Page, opzioni: { fuori?: boolean; tema?:
       });
       if (!citta.length) citta.push({ nome: "", chiave: "", pronta: true, mazzo: [...missioniDi(), ...p.inventate] });
       const dove = citta.find((c) => c.chiave === mossa.citta) ?? citta[0];
-      return vista(p, g, citta, mossa.azione ? gioca(p, chi, g, mossa, dove.mazzo, mossa.citta ? dove.chiave : "", () => 0, finto.ora) : null, finto.ora);
+      return vista(p, g, citta, chi, mossa.azione ? gioca(p, chi, g, mossa, dove.mazzo, mossa.citta ? dove.chiave : "", () => 0) : null);
     },
   };
   // Niente siti veri: la mappa disegna l'atlante che ha in casa

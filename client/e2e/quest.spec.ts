@@ -1,4 +1,4 @@
-// SideQuest nel browser, con le regole vere del server (finto.ts): si pesca, si compie, si passa il turno, e le missioni coperte restano coperte
+// SideQuest nel browser, con le regole vere del server (finto.ts): ognuno ha la sua missione, e gli altri la scoprono quando è compiuta
 import { expect, test, type Page } from "@playwright/test";
 import { serverFinto } from "./finto.ts";
 
@@ -33,50 +33,68 @@ test("le missioni coperte non arrivano al telefono: solo quante sono", async ({ 
   page.on("response", async (r) => { if (r.url().endsWith("/quest")) risposte.push(await r.text()); });
   await apri(page, compagni);
   await expect(page.locator(".qs-testo")).toContainText("82 missioni coperte");   // 52 di Osaka e 30 del Giappone
-  await expect(page.locator(".quest")).toContainText("Le missioni restano coperte finché qualcuno non le pesca");
+  await expect(page.locator(".quest")).toContainText("Le missioni restano segrete finché non sono compiute");
   await expect(page.locator(".qs-riga1")).toHaveCount(0);
   expect(risposte.join()).not.toContain('"testo"');
 });
 
-test("si pesca, qualcuno ha visto, i punti arrivano e tocca a chi viene dopo", async ({ page }) => {
+test("si pesca, si tocca «Fatta!» e i punti arrivano, senza chiedere chi l'ha vista; e se ne pesca subito un'altra", async ({ page }) => {
   const f = await apri(page, compagni);
   await fai(page, "quest:pesca").click();
-  const cosa = await carta(page).textContent();
+  const cosa = (await carta(page).textContent())!;
+  await expect(page.locator(".qs-carta")).toContainText("La vedi solo tu");
   await page.getByRole("button", { name: "Fatta!" }).click();
-  await expect(page.locator("dialog[open]")).toContainText(cosa!);
-  await page.locator("dialog[open] select").selectOption({ label: "Bea" });
-  await page.getByRole("button", { name: "Timbra" }).click();
   await expect(page.locator("dialog[open]")).toContainText("Si parte");   // il primo timbro
   await expect(page.locator("dialog[open]")).toContainText(`+${punti(f, "io")} punti`);
+  await expect(page.locator("dialog[open] select")).toHaveCount(0);
   await page.getByRole("button", { name: "Avanti" }).click();
-  await expect(page.locator(".qs-chie")).toContainText("Tocca a Bea");
-  await expect(fai(page, "quest:pesca")).toHaveCount(0);
-  await expect(page.locator(".qs-riga1")).toContainText(cosa!);
-  await page.locator(".qs-riga1").click();
-  await expect(page.locator("dialog[open]")).toContainText("vista da Bea");
+  await expect(fai(page, "quest:pesca")).toBeVisible();
+  await page.locator(".qs-riga1", { hasText: cosa }).click();
+  await expect(page.locator("dialog[open]")).toContainText("Fatta da Ada");
 });
 
-test("le mosse degli altri si vedono da sole, e la carta di un altro non si tocca", async ({ page }) => {
-  let cambiato = "1";
-  const f = await apri(page, (x) => { compagni(x); x.gioca("io"); x.quest!.turno = "bea"; });
-  await page.route("**/cambiato", (r) => r.fulfill({ headers: { "x-kippu": "1" }, json: { cambiato, tu: false, nome: "Bea" } }));
-  await expect(page.locator(".qs-chie")).toContainText("Tocca a Bea");
+test("la missione di un'altra persona non arriva a questo telefono finché non è compiuta, e la tua resta com'è", async ({ page }) => {
+  let cambiato = 1;
+  const risposte: string[] = [];
+  const f = await apri(page, compagni), passa = async () => { cambiato++; await page.clock.runFor(11_000); };
+  page.on("response", async (r) => { if (r.url().endsWith("/quest")) risposte.push(await r.text()); });
+  await page.route("**/cambiato", (r) => r.fulfill({ headers: { "x-kippu": "1" }, json: { cambiato: String(cambiato), tu: false, nome: "Bea" } }));
+  await passa();
+  await fai(page, "quest:pesca").click();
+  const mia = (await carta(page).textContent())!;
   f.gioca("bea", { azione: "pesca", citta: "osaka" });
-  cambiato = "2";
-  await page.clock.runFor(11_000);
-  await expect(carta(page)).toHaveText(f.quest!.mano!.m.testo);
-  await expect(page.locator(".qs-carta")).toContainText("Se vedi Bea compierla");
-  await expect(page.locator('.qs-tavolo [data-do^="quest:mia"],.qs-tavolo [data-do^="quest:usa"],.qs-tavolo [data-do^="quest:avanti"]')).toHaveCount(0);
+  const { id, testo } = f.quest!.mani.bea.m;
+  await fai(page, "quest:parte:gruppo").click();
+  await passa();
+  await expect(page.locator(".qs-pos", { hasText: "Bea" })).toContainText("ha una missione in corso");
+  expect(risposte.length).toBeGreaterThan(1);
+  expect(risposte.join()).not.toContain(testo);
+  f.gioca("bea", { azione: "fatta", id });
+  await passa();
+  await fai(page, "quest:parte:compiute").click();
+  await expect(page.locator(".qs-riga1")).toContainText([testo]);
+  await expect(carta(page)).toHaveText(mia);
 });
 
-test("dopo tre ore il turno di chi non gioca si può passare", async ({ page }) => {
-  const f = await apri(page, (x) => { compagni(x); x.gioca("io"); Object.assign(x.quest!, { turno: "bea", dal: Date.now() - 4 * 3_600_000 }); });
-  await fai(page, "quest:avanti:bea").click();
-  await expect(page.locator(".qs-chie")).toContainText("Tocca a te");
-  expect(f.quest!.turno).toBe("io");
+test("passata di nascosto: chi la riceve la trova da parte, col nome di chi l'ha passata; quella in due la vedono in due", async ({ page }) => {
+  const f = await apri(page, (x) => {
+    compagni(x); x.gioca("io"); x.quest!.carte = { io: ["passa"], bea: ["passa", "coppia"] };
+    for (const k of ["passa", "coppia"]) { x.gioca("bea", { azione: "pesca", citta: "osaka" }); x.gioca("bea", { azione: "abilita", carta: k, id: x.quest!.mani.bea.m.id, con: "io" }); }
+  });
+  await expect(page.locator(".qs-riga1", { hasText: "Te l’ha passata Bea" })).toContainText(f.quest!.sospese[0].m.testo);
+  await page.locator(".qs-riga1", { hasText: "Con Bea" }).click();
+  await expect(page.locator("dialog[open]")).toContainText(f.quest!.mani.bea.m.testo);
+  await expect(page.locator("dialog[open]").getByRole("button", { name: "Fatta!" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await fai(page, "quest:pesca").click();
+  const mia = (await carta(page).textContent())!;
+  await fai(page, "quest:usa:passa").click();
+  await page.locator("dialog[open] .qs-chi1", { hasText: "Bea" }).click();
+  await expect(fai(page, "quest:pesca")).toBeVisible();
+  expect(f.quest!.sospese.at(-1)).toMatchObject({ di: "bea", da: "io", m: { testo: mia } });
 });
 
-test("le abilità: doppio, in due, cambia, e salta passa il turno senza togliere punti", async ({ page }) => {
+test("le abilità: doppio, in due, cambia, e salta la lascia senza togliere punti", async ({ page }) => {
   const f = await apri(page, (x) => { compagni(x); x.gioca("io"); x.quest!.carte.io = ["doppio", "coppia", "cambia", "salta"]; });
   await fai(page, "quest:pesca").click();
   const vale = async () => Number((await page.locator(".qs-carta .qs-pt").textContent())!.slice(1)), prima = await vale();
@@ -89,7 +107,7 @@ test("le abilità: doppio, in due, cambia, e salta passa il turno senza togliere
   await fai(page, "quest:usa:cambia").click();
   await expect(carta(page)).not.toHaveText(una!);
   await fai(page, "quest:usa:salta").click();
-  await expect(page.locator(".qs-chie")).toContainText("Tocca a Bea");
+  await expect(fai(page, "quest:pesca")).toBeVisible();
   expect([punti(f, "io"), f.quest!.carte.io]).toEqual([0, []]);
 });
 
@@ -100,7 +118,7 @@ test("si mette da parte, si riprende dopo; chi rinuncia perde 5 punti", async ({
   await page.getByRole("button", { name: "La faccio dopo" }).click();
   await expect(page.locator(".qs-tit")).toHaveText("Da parte");
   await page.locator(".qs-riga1", { hasText: cosa }).click();
-  await page.locator("dialog[open]").getByRole("button", { name: "Fatta!" }).click();   // in viaggio da soli non si chiede chi ha visto
+  await page.locator("dialog[open]").getByRole("button", { name: "Fatta!" }).click();
   await page.getByRole("button", { name: "Avanti" }).click();
   await expect(page.locator(".qs-tit")).toHaveCount(0);
   const ora = punti(f, "io");
@@ -120,7 +138,7 @@ test("una missione inventata finisce coperta nel mazzo, e una sfida è per una p
   await expect(page.locator("#status")).toContainText("Sfida nel mazzo di Bea");
   await expect(page.locator("main")).not.toContainText("Ballare");
   expect(f.quest!.inventate).toMatchObject([{ testo: "Ballare <b>in piazza</b>", diff: 4, di: "io", per: "bea", citta: "osaka" }]);
-  Object.assign(f.quest!, { turno: "io", mano: { m: { ...f.quest!.inventate[0], di: "bea", per: "io" } } });
+  f.quest!.mani.io = { m: { ...f.quest!.inventate[0], di: "bea", per: "io" } };
   await page.reload();
   await expect(carta(page)).toHaveText("Ballare <b>in piazza</b>");
   await expect(page.locator(".qs-carta")).toContainText("Inventata da Bea per Ada");
@@ -143,7 +161,7 @@ test("si sceglie il mazzo della città, e si pesca da quello", async ({ page }) 
   await expect(page.getByRole("button", { name: "Kyoto" })).toHaveAttribute("aria-pressed", "true");
   await fai(page, "quest:pesca").click();
   await expect(carta(page)).toBeVisible();
-  expect(f.quest!.mano!.m.citta).toBe("kyoto");
+  expect(f.quest!.mani.io.m.citta).toBe("kyoto");
 });
 
 test("senza rete lo dice e si riprova; una mossa che non parte non cambia niente", async ({ page }) => {
@@ -159,14 +177,14 @@ test("senza rete lo dice e si riprova; una mossa che non parte non cambia niente
   await expect(page.locator(".qs-tavolo")).toBeVisible();
 });
 
-test("se il turno è già passato lo dice, e mostra la partita com'è adesso", async ({ page }) => {
+test("se la missione è già stata chiusa da un altro tuo dispositivo lo dice, e mostra la partita com'è adesso", async ({ page }) => {
   const f = await apri(page, compagni);
   await fai(page, "quest:pesca").click();
   await expect(carta(page)).toBeVisible();
-  Object.assign(f.quest!, { turno: "bea", mano: null });   // l'altro telefono ha già giocato
+  delete f.quest!.mani.io;
   await page.getByRole("button", { name: "Rinuncia" }).click();
-  await expect(page.locator("#status")).toContainText("andato avanti");
-  await expect(page.locator(".qs-chie")).toContainText("Tocca a Bea");
+  await expect(page.locator("#status")).toContainText("non è più in corso");
+  await expect(fai(page, "quest:pesca")).toBeVisible();
 });
 
 for (const [largo, alto] of [[320, 640], [390, 844], [1440, 900]]) for (const tema of ["chiaro", "scuro"]) test(`${largo}×${alto}, ${tema}: niente esce dallo schermo e tutto si tocca`, async ({ page }) => {
@@ -183,7 +201,6 @@ for (const [largo, alto] of [[320, 640], [390, 844], [1440, 900]]) for (const te
   await expect(carta(page)).toBeVisible();
   await guarda("carta");
   await page.getByRole("button", { name: "Fatta!" }).click();
-  await page.getByRole("button", { name: "Timbra" }).click();
   await expect(page.locator(".qs-festa")).toBeVisible();
   await guarda("festa");
   await page.getByRole("button", { name: "Avanti" }).click();

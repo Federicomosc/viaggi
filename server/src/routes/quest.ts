@@ -1,7 +1,7 @@
 // =============================================================
 //  ROTTE: SIDEQUEST (il gioco del viaggio)
 //
-//  GET  /api/trips/:id/quest          → la partita com'è adesso. Le missioni ancora coperte non escono da qui: solo quante sono
+//  GET  /api/trips/:id/quest          → la partita vista da te. Le missioni degli altri e quelle coperte non escono da qui
 //  POST /api/trips/:id/quest          → una mossa: { azione, ... } (le regole in quest.ts); torna la partita dopo la mossa
 //  POST /api/trips/:id/quest/prepara  → { citta }: se le missioni di quella città mancano, le scrive Gemini
 // =============================================================
@@ -28,7 +28,7 @@ async function leggi(tripId: number) {
   const impegni = await tutte<{ id: number; date: string; title: string; category: string }>(
     "SELECT id, date, title, category FROM activities WHERE trip_id = ? AND category IN ('visita', 'cibo') ORDER BY date, time NULLS LAST, id", tripId);
   const salvata = (await una<{ partita: Partita }>("SELECT partita FROM quest WHERE trip_id = ?", tripId))?.partita;
-  const p = sistema(salvata ?? nuova(chi), chi);
+  const p = sistema(salvata ?? nuova(), chi);
   const citta: Citta[] = [];
   for (const t of tappe) {
     const chiave = chiaveCitta(t.city);
@@ -52,21 +52,22 @@ function dalProgramma(citta: string, tappe: { start: string; end: string }[], im
   ];
 }
 
-const vedi = ({ p, chi, citta }: Awaited<ReturnType<typeof leggi>>, esito?: Esito | null) => vista(p, chi, citta, esito);
+const vedi = ({ p, chi, citta }: Awaited<ReturnType<typeof leggi>>, io: string, esito?: Esito | null) => vista(p, chi, citta, io, esito);
 
 questRouter.get("/trips/:id/quest", async (_req, res) => {
-  res.json(vedi(await leggi(res.locals.viaggio.id)));
+  res.json(vedi(await leggi(res.locals.viaggio.id), res.locals.utente.uid));
 });
 
 questRouter.post("/trips/:id/quest", async (req, res) => {
-  const tripId = res.locals.viaggio.id, { uid } = res.locals.utente, mossa: Mossa = req.body ?? {}, { p, chi, citta } = await leggi(tripId), prima = p.turno;
+  const tripId = res.locals.viaggio.id, { uid } = res.locals.utente, mossa: Mossa = req.body ?? {}, { p, chi, citta } = await leggi(tripId);
   const dove = citta.find((c) => c.chiave === mossa.citta) ?? citta[0];
   try {
     const esito = gioca(p, uid, chi, mossa, dove.mazzo, mossa.citta ? dove.chiave : "");
     await esegui("INSERT INTO quest (trip_id, partita) VALUES (?, ?::jsonb) ON CONFLICT (trip_id) DO UPDATE SET partita = EXCLUDED.partita", tripId, JSON.stringify(p));
-    // La missione non si racconta nella notifica: si scopre pescando
-    if (p.turno !== prima && p.turno !== uid) await avvisaViaggio(tripId, uid, "ti ha passato il turno in SideQuest", `/trips/${tripId}/sidequest`, p.turno);
-    res.json(vedi(await leggi(tripId), esito));
+    // La missione non si racconta nella notifica: è segreta, e lo schermo bloccato lo vede chiunque
+    const cosa = mossa.azione === "abilita" && { passa: "ti ha passato una missione segreta", coppia: "vuole fare una missione con te" }[String(mossa.carta)];
+    if (cosa) await avvisaViaggio(tripId, uid, cosa, `/trips/${tripId}/sidequest`, String(mossa.con));
+    res.json(vedi(await leggi(tripId), uid, esito));
   } catch (e) {
     if (!(e instanceof Regola)) throw e;
     res.status(e.status).json({ error: e.message });
@@ -88,5 +89,5 @@ questRouter.post("/trips/:id/quest/prepara", async (req, res) => {
       return void res.status(502).json({ error: "Non sono riuscito a scrivere le missioni di questa città. Riprovo più tardi" });
     }
   }
-  res.json(vedi(await leggi(tripId)));
+  res.json(vedi(await leggi(tripId), res.locals.utente.uid));
 });

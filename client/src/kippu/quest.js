@@ -12,14 +12,14 @@ const QSICONE={
 const QSDIFF=[null,['Facile','green'],['Media','blue'],['Difficile','sand'],['Folle','lilac'],['Impossibile','red']];
 const QSTIPI={lingua:['Parla','Lingua'],cibo:['Utensils','Cibo'],gente:['Users','Incontri'],occhi:['Eye','Occhio'],coraggio:['Lampo','Coraggio'],vostre:['Sparkles','Inventata']};
 const QSABILITA={
- salta:['SkipForward','Salta il turno','Passi senza perdere punti'],
- cambia:['Shuffle','Cambia carta','Peschi un’altra missione'],
- passa:['Passa','Passa la palla','Questa missione tocca a chi viene dopo'],
- coppia:['Users','In due','La fate insieme, punti pieni a entrambi'],
+ salta:['SkipForward','Salta','La lasci senza perdere punti'],
+ cambia:['Shuffle','Cambia carta','Ne peschi un’altra, più facile se c’è'],
+ passa:['Passa','Passa la palla','La dai di nascosto a chi vuoi'],
+ coppia:['Users','In due','La vede anche chi scegli, punti pieni a entrambi'],
  doppio:['Lampo','Doppio','Questa missione vale il doppio']};
 const QSIMPREVISTI={
  oro:['Ora d’oro','Questa missione vale il doppio.'],
- squadra:['Tutti insieme','La fa tutto il gruppo, e i punti vanno a ognuno.'],
+ squadra:['Regalo al gruppo','Se ci riesci, i punti vanno a tutti.'],
  vento:['Vento in poppa','Hai ricevuto un’abilità a sorpresa.']};
 let qsD=null,qsTid='',qsErr='',qsCitta='',qsParte='compiute',qsGira=false,qsInvio=false,qsScrive='',qsAperta='';   // qsAperta: il viaggio di cui si sta guardando la pagina (disegna, in kippu.js)
 const qsPronto=()=>qsTid===T.id?qsD:null;
@@ -56,7 +56,7 @@ async function qsMuovi(mossa){
 async function qsPesca(){qsGira=true;try{await qsMuovi({azione:'pesca',citta:qsMazzo().chiave})}finally{qsGira=false}}
 async function qsUsa(k,con){
  const q=qsD.mano;if(!q)return;
- if(k==='coppia'&&!con)return show('Con chi la fai?',`<div class="qs-chi">${qsAltri().map(u=>click('quest:usa:coppia,'+u,qsFaccia(u,44)+'<b>'+esc(qsNome(u))+'</b>','qs-chi1')).join('')}</div>`);
+ if((k==='coppia'||k==='passa')&&!con)return show(k==='passa'?'A chi la passi?':'Con chi la fai?',`<div class="qs-chi">${qsAltri().map(u=>click('quest:usa:'+k+','+u,qsFaccia(u,44)+'<b>'+esc(qsNome(u))+'</b>','qs-chi1')).join('')}</div>`);
  close();qsGira=k==='cambia';
  try{if(await qsMuovi({azione:'abilita',carta:k,id:q.m.id,con,citta:qsMazzo().chiave}))toast(QSABILITA[k][1])}finally{qsGira=false}
 }
@@ -67,22 +67,16 @@ async function qsScrivi(){
  finally{if(qsScrive){qsScrive='';if(nav==='quest')render()}}
 }
 
-// ---- Missione compiuta: conta se qualcuno del gruppo l'ha vista
-const qsTrova=id=>qsD.mano?.m.id===id&&qsD.turno===qsIo()?qsD.mano:qsD.sospese.find(s=>s.m.id===id&&s.di===qsIo());
-function qsTimbra(id){
+// ---- Missione compiuta: da qui in poi la vedono tutti
+const qsTrova=id=>qsD.mano?.m.id===id?qsD.mano:qsD.sospese.find(s=>s.m.id===id);
+async function qsCompiuta(id){
  const q=qsTrova(id);if(!q)return;
- if(!qsAltri().length){close();return qsCompiuta(q,'')}
- show('Missione compiuta?',`<p class="qs-dom">${esc(q.m.testo)}</p><form id="edit">${select('Chi l’ha vista?','teste',{...Object.fromEntries(qsAltri().map(u=>[u,qsNome(u)])),'':'Nessuno (metà dei punti)'},qsAltri()[0])}
- <div class="formerr" role="alert"></div><div class="actions">${btn('close','Non ancora','','btn subtle')}<button class="btn redbtn">Timbra</button></div></form>`);
- formAction=v=>qsCompiuta(q,v.teste)
-}
-async function qsCompiuta(q,teste){
- const avuti=new Set(qsTimbri().filter(t=>t.si).map(t=>t.nome)),d=await qsMuovi({azione:'fatta',id:q.m.id,teste});if(!d)return;
+ const avuti=new Set(qsTimbri().filter(t=>t.si).map(t=>t.nome)),d=await qsMuovi({azione:'fatta',id});if(!d)return;
  close();
- const {punti,a,saliti,regali}=d.esito,nuovo=qsTimbri().find(t=>t.si&&!avuti.has(t.nome));
- if(!saliti.length&&!nuovo&&q.m.diff<5)return toast('+'+punti+' punti a '+a.map(qsNome).join(' e '));
+ const {punti,a,saliti,regali}=d.esito,nuovo=qsTimbri().find(t=>t.si&&!avuti.has(t.nome)),testa=a.length>1?' a testa':'';
+ if(!saliti.length&&!nuovo&&q.m.diff<5)return toast('Missione compiuta: +'+punti+' punti'+testa);
  show(saliti.length?'Livello superato':nuovo?'Nuovo timbro':'Impossibile, eppure…',`<div class="qs-festa">${nuovo?qsTimbro(nuovo,1):`<div class="qs-timbro preso" style="--g:-6deg"><span>${ico('Trophy',30)}</span></div>`}
- <strong>+${punti} punti</strong>${saliti.map(u=>`<p><b>${esc(qsNome(u))}</b> ora è <b>${esc(qsMio(u).titolo)}</b> e riceve un’abilità.</p>`).join('')}${regali?'<p>Un’abilità in più per il coraggio.</p>':''}${btn('close','Avanti','','btn redbtn full')}</div>`)
+ <strong>+${punti} punti${testa}</strong>${saliti.map(u=>`<p><b>${esc(qsNome(u))}</b> ora è <b>${esc(qsMio(u).titolo)}</b> e riceve un’abilità.</p>`).join('')}${regali?'<p>Un’abilità in più per il coraggio.</p>':''}${btn('close','Avanti','','btn redbtn full')}</div>`)
 }
 const qsTimbri=()=>{
  const f=qsD.fatte.map(x=>x.m),n=t=>f.filter(q=>q.tipo===t).length;
@@ -100,10 +94,13 @@ function qsApri(q,punti,sotto){
 }
 function qsFatta(n){
  const f=qsD.fatte[n];if(!f)return;
- qsApri(f.m,f.punti,`<div class="hint">${ico('CircleCheckBig',19)}<span>Fatta da ${esc(qsNome(f.di))}${f.teste?', vista da '+esc(qsNome(f.teste)):''}: +${f.punti} punti${f.a.length>1?' a testa':''}</span></div>`)
+ qsApri(f.m,f.punti,`<div class="hint">${ico('CircleCheckBig',19)}<span>Fatta da ${esc(qsNome(f.di))}: +${f.punti} punti${f.a.length>1?' a testa':''}</span></div>`)
 }
 function qsSospesa(id){
- const q=qsTrova(id);if(q)qsApri(q.m,q.vale,`<div class="actions">${btn('quest:molla:'+id,'Rinuncia, −5','','btn subtle')}${btn('quest:mia:'+id,'Fatta!','Stamp','btn redbtn')}</div>`)
+ const q=qsTrova(id);if(q)qsApri(q.m,q.vale,`<div class="actions">${btn('quest:molla:'+id,'Rinuncia, −5','','btn subtle')}${btn('quest:fatta:'+id,'Fatta!','Stamp','btn redbtn')}</div>`)
+}
+function qsInsieme(id){
+ const q=qsD.insieme.find(s=>s.m.id===id);if(q)qsApri(q.m,q.vale,`<div class="hint">${ico('Users',19)}<span>La fai con ${esc(qsNome(q.di))}, che la segna quando ci siete riusciti. I punti vanno a entrambi.</span></div>`)
 }
 function qsCrea(){
  const altri=qsAltri(),qui=qsMazzo();
@@ -118,54 +115,56 @@ function qsCrea(){
 }
 
 // ---- La pagina
-function qsTurno(){
- const u=qsD.turno,mio=u===qsIo(),h=qsD.mano,g=qsMio(u),chi=esc(qsNome(u)),n=qsMazzo().coperte;
- const testa=`<div class="qs-chie">${qsFaccia(u,40)}<div><b>${mio?'Tocca a te':'Tocca a '+chi}</b><small>${esc(g.titolo)} · ${g.punti} punti</small></div></div>`;
- const avanti=!mio&&qsD.fermo?btn('quest:avanti:'+u,'Passa il turno','SkipForward','btn qs-pesca'):'',mazzo='<i></i><i></i><i><span class="logoart"></span><em>SideQuest</em></i>';
- if(!h)return `<section class="qs-tavolo"><div class="qs-testo">${testa}<p><b>${n===1?'1 missione coperta.':n+' missioni coperte.'}</b> ${mio?'Che cosa ti tocca lo scopri solo pescando.':'Quando pesca, la missione si scopre anche qui.'}</p>${mio?btn('quest:pesca','Pesca una missione','','btn qs-pesca'):avanti}</div>
- ${mio?click('quest:pesca',mazzo,'qs-mazzo','aria-label="Pesca dal mazzo" tabindex="-1"'):`<div class="qs-mazzo" aria-hidden="true">${mazzo}</div>`}</section>`;
- const q=h.m,carte=Object.entries(g.carte.reduce((o,k)=>(o[k]=(o[k]||0)+1,o),{})),posto=qsD.sospese.filter(s=>s.di===u).length<qsD.daParte;
- return `<section class="qs-tavolo aperto ${mio?'':'altrui'}"><div class="qs-testo">${testa}</div>
+// La tua missione: degli altri il server non manda niente, finché non la compiono
+function qsTavolo(){
+ const h=qsD.mano,g=qsMio(qsIo()),n=qsMazzo().coperte,altri=qsAltri().length;
+ const testa=`<div class="qs-chie">${qsFaccia(qsIo(),40)}<div><b>${h?altri?'La tua missione segreta':'La tua missione':'Nuova missione'}</b><small>${esc(g.titolo)} · ${g.punti} punti</small></div></div>`;
+ if(!h)return `<section class="qs-tavolo"><div class="qs-testo">${testa}<p><b>${n===1?'1 missione coperta.':n+' missioni coperte.'}</b> ${altri?'Quella che peschi la vedi solo tu.':'Che cosa ti tocca lo scopri solo pescando.'}</p>${btn('quest:pesca','Pesca una missione','','btn qs-pesca')}</div>
+ ${click('quest:pesca','<i></i><i></i><i><span class="logoart"></span><em>SideQuest</em></i>','qs-mazzo','aria-label="Pesca dal mazzo" tabindex="-1"')}</section>`;
+ const q=h.m,carte=Object.entries(g.carte.reduce((o,k)=>(o[k]=(o[k]||0)+1,o),{}));
+ return `<section class="qs-tavolo aperto"><div class="qs-testo">${testa}</div>
  <article class="qs-carta ${qsGira?'gira':''}">${h.evento?`<div class="qs-evento">${ico('Sparkles',17)}<span><b>${QSIMPREVISTI[h.evento][0]}.</b> ${QSIMPREVISTI[h.evento][1]}</span></div>`:''}
  ${qsTesta(q,h.vale)}<h2>${esc(q.testo)}</h2><p>${esc(q.nota||'')}</p>${qsFrase(q)}${qsNote(q)}
- ${h.con?`<p class="qs-con">${qsFaccia(h.con,26)} Insieme a ${h.con===qsIo()?'te':esc(qsNome(h.con))}</p>`:''}
- ${mio?`<div class="qs-fai">${btn('quest:mia:'+q.id,'Fatta!','Stamp','btn redbtn')}${posto?btn('quest:dopo:'+q.id,'La faccio dopo','','btn subtle'):''}${btn('quest:molla:'+q.id,'Rinuncia, −5','','btn subtle')}</div>`:`<p class="qs-guarda">${ico('Eye',18)}<span>Se vedi ${chi} compierla, fai da testimone: i punti valgono il doppio.</span></p>`}</article>
- ${mio?`<div class="qs-abil"><h3>Le tue abilità</h3>${carte.length?`<div class="qs-abil1">${carte.map(([k,n])=>click('quest:usa:'+k,`${ico(QSABILITA[k][0],20)}<b>${QSABILITA[k][1]}${n>1?' ×'+n:''}</b><small>${QSABILITA[k][2]}</small>`,'qs-ab')).join('')}</div>`:'<p>Finite. Se ne riceve una a ogni livello.</p>'}</div>`:avanti}</section>`
+ ${h.con?`<p class="qs-con">${qsFaccia(h.con,26)} Insieme a ${esc(qsNome(h.con))}</p>`:''}
+ <div class="qs-fai">${btn('quest:fatta:'+q.id,'Fatta!','Stamp','btn redbtn')}${qsD.sospese.length<qsD.daParte?btn('quest:dopo:'+q.id,'La faccio dopo','','btn subtle'):''}${btn('quest:molla:'+q.id,'Rinuncia, −5','','btn subtle')}</div>
+ ${altri?`<p class="qs-guarda">${ico('Lock',18)}<span>${h.con?'La vedete solo voi due':'La vedi solo tu'}. Il gruppo la scopre quando tocchi «Fatta!».</span></p>`:''}</article>
+ <div class="qs-abil"><h3>Le tue abilità</h3>${carte.length?`<div class="qs-abil1">${carte.map(([k,n])=>click('quest:usa:'+k,`${ico(QSABILITA[k][0],20)}<b>${QSABILITA[k][1]}${n>1?' ×'+n:''}</b><small>${QSABILITA[k][2]}</small>`,'qs-ab')).join('')}</div>`:'<p>Finite. Se ne riceve una a ogni livello.</p>'}</div></section>`
 }
 const qsRiga=(q,sotto,punti,az)=>click(az,`<span class="qs-ico ${QSDIFF[q.diff][1]}">${ico(QSTIPI[q.tipo][0],20)}</span><span class="rowtext"><b>${esc(q.testo)}</b><small>${esc(sotto)}</small></span><b class="qs-pt">+${punti}</b>`,'row qs-riga1');
 function questPage(){
- const testa=pageHead('SideQuest','Piccole imprese da fare in viaggio, insieme.');
+ const testa=pageHead('SideQuest','Missioni segrete da fare in viaggio.');
  if(!qsPronto())return `<div class="quest">${testa}<div class="card qs-vuoto" role="status">${ico(qsErr?'WifiOff':'Flag',22)}<p>${qsErr?esc(qsErr):'Preparo il mazzo…'}</p>${qsErr?btn('quest:riprova','Riprova','','btn subtle'):''}</div></div>`;
- const d=qsD,mazzi=qsMazzi(),m=qsMazzo(),mie=d.sospese.filter(s=>s.di===qsIo()),timbri=qsTimbri();
+ const d=qsD,mazzi=qsMazzi(),m=qsMazzo(),timbri=qsTimbri();
  const parti={compiute:'Compiute',gruppo:'Classifica',timbri:'Timbri'};
  const corpo={
-  compiute:()=>d.fatte.length?`<div class="card qs-lista">${d.fatte.map((f,i)=>qsRiga(f.m,qsNome(f.di)+' · '+QSDIFF[f.m.diff][0]+' · '+qsDove(f.m),f.punti,'quest:apri:'+i)).reverse().join('')}</div>`:`<div class="qs-vuoto">${ico('Lock',22)}<p>Le missioni restano coperte finché qualcuno non le pesca. Qui trovi quelle compiute.</p></div>`,
-  gruppo:()=>`<div class="card qs-lista">${[...d.giocatori].sort((a,b)=>b.punti-a.punti).map((g,k)=>`<div class="qs-pos"><em>${k+1}</em>${qsFaccia(g.uid,46)}<div><div class="qs-riga"><b>${esc(qsNome(g.uid))}</b><b class="qs-pt">${g.punti}</b></div><i class="qs-barra"><i style="width:${Math.round(g.quota*100)}%"></i></i><small>Livello ${g.livello}, ${esc(g.titolo)}${g.prossimo?` · ${g.mancano} punti a ${esc(g.prossimo)}`:''}</small></div></div>`).join('')}</div>`,
+  compiute:()=>d.fatte.length?`<div class="card qs-lista">${d.fatte.map((f,i)=>qsRiga(f.m,qsNome(f.di)+' · '+QSDIFF[f.m.diff][0]+' · '+qsDove(f.m),f.punti,'quest:apri:'+i)).reverse().join('')}</div>`:`<div class="qs-vuoto">${ico('Lock',22)}<p>Le missioni restano segrete finché non sono compiute. Poi le trovate qui.</p></div>`,
+  gruppo:()=>`<div class="card qs-lista">${[...d.giocatori].sort((a,b)=>b.punti-a.punti).map((g,k)=>`<div class="qs-pos"><em>${k+1}</em>${qsFaccia(g.uid,46)}<div><div class="qs-riga"><b>${esc(qsNome(g.uid))}</b><b class="qs-pt">${g.punti}</b></div><i class="qs-barra"><i style="width:${Math.round(g.quota*100)}%"></i></i><small>Livello ${g.livello}, ${esc(g.titolo)}${g.prossimo?` · ${g.mancano} punti a ${esc(g.prossimo)}`:''}${g.impegnato&&g.uid!==qsIo()?' · ha una missione in corso':''}</small></div></div>`).join('')}</div>`,
   timbri:()=>`<div class="qs-timbri">${timbri.map(qsTimbro).join('')}</div>`}[qsParte]();
  return `<div class="quest">${testa}
  ${mazzi.length>1&&!d.mano?`<div class="qs-citta" role="group" aria-label="Mazzo della città">${mazzi.map(c=>click('quest:citta:'+c.chiave,ico('MapPin',16)+esc(c.nome),c===m?'on':'','aria-pressed="'+(c===m)+'"')).join('')}</div>`:''}
- ${qsTurno()}
+ ${qsTavolo()}
  ${m.pronta||d.mano?'':`<div class="card qs-scrivi"><div><b>Un mazzo fatto apposta per ${esc(m.nome)}</b><small>${qsScrive?'Lo sto scrivendo: ci vuole anche un minuto.':'Per ora ci sono missioni buone ovunque. Toccando «Scrivi», a Gemini (Google) vanno solo il nome della città e dove si trova.'}</small></div>${qsScrive?'<span class="qs-attesa" role="status" aria-label="Sto scrivendo le missioni"></span>':btn('quest:scrivi','Scrivi','Sparkles','btn ink')}</div>`}
- ${mie.length?`<h2 class="qs-tit">Da parte</h2><div class="card qs-lista">${mie.map(s=>qsRiga(s.m,'Tocca quando la fai',s.vale,'quest:sospesa:'+s.m.id)).join('')}</div>`:''}
+ ${d.insieme.length?`<h2 class="qs-tit">In due</h2><div class="card qs-lista">${d.insieme.map(s=>qsRiga(s.m,'Con '+qsNome(s.di),s.vale,'quest:insieme:'+s.m.id)).join('')}</div>`:''}
+ ${d.sospese.length?`<h2 class="qs-tit">Da parte</h2><div class="card qs-lista">${d.sospese.map(s=>qsRiga(s.m,s.da?'Te l’ha passata '+qsNome(s.da):'Tocca quando la fai',s.vale,'quest:sospesa:'+s.m.id)).join('')}</div>`:''}
  ${click('quest:crea',ico('Plus',21)+'<span><b>Inventa una missione</b><small>Finisce coperta nel mazzo: nessuno la vede</small></span>','qs-inventa')}
  <div class="ci-tipi qs-parti" role="group" aria-label="Parti di SideQuest">${Object.entries(parti).map(([k,n])=>click('quest:parte:'+k,n+(k==='timbri'?` ${timbri.filter(t=>t.si).length}/${timbri.length}`:''),k===qsParte?'on':'','aria-pressed="'+(k===qsParte)+'"')).join('')}</div>
  ${corpo}
  <p class="qs-buon">Chiedi sempre prima di fotografare qualcuno. Se una missione può dare fastidio a chi vive lì, si cambia carta.</p></div>`
 }
-const questBanner=()=>{const d=qsPronto(),n=d?.fatte.length;return click('go:quest',`<span class="qs-bcarte" aria-hidden="true"><i></i><i>${ico('Flag',22)}</i></span><span><b>SideQuest</b><small>${n?n+(n===1?' missione compiuta':' missioni compiute')+' · tocca a '+(d.turno===qsIo()?'te':esc(qsNome(d.turno))):'Le missioni del vostro viaggio'}</small></span>${ico('ChevronRight',20)}`,'qs-banner')};
+const questBanner=()=>{const d=qsPronto(),n=d?.fatte.length;return click('go:quest',`<span class="qs-bcarte" aria-hidden="true"><i></i><i>${ico('Flag',22)}</i></span><span><b>SideQuest</b><small>${d?.mano?'Hai una missione in corso':n?n+(n===1?' missione compiuta':' missioni compiute'):'Missioni segrete per il vostro viaggio'}</small></span>${ico('ChevronRight',20)}`,'qs-banner')};
 async function azioneQuest(a,x){
  if(a==='riprova'){qsErr='';render();return qsLeggi()}
  if(!qsPronto())return;
  if(a==='pesca')return qsPesca();
  if(a==='scrivi')return qsScrivi();
- if(a==='mia')return qsTimbra(x);
+ if(a==='fatta')return qsCompiuta(x);
+ if(a==='insieme')return qsInsieme(x);
  if(a==='apri')return qsFatta(+x);
  if(a==='sospesa')return qsSospesa(x);
  if(a==='crea')return qsCrea();
  if(a==='usa')return qsUsa(...x.split(','));
  if(a==='dopo'){if(await qsMuovi({azione:'dopo',id:x}))toast('La trovi in «Da parte»');return}
  if(a==='molla'){close();return qsMuovi({azione:'rinuncia',id:x})}
- if(a==='avanti')return qsMuovi({azione:'avanti',turno:x});
  if(a==='ascolta'){const [l,f]=x.split(','),u=new SpeechSynthesisUtterance(decodeURIComponent(f));u.lang=l;u.rate=.8;speechSynthesis.cancel();return speechSynthesis.speak(u)}
  if(a==='citta')qsCitta=x;
  if(a==='parte')qsParte=x;

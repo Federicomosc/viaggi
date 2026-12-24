@@ -88,7 +88,7 @@
 <tr><td>Cosa portare e cosa fare prima</td><td>Valigia</td></tr>
 <tr><td>Passaporti, assicurazione, visti</td><td>Documenti, privati o del gruppo</td></tr>
 <tr><td>Cosa manca ancora</td><td>"Da sistemare": lo calcola Kippu</td></tr>
-<tr><td>Un gioco da fare in viaggio</td><td>SideQuest: missioni coperte, punti e timbri</td></tr>
+<tr><td>Un gioco da fare in viaggio</td><td>SideQuest: missioni segrete, punti e timbri</td></tr>
 <tr><td>Un'altra versione dello stesso viaggio</td><td>I piani: due o tre alternative da confrontare</td></tr>
 </table>
 <h3>Le idee guida</h3>
@@ -356,14 +356,14 @@
 
 <h3>SideQuest</h3>
 <div class="fila"><figure><div class="telefono"><img src="schermate/sidequest.jpg" alt="Il mazzo: le missioni restano coperte."></div><figcaption>Il mazzo: le missioni restano coperte.</figcaption></figure><figure><div class="telefono"><img src="schermate/sidequest-carta.jpg" alt="Una missione pescata, con la frase da dire."></div><figcaption>Una missione pescata, con la frase da dire.</figcaption></figure><figure><div class="telefono"><img src="schermate/sidequest-timbri.jpg" alt="I timbri da raccogliere."></div><figcaption>I timbri da raccogliere.</figcaption></figure></div>
-<p>Il gioco del viaggio: piccole imprese da fare in città, un turno a testa. Si apre da <b>Altro</b>, o dal menu sul computer. Serve la rete.</p>
+<p>Il gioco del viaggio: piccole imprese da fare in città. Ognuno ha la sua, segreta, e pesca quando vuole. Si apre da <b>Altro</b>, o dal menu sul computer. Serve la rete.</p>
 <ul>
-<li><b>Coperte</b>: di quelle nel mazzo si sa solo quante sono. Si scoprono pescando, e la carta pescata la vede tutto il gruppo.</li>
+<li><b>Coperte</b>: di quelle nel mazzo si sa solo quante sono. Quella che peschi la vedi solo tu, sul tuo telefono. Gli altri sanno che ne hai una in corso, e la scoprono quando tocchi <b>Fatta!</b>.</li>
 <li><b>Quante</b>: 52 per Osaka, 52 per Kyoto, 52 per Tokyo, più 30 buone in tutto il Giappone. Se nel programma ci sono visite e pasti, ne nascono anche da lì.</li>
 <li><b>Altre città</b>: si parte con 30 missioni buone ovunque. Toccando <b>Scrivi</b>, Gemini (Google) ne prepara circa 60 fatte apposta; riceve solo il nome della città e dove si trova. Succede una volta sola per città e conta come una delle letture del giorno.</li>
-<li><b>Punti</b>: Facile 10, Media 25, Difficile 50, Folle 100, Impossibile 250, più 10 per aver pescato. Se nessuno ti ha visto valgono la metà; in viaggio da soli sono pieni. Rinunciare costa 5 punti.</li>
-<li><b>La faccio dopo</b>: se ne tengono due da parte, e intanto tocca al prossimo. Se una persona non gioca per tre ore, gli altri possono passare il suo turno.</li>
-<li><b>Abilità</b>: Salta il turno, Cambia carta, Doppio, In due, Passa la palla. Se ne hanno tre all'inizio, una a ogni livello e una per ogni missione Folle o Impossibile.</li>
+<li><b>Punti</b>: Facile 10, Media 25, Difficile 50, Folle 100, Impossibile 250, più 10 per aver pescato. Rinunciare costa 5 punti.</li>
+<li><b>La faccio dopo</b>: se ne tengono due da parte, e intanto se ne pesca un'altra.</li>
+<li><b>Abilità</b>: Salta (la lasci senza perdere punti), Cambia carta, Doppio, In due (la vede anche la persona che scegli), Passa la palla (la dai di nascosto a chi vuoi). Se ne hanno tre all'inizio, una a ogni livello e una per ogni missione Folle o Impossibile.</li>
 <li><b>Imprevisti</b>: ogni tre carte capita punti doppi, punti a tutto il gruppo o un'abilità in regalo.</li>
 <li><b>Inventa una missione</b>: finisce coperta nel mazzo. Può essere una sfida per una persona sola. Se qualcun altro la completa, chi l'ha inventata prende 5 punti.</li>
 </ul>
@@ -482,7 +482,7 @@
 <tr><td>src/accesso.ts</td><td>accesso e pagina dell'invito</td></tr>
 <tr><td>src/kippu/kippu.js</td><td>l'interfaccia: tutte le pagine, i moduli e le azioni dei bottoni (<code>data-do</code>)</td></tr>
 <tr><td>src/kippu/guida.js</td><td>i consigli da Wikivoyage e la pagina con tutti i viaggi</td></tr>
-<tr><td>src/kippu/quest.js</td><td>la pagina di SideQuest; mazzo, turni e punti stanno sul server</td></tr>
+<tr><td>src/kippu/quest.js</td><td>la pagina di SideQuest; mazzo, missioni segrete e punti stanno sul server</td></tr>
 <tr><td>src/kippu/valigia.js</td><td>la valigia: disegni, regole dei consigli, meteo</td></tr>
 <tr><td>src/kippu/salvataggi.js</td><td>due versioni, correzioni, Annulla, copie per l'offline, uscita</td></tr>
 <tr><td>src/kippu/kippu.css</td><td>tutto lo stile</td></tr>
@@ -579,7 +579,7 @@
 <tr><td>POST /trips/:id/rimborsi · DELETE /rimborsi/:id</td><td>i rimborsi</td></tr>
 <tr><td>GET · POST /trips/:id/idee · DELETE /idee/:id</td><td>le idee</td></tr>
 <tr><td>POST /trips/:id/idee/video</td><td>trova i posti in un video</td></tr>
-<tr><td>GET · POST /trips/:id/quest</td><td>la partita di SideQuest · una mossa</td></tr>
+<tr><td>GET · POST /trips/:id/quest</td><td>la partita di SideQuest, con le sole missioni di chi chiede · una mossa</td></tr>
 <tr><td>POST /trips/:id/quest/prepara</td><td>fa scrivere a Gemini le missioni di una città, se mancano</td></tr>
 <tr><td>GET /cron/promemoria</td><td>i promemoria del mattino, solo per Vercel</td></tr>
 </table>

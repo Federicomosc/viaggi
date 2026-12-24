@@ -1,4 +1,4 @@
-// SideQuest col database: la partita è di tutto il viaggio, le missioni coperte non escono, due tocchi insieme valgono uno,
+// SideQuest col database: ognuno ha la sua missione e gli altri non la ricevono, due tocchi insieme valgono uno,
 // e Gemini (finto) si chiama una volta sola per città
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
@@ -36,20 +36,22 @@ before(async () => {
 });
 after(async () => { server.closeAllConnections(); server.close(); await pulisci(); });
 
-test("si gioca in due dallo stesso mazzo, e le missioni coperte non arrivano a nessuno", async () => {
+test("ognuno ha la sua missione: agli altri non arriva finché non è compiuta", async () => {
   const q = await chiama(A, `${viaggio}/quest`);
-  assert.deepEqual([q.stato, q.corpo.turno, q.corpo.mano, q.corpo.citta[0].coperte], [200, A, null, 83]);   // 52 + 30 + il Castello del programma
+  assert.deepEqual([q.stato, q.corpo.mano, q.corpo.citta[0].coperte], [200, null, 83]);   // 52 + 30 + il Castello del programma
   await chiama(B, `${viaggio}/quest`, { azione: "inventa", testo: "Il segreto di Bea", diff: 1, citta: "osaka" });
   for (const chi of [A, B]) assert.doesNotMatch(JSON.stringify((await chiama(chi, `${viaggio}/quest`)).corpo), /segreto di Bea|testo/);
   const due = await Promise.all([1, 2].map(() => chiama(A, `${viaggio}/quest`, { azione: "pesca", citta: "osaka" })));
   assert.equal(due[0].corpo.mano.m.id, due[1].corpo.mano.m.id);   // due tocchi insieme: una carta sola
-  const { id } = due[0].corpo.mano.m;
-  assert.equal((await chiama(B, `${viaggio}/quest`)).corpo.mano.m.id, id);   // la vede anche Bea
-  assert.equal((await chiama(B, `${viaggio}/quest`, { azione: "fatta", id, teste: A })).stato, 409);
-  const fatte = await Promise.all([1, 2].map(() => chiama(A, `${viaggio}/quest`, { azione: "fatta", id, teste: B })));
+  const { id, testo } = due[0].corpo.mano.m, daBea = (await chiama(B, `${viaggio}/quest`)).corpo;
+  assert.ok(!JSON.stringify(daBea).includes(testo) && daBea.mano === null && daBea.giocatori[0].impegnato);
+  assert.equal((await chiama(B, `${viaggio}/quest`, { azione: "fatta", id })).stato, 409);
+  const sua = (await chiama(B, `${viaggio}/quest`, { azione: "pesca", citta: "osaka" })).corpo.mano.m;   // senza aspettare Ada
+  assert.notEqual(sua.id, id);
+  const fatte = await Promise.all([1, 2].map(() => chiama(A, `${viaggio}/quest`, { azione: "fatta", id })));
   assert.deepEqual(fatte.map((f) => f.stato).sort(), [200, 409]);
   const dopo = (await chiama(B, `${viaggio}/quest`)).corpo;
-  assert.deepEqual([dopo.turno, dopo.fatte.length, dopo.giocatori[0].punti], [B, 1, dopo.fatte[0].punti]);
+  assert.deepEqual([dopo.mano.m.id, dopo.fatte.map((f: { m: { testo: string } }) => f.m.testo)], [sua.id, [testo]]);
 });
 
 test("i punti mandati dal telefono non contano", async () => {
