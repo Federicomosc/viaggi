@@ -334,7 +334,7 @@ Unita in `main` sul Mac il 24 dicembre, da pubblicare. Non tocca il server né i
 
 ### SideQuest (24 dicembre)
 
-Costruita sul ramo `sidequest`, sul Mac: da unire in `main` e da pubblicare. Approvata da Federico dopo due prove. **Usa due tabelle nuove**: prima della pubblicazione servono `copia:sito` e `aggiungi-tabelle:sito`.
+Unita in `main` sul Mac il 24 dicembre, da pubblicare. Approvata da Federico dopo due prove. **Usa due tabelle nuove**: prima della pubblicazione servono `copia:sito` e `aggiungi-tabelle:sito`.
 
 - **Dove si apre**: da Altro (riquadro grande in cima) e dal menu del computer. Non sta nella Home, come chiesto.
 - **Chi comanda è il server** (`quest.ts`, `routes/quest.ts`): mazzo, turno, punti, abilità. Il telefono manda solo la mossa. Delle missioni coperte riceve solo quante sono. Ogni mossa ha il viaggio bloccato: due tocchi insieme danno una carta sola.
