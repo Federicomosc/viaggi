@@ -1,6 +1,6 @@
 # Registro del Piano Maestro
 
-24 dicembre 2026 · ramo locale `quality/kippu-piano-maestro`, partito da `ab1ae0a` · **niente è stato pubblicato**.
+24 dicembre 2026 · ramo `quality/kippu-piano-maestro`, partito da `ab1ae0a` e unito in `main` sul Mac il 24 dicembre · **niente è stato pubblicato**.
 Specifica: `Kippu-Piano-Maestro.md`. Lavori precedenti: [registro.md](registro.md), [verifica-finale.md](verifica-finale.md), [correzioni-mirate.md](correzioni-mirate.md). Telefoni e rilascio: [collaudo-e-rilascio.md](collaudo-e-rilascio.md). Promesse della guida: [promesse-guida.md](promesse-guida.md).
 
 Per riprendere in una sessione nuova basta la [parte 11](#11-per-riprendere).
@@ -272,6 +272,7 @@ I cinque criteri di ogni area sono nel capitolo 10 del piano, nello stesso ordin
 
 - **Data**: 24 dicembre 2026, notte, ora italiana.
 - **Ramo e codice provato**: `quality/kippu-piano-maestro`, `8a45898`. I commit dopo contengono solo documenti.
+- **Unione**: tutto è in `main`, solo sul Mac. Federico ha scelto di non fare la prova su un indirizzo separato: i telefoni si provano dopo la pubblicazione, su un viaggio inventato.
 - **Ultimo lotto concluso**: i dodici interventi del 24 dicembre. Sul Mac non resta niente di aperto.
 - **File di Federico da non toccare**, non tracciati nella cartella principale: `Kippu-2.4.4.zip`, `Kippu-Claude-Correzioni-Mirate.md`, `Kippu-Claude-Verifica-Finale.md`, `Kippu-Piano-Maestro.md`, `Kippu-Prompt-Claude-Opus-5.6.md`, `Kippu-correzioni-mirate-completo.zip`, `Kippu-correzioni-mirate.zip`, `Kippu-verifica-finale.zip`.
 - **Per la revisione**: `Kippu-piano-maestro-completo.zip`, nella cartella principale, non tracciato.
