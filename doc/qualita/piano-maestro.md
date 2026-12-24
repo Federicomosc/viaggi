@@ -295,7 +295,7 @@ Aperto, su GitHub (giro 51568278149): due prove del browser rosse (`comandi` imp
 
 ### Apertura immediata (24 dicembre, dopo la pubblicazione di `cb50573`)
 
-Ramo `apertura-immediata`, solo sul Mac. Non cambia il database. Del server cambia solo lo strumento di prova (`ritardo` in `prova-vera.mts`).
+Unita in `main` sul Mac il 24 dicembre, da pubblicare. Non cambia il database. Del server cambia solo lo strumento di prova (`ritardo` in `prova-vera.mts`).
 
 **Il difetto.** Anche col viaggio già sul telefono, Kippu aspettava in fila quattro risposte prima di mostrarlo: la pagina, Firebase, profilo ed elenco, il viaggio. Le misure di prima non lo vedevano, perché il server finto risponde subito.
 
