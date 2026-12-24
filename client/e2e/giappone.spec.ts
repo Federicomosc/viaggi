@@ -88,14 +88,15 @@ test("anche sul computer, dove non c'è Altro, si arriva alle emergenze", async 
   await page.setViewportSize({ width: 1280, height: 720 });
   await serverFinto(page);
   await page.goto("/trips/7/panoramica");
-  await page.locator('.sidebar [data-do="emergenze"]').click();
+  await expect(page.locator('.sidebar [data-do="emergenze"]')).toHaveCount(0);
+  await page.locator('.utility [data-do="emergenze"]').click();
   await expect(page.locator('dialog a[href="tel:119"]')).toBeVisible();
   await page.keyboard.press("Escape");
-  // finestra stretta: restano le icone, e il nome compare passandoci sopra
   await page.setViewportSize({ width: 960, height: 720 });
-  const voce = page.locator('.sidebar [data-do="emergenze"]');
-  await voce.hover();
-  expect(await voce.evaluate((e) => getComputedStyle(e, "::after").content)).toBe('"Emergenze"');
+  await expect(page.getByRole("button", { name: "Emergenze" })).toBeVisible();
+  // sul telefono sta in Altro: qui sopra non c'è posto
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.utility [data-do="emergenze"]')).toBeHidden();
 });
 
 test("le note su più righe restano su più righe", async ({ page }) => {

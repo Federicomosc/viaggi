@@ -88,8 +88,7 @@ for (const v of ["prima", "dopo"] as const) {
 
 // ---- Lo scorrimento. Ogni posto: come ci si arriva, che cosa scorre, e che cosa si conta come riga
 const POSTI: [string, string[], string, string][] = [
-  ["Biglietti, schede", ['.tabs [data-do="go:book"]', '[data-do="style:cards"]'], "", "#bookresults .coupon"],
-  ["Biglietti, elenco", ['.tabs [data-do="go:book"]', '[data-do="style:rows"]'], "", "#bookresults .compactRow"],
+  ["Biglietti", ['.tabs [data-do="go:book"]'], "", "#bookresults .coupon"],
   ["Programma", ['.tabs [data-do="go:plan"]'], "", ".dayAgenda .event"],
   ["Mappa, elenco dei luoghi", ['.tabs [data-do="go:map"]', '?.maplayout[data-height="0"] .grab', '?.maplayout[data-height="1"] .grab'], ".drawerInner", ".pointlist>*"],
   ["Mappa, trascinata", ['.tabs [data-do="go:map"]', '?.maplayout[data-height="2"] .grab', '?.maplayout[data-height="0"] .grab'], "#geo", ""],   // qui non scorre una pagina: si guarda di quanti px si sposta il centro di partenza

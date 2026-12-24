@@ -272,12 +272,23 @@ I cinque criteri di ogni area sono nel capitolo 10 del piano, nello stesso ordin
 
 - **Data**: 24 dicembre 2026, notte, ora italiana.
 - **Ramo e codice provato**: `quality/kippu-piano-maestro`, `8a45898`. I commit dopo contengono solo documenti.
-- **Unione**: tutto è in `main`, solo sul Mac. Federico ha scelto di non fare la prova su un indirizzo separato: i telefoni si provano dopo la pubblicazione, su un viaggio inventato.
+- **Unione e pubblicazione**: tutto è in `main`, pubblicato da Federico il 24 dicembre (`52fd3b2`). Federico ha scelto di non fare la prova su un indirizzo separato: i telefoni si provano dopo la pubblicazione, su un viaggio inventato.
 - **Ultimo lotto concluso**: i dodici interventi del 24 dicembre. Sul Mac non resta niente di aperto.
 - **File di Federico da non toccare**, non tracciati nella cartella principale: `Kippu-2.4.4.zip`, `Kippu-Claude-Correzioni-Mirate.md`, `Kippu-Claude-Verifica-Finale.md`, `Kippu-Piano-Maestro.md`, `Kippu-Prompt-Claude-Opus-5.6.md`, `Kippu-correzioni-mirate-completo.zip`, `Kippu-correzioni-mirate.zip`, `Kippu-verifica-finale.zip`.
 - **Per la revisione**: `Kippu-piano-maestro-completo.zip`, nella cartella principale, non tracciato.
 - **Prossima azione**: i telefoni, [parte 4 del collaudo](collaudo-e-rilascio.md). Se fallisce una riga offline, non si pubblica.
 - **Fluidità (Q12)**: `prestazioni/definitiva-*.json`, valide. Le `maestro-*.json` del 23 dicembre sono superate: i due viaggi erano stati misurati insieme.
 - **Docker**: contenitore, rete e immagine di PostgreSQL sono stati tolti. Per rifare la prova va riscaricata l'immagine.
-- **Pubblicazione**: niente è stato pubblicato. Ordine obbligato: copia del database, colonne nuove, poi il codice ([collaudo-e-rilascio.md](collaudo-e-rilascio.md)).
-- **Decisioni per Federico**: quando provare i telefoni; se aggiornare le librerie; quando pubblicare.
+- **Prossime pubblicazioni**, ordine obbligato: copia del database, colonne nuove, poi il codice ([collaudo-e-rilascio.md](collaudo-e-rilascio.md)).
+- **Decisioni per Federico**: quando provare i telefoni; se aggiornare le librerie.
+
+### Dopo la pubblicazione: tre ritocchi chiesti da Federico
+
+Ramo `ritocchi-emergenze-mappa-biglietti`, solo sul Mac, da provare e unire. Non toccano il server né il database.
+
+- **Emergenze**: sul computer non sta più nella barra laterale, è l'icona rossa in alto. Sul telefono resta in Altro.
+- **Mappa di un giorno, telefono**: i giorni stanno subito sotto la data, il luogo è su una riga. Dettagli, Vicino e Agenda tornano tirando su il pannello.
+- **Biglietti**: tolta la vista Elenco e il suo comando `style`; casella e filtri si aprono dai cursori vicino a Nuovo (`cercabiglietti`). L'icona per importare è rimasta in Aggiungi, in Nuovo e in fondo alla pagina.
+- **Prove**: unità 53 su 53, browser 385 su 385, build ordinaria 2 su 2. Nuove: i giorni interi a 320×568, 360×640, 390×844 e 412×915; il primo biglietto nel primo 30% dello schermo.
+
+Aperto, su GitHub (giro 51568278149): due prove del browser rosse (`comandi` impostazioni, `vero` due persone sulla stessa visita). `test:ordinaria` vuole una build con i valori finti di Firebase (`VITE_FIREBASE_API_KEY=finta`…): con `npm run build` da solo fallisce, qui e quando ci arriverà anche GitHub.

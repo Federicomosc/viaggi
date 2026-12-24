@@ -197,13 +197,11 @@ assert.equal((planPage().match(/Check-in · Namba House/g)||[]).length,1)
 day=T.start
 const prior=T.books
 T.books=Array.from({length:100},(_,i)=>({...prior[i%prior.length],id:'test'+i,code:'CODE'+String(i).padStart(3,'0'),booked:i%4!==0}))
-assert.equal((bookingResults().match(/class="coupon /g)||[]).length,100) // si parte sempre dalle schede
-layoutMode='rows'
-assert.equal((bookingResults().match(/class="compactRow"/g)||[]).length,100)
+assert.equal((bookingResults().match(/class="coupon /g)||[]).length,100)
 {
  const originalSelector=document.querySelector
  const nodes=T.books.map(b=>({dataset:{coupon:b.id},hidden:false}))
- const slot={querySelectorAll:s=>s==='.compactRow,.coupon'?nodes:[],querySelector:()=>({})}
+ const slot={querySelectorAll:s=>s==='.coupon'?nodes:[],querySelector:()=>({})}
  document.querySelector=s=>s==='#bookresults'?slot:null
  drawTickets()
  const view=wallets.get(slot)
@@ -220,16 +218,14 @@ assert.equal((bookingResults().match(/class="compactRow"/g)||[]).length,100)
 }
 query.q='code087'
 assert.ok(bookingResults().includes('CODE087'))
-assert.equal((bookingResults().match(/class="compactRow"/g)||[]).length,1)
+assert.equal((bookingResults().match(/class="coupon /g)||[]).length,1)
 query=freshQuery();query.state='pending'
-assert.equal((bookingResults().match(/class="compactRow"/g)||[]).length,25)
+assert.equal((bookingResults().match(/class="coupon /g)||[]).length,25)
 query=freshQuery();query.on='2027-07-20';query.city='Kyoto';bookFilter='hotel'
 assert.ok(bookingResults().includes('Higashiyama Inn'))
 assert.ok(!bookingResults().includes('Namba House'))
 query=freshQuery();bookFilter='all';T.books=prior
-layoutMode='cards'
 assert.ok(!ticketGraphic({type:'other',name:'eSIM',date:T.start,end:T.start,dep:'',b:''}).includes('·'))
-assert.equal(compact(),false)
 T.books[0].files=[{name:"ALLEGATO_PRIVATO.pdf"}]
 // Spese divise in parti diverse (dalla versione di prima) e rimborsi: i centesimi tornano sempre
 {

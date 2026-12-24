@@ -74,8 +74,7 @@ const mare = { id: 23, type: "hotel", title: "Ryokan Prova", date: "2027-07-18",
 type Finto = Awaited<ReturnType<typeof serverFinto>>;
 const CASI: { nome: string; pagina: string; largo?: number; cambia?: (f: Finto) => void; rotta?: [string, number, object]; prima?: string; premi: string[]; vedi: string | RegExp | ((page: Page, f: Finto) => Promise<unknown>) }[] = [
   { nome: "filtro dei biglietti per tipo", pagina: "prenotazioni", premi: ["bookfilter:treno|bookfilter:train"], vedi: /Haruka|Osaka/ },
-  { nome: "biglietti in elenco", pagina: "prenotazioni", premi: ["style:rows"], vedi: (p) => expect(p.locator('[data-do="style:rows"]')).toHaveAttribute("aria-pressed", "true") },
-  { nome: "filtri dei biglietti, poi azzera", pagina: "prenotazioni", premi: ["refine", "bookreset"], vedi: (p) => expect(p.locator("dialog[open]")).toHaveCount(0) },
+  { nome: "filtri dei biglietti, poi azzera", pagina: "prenotazioni", premi: ["cercabiglietti", "refine", "bookreset"], vedi: (p) => expect(p.locator("dialog[open]")).toHaveCount(0) },
   { nome: "aggiungi un biglietto dal suo gruppo", pagina: "prenotazioni", largo: 1440, premi: ["addkind:"], vedi: (p) => expect(p.locator("dialog[open] form")).toBeVisible() },
   { nome: "comprato in un piano: vale per tutti", pagina: "prenotazioni", cambia: (f) => { f.viaggio.segni.push({ tipo: "piano", chiave: "bookings23", valore: "a", uid: null }); }, prima: "fai({dataset:{do:'ticket:23'}})", premi: ["bookstate:23", "confermato:tutti"], vedi: /Prenotato in tutti i piani/ },
   { nome: "indirizzo per il tassista, e copia", pagina: "prenotazioni", prima: "fai({dataset:{do:'ticket:23'}})", premi: ["taxi:23", "copialocale:23"], vedi: /Indirizzo copiato|Non riesco a copiarlo/ },

@@ -274,3 +274,32 @@ for (const [nome, w, h] of ["vuoto", "breve", "di 366 giorni"].flatMap((n) => [[
     expect([...guai]).toEqual([]);
     expect(errori).toEqual([]);
   });
+
+// I giorni sono il comando che si usa di più sulla mappa: non devono finire sotto la barra in basso, neanche su un telefono piccolo
+for (const [w, h] of [[320, 568], [360, 640], [390, 844], [412, 915]])
+  test(`mappa di un giorno a ${w}×${h}: i giorni si toccano tutti interi, e l'evento sta sotto`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await serverFinto(page);
+    await page.goto("/trips/7/mappa");
+    await expect(page.locator(".maplayout")).toBeVisible();
+    await js(page, "chooseMap('day','2027-07-17')");
+    await expect(page.locator(".daychip.chosen")).toBeVisible();
+    await page.waitForTimeout(400);
+    const [giorno, evento, barra] = await Promise.all([".daychip.chosen", ".focusCard", ".tabs"].map(async (s) => (await page.locator(s).boundingBox())!));
+    expect(giorno.height).toBeGreaterThanOrEqual(44);
+    expect(giorno.y + giorno.height).toBeLessThanOrEqual(barra.y);
+    expect(evento.y).toBeGreaterThanOrEqual(giorno.y + giorno.height);
+    expect(evento.y + evento.height).toBeLessThanOrEqual(barra.y);
+    const altro = page.locator('.daychip:not(.chosen)').first(), dove = await altro.getAttribute("data-do");
+    await altro.click();
+    expect(await js(page, "'mapday:'+day")).toBe(dove);
+  });
+
+test("Biglietti: il primo biglietto comincia nella parte alta dello schermo, senza ricerca né elenco", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await serverFinto(page);
+  await page.goto("/trips/7/prenotazioni");
+  await expect(page.locator(".coupon").first()).toBeVisible();
+  await expect(page.locator("#bookfind")).toBeHidden();
+  expect((await page.locator(".coupon").first().boundingBox())!.y).toBeLessThan(844 * 0.3);
+});

@@ -31,7 +31,7 @@ Risultato: 52 dimostrate, 5 dimostrate solo in parte (serve un telefono, un acco
 | G022 | Mappa | Viaggio, Giorno, Idee; pannello che si trascina; 3D | `promesse` G022, `esiti` (mapview, reframe, tilt) | ✓ |
 | G023 | Cerca luoghi | Prima nel viaggio, poi online; categorie; 5 km; 30 risultati | `esiti` (explore, globalSearch, found) | **corretto**: toccando una categoria mentre la mappa si apriva non succedeva niente |
 | G024 | Idee | Salva, metti in programma, sparisce dalle idee | `promesse` G024, `esiti` (savemap, starplace) | ✓ |
-| G025 | Biglietti | Schede ed elenco, filtri, conto | `esiti` (bookfilter, style, refine, bookstate) | ✓ |
+| G025 | Biglietti | Tipi, ricerca e filtri, conto | `esiti` (bookfilter, cercabiglietti, refine, bookstate) | ✓ |
 | G026 | Dettaglio e allegati | Allega, togli, tassista, stato della copia | `esiti` (allega, collega, detach), `giappone`, `finale` (copie) | ✓ |
 | G027 | Eliminazioni | 8 secondi per annullare, anche riaprendo | `qualita` (due annulla; riaperta l'app), `sincro.test` | ✓ |
 | G028 | Nuova prenotazione | Sei tipi, errori sotto il campo, chiede prima di scartare | `qualita` (4 prove) | ✓ |

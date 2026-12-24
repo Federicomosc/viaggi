@@ -52,7 +52,7 @@ label,legend{font-size:.91rem;display:block;font-weight:700;min-width:0}input:no
 @media(max-width:375px){:root{--g:12px}.hero .herotext{padding:16px}.when{font-size:.8rem}.tickethead .num,.pnr>span,.ticketfoot .btn svg{display:none}.menuitem{padding:10px}.timeline .dotbox{display:none}.taskcard{padding:0 11px}.dashboard .ticket{--pad:13px}.flighttime{font-size:.9rem}.ticket.detail .route{grid-template-columns:1fr 30% 1fr}.summary .apart{flex-wrap:wrap}.tabs{padding-inline:1px}.tabs .navitem{font-size:.63rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .simline{display:flex;align-items:center;justify-content:space-between;margin:0 0 15px;gap:12px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-weight:600;font-size:.95rem}.ticket .pnr{min-width:0}.ticketfoot .pnr>b{display:block;max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.detail .ticketfoot .pnr>b{white-space:normal;overflow-wrap:anywhere}.navitem.offline:after{font-size:.875rem}.mapcanvas{max-height:min(65vh,680px)}.card .tripinfo{flex-wrap:wrap}.hero h1{width:fit-content}.tickethead .num{max-width:145px;text-overflow:ellipsis;overflow:hidden}
-@media(min-width:861px) and (max-width:1050px){.sidebar nav .navitem{width:50px;margin-inline:auto}.logo{gap:0}.sidebar .logoart{width:33px}.sidebar .offline:hover:after{content:"Scarica PDF"}.sidefoot>.navitem:not(.offline):hover:after{content:"Impostazioni"}.sidefoot>.navitem[data-do=emergenze]:hover:after{content:"Emergenze"}}
+@media(min-width:861px) and (max-width:1050px){.sidebar nav .navitem{width:50px;margin-inline:auto}.logo{gap:0}.sidebar .logoart{width:33px}.sidebar .offline:hover:after{content:"Scarica PDF"}.sidefoot>.navitem:not(.offline):hover:after{content:"Impostazioni"}}
 @media(max-width:540px){.hero.cover0{background-size:140% 100%;background-position:76% 50%}.hero.cover0:after{background:linear-gradient(90deg,#ffedcde8,#ffedcda0 36%,#ffedcd11 75%),linear-gradient(0deg,#ffedcd40,transparent 70%)}.hero .stamp{background:#fff1d2d6}.hero .editcover{top:12px;right:11px}.ticket.detail .num{display:block;overflow:visible;font-size:.78rem}.detail .tickethead .inline{flex-wrap:wrap}.ticket.detail .tickethead b{max-width:150px}.ticket.detail .tickethead .num{border-left:0;padding:0}.hero .herotext{padding-top:18px}.hero h1{margin-top:11px}.ticketfoot .pnr>b{max-width:77px}.pnr{gap:5px}.detail .ticketfoot .pnr>b{max-width:115px}.ticket.detail .tickethead .num{max-width:135px;text-overflow:ellipsis;overflow:hidden}.mapcanvas{max-height:430px}.shead .textbtn{min-height:33px}.citylabel b{font-size:clamp(1rem,4.4vw,1.3rem)}}
 @media(max-width:375px){.hero.cover0{background-position:72% 50%}.hero.cover0:after{background:linear-gradient(90deg,#ffedcde8,#ffedcda8 42%,#ffedcd11 78%)}.hero .stamp{display:none}.hero .editcover{top:11px;right:10px}.hero h1{font-size:2.25rem}.dbody .ticket.detail .num{font-size:.75rem}}
 
@@ -808,8 +808,8 @@ dialog .tripinfo small{font-size:.8rem}
 
 
 /* Documenti e ricerca */
-.findrail,.findfield,.scope,.docitem,.docfooter,.dochero,.displayTools,.compactOpen,.filterchips,.stayperiod small,.innhead,.innwords .kmicro{display:flex;align-items:center;gap:10px}
-.findrail{margin:17px 0 0}
+.findrail,.findfield,.scope,.docitem,.docfooter,.dochero,.filterchips,.stayperiod small,.innhead,.innwords .kmicro{display:flex;align-items:center;gap:10px}
+.findrail{margin:12px 0 0}
 .findfield{position:relative;flex:1;min-width:0}
 .findfield input,.scope select,.findrail .btn{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:13px;font-size:1rem;height:46px;min-width:0}
 .findfield input{width:100%;padding:0 10px 0 40px;line-height:1.2;font-family:DM,sans-serif}
@@ -843,20 +843,11 @@ dialog .tripinfo small{font-size:.8rem}
 .dochero{padding:13px;gap:18px}
 .dochero h3{margin:6px 0}
 .docphoto{width:100%;max-height:40dvh;object-fit:contain}
-.displayTools,.filterchips{justify-content:space-between;font-size:.875rem;color:var(--muted);gap:4px;margin:1px 0 15px}
+.filterchips{justify-content:space-between;font-size:.875rem;color:var(--muted);gap:4px;margin:1px 0 15px}
 .filterchips{margin:0 0 7px}.filterchips button{overflow-wrap:anywhere;white-space:normal;text-align:left}
-.displayTools .modebar button.current{background:var(--panel);color:var(--ink);box-shadow:0 1px 5px #34230f14}
-.displayTools .modebar button{font-size:.85rem;gap:6px;padding-inline:11px}
-.compactRow+.compactRow{border-top:1px solid var(--line)}
-.compactOpen{width:100%;padding:14px;text-align:left;gap:14px}
 
 .stampDate{display:grid;text-align:center;padding:6px 2px;background:var(--faint);border-radius:12px;min-width:48px;font:400 .79rem Code;text-transform:uppercase}
 .stampDate b{font:400 1.16rem/1.26 Kippu}
-.tinyInfo{min-width:0;flex:1;display:grid;gap:3px}
-.tinyInfo small{display:flex;align-items:center;gap:5px;font-weight:600;color:var(--muted)}
-.tinyInfo span{font-size:.86rem;color:var(--muted)}
-.tinyInfo>*{overflow-wrap:anywhere}
-.tinyState{color:var(--accentText)}.tinyState.ok{color:#238167}
 .coupon-hotel{background:#fffcff;color:#302543;--ticket:#483267;--ticketred:#a63817}
 .coupon-hotel .tearstrip{color:#423362}
 .innhead{padding:20px 15px 16px 19px;background:linear-gradient(110deg,#ede9fa,#e2e1f8);width:100%;position:relative;isolation:isolate;min-height:110px;flex:1}
@@ -872,12 +863,12 @@ dialog .tripinfo small{font-size:.8rem}
 .stayperiod b{font:700 1.12rem DM}.stayperiod em{font:400 .95rem Code}
 @media(max-width:600px){
 .docgrid{gap:16px}.docshelf h2{font-size:1rem}
-.docitem{padding:14px 15px}.displayTools .modebar button{padding-inline:9px}
+.docitem{padding:14px 15px}
 .findrail{gap:7px}.scope select{font-size:.9rem;width:105px}
 .innhead{padding:16px}.stayperiod>span{padding-inline:14px;gap:3px 8px}
 .walletTitle h1{font-size:1.38rem}
 }
-@media(max-width:370px){.compactOpen{padding:10px;gap:9px}.tinyInfo small,.tinyInfo span{font-size:.79rem}.displayTools .modebar button{font-size:.79rem}.displayTools .modebar button svg{display:none}.stayperiod b{font-size:1rem}.stayperiod em{font-size:.83rem}.docfooter .btn{font-size:.83rem}.stayperiod>span{padding-inline:10px}.innwords b{font-size:1.05rem}.findfield input::placeholder{font-size:.83rem}}
+@media(max-width:370px){.stayperiod b{font-size:1rem}.stayperiod em{font-size:.83rem}.docfooter .btn{font-size:.83rem}.stayperiod>span{padding-inline:10px}.innwords b{font-size:1.05rem}.findfield input::placeholder{font-size:.83rem}}
 
 
 /* Kippu · copertina e tagliando uniti */
@@ -1167,7 +1158,7 @@ a.secondo{color:var(--muted)}
 .sidebar,.tabs{contain:layout style}
 .planmap,.drawerInner{contain:layout paint}
 .cityrail,.filters,.typeStrip,.dateChips{overflow-y:hidden;scroll-behavior:auto}
-.compactRow,.passGroup,.daypart,.docshelf{contain:layout style}
+.passGroup,.daypart,.docshelf{contain:layout style}
 @media (hover:none){
  .photo:before,.postcity,.citycard{transition:none}
 }
@@ -1181,9 +1172,9 @@ html{overscroll-behavior-y:contain;scroll-behavior:auto}
 }
 @media(hover:none){
  button:active{opacity:.83}
- .daytile:active,.ticketmain:active,.eventrow:active,.postcity:active,.compactOpen:active,.row:active{opacity:1}
+ .daytile:active,.ticketmain:active,.eventrow:active,.postcity:active,.row:active{opacity:1}
 }
-.coupon,.event,.docitem,.compactRow,.postcity{contain:layout paint style}
+.coupon,.event,.docitem,.postcity{contain:layout paint style}
 .sidebar,.tabs{will-change:transform}
 @media(prefers-reduced-motion:reduce){.btn,.icon,.navitem{transition:none}}
 /* A changing sheet clips the map instead of resizing the map at every step. */
@@ -1203,7 +1194,7 @@ html{overscroll-behavior-y:contain;scroll-behavior:auto}
 #bookresults .bookstate{min-height:42px}
 #bookresults .pendinglabel{line-height:1.15}
 #bookresults .typeTab span{min-width:1ch;font-variant-numeric:tabular-nums}
-#bookresults .compactOpen,#bookresults .ticketmain{touch-action:pan-y pinch-zoom}
+#bookresults .ticketmain{touch-action:pan-y pinch-zoom}
 #bookresults .coupon{box-shadow:none}
 #bookresults .innArt{aspect-ratio:170/112}
 #bookresults .tearstrip{background:transparent}
@@ -1771,7 +1762,7 @@ dialog .row+.piani{margin:10px 0 12px}
 [data-theme=dark] .coupon-other{background:#eddbe1}
 /* Le schede fuori dallo schermo non si disegnano finché non ci arrivi */
 #bookresults .coupon{content-visibility:auto;contain-intrinsic-size:auto 250px}
-#bookresults .compactRow{content-visibility:auto;contain-intrinsic-size:auto 78px}
+@media(max-width:860px){#bookresults .coupon-train{contain-intrinsic-size:auto 243px}#bookresults .coupon-flight{contain-intrinsic-size:auto 213px}}
 /* Con il testo molto ingrandito il marchio e i pulsanti in alto si fermano dove finisce lo schermo; i titoli vanno a capo */
 @media(max-width:860px){
  .logo.moblogo{font-size:min(1.48rem,7.4vw)}.tripswitch{font-size:min(.91rem,4.6vw)}
@@ -1787,7 +1778,7 @@ dialog .row+.piani{margin:10px 0 12px}
 .tipi:has([data-k=visit]){grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 35px)/6),3.6rem),1fr))}
 @media(max-width:375px){.tipi:has([data-k=visit]){grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 14px)/3),3.6rem),1fr))}}
 .menuitem{min-width:0;overflow-wrap:anywhere}
-.ev-rotta,.sp-conto .flytop,.geoNote,.copiaFai,.tearstrip,.walletTitle>div+div,.walletTitle .modebar,.displayTools,.vl-tit{flex-wrap:wrap}
+.ev-rotta,.sp-conto .flytop,.geoNote,.copiaFai,.tearstrip,.walletTitle>div+div,.walletTitle .modebar,.vl-tit{flex-wrap:wrap}
 .copia .btn,.vl-vuota .btn{white-space:normal}.copia .btn,.geoNote .textbtn{flex:0 1 auto}
 .tearstrip>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .designpick{flex-basis:max(104px,6.4rem)}
@@ -1809,3 +1800,18 @@ dialog .row+.piani{margin:10px 0 12px}
 /* Schermo basso, di lato o con lo zoom: due righe coprirebbero mezza pagina. Ne resta una, e lì le voci si fermano a quello che ci sta */
 @media(max-width:860px) and (max-height:480px){:root{--troppo:0px}.tabs .navitem{font-size:clamp(12px,.79rem,3.9vw)}}
 @media(max-width:350px){.mobileBrand{gap:6px}.tripswitch{padding:3px 0 3px 7px;gap:2px}.logo.moblogo{font-size:min(1.16rem,5.8vw);gap:4px}.utility{margin-right:-4px}.poster:not(.mini):has(h1.shrink) .dates{margin-top:16px}}   /* il timbro accanto al nome resta sopra i compagni */
+/* I Biglietti: titolo e una riga sola con i tipi; i cursori aprono casella e filtri */
+.findrail[hidden]{display:none}
+.walletTitle .cercaBtn{width:44px;height:44px}.walletTitle .cercaBtn[aria-expanded=true]{background:var(--ink);color:var(--panel)}
+#bookresults .typeStrip{padding-block:12px}
+.trovati{font-size:.875rem;color:var(--muted)}.trovati:not(:empty){margin:0 0 12px}
+.soloLargo{color:var(--accentText)}
+@media(max-width:860px){
+ .soloLargo{display:none}
+ /* Mappa, un giorno: l'evento è una riga. Dettagli si apre toccandola, il resto tirando su il pannello */
+ .maplayout[data-height="1"] .delGiorno .placeButtons{display:none}
+ .maplayout[data-height="1"] .delGiorno{padding:7px 10px}
+ .maplayout[data-height="1"] .delGiorno :is(.sheetphoto,.placepic,.dotbox){width:44px;height:44px;border-radius:10px}
+ .maplayout:has(.delGiorno){--sheet:240px}
+ .delGiorno{margin-top:9px}.drawerTitle+.dateChips{padding-top:0}
+}
