@@ -1,6 +1,6 @@
 # Cura dell'esperienza
 
-24 dicembre 2026 · ramo `cura-esperienza`, partito da `36e8c3b` · primo giro nel commit `824b8ce`, poi le dieci scelte della parte 6 · **niente è stato unito né pubblicato**.
+24 dicembre 2026 · ramo `cura-esperienza`, partito da `36e8c3b` · primo giro nel commit `824b8ce`, poi le dieci scelte della parte 6 · unito in `main` e pubblicato il 24 dicembre (`14f6ad8`).
 
 Quindici analisi separate (sette specialisti e otto utenti simulati) hanno dato circa cento segnalazioni. Qui sono unite, senza doppioni, con quello che si è deciso e come si è controllato. Server e `.env` non sono stati toccati; le prove usano solo dati inventati.
 
