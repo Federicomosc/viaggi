@@ -3,7 +3,7 @@
 Confronto del 24 dicembre 2026 tra la guida (`doc/guida-kippu`) e l'app. Ogni riga dice che cosa si è controllato e dove sta la prova, così si può rifare.
 Le prove col nome tra apici sono in `client/e2e/*.spec.ts`, `client/src/*/*.test.ts` e `server/src/*test.ts`. Rotte, tabelle, comandi, file, colori e messaggi li confronta da solo `node doc/guida-kippu/controlla.mjs`.
 
-Risultato: 52 dimostrate, 5 dimostrate solo in parte (serve un telefono, un account Google o Gemini veri), 0 smentite. Quattro erano sbagliate e sono state corrette: due nell'app, due nella guida.
+Risultato: 52 dimostrate, 5 dimostrate solo in parte (serve un telefono, un account Google o Gemini veri), 0 smentite. Quattro erano sbagliate e sono state corrette: una nell'app, una nel server, due nella guida.
 
 | ID | Promessa | Che cosa si è controllato | Prova | Esito |
 | --- | --- | --- | --- | --- |

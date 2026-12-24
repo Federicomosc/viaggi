@@ -1,9 +1,9 @@
 # Registro del Piano Maestro
 
-23 dicembre 2026 · ramo locale `quality/kippu-piano-maestro`, partito da `ab1ae0a` · **niente è stato pubblicato**.
-Specifica: `Kippu-Piano-Maestro.md`. Lavori precedenti: [registro.md](registro.md), [verifica-finale.md](verifica-finale.md), [correzioni-mirate.md](correzioni-mirate.md). Telefoni e rilascio: [collaudo-e-rilascio.md](collaudo-e-rilascio.md).
+24 dicembre 2026 · ramo locale `quality/kippu-piano-maestro`, partito da `ab1ae0a` · **niente è stato pubblicato**.
+Specifica: `Kippu-Piano-Maestro.md`. Lavori precedenti: [registro.md](registro.md), [verifica-finale.md](verifica-finale.md), [correzioni-mirate.md](correzioni-mirate.md). Telefoni e rilascio: [collaudo-e-rilascio.md](collaudo-e-rilascio.md). Promesse della guida: [promesse-guida.md](promesse-guida.md).
 
-Per riprendere in una sessione nuova basta la [parte 9](#9-per-riprendere).
+Per riprendere in una sessione nuova basta la [parte 11](#11-per-riprendere).
 
 **Regole seguite.** `server/.env` e gli altri file di ambiente non sono stati aperti, le prove usano solo dati inventati, nessun servizio vero è stato chiamato. Le build di prova non leggono i file `.env` (`envDir: false`).
 
@@ -11,34 +11,73 @@ Per riprendere in una sessione nuova basta la [parte 9](#9-per-riprendere).
 
 ## 1. Che cosa è cambiato
 
+### Il 23 dicembre
+
 | ID | Prima | Ora | Dove | Prova |
 | --- | --- | --- | --- | --- |
-| Q13 | Un aggiornamento interrotto a metà poteva lasciare l'app senza rete con una pagina nuova e pezzi vecchi | Si apre sempre una versione intera, o quella di prima o la nuova. La pagina cambia per ultima, quando i suoi pezzi sono stati riletti | `client/public/sw.js:32`, `client/strumenti/pezzi.ts`, `client/src/lib/pronto.ts` | `versioni.vero.spec.ts`, 18 prove |
-| Q14 | Con la memoria del telefono piena, creare un viaggio poteva mandare una richiesta che non si riusciva a segnare: riprovando ne nasceva un altro | Se non si può segnare, non parte, e Kippu lo dice. Un viaggio creato ma non aperto si riapre, non si ricrea. Due schede insieme fanno un viaggio solo | `client/src/lib/creazione.ts`, `client/src/lib/ricorda.ts`, `client/src/main.ts:519` | `creazione.vero.spec.ts`, 7 prove, ripetute 3 volte |
-| UI-08 | Col testo al 200% le cinque parole della barra in basso non crescevano | Crescono. Se non ci stanno, la barra va su due righe. Crescono anche le città del calendario | `client/src/kippu/kippu.css:397` | `grafica.spec.ts`: col CSS di prima fallisce (15 px invece di 25) |
-| Titoli | Senza rete si scopriva solo toccandolo che un titolo mancava, e l'avviso restava nascosto dietro la finestra | L'elenco lo dice prima, e i messaggi stanno sopra le finestre | `client/src/kippu/kippu.js:44` | `vero.spec.ts`: col codice di prima fallisce |
-| Conto dei giorni | Home, Valigia ed elenco potevano dire un numero diverso (9 invece di 10) | Lo stesso numero ovunque | `client/src/lib/tempo.ts:67` | `tempo.test.ts`, `scenari.spec.ts`: col codice di prima falliscono |
-| Mail e biglietti a Gemini | L'interfaccia di Google usata **conserva** le richieste se non glielo si vieta | Ogni richiesta chiede di non conservare | `server/src/leggi.ts:109` | `leggi.test.ts`. Con una chiave vera: NV |
-| Dove vanno i dati | Nell'app non c'era scritto | Impostazioni → Il mio profilo → «Dove vanno i tuoi dati» | `client/src/kippu/salvataggi.js:116` | dieci misure dello schermo |
+| Q13 | Un aggiornamento interrotto a metà poteva lasciare l'app senza rete con una pagina nuova e pezzi vecchi | Si apre sempre una versione intera, o quella di prima o la nuova | `client/public/sw.js`, `client/strumenti/pezzi.ts`, `client/src/lib/pronto.ts` | `versioni.vero.spec.ts`, 18 prove |
+| Q14 | Con la memoria del telefono piena, creare un viaggio poteva mandare una richiesta che non si riusciva a segnare: riprovando ne nasceva un altro | Se non si può segnare, non parte, e Kippu lo dice. Un viaggio creato ma non aperto si riapre, non si ricrea | `client/src/lib/creazione.ts`, `client/src/lib/ricorda.ts`, `client/src/main.ts` | `creazione.vero.spec.ts`, 7 prove |
+| UI-08 | Col testo al 200% le parole della barra in basso non crescevano | Crescono. Se non ci stanno, la barra va su due righe | `client/src/kippu/kippu.css` | `grafica.spec.ts` |
+| Titoli | Senza rete si scopriva solo toccandolo che un titolo mancava, e l'avviso restava dietro la finestra | L'elenco lo dice prima, e i messaggi stanno sopra le finestre | `client/src/kippu/kippu.js` | `vero.spec.ts` |
+| Conto dei giorni | Home, Valigia ed elenco potevano dire un numero diverso | Lo stesso numero ovunque | `client/src/lib/tempo.ts` | `tempo.test.ts`, `scenari.spec.ts` |
+| Dove vanno i dati | Nell'app non c'era scritto | Impostazioni → Il mio profilo → «Dove vanno i tuoi dati» | `client/src/kippu/salvataggi.js` | `grafica.spec.ts` |
+
+### Il 24 dicembre
+
+| Che cosa | Prima | Ora | Dove | Prova |
+| --- | --- | --- | --- | --- |
+| **Eliminare l'account mentre un compagno esce, entra o elimina il suo** | In 7 corse su 12, con PostgreSQL vero, restavano viaggi e dati di chi non c'era più | Prima si fermano i viaggi, in ordine, poi la persona; il creatore si rilegge a viaggio fermo | `server/src/routes/me.ts`, `inviti.ts`, `trips.ts`, `viaggio.ts` | `due-connessioni.pgtest.ts` |
+| **Categorie della mappa** | Toccando «Da vedere», «Mangiare»… mentre la mappa si apriva, il tocco si perdeva (15 volte su 16) | Cerca intorno al primo posto del viaggio, oppure dice di riprovare | `client/src/kippu/kippu.js`, `explore` | `esiti.spec.ts`; col codice di prima fallisce |
+| **Biglietti, viaggio grande** | Entrando si scrivevano subito tutti i 250 biglietti; «Da sistemare» faceva 22.500 confronti a ogni pagina | Subito gli 8 che si vedono, gli altri 20 a fotogramma; i confronti si fanno una volta. Il risultato finale è identico in 4 viaggi | `client/src/kippu/kippu.js`, `riempiGusci`, `daSistemare` | `qualita.spec.ts`, parte 5 |
+| **I registri del server** | Un errore del database o di una richiesta scritta male poteva portare nei registri di Vercel titoli e codici di prenotazione | Si scrive dove e che cosa, mai il contenuto | `server/src/guasto.ts` | `rotte.dbtest.ts` |
+| Titolo mancante in Safari | Senza rete si apriva e si chiudeva una scheda vuota | Solo il messaggio | `client/src/kippu/kippu.js`, `apriFile` | `vero.spec.ts`; ripresa video nel simulatore |
+| «×» dei compagni | Non era allineata al bordo, anche in Chrome | Al bordo della riga | `client/src/kippu/kippu.css` | `grafica.spec.ts`; simulatore |
+| Viaggi a cavallo di due anni | «15 lug – 14 lug 2028» non diceva che si parte nel 2027 | «15 lug 2027 – 14 lug 2028» | `client/src/kippu/kippu.js`, `range` | `grafica.spec.ts`, foto |
+| Timbro sulla copertina a 320 px | Toccava le foto dei compagni | Staccato | `client/src/kippu/kippu.css` | `grafica.spec.ts`: prima fallisce |
+| Mail e biglietti a Gemini | Si diceva solo «Kippu chiede di non conservarli» | Si dice anche che Google può tenerne una copia per 55 giorni contro gli abusi | `client/src/kippu/salvataggi.js`, guida cap. 11 | parte 8 |
+| Tipi del server | 35 avvisi sul tipo `any` | Nessuno, e un `any` nuovo adesso è un errore | 21 file in `server/src` | `npm run controlla`, `npm run lint` |
 
 ## 2. Prove
 
-Tutte rifatte alla fine in una **copia pulita**, senza file di ambiente e con valori di Firebase inventati. macOS, Node 26.8.2, Chrome di sistema. Le prove nel browser sono su `fa3cdcb`, le altre su `1561110`: fra i due cambia solo un file di prove.
+Tutte sulla versione definitiva `8a45898`, in una copia pulita: clone locale, senza il file di ambiente del client, solo valori inventati. I registri completi sono nello ZIP, cartella `risultati/`.
 
-| Prova | Esito | Con che cosa |
+| Prova | Esito | Prima (`ab1ae0a`) |
 | --- | --- | --- |
-| Regole dell'app, `npm test` (client) | 53 su 53 | solo codice |
-| Conti, letture, cambi, `npm test` (server) | 58 su 58 | solo codice |
-| Server e database, `test:db` | 72 su 72 | server vero, Postgres in memoria (PGlite) |
-| Browser, `test:browser` | 208 su 208 | Chrome. Server finto, oppure server vero su PGlite nei file `*.vero` e `vero` |
-| Build ordinaria, `test:ordinaria` | 2 su 2 | la build che va sul sito, con valori finti |
-| Da una versione all'altra, `test:passaggio` | 3 su 3 | versione sul sito, versione nuova, ritorno compatibile |
-| Migrazione e combinazioni, `prova:transizione` | 106 controlli, 0 errori | in memoria. Verdetto: **ammesso solo il ritorno compatibile**; `a8f06fb` così com'era non si ripubblica |
-| Tipi, regole di scrittura, build | puliti | restano 35 avvisi sul tipo `any` nel server, nessun errore |
+| Tipi e regole di scrittura, client e server | puliti, **0 avvisi** | 35 avvisi |
+| Client, regole dell'app | **53 su 53** | 50 |
+| Server, unità | **58 su 58** | 57 |
+| Server su database in memoria (`test:db`) | **75 su 75** | 72 |
+| PostgreSQL 17.12 con due connessioni vere | **93 su 93, in 3 giri su 3** (75 di prima più 18 fatte solo per questo) | mai eseguite |
+| Browser (`test:browser`), Chrome | **380 su 380**, nessuna ripetuta | 149 |
+| Build ordinaria con service worker vero | 2 su 2 | 2 su 2 |
+| Passaggio dalla versione del sito a questa, ritorno compatibile, rientro | 3 su 3 | 3 su 3 |
+| Migrazione del database e ritorno indietro (`prova:transizione`) | tutto a posto; ammesso **solo** il ritorno compatibile | uguale |
+| Build di produzione, valori inventati | riesce | riesce |
+| Guida contro codice (`controlla.mjs`) | dicono le stesse cose | non c'era |
 
-Il file di prove più lungo ora gira diviso su due server, senza togliere niente. La prova di tutti i comandi ne aggiunge 33: da 175 a 208.
+Le 380 nel browser: 296 con il server finto, 13 senza rete, 53 con il server vero su un database in memoria, 18 sugli aggiornamenti interrotti.
 
-## 3. Safari
+## 3. PostgreSQL vero, due connessioni
+
+PostgreSQL 17.12 in Docker, vuoto, su questo Mac. **90 prove su 90, in 12 giri su 12, nessun blocco incrociato** (sulla versione definitiva 93 su 93, in 3 giri su 3). Le due richieste partono da due connessioni diverse, si fermano sullo stesso viaggio e solo allora si lasciano andare: se una prova non riesce a farle aspettare davvero, fallisce.
+
+Coperte: stesso campo cambiato da due persone; ora tolta contro ora cambiata; stessa creazione ripetuta; ingresso mentre cambia il link; due file con posto per uno; account eliminato mentre un compagno esce, entra, crea, aggiunge una spesa o elimina il suo; quaranta modifiche alla rinfusa senza perdite.
+
+Per rifarla, con Docker aperto:
+
+```bash
+docker run -d --rm --name kippu-prova-pg --tmpfs /var/lib/postgresql/data -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=prova -e POSTGRES_DB=prova1 postgres:17
+```
+
+Poi, da `server/`:
+
+```bash
+POSTGRES_PROVA=postgresql://postgres:prova@127.0.0.1:55432/prova1 npm run test:postgres
+```
+
+Il database deve essere vuoto: per ripeterla si riaccende il contenitore. Neon, il database del sito, non è stato toccato: NV.
+
+## 4. Safari
 
 Simulatore iPhone 17 Pro Max, iOS 26.5, server vero su database in memoria, dati inventati. **Non è un telefono**, e Kippu non era installato sulla schermata Home.
 
@@ -46,86 +85,103 @@ Simulatore iPhone 17 Pro Max, iOS 26.5, server vero su database in memoria, dati
 | --- | --- |
 | Preparare un viaggio con tre titoli | app, profilo, elenco e viaggio pronti, 3 titoli su 3; la mappa di riserva risulta mancante, e lo dice |
 | Spegnere il server, chiudere Safari, riaprire | si apre con «Offline · dati…»; il PDF si apre in 2 tocchi dalla Home |
-| Un titolo mancante | segnalato prima del tocco; il messaggio si legge sopra la finestra |
+| Un titolo mancante, con la striscia «Offline» | ripreso in video fotogramma per fotogramma: solo il messaggio, nessuna scheda vuota |
+| Un titolo mancante, se la rete è appena caduta e Kippu non lo sa ancora | per circa 0,2 secondi si vede la pagina «Apro il file…», poi il messaggio. È voluto: iOS lascia aprire una scheda solo nell'istante del tocco |
 | Aggiornare dalla versione di prima, poi riaprire senza rete | si apre intera |
 | 33 modifiche alla Valigia senza rete, poi chiusura forzata | arrivate come 33 righe distinte, una richiesta ciascuna |
 
-Visto e non corretto: toccando senza rete un titolo mancante si apre e si chiude per un attimo una scheda vuota; nelle impostazioni la «×» accanto a un compagno non è allineata al bordo destro.
+## 5. Fluidità
 
-## 4. Fluidità
+**Risultato: più veloce dove era lenta, uguale altrove.** Con 250 prenotazioni, aprire i Biglietti impegna il processore 15 ms invece di 49, la prima risposta arriva in 50 ms invece di 79 e tutto si ferma in 336 invece di 363. I blocchi oltre 50 ms passano da 8 a zero. Nessuno scorrimento ha un fotogramma oltre 50 ms o un salto visibile.
 
-**Risultato: veloce come prima.** Nessuno scorrimento ha un fotogramma oltre 50 ms o un salto visibile. Nessuna ottimizzazione è stata fatta: i numeri non ne indicano una.
-
-`ab1ae0a` (prima) contro `a92dc8b` (ora): stesso Chrome, a turno, 4 giri di riscaldamento e 20 misurati, processore rallentato 4 volte, service worker spento. Mediana / 95° percentile / massimo, in millisecondi. Dopo la misura sono cambiate solo prove e guida.
-
-**Un limite.** I due viaggi sono stati misurati insieme, non uno alla volta come chiedeva il piano. Il confronto fra prima e ora resta alla pari, i tempi assoluti possono essere un po' più alti: i fotogrammi lenti sono più della misura precedente **in tutte e due le versioni**. Non si confrontano con le tabelle di [correzioni-mirate.md](correzioni-mirate.md).
+`ab1ae0a` (prima) contro la versione definitiva (ora), Chrome sul Mac, a turno, 4 giri di riscaldamento e 20 misurati, processore rallentato 4 volte, service worker spento. **I due viaggi sono stati misurati uno alla volta, senza altre prove in corso.** Mediana / 95° percentile / massimo, in millisecondi. È un laboratorio, non un telefono.
 
 **Viaggio grande**
 
 | Gesto | Lavoro sincrono, prima | ora | Risposta approssimata, prima | ora | Tutto fermo, prima | ora |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Home → Programma | 20 / 23 / 24 | 20 / 25 / 25 | 46 / 51 / 54 | 47 / 55 / 57 | 323 / 334 / 342 | 325 / 336 / 338 |
-| apre un'attività del giorno | 11 / 12 / 13 | 11 / 12 / 13 | 31 / 32 / 34 | 31 / 32 / 33 | 275 / 299 / 305 | 269 / 297 / 301 |
-| cambia giorno | 20 / 23 / 26 | 20 / 22 / 23 | 47 / 48 / 50 | 47 / 48 / 48 | 258 / 263 / 263 | 256 / 265 / 267 |
-| Mese → Settimana | 4 / 5 / 5 | 4 / 5 / 5 | 31 / 32 / 32 | 32 / 32 / 32 | 242 / 258 / 260 | 237 / 257 / 275 |
-| settimana successiva | 17 / 19 / 20 | 17 / 19 / 19 | 47 / 48 / 48 | 47 / 47 / 48 | 256 / 269 / 272 | 252 / 270 / 272 |
-| Agenda → Mappa | 15 / 16 / 16 | 15 / 16 / 17 | 48 / 56 / 64 | 49 / 56 / 69 | 315 / 338 / 347 | 316 / 348 / 350 |
-| Mappa → Agenda | 22 / 24 / 25 | 23 / 25 / 28 | 47 / 48 / 48 | 47 / 48 / 51 | 333 / 341 / 344 | 337 / 343 / 344 |
-| Programma → Biglietti | 50 / 53 / 56 | 50 / 55 / 55 | 79 / 85 / 86 | 80 / 86 / 86 | 360 / 376 / 376 | 364 / 381 / 381 |
-| filtro nei Biglietti | 1 / 1 / 1 | 0 / 1 / 1 | 32 / 37 / 37 | 31 / 38 / 38 | 47 / 49 / 49 | 47 / 48 / 49 |
-| Biglietti → Home | 27 / 29 / 30 | 27 / 29 / 29 | 47 / 49 / 50 | 47 / 49 / 49 | 340 / 357 / 358 | 340 / 350 / 358 |
+| Home → Programma | 19 / 23 / 23 | 17 / 22 / 24 | 45 / 46 / 50 | 47 / 53 / 55 | 326 / 345 / 351 | 329 / 344 / 348 |
+| apre un'attività del giorno | 10 / 12 / 13 | 11 / 13 / 14 | 31 / 32 / 33 | 31 / 34 / 34 | 263 / 274 / 283 | 266 / 281 / 281 |
+| cambia giorno | 19 / 22 / 22 | 18 / 20 / 25 | 47 / 48 / 50 | 47 / 48 / 49 | 255 / 267 / 270 | 257 / 264 / 267 |
+| Mese → Settimana | 4 / 5 / 6 | 4 / 5 / 6 | 31 / 32 / 32 | 31 / 32 / 33 | 232 / 241 / 241 | 231 / 248 / 249 |
+| settimana successiva | 17 / 19 / 22 | 15 / 17 / 17 | 47 / 48 / 48 | 47 / 48 / 48 | 248 / 267 / 274 | 247 / 257 / 266 |
+| Agenda → Mappa | 14 / 16 / 17 | 12 / 14 / 14 | 43 / 52 / 52 | 41 / 46 / 49 | 314 / 316 / 319 | 314 / 316 / 320 |
+| Mappa → Agenda | 21 / 24 / 26 | 20 / 24 / 24 | 47 / 49 / 52 | 47 / 48 / 49 | 338 / 355 / 355 | 338 / 339 / 341 |
+| Programma → Biglietti | 49 / 56 / 56 | 15 / 16 / 16 | 79 / 86 / 97 | 50 / 57 / 66 | 363 / 366 / 379 | 336 / 337 / 337 |
+| filtro nei Biglietti | 1 / 1 / 2 | 1 / 1 / 1 | 31 / 32 / 32 | 32 / 33 / 36 | 46 / 47 / 47 | 48 / 49 / 49 |
+| Biglietti → Home | 27 / 30 / 32 | 21 / 23 / 24 | 47 / 62 / 63 | 47 / 48 / 48 | 339 / 355 / 356 | 336 / 354 / 355 |
 
 | Scorrimento | Fotogrammi lenti (oltre 20 ms), prima | ora | Oltre 50 ms, prima | ora | Salti visibili, prima | ora | Torna all'inizio, prima | ora | Valida |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Biglietti, schede | 2% | 2% | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | sì |
-| Biglietti, elenco | 1,5% | 2% | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | sì |
-| Programma | 2,8% | 1,9% | 0 | 0 | 0 | 0 | 20 su 20 | 17 su 20 | sì |
-| Mappa, elenco dei luoghi | 3,2% | 4,4% | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | sì |
-| Mappa, trascinata | 6,8% | 7,5% | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | sì |
+| Biglietti, schede | 1,1% | 0,9% | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | sì |
+| Biglietti, elenco | 0,5% | 0,7% | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | sì |
+| Programma | 1,5% | 1,5% | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | sì |
+| Mappa, elenco dei luoghi | 2,8% | 1,3% | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | sì |
+| Mappa, trascinata | 2,7% | 2,2% | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | sì |
 
 **Viaggio normale**
 
 | Gesto | Lavoro sincrono, prima | ora | Risposta approssimata, prima | ora | Tutto fermo, prima | ora |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Home → Programma | 11 / 14 / 15 | 12 / 15 / 16 | 34 / 45 / 45 | 31 / 45 / 46 | 313 / 325 / 339 | 315 / 337 / 343 |
-| apre un'attività del giorno | 6 / 7 / 8 | 6 / 7 / 8 | 31 / 33 / 33 | 31 / 32 / 34 | 271 / 293 / 299 | 272 / 295 / 299 |
-| cambia giorno | 12 / 14 / 16 | 12 / 13 / 15 | 31 / 33 / 47 | 31 / 35 / 47 | 249 / 262 / 263 | 246 / 260 / 263 |
-| Mese → Settimana | 4 / 4 / 4 | 4 / 5 / 5 | 31 / 32 / 33 | 31 / 32 / 32 | 243 / 265 / 269 | 241 / 255 / 271 |
-| settimana successiva | 10 / 10 / 11 | 10 / 11 / 11 | 31 / 32 / 33 | 31 / 32 / 32 | 254 / 268 / 270 | 246 / 270 / 272 |
-| Agenda → Mappa | 8 / 9 / 9 | 9 / 9 / 9 | 38 / 41 / 43 | 39 / 44 / 46 | 318 / 343 / 344 | 312 / 340 / 343 |
-| Mappa → Agenda | 15 / 17 / 17 | 15 / 19 / 19 | 47 / 48 / 48 | 47 / 63 / 63 | 323 / 335 / 337 | 322 / 348 / 349 |
-| Programma → Biglietti | 13 / 14 / 14 | 13 / 14 / 15 | 31 / 45 / 47 | 31 / 46 / 47 | 326 / 337 / 338 | 325 / 339 / 341 |
-| filtro nei Biglietti | 0 / 1 / 1 | 0 / 1 / 1 | 31 / 34 / 34 | 31 / 33 / 36 | 47 / 48 / 48 | 47 / 48 / 48 |
-| Biglietti → Home | 14 / 15 / 15 | 14 / 16 / 16 | 32 / 47 / 48 | 32 / 48 / 48 | 310 / 332 / 333 | 320 / 336 / 346 |
+| Home → Programma | 11 / 13 / 15 | 10 / 12 / 13 | 33 / 44 / 45 | 31 / 41 / 46 | 317 / 336 / 338 | 316 / 324 / 325 |
+| apre un'attività del giorno | 6 / 7 / 7 | 6 / 7 / 8 | 31 / 33 / 33 | 31 / 32 / 32 | 270 / 277 / 279 | 268 / 274 / 279 |
+| cambia giorno | 11 / 12 / 13 | 11 / 12 / 15 | 31 / 32 / 32 | 31 / 34 / 48 | 246 / 253 / 254 | 246 / 254 / 259 |
+| Mese → Settimana | 3 / 4 / 4 | 3 / 4 / 4 | 31 / 32 / 33 | 31 / 32 / 32 | 240 / 246 / 246 | 239 / 245 / 248 |
+| settimana successiva | 9 / 10 / 10 | 9 / 10 / 12 | 31 / 32 / 33 | 31 / 32 / 33 | 246 / 259 / 259 | 244 / 256 / 257 |
+| Agenda → Mappa | 8 / 8 / 9 | 8 / 9 / 9 | 38 / 43 / 44 | 38 / 41 / 43 | 313 / 322 / 332 | 311 / 319 / 319 |
+| Mappa → Agenda | 14 / 15 / 17 | 14 / 15 / 15 | 37 / 48 / 48 | 36 / 48 / 62 | 320 / 336 / 345 | 326 / 346 / 347 |
+| Programma → Biglietti | 12 / 13 / 14 | 10 / 10 / 11 | 31 / 39 / 47 | 31 / 35 / 36 | 329 / 341 / 342 | 323 / 333 / 335 |
+| filtro nei Biglietti | 0 / 1 / 1 | 0 / 1 / 1 | 31 / 32 / 33 | 31 / 32 / 33 | 47 / 48 / 48 | 47 / 48 / 48 |
+| Biglietti → Home | 13 / 14 / 14 | 12 / 13 / 15 | 31 / 34 / 36 | 31 / 33 / 33 | 320 / 347 / 348 | 316 / 335 / 348 |
 
 | Scorrimento | Fotogrammi lenti (oltre 20 ms), prima | ora | Oltre 50 ms, prima | ora | Salti visibili, prima | ora | Torna all'inizio, prima | ora | Valida |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Biglietti, schede | 1,6% | 1,6% | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | sì |
-| Biglietti, elenco | 1,6% | 1,3% | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | sì |
-| Programma | 6,7% | 6,3% | 0 | 0 | 0 | 0 | 20 su 20 | 19 su 20 | sì |
-| Mappa, elenco dei luoghi | – | – | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | non misurato: c'è troppo poco da scorrere |
-| Mappa, trascinata | 7% | 7,4% | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | sì |
+| Biglietti, schede | 0,5% | 0,9% | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | sì |
+| Biglietti, elenco | 0,9% | 0,7% | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | sì |
+| Programma | 2,1% | 1,7% | 0 | 0 | 0 | 0 | 20 su 20 | 19 su 20 | sì |
+| Mappa, elenco dei luoghi | – | – | – | – | – | – | – | – | non misurato: c'è troppo poco da scorrere |
+| Mappa, trascinata | 2,8% | 2,7% | 0 | 0 | 0 | 0 | 20 su 20 | 20 su 20 | sì |
 
-Blocchi oltre 50 ms durante i tocchi, viaggio grande: 13 prima e 13 ora, nessuno oltre 100. Viaggio normale: nessuno.
-Nel Programma la versione nuova si è fermata 3 volte su 20 (grande) e 1 su 20 (normale) a più di 10 px dall'inizio, la vecchia mai. Nella sessione precedente lo facevano tutte e due, e la causa non è dimostrata: da guardare con un dito vero.
-Dati completi: `prestazioni/maestro-*.json`. È un laboratorio, non un telefono.
+**I micro-scatti.** Con lo stesso strumento una pagina vuota ha lo 0% di fotogrammi lenti, Kippu fra lo 0,7 e il 2,7%. Guardati uno per uno, quasi tutti cadono quando la pagina è già ferma, nell'istante in cui il dito finto si stacca. Mentre si muove davvero:
 
-## 5. Comandi della guida
+| Fotogrammi lenti mentre si muove | Grande, prima | ora | Normale, prima | ora |
+| --- | ---: | ---: | ---: | ---: |
+| Biglietti, schede | 0,4% | 0,4% | 0,1% | 0,2% |
+| Biglietti, elenco | 0,1% | 0,1% | 0% | 0% |
+| Programma | 0,1% | 0% | 0% | 0% |
+| Mappa, elenco dei luoghi | 0% | 0% | – | – |
+| Mappa, trascinata | 0,1% | 0% | 0% | 0% |
 
-`comandi.spec.ts` parte da ogni sezione, dalle impostazioni e da una tappa, e preme davvero quello che si vede, poi quello che si è aperto. Controlla che il comando si raggiunga, faccia qualcosa e non dia errori. **Non dice che il risultato sia giusto**: di quello si occupano le altre prove.
+Con il processore rallentato 4 volte nessun lavoro dell'app supera 8 ms mentre si scorre: lì non resta niente da togliere che questi strumenti vedano. Il «non torna all'inizio» delle misure del 23 dicembre era lo strumento, che si fermava prima degli ultimi pixel. Resta un caso su 20 nel Programma del viaggio normale.
 
-| | Comandi |
-| --- | ---: |
-| Nel codice | 184 |
-| Premuti dal giro completo (`TUTTI_I_COMANDI=1`), senza errori | 143 |
-| Compaiono solo in una situazione precisa (un debito, una mail letta, un rifiuto del server…), premuti nelle altre prove | 38 |
-| Provati premendo il pulsante per nome: scartare o continuare un modulo a metà | 2 |
-| **Mai premuto**: aggiungere un consiglio della guida al viaggio (`idea`), serve Wikivoyage | 1 |
+**Apertura** (5 aperture a freddo, processore rallentato 4 volte, server finto sullo stesso Mac):
 
-Dei 186 comandi elencati nel piano tre non esistono più: `restorebook`, `suggest`, `addat`. Che cosa li abbia sostituiti non è stato ricostruito. Nuovo: `dati`.
-I 57 gruppi della guida (G001–G057) **non sono stati riletti frase per frase**.
+| | Grande, prima | ora | Normale, prima | ora |
+| --- | ---: | ---: | ---: | ---: |
+| Barra in basso visibile, ms | 117 | 114 | 106 | 108 |
+| LCP, ms | 320 | 316 | 264 | 260 |
+| CLS | 0,006 | 0,006 | 0,006 | 0,006 |
+| KB all'apertura | 1041 | 1044 | 789 | 792 |
+| KB dopo 4,5 s | 1175 | 1178 | 922 | 925 |
+| Memoria prima e dopo 20 giri, MB | 5,9 → 6 | 5,9 → 6,1 | 5,2 → 5,3 | 5,2 → 5,4 |
 
-## 6. Scenari
+I 3 KB in più sono il codice nuovo. LCP e CLS qui sono di laboratorio: quelli delle visite vere sono NV.
+
+Dati completi e campioni grezzi: `prestazioni/definitiva-*.json`.
+
+## 6. Comandi e promesse della guida
+
+| | |
+| --- | --- |
+| Comandi nel codice | 184 |
+| Con un risultato atteso scritto e controllato premendo il pulsante | **184** |
+| Promesse della guida (G001–G057) confrontate una per una | **57**: 52 provate, 5 in parte, nessuna falsa |
+
+`esiti.spec.ts` legge i comandi dal codice: uno nuovo senza risultato atteso fa fallire la prova. Le 5 promesse provate in parte (G004, G006, G031, G047, G048) richiedono un telefono, Google o Gemini veri. Quattro sono state corrette: due nell'app e nel server, due nella guida. `node doc/guida-kippu/controlla.mjs` confronta guida e codice.
+
+I tre comandi del piano che non esistono più: `restorebook` («Annulla» dopo aver eliminato un biglietto) è diventato `annulla`, uno per ogni eliminazione. `suggest` (un'attività già scritta per la città) è diventato `idea`, dai consigli della guida. `addat` (aggiungi al mattino, al pomeriggio o alla sera) è stato tolto: si usa `newact` e si sceglie l'ora.
+
+## 7. Scenari
 
 | Scenario | Azioni | Obiettivo | Prova |
 | --- | ---: | ---: | --- |
@@ -136,10 +192,10 @@ I 57 gruppi della guida (G001–G057) **non sono stati riletti frase per frase**
 | D. Titolo senza rete dalla Home | 1 | 3 | `finale.spec.ts`. In Safari simulato 2 |
 | E. Pioggia, una visita | 3 | 5 | `scenari.spec.ts` |
 | E. Treno saltato e due visite | 5 | meno di 15 | `scenari.spec.ts` |
-| F. Due persone insieme | – | niente perso | due browser e il server vero su database in memoria. Due telefoni: NV |
+| F. Due persone insieme | – | niente perso | due browser e il server vero; PostgreSQL con due connessioni. Due telefoni: NV |
 | G. Telefono perso | – | si sa che cosa manca | sincronizzazione in Node. Su un telefono vero: NV |
 
-## 7. Servizi, costi e limiti
+## 8. Servizi, costi e limiti
 
 I prezzi e i piani attivi **non sono stati controllati**: servirebbe entrare negli account. Il responsabile di tutti gli account è Federico.
 
@@ -153,49 +209,74 @@ I prezzi e i piani attivi **non sono stati controllati**: servirebbe entrare neg
 | OpenFreeMap | disegno della mappa | la zona guardata | – | mappa di riserva |
 | Open-Meteo | meteo | zona arrotondata e date | – | niente meteo |
 | Wikipedia, Wikivoyage, Wikidata, Wikimedia | guide e foto | nomi di città e luoghi | – | niente consigli e foto |
-| Hot Pepper | ristoranti in Giappone | la zona | – | niente ristoranti |
+| Hot Pepper | ristoranti in Giappone, per la versione vecchia dell'app | la zona | – | niente |
 | jsDelivr | cambi | niente di personale | – | cambi già salvati |
 
-**Gemini.** Secondo le condizioni di Google (lette il 23 dicembre 2026), con il piano gratuito quello che si manda può servire a migliorare i loro prodotti ed essere letto da persone; con quello a pagamento no, e nell'Unione Europea valgono comunque le regole del piano a pagamento. Quale piano ha la chiave del sito: NV. Anche chiedendo di non conservare, Google tiene per un tempo limitato dei registri contro gli abusi.
+**Gemini, riletto alla fonte il 24 dicembre 2026** ([condizioni](https://ai.google.dev/gemini-api/terms), [interfaccia usata](https://ai.google.dev/gemini-api/docs/interactions), [controlli sugli abusi](https://ai.google.dev/gemini-api/docs/usage-policies), [conservazione](https://ai.google.dev/gemini-api/docs/zdr)):
 
-**Dipendenze.** App: `firebase`, `ics`, `idb-keyval`, `maplibre-gl`. Server: `express`, `firebase-admin`, `pg`. Nessuna aggiunta in questi lavori. `npm audit` non è stato lanciato: manda fuori l'elenco dei pacchetti. Gli avvisi già noti restano aperti.
+| Che cosa fa Kippu | Che cosa garantisce Google |
+| --- | --- |
+| Manda `store: false` a ogni richiesta | La richiesta non viene conservata per riprenderla dopo (altrimenti 55 giorni a pagamento, 1 gratis) |
+| – | **Non basta a non lasciare tracce**: per i controlli contro gli abusi Google tiene comunque domande e risposte per 55 giorni. Se segnalate, può leggerle una persona. Non si può spegnere da qui |
+| – | A pagamento i dati non servono a migliorare i prodotti. In Europa vale anche senza pagare |
+| – | **Per le app usate da persone in Europa sono ammessi solo i servizi a pagamento.** Se la chiave del sito ha la fatturazione attiva: NV, lo può vedere solo Federico |
+
+L'app e la guida adesso dicono le prime due cose. Con una chiave vera non è stato provato niente.
+
+**Dipendenze.** App: `firebase`, `ics`, `idb-keyval`, `maplibre-gl`. Server: `express`, `firebase-admin`, `pg`. Nessuna aggiunta. `npm audit` del 24 dicembre: **0 vulnerabilità note** in tutti e due. Ci sono aggiornamenti minori (vite, eslint, ics, firebase-admin, tsx) e uno grande (TypeScript 7): non installati, serve il permesso, e nessuno chiude una falla.
 
 **GitHub.** I controlli usano Node 24, sul Mac c'è solo Node 26.8.2. Non sono mai girati su queste modifiche: serve un push.
 
-## 8. Che cosa manca
+## 9. Il piano, riletto da capo
+
+Tutte le 1494 righe. Quello che mancava e si poteva fare qui è nella parte 1. In più sono nate queste prove:
+
+| Requisito del piano | Prova nuova |
+| --- | --- |
+| Permessi su tutte le operazioni (14.1, T001–T057) | `rotte.dbtest.ts` legge le rotte dal codice: senza accesso 401 su tutte e 57; da fuori del viaggio 404 su tutte quelle che parlano di un viaggio, e il database resta identico |
+| Diagnostica senza dati di viaggio (9.3, 12.8) | `rotte.dbtest.ts`: un errore vero di Postgres e una richiesta scritta male |
+| Viaggio vuoto e di 366 giorni (12.7.3) | `grafica.spec.ts`: 7 pagine a 320, 390 e 1440 px |
+| Misure di laboratorio di apertura e stabilità (6.2, 10) | `strumenti/prestazioni.ts` |
+
+Restano aperti solo i punti della parte 10.
+
+## 10. Che cosa manca
 
 | Che cosa | Perché non si può fare qui | Chi |
 | --- | --- | --- |
 | iPhone e Android veri, installati sulla schermata Home, con aereo e riavvio | servono i telefoni e un indirizzo di prova in https | Federico, [parte 4 del collaudo](collaudo-e-rilascio.md) |
-| VoiceOver e TalkBack, lettura al sole e al buio, batteria | serve una persona | Federico |
-| Due richieste nello stesso istante su PostgreSQL vero | sul Mac non c'è; il database in memoria ha una connessione sola. La prova è scritta (`npm run test:postgres`), serve scaricare l'immagine di Docker | permesso di Federico, oppure GitHub dopo il push |
-| Notifiche, Gemini e accesso veri | servono chiavi vere e un invio vero | Federico, su «Prova rilascio» |
+| VoiceOver e TalkBack, lettura al sole e al buio, batteria | serve una persona con un telefono | Federico |
+| Fatturazione della chiave di Gemini, registri di AI Studio spenti | si vede solo entrando nell'account | Federico, [parte 2 del collaudo](collaudo-e-rilascio.md) |
+| Notifiche, Gemini, accesso con Google, calendari Apple e Google veri | servono chiavi vere e un invio vero | Federico, su «Prova rilascio» |
+| Ripristino della copia su Neon | serve un ramo di prova nell'account | Federico |
 | Controlli su GitHub e Node 24 | serve un push | Federico |
 | Una persona che usa Kippu senza aiuto, e una che rivede il codice | non può farlo chi l'ha scritto | altri |
-| Velocità con visite vere | serve il sito pubblicato | dopo il rilascio |
+| Velocità con visite vere (LCP, INP, CLS) | serve il sito pubblicato | dopo il rilascio |
 
-### Le sei aree
+### Le sei aree, con la griglia del piano
 
-Nessun voto: le prove che mancano non si possono fare qui, e chi ha scritto il codice non può fare la revisione indipendente.
+2 = prova completa e ripetibile, 1 = prova in parte, NV = nessuna prova possibile qui. **Sono punti di copertura dati da chi ha scritto il codice, non un voto**: il voto lo dà la revisione indipendente.
 
-| Area | Aggiunto con questi lavori | Che cosa impedisce di dichiararla al massimo |
-| --- | --- | --- |
-| Estetica | testo al 200% anche nella barra e nel calendario | nessuna persona ha guardato le schermate; lettura al sole e al buio |
-| UX | titoli mancanti detti prima, messaggi visibili sopra le finestre, giorni coerenti | nessuna persona nuova l'ha provata; VoiceOver e TalkBack |
-| Funzionalità | 183 comandi su 184 con una prova | consigli della guida, Gemini, notifiche e calendari veri |
-| Prestazioni | nuova misura, nessun peggioramento | telefoni veri, batteria, visite vere |
-| Sicurezza e privacy | richiesta a Google di non conservare, pagina «Dove vanno i tuoi dati» | revisione indipendente, avvisi sulle dipendenze, configurazione del sito |
-| Affidabilità offline | aggiornamento sempre intero, creazione senza doppioni, giro completo in Safari simulato | riavvio a freddo su iPhone e Android veri; PostgreSQL con due connessioni |
+| Area | 1 | 2 | 3 | 4 | 5 | Coperti | Per arrivare a 10 |
+| --- | :-: | :-: | :-: | :-: | :-: | ---: | --- |
+| Estetica | 2 | 2 | 1 | 2 | NV | 7 su 10 | leggere le schermate al sole e al buio; il giudizio di una persona |
+| UX | 1 | 2 | 2 | 1 | 1 | 7 su 10 | primo accesso e sette scenari fatti da qualcuno senza guida; VoiceOver e TalkBack; uso con una mano |
+| Funzionalità | 2 | 2 | 2 | 2 | 1 | 9 su 10 | una lettura vera di Gemini, una notifica vera, il file del calendario in Apple e Google |
+| Prestazioni | 2 | NV | 1 | 2 | 1 | 6 su 10 | dati di visite vere dopo il rilascio; scorrimento con un dito vero; batteria e memoria sul telefono |
+| Sicurezza e privacy | 2 | 2 | 1 | 2 | 1 | 8 su 10 | revoca e notifiche con Firebase vero; revisione indipendente; configurazioni di Vercel, Neon, Firebase e Gemini |
+| Affidabilità offline | 1 | 1 | 2 | 2 | 1 | 7 su 10 | riavvio a freddo su iPhone e Android installati; titoli aperti lì; ripristino su Neon |
 
-## 9. Per riprendere
+I cinque criteri di ogni area sono nel capitolo 10 del piano, nello stesso ordine.
 
-- **Data**: 23 dicembre 2026, sera, ora italiana.
-- **Ramo e codice provato**: `quality/kippu-piano-maestro`, `fa3cdcb`. Il commit dopo contiene solo questi documenti.
-- **Ultimo lotto concluso**: prova di tutti i comandi, guida, prova finale in copia pulita (parte 2).
-- **Lotto aperto**: nessuno sul Mac.
+## 11. Per riprendere
+
+- **Data**: 24 dicembre 2026, notte, ora italiana.
+- **Ramo e codice provato**: `quality/kippu-piano-maestro`, `8a45898`. I commit dopo contengono solo documenti.
+- **Ultimo lotto concluso**: i dodici interventi del 24 dicembre. Sul Mac non resta niente di aperto.
 - **File di Federico da non toccare**, non tracciati nella cartella principale: `Kippu-2.4.4.zip`, `Kippu-Claude-Correzioni-Mirate.md`, `Kippu-Claude-Verifica-Finale.md`, `Kippu-Piano-Maestro.md`, `Kippu-Prompt-Claude-Opus-5.6.md`, `Kippu-correzioni-mirate-completo.zip`, `Kippu-correzioni-mirate.zip`, `Kippu-verifica-finale.zip`.
-- **Prossima azione**: `npm run test:postgres` da `server/`, con un PostgreSQL vuoto su questo computer indicato in `POSTGRES_PROVA`. Deve passare tutto. Se fallisce non si pubblica: due richieste insieme non si aspettano come dovrebbero.
-- **Fluidità (Q12)**: `prestazioni/maestro-normale.json` e `maestro-grande.json`, valide, con il limite scritto nella parte 4.
-- **Bloccanti**: quelli della parte 8.
+- **Per la revisione**: `Kippu-piano-maestro-completo.zip`, nella cartella principale, non tracciato.
+- **Prossima azione**: i telefoni, [parte 4 del collaudo](collaudo-e-rilascio.md). Se fallisce una riga offline, non si pubblica.
+- **Fluidità (Q12)**: `prestazioni/definitiva-*.json`, valide. Le `maestro-*.json` del 23 dicembre sono superate: i due viaggi erano stati misurati insieme.
+- **Docker**: contenitore, rete e immagine di PostgreSQL sono stati tolti. Per rifare la prova va riscaricata l'immagine.
 - **Pubblicazione**: niente è stato pubblicato. Ordine obbligato: copia del database, colonne nuove, poi il codice ([collaudo-e-rilascio.md](collaudo-e-rilascio.md)).
-- **Decisioni per Federico**: scaricare o no l'immagine di PostgreSQL; quando provare i telefoni; quando pubblicare.
+- **Decisioni per Federico**: quando provare i telefoni; se aggiornare le librerie; quando pubblicare.
