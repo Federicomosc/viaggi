@@ -322,7 +322,7 @@ Il voto delle prestazioni resta 6 su 10: i 4 punti che mancano chiedono telefoni
 
 ### Le tue città (24 dicembre)
 
-Ramo `le-tue-citta`, solo sul Mac. Non tocca il server né il database. Chiesta da Federico: «Cosa fare» sembrava sconnessa dal resto della Home.
+Unita in `main` sul Mac il 24 dicembre, da pubblicare. Non tocca il server né il database. Chiesta da Federico: «Cosa fare» sembrava sconnessa dal resto della Home.
 
 - **Una sezione sola** al posto di «Guide delle città» e «Cosa fare»: la foto scelta apre il riquadro con le sue idee. A viaggio finito resta «Guide delle città» e la foto apre la guida.
 - **Il giorno proposto** (`guGiorno` in `guida.js`): quello della cosa in programma più vicina entro 2,5 km in linea d'aria; se non c'è, quello con meno attività, voli e treni. Non conosce gli orari di apertura.
