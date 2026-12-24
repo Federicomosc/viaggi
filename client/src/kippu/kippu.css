@@ -1808,10 +1808,8 @@ dialog .row+.piani{margin:10px 0 12px}
 .soloLargo{color:var(--accentText)}
 @media(max-width:860px){
  .soloLargo{display:none}
- /* Mappa, un giorno: l'evento è una riga. Dettagli si apre toccandola, il resto tirando su il pannello */
- .maplayout[data-height="1"] .delGiorno .placeButtons{display:none}
- .maplayout[data-height="1"] .delGiorno{padding:7px 10px}
- .maplayout[data-height="1"] .delGiorno :is(.sheetphoto,.placepic,.dotbox){width:44px;height:44px;border-radius:10px}
- .maplayout:has(.delGiorno){--sheet:240px}
- .delGiorno{margin-top:9px}.drawerTitle+.dateChips{padding-top:0}
 }
+/* Mappa sul telefono: il pannello è alto quanto basta perché i giorni restino interi sopra la barra, anche sugli schermi piccoli */
+@media(max-width:860px) and (min-height:436px){.maplayout{--sheet:304px;grid-template-rows:minmax(0,1fr) min(var(--sheet),64%)}}
+/* Sui telefoni bassi i bottoni della cartina stanno in fila: in colonna coprirebbero la data */
+@media(max-width:860px) and (min-height:436px) and (max-height:680px){.maplayout .mapcontrol{flex-direction:row;bottom:46px}}

@@ -287,8 +287,8 @@ I cinque criteri di ogni area sono nel capitolo 10 del piano, nello stesso ordin
 Ramo `ritocchi-emergenze-mappa-biglietti`, solo sul Mac, da provare e unire. Non toccano il server né il database.
 
 - **Emergenze**: sul computer non sta più nella barra laterale, è l'icona rossa in alto. Sul telefono resta in Altro.
-- **Mappa di un giorno, telefono**: i giorni stanno subito sotto la data, il luogo è su una riga. Dettagli, Vicino e Agenda tornano tirando su il pannello.
+- **Mappa, telefono**: la scheda è quella di prima (il luogo coi suoi bottoni, poi i giorni). Il pannello è più alto, 304 px, così i giorni restano interi e staccati dalla barra. Sugli schermi bassi i tre bottoni della cartina stanno in fila. Provata e scartata da Federico: i giorni sopra e il luogo su una riga.
 - **Biglietti**: tolta la vista Elenco e il suo comando `style`; casella e filtri si aprono dai cursori vicino a Nuovo (`cercabiglietti`). L'icona per importare è rimasta in Aggiungi, in Nuovo e in fondo alla pagina.
-- **Prove**: unità 53 su 53, browser 385 su 385, build ordinaria 2 su 2. Nuove: i giorni interi a 320×568, 360×640, 390×844 e 412×915; il primo biglietto nel primo 30% dello schermo.
+- **Prove**: unità 53 su 53, browser 386 su 386, build ordinaria 2 su 2. Nuove: i giorni interi a 320×568, 360×640, 390×664, 390×844 e 412×915; il primo biglietto nel primo 30% dello schermo.
 
 Aperto, su GitHub (giro 51568278149): due prove del browser rosse (`comandi` impostazioni, `vero` due persone sulla stessa visita). `test:ordinaria` vuole una build con i valori finti di Firebase (`VITE_FIREBASE_API_KEY=finta`…): con `npm run build` da solo fallisce, qui e quando ci arriverà anche GitHub.

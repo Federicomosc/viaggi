@@ -276,8 +276,8 @@ for (const [nome, w, h] of ["vuoto", "breve", "di 366 giorni"].flatMap((n) => [[
   });
 
 // I giorni sono il comando che si usa di più sulla mappa: non devono finire sotto la barra in basso, neanche su un telefono piccolo
-for (const [w, h] of [[320, 568], [360, 640], [390, 844], [412, 915]])
-  test(`mappa di un giorno a ${w}×${h}: i giorni si toccano tutti interi, e l'evento sta sotto`, async ({ page }) => {
+for (const [w, h] of [[320, 568], [360, 640], [390, 664], [390, 844], [412, 915]])
+  test(`mappa di un giorno a ${w}×${h}: i giorni si toccano tutti interi, staccati dalla barra, e i bottoni non coprono la data`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await serverFinto(page);
     await page.goto("/trips/7/mappa");
@@ -285,11 +285,11 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844], [412, 915]])
     await js(page, "chooseMap('day','2027-07-17')");
     await expect(page.locator(".daychip.chosen")).toBeVisible();
     await page.waitForTimeout(400);
-    const [giorno, evento, barra] = await Promise.all([".daychip.chosen", ".focusCard", ".tabs"].map(async (s) => (await page.locator(s).boundingBox())!));
+    const [giorno, evento, barra, data, bottoni] = await Promise.all([".daychip.chosen", ".focusCard", ".tabs", ".maptop .mapchoice", ".mapcontrol"].map(async (s) => (await page.locator(s).boundingBox())!));
     expect(giorno.height).toBeGreaterThanOrEqual(44);
-    expect(giorno.y + giorno.height).toBeLessThanOrEqual(barra.y);
-    expect(evento.y).toBeGreaterThanOrEqual(giorno.y + giorno.height);
-    expect(evento.y + evento.height).toBeLessThanOrEqual(barra.y);
+    expect(barra.y - giorno.y - giorno.height).toBeGreaterThanOrEqual(8);
+    expect(giorno.y).toBeGreaterThanOrEqual(evento.y + evento.height);
+    expect(bottoni.y).toBeGreaterThanOrEqual(data.y + data.height);
     const altro = page.locator('.daychip:not(.chosen)').first(), dove = await altro.getAttribute("data-do");
     await altro.click();
     expect(await js(page, "'mapday:'+day")).toBe(dove);

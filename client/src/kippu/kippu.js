@@ -1340,15 +1340,13 @@ function sheetHTML(){
  let actions='';
  if(p&&!route)actions=`<div class="placeButtons">${btn('placeinfo','Dettagli','BookOpen','textbtn')+btn('around','Vicino','Compass','textbtn')+(near?btn('savemap',saved(p)?'Salvato':'Salva','Star','textbtn'):daily?btn('day:'+day,'Agenda','CalendarDays','textbtn'):btn(p.action,'Programma','Plus','textbtn'))}</div>`;
  const titlebar=`<div class="drawerTitle"><div>${!near&&T.stops.length>1?btn(route?'reframe':'mapview:route','Tutte le città','ChevronLeft','textbtn allcities'+(route?' solovicino':'')):''}<h2>${esc(title)}</h2><small>${esc(sub)}</small></div><div class="inline">${items.length>1?ib('mprev','ChevronLeft','Luogo precedente','icon')+ib('mnext','ChevronRight','Luogo successivo','icon'):''}${near?ib('photolist','LayoutGrid','Elenco e foto','icon ink'):ib(route?'newstop':daily?'newact':'places','Plus',route?'Aggiungi tappa':daily?'Aggiungi attività':'Nuova idea','icon ink')}</div></div>`;
- // Un giorno solo: i giorni stanno subito sotto il titolo, dove il pannello non li taglia mai
- const giorni=daylist.length?'<div class="dateChips">'+daylist.map(d=>click('mapday:'+d,fmt(d,{weekday:'short'})+' '+Number(d.slice(-2)),'daychip '+(daily&&d===day?'chosen':''),'aria-label="'+long(d)+'"')).join('')+'</div>':'';
- return titlebar+(daily?giorni:'')+
- (p?`<div class="focusCard ${daily?'delGiorno':''}">
+ return titlebar+
+ (p?`<div class="focusCard">
  ${click('placeinfo',`${photoFor(p)}<span class="rowtext"><b>${esc(p.name)}</b><small>${esc(p.subtitle)}${!p.xy||p.approx?' · posizione indicativa':''}</small>
  ${route?'<small class="whereSleep '+(!hotel&&s?.start!==s?.end?'missing':'')+'">'+ico('BedDouble',14)+esc(hotelText)+'</small>':''}</span>${ico('ChevronRight',16)}`,'currPoint','aria-label="Dettagli di '+esc(p.name)+'"')}
  ${chips+actions}</div>`:`<div class="noPoints">${daily?'Nessun luogo da segnare in questo giorno.':route?'Aggiungi la prima tappa per disegnare il percorso.':near?'Nessun risultato. Sposta la mappa e ripeti la ricerca.':'Cerca un luogo sulla mappa e salvalo qui.'}${cityIdeas&&mapMode==='ideas'?btn('mapview:ideas','Tutte le idee','Star','textbtn'):''}</div>`)+
  (mapMode==='ideas'?btn('video','Posti da un video','Video','btn subtle full davideo'):'')+
- (daily?'':giorni)+`<div class="pointlist">${listing}</div>`
+ (daylist.length?'<div class="dateChips">'+daylist.map(d=>click('mapday:'+d,fmt(d,{weekday:'short'})+' '+Number(d.slice(-2)),'daychip '+(daily&&d===day?'chosen':''),'aria-label="'+long(d)+'"')).join('')+'</div>':'')+`<div class="pointlist">${listing}</div>`
 }
 function saved(p){return allIdeas().some(a=>a.name===p.name&&(a.favorite||String(a.xy)===String(p.xy)))}
 function saveIdea(p){
