@@ -34,8 +34,8 @@ test("B: Nara in giornata, poi un giorno dopo", async ({ page }) => {
   await io.tocca("dialog .redbtn");
   await expect(page.locator("dialog")).toBeHidden();
   await js(page, "go('home')");
-  await io.tocca('[data-do^="city:"]:has-text("Nara")');
-  await io.tocca('dialog [data-do^="stop:"], dialog [data-do^="editstop"]');
+  await io.tocca('.cityShelf [data-do^="ideatappa:"]:has-text("Nara")');
+  await io.tocca('.cittaIdee [data-do^="editstop:"]');
   await io.scrivi("dialog [name=start]", "2027-07-19");
   await io.tocca("dialog .redbtn");
   await expect(page.locator("dialog")).toBeHidden();

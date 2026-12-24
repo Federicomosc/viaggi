@@ -149,13 +149,24 @@ async function cercaFoto(posti){
 
 // ---- Le idee sulla Panoramica, finché il viaggio non è finito: le città della meta, e cosa fare in ognuna
 let guMeta={chiave:''},guPosti={chiave:''},guScheda='fare',guTappa='';
-const GUSCHEDE={fare:['Cosa fare','Landmark','Nel programma'],mangiare:['Dove mangiare','Utensils','Nel programma'],dormire:['Dove dormire','BedDouble','Da prenotare']};
+const GUSCHEDE={fare:['Cosa fare','Landmark','altri consigli','Aggiungi un’attività'],mangiare:['Mangiare','Utensils','ristoranti','Aggiungi un posto'],dormire:['Dormire','BedDouble','hotel','Aggiungi un hotel']};
 const ideeServono=()=>T.end>=oggiQui();
 const guCitta=()=>(guMeta.voci||[]).filter(v=>v.tipo==='citta');
 // Dove cercare le attività: nelle tappe o, se non ce ne sono ancora, nelle città consigliate
 const guTappe=()=>T.stops.length?T.stops:guCitta().length?guCitta().slice(0,8).map((v,i)=>({id:'g'+i,city:v.nome,titolo:v.titolo||v.nome,xy:v.xy})):guMeta.meta?[{id:'g0',city:senzaPaese(guMeta.meta),titolo:guMeta.meta}]:[];
 const guTappaOra=()=>{const l=guTappe();return l.find(s=>s.id===guTappa)||l.find(s=>s===cityAt(during()))||l[0]};
-const ridisegnaIdee=()=>{const altre=nav==='home'&&$('#altre');if(altre)altre.innerHTML=altreUI();const box=nav==='home'&&$('#idee');if(!box)return;const prima=[...box.querySelectorAll('.vl-striscia,.id-schede')].map(x=>x.scrollLeft);box.innerHTML=ideeUI();[...box.querySelectorAll('.vl-striscia,.id-schede')].forEach((x,i)=>{x.scrollLeft=prima[i]||0})};
+// Cambia solo quello che c'è dentro: gli scorrimenti e il bottone scelto con la tastiera restano dov'erano
+function guRifai(box,html){
+ const strisce=()=>[...box.querySelectorAll('.vl-striscia,.id-schede')],prima=strisce().map(x=>x.scrollLeft),scelto=box.contains(document.activeElement)&&document.activeElement.dataset.do;
+ box.innerHTML=html;strisce().forEach((x,i)=>{x.scrollLeft=prima[i]||0});
+ if(scelto)[...box.querySelectorAll('[data-do]')].find(x=>x.dataset.do===scelto)?.focus({preventScroll:true})
+}
+const ridisegnaIdee=()=>{
+ if(nav!=='home')return;
+ const altre=$('#altre'),idee=$('#idee');
+ if(altre)guRifai(altre,altreUI());
+ if(idee)guRifai(idee,ideeUI());else guMostra()
+};
 async function cercaIdee(){
  if(!ideeServono())return;
  const tappe=T.stops.length>0,k=[T.id,T.resolved['val-meta']||T.name,tappe].join('|');
@@ -195,14 +206,17 @@ async function cercaPosti(){
   mia.voci=voci;
   if(validXY(xy)&&voci.filter(v=>v.tipo==='vedere'&&v.foto).length<4){
    // Intanto mostro quello che c'è già
-   if(voci.some(v=>v.tipo!=='stato')){mia.stato='ok';if(guPosti===mia)ridisegnaIdee()}
+   if(voci.some(v=>v.tipo!=='stato')){mia.stato='ok';mia.altre=true;if(guPosti===mia)ridisegnaIdee()}
    mia.voci=[...voci,...(await postiNoti(xy).catch(x=>{if(mia.stato!=='ok')throw x;return []})).filter(x=>clean(x.nome)!==clean(s.city)&&!voci.some(v=>clean(v.nome)===clean(x.nome)))]
   }
   mia.stato='ok'
  }catch{mia.stato='errore'}
+ mia.altre=false;
  if(guPosti===mia)ridisegnaIdee()
 }
-const guGiaDentro=v=>v.tipo==='citta'?T.stops.some(s=>clean(s.city)===clean(v.nome)):v.tipo==='dormire'?T.books.some(b=>clean(b.name)===clean(v.nome)):T.activities.some(a=>clean(a.name)===clean(v.nome));
+// «Fushimi Inari» in programma è anche il «Santuario di Fushimi Inari-taisha» della guida
+const guStesso=(a,b)=>a===b||Math.min(a.length,b.length)>4&&(a.includes(b)||b.includes(a));
+const guGiaDentro=v=>{const n=clean(v.nome);return v.tipo==='citta'?T.stops.some(s=>clean(s.city)===n):v.tipo==='dormire'?T.books.some(b=>clean(b.name)===n):T.activities.some(a=>v.tipo==='mangiare'?clean(a.name)===n:guStesso(clean(a.name),n))};
 const guNumera=l=>l.map((v,i)=>({...v,i})).filter(v=>!guGiaDentro(v));
 function guVociMeta(){
  // Il viaggio porta il nome di una città sola: la propongo come tappa
@@ -223,14 +237,12 @@ const guFrecce=l=>l.length>3?ib('prev','ChevronLeft','Idee precedenti','icon out
 const guVuoto=(testo,bottone='')=>`<div class="card id-vuoto"><p>${testo}</p>${bottone}</div>`;
 const GUFONTE='<small class="id-fonte">Consigli scritti dai viaggiatori su <a href="https://it.wikivoyage.org/" target="_blank" rel="noopener noreferrer">Wikivoyage</a> e <a href="https://it.wikipedia.org/" target="_blank" rel="noopener noreferrer">Wikipedia</a> (CC BY-SA), foto da Wikimedia Commons. Controlla orari e prezzi prima di andare.</small>';
 function ideeUI(){
- const meta=guMeta.meta?senzaPaese(guMeta.meta):'',citta=guVociMeta(),posti=guVociPosti(),tappe=guTappe(),s=guTappaOra(),[,icona,azione]=GUSCHEDE[guScheda],riprova=btn('idearipeti','Riprova','RefreshCw','btn subtle'),errore='La guida non risponde. Riprova tra poco.';
+ const meta=guMeta.meta?senzaPaese(guMeta.meta):'',citta=guVociMeta(),tappe=guTappe(),s=guTappaOra(),riprova=btn('idearipeti','Riprova','RefreshCw','btn subtle'),errore='La guida non risponde. Riprova tra poco.';
  const A=`<section class="routeblock"><div class="shead"><h2>${meta?'Dove andare: '+esc(meta):'Idee per il viaggio'}</h2><div class="inline">${btn('ideameta',meta?'Cambia meta':'Scegli la meta','Pencil','textbtn')}${guFrecce(citta)}</div></div>${
   !guMeta.stato||guMeta.stato==='cerco'?guAttesaUI:citta.length?`<div class="vl-striscia">${citta.map(v=>guCarta(v,'c','MapPinned','Aggiungi tappa')).join('')}</div>`:
   guMeta.stato==='errore'?guVuoto(errore,riprova):meta?guVuoto('Hai già aggiunto tutte le città della guida.'):guVuoto('Dimmi dove vai e ti consiglio città e attività.',btn('ideameta','Scegli la meta','MapPinned','btn ink'))}</section>`;
- const B=!s?'':`<section class="routeblock id-posti"><div class="shead"><h2>${GUSCHEDE[guScheda][0]}: ${esc(s.city)}</h2><div class="id-schede id-tipi" role="group" aria-label="Che idee cerchi?">${Object.entries(GUSCHEDE).map(([k,[n,i]])=>click('ideascheda:'+k,ico(i,15)+n.replace('Dove m','M').replace('Dove d','D'),k===guScheda?'on':'','aria-pressed="'+(k===guScheda)+'"')).join('')}</div><div class="inline">${guFrecce(posti)}</div></div>
- ${tappe.length>1?`<div class="id-schede" role="group" aria-label="In quale città?">${tappe.map(x=>click('ideatappa:'+x.id,esc(x.city),x.id===s.id?'on':'','aria-pressed="'+(x.id===s.id)+'"')).join('')}</div>`:''}${
-  !guPosti.stato||guPosti.stato==='cerco'?guAttesaBassa:posti.length?`<div class="vl-striscia">${posti.map(v=>guRiga(v,'p',icona,azione,[v.prezzo,v.dove].filter(Boolean).join(' · '))).join('')}</div>`:guPosti.stato==='errore'?guVuoto(errore,riprova):guVuoto('La guida non ha altri consigli per '+esc(s.city)+'.')}</section>`;
- return T.stops.length?B:A+B+(citta.length||posti.length?GUFONTE:'')
+ const B=!s?'':`<section class="routeblock">${sectionHead('Idee città per città')}${tappe.length>1?`<div class="id-schede" role="group" aria-label="In quale città?">${tappe.map(x=>click('ideatappa:'+x.id,esc(x.city),x.id===s.id?'on':'','aria-pressed="'+(x.id===s.id)+'"')).join('')}</div>`:''}<div class="cittaIdee card">${guCittaUI()}</div></section>`;
+ return A+B+(citta.length||guVociPosti().length?GUFONTE:'')
 }
 // Le altre città, sotto quelle del viaggio: prima le più vicine al percorso
 const altreServono=()=>ideeServono()&&T.stops.length>0;
@@ -246,7 +258,57 @@ function altreUI(){
  return `<div class="shead"><h2>Altre città da vedere</h2><div class="inline">${btn('ideameta',guMeta.meta?'Cambia meta':'Scegli la meta','Pencil','textbtn')}${l.length>3?ib('prev','ChevronLeft','Città precedenti','icon outline',17)+ib('next','ChevronRight','Altre città','icon outline',17):''}</div></div>${corpo}${GUFONTE}`
 }
 const altreSezione=()=>altreServono()?`<section id="altre" class="routeblock">${altreUI()}</section>`:'';
-const ideeSezione=()=>ideeServono()?`<div id="idee">${ideeUI()}</div>`:'';
+const ideeSezione=()=>ideeServono()&&!T.stops.length?`<div id="idee">${ideeUI()}</div>`:'';
+
+// ---- Le idee della città scelta, legate al programma: di ognuna si dice il giorno più comodo
+const guHotel=s=>T.books.find(b=>b.type==='hotel'&&b.date>=s.start&&b.date<s.end);
+const guCose=s=>T.activities.filter(a=>a.date>=s.start&&a.date<=s.end&&validXY(a.xy)&&(!validXY(stopXY(s))||distance(a.xy,stopXY(s))<40));
+const guQuanto=km=>km<1?Math.max(1,Math.round(km*20))*50+' m':km.toFixed(1).replace('.',',')+' km';
+// Il giorno in cui sei già lì vicino (in linea d'aria) o, se non c'è, quello con meno impegni; a pari merito non quello in cui arrivi
+function guGiorno(v,s){
+ const h=guHotel(s),punti=[...guCose(s),...(h&&validXY(h.xy)?[{name:h.name,xy:h.xy}]:[])];
+ const [p]=validXY(v.xy)?punti.map(p=>({...p,km:distance(p.xy,v.xy)})).sort((a,b)=>a.km-b.km):[];
+ const quanti=d=>T.activities.filter(a=>a.date===d).length+T.books.filter(b=>b.type!=='hotel'&&[b.date,b.end].includes(d)).length;
+ const libero=days().filter(d=>d>=s.start&&(d<s.end||s.start===s.end)).sort((a,b)=>quanti(a)-quanti(b)||(a===s.start)-(b===s.start))[0]||s.start;
+ if(p?.km<2.5)return {giorno:p.date||libero,vicino:true,nota:p.km<.1?'Accanto a '+p.name:guQuanto(p.km)+' da '+p.name};
+ return {giorno:libero,vicino:false,nota:quanti(libero)?'Nel giorno con meno impegni':'Giorno ancora libero'}
+}
+function guFrase(s){
+ if(!T.stops.includes(s))return 'Quando sarà una tappa, ogni idea avrà il suo giorno.';
+ if(guScheda==='dormire'){const h=guHotel(s);return !h?'Ti manca ancora dove dormire.':isBooked(h)?'Dormi già a '+h.name+'.':h.name+' è ancora da prenotare.'}
+ const n=guCose(s).length;
+ return n?(n===1?'Una cosa già in programma':n+' cose già in programma')+'. Ogni idea ha il suo giorno più comodo.':'Ancora niente in programma: comincia da una di queste.'
+}
+function guIdea(v,s){
+ const g=T.stops.includes(s)&&v.tipo!=='dormire'?guGiorno(v,s):null,azione=g?'Aggiungi a '+fmt(g.giorno,{weekday:'short',day:'numeric',month:'short'}):v.tipo==='dormire'?'Aggiungi hotel':'Aggiungi';
+ return `<article class="ci-idea"><span class="ci-foto">${v.foto?`<img src="${esc(v.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:ico(GUSCHEDE[guScheda][1],30)}</span><b>${esc(v.nome)}</b>${g?`<small class="ci-nota">${ico(g.vicino?'MapPin':'CalendarDays',14)}<span>${esc(g.nota)}</span></small>`:''}${v.prezzo?`<small class="ci-costo">${esc(v.prezzo)}</small>`:''}${v.desc?`<small class="ci-desc">${esc(v.desc)}</small>`:''}${click('idea:p'+v.i,ico('Plus',17)+esc(azione),'ci-metti','aria-label="'+esc(azione+': '+v.nome)+'"')}</article>`
+}
+const guVuote='<article class="ci-idea vuota" aria-hidden="true"><span class="ci-foto"></span><b>&nbsp;</b><small>&nbsp;</small></article>'.repeat(3);
+function guCittaUI(){
+ const s=guTappaOra(),posti=guVociPosti(),i=T.stops.indexOf(s),[,,cosa,aggiungi]=GUSCHEDE[guScheda],{stato,altre}=guPosti;
+ return `<header><h3 style="--city:${stopInk(s)}">${esc(s.city)}</h3>${i<0?'':`<div class="ci-vai">${click('city:'+i,ico('BookOpen',16)+'Guida','ci-guida','aria-label="Apri la guida di '+esc(s.city)+'"')}${ib('editstop:'+s.id,'Pencil','Modifica tappa: '+s.city,'icon',17)}</div>`}</header><p class="ci-frase">${esc(guFrase(s))}</p>
+ <div class="ci-tipi" role="group" aria-label="Che idee cerchi?">${Object.entries(GUSCHEDE).map(([k,[n,ic]])=>click('ideascheda:'+k,ico(ic,16)+n,k===guScheda?'on':'','aria-pressed="'+(k===guScheda)+'"')).join('')}</div>
+ <section class="ci-corpo"><div class="ci-frecce">${guFrecce(posti)}</div>${
+  !stato||stato==='cerco'?`<div class="vl-striscia">${guVuote}</div>`:posti.length?`<div class="vl-striscia">${posti.map(v=>guIdea(v,s)).join('')}${altre&&guScheda==='fare'?guVuote:''}</div>`:
+  altre&&guScheda==='fare'?`<div class="vl-striscia">${guVuote}</div>`:stato==='errore'?guVuoto('La guida non risponde. Riprova tra poco.',btn('idearipeti','Riprova','RefreshCw','btn subtle')):guVuoto('La guida non ha '+cosa+' per '+esc(s.city)+'. Hai già un’idea?',btn('ideamia',aggiungi,'Plus','btn subtle'))}</section>`
+}
+// La punta del riquadro sta sotto la foto della città scelta, anche mentre le foto scorrono
+function guPunta(){
+ const box=$('#cittaIdee'),foto=$('.cityShelf .mostrata');if(!box||!foto)return;
+ const a=box.getBoundingClientRect(),b=foto.getBoundingClientRect();
+ box.style.setProperty('--punta',Math.max(26,Math.min(a.width-26,b.left+b.width/2-a.left))+'px')
+}
+function guMostra(){
+ const box=$('#cittaIdee'),s=guTappaOra();if(!box||!s)return;
+ const k=s.id+guScheda;if(box.dataset.k!==k)box.querySelector('.vl-striscia')?.scrollTo(0,0);
+ box.dataset.k=k;guRifai(box,guCittaUI());box.classList.add('mossa');
+ for(const f of document.querySelectorAll('.cityShelf [data-citta]')){f.classList.toggle('mostrata',f.dataset.citta===s.id);f.setAttribute('aria-pressed',f.dataset.citta===s.id)}
+ const foto=$('.cityShelf .mostrata'),fila=foto?.closest('.cityrail');
+ if(fila&&(foto.offsetLeft<fila.scrollLeft||foto.offsetLeft+foto.offsetWidth>fila.scrollLeft+fila.clientWidth))fila.scrollTo({left:foto.offsetLeft-(fila.clientWidth-foto.offsetWidth)/2,behavior:reduced()?'instant':'smooth'});
+ guPunta()
+}
+document.addEventListener('scroll',e=>{if(e.target.matches?.('.cityShelf .cityrail'))guPunta()},{capture:true,passive:true});
+
 function azioneIdee(act,id){
  if(act==='ideameta')return submitBox('Dove andate?',`<label>Paese, regione o città<input name="meta" data-citta required maxlength="80" value="${esc(guMeta.meta?senzaPaese(guMeta.meta):'')}" placeholder="Per esempio Portogallo" autocomplete="off" autofocus></label>`,async v=>{
   const m=await trovaMeta(v.meta);if(!m)return err('Non trovo questo posto nella guida. Prova con il paese.');
@@ -257,7 +319,12 @@ function azioneIdee(act,id){
   // Se le tappe riempiono già il viaggio propongo una gita, nel giorno in cui lasci la tappa più vicina
   if(v.tipo==='citta'){const pieno=T.stops.some(s=>s.end>=T.end),g=pieno&&(guAltre().find(x=>x.i===v.i)?.vicina?.end||T.end);return stopForm({city:v.nome,xy:v.xy,...(g?{start:g,end:g}:{})})}
   if(v.tipo==='dormire')return bookingForm({type:'hotel',name:v.nome.slice(0,100),b:s?.city,xy:v.xy,date:t?.start,end:t?.end>t?.start?t.end:undefined,booked:false});
-  return activityForm({name:v.nome.slice(0,100),place:v.dove.slice(0,80)||s?.city,xy:v.xy,kind:v.tipo==='mangiare'?'food':'visit',date:t?.start||T.start,...(v.tipo==='mangiare'?{time:'12:30'}:{})},s?.city)
+  return activityForm({name:v.nome.slice(0,100),place:v.dove.slice(0,80)||s?.city,xy:v.xy,kind:v.tipo==='mangiare'?'food':'visit',date:t?guGiorno(v,t).giorno:T.start,...(v.tipo==='mangiare'?{time:'12:30'}:{})},s?.city)
+ }
+ if(act==='ideamia'){
+  const s=guTappaOra(),t=T.stops.includes(s);
+  if(guScheda==='dormire')return bookingForm({type:'hotel',b:s.city,date:t?s.start:undefined,end:t&&s.end>s.start?s.end:undefined,booked:false});
+  return activityForm({place:s.city,kind:guScheda==='mangiare'?'food':'visit',date:t?guGiorno({},s).giorno:T.start,...(guScheda==='mangiare'?{time:'12:30'}:{})},s.city)
  }
  if(act==='ideascheda')guScheda=id;
  if(act==='ideatappa')guTappa=id;

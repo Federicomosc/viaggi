@@ -294,7 +294,7 @@ function disegna(){
  <main>${main}</main>
  ${fuori?'':`<nav class="tabs" aria-label="Navigazione mobile">${['home','plan','map','book'].map(k=>navbutton(k,true)).join('')}${click('more',ico('LayoutGrid',21)+'<span>Altro</span>','navitem '+(['bag','docs','money'].includes(nav)?'active':''),'aria-haspopup="dialog" aria-label="Altro'+(['bag','docs','money'].includes(nav)?', sei in '+NAV[nav][1]:'')+'"')}</nav>`}</div>`;
  if(nav==='bag')void arricchisci();
- if(nav==='home')void cercaIdee();
+ if(nav==='home'){guPunta();void cercaIdee()}
  if(nav==='plan')void mettiFoto();
  if(nav==='home'){
  const el=$('.deck');let t;
@@ -843,9 +843,9 @@ const dopoViaggio=()=>{
 function homePage(){
  if(!T.stops.length&&!T.books.length&&!T.activities.length)return starter();
  const ts=tasks(),now=during();
- const start=now?cityAt(now):T.stops[0];
- const cityDeck=`<section class="cityShelf">${sectionHead('Guide delle città',`<div class="inline">${btn('go:map','Mappa','Map','textbtn')}${T.stops.length>2?ib('prev','ChevronLeft','Tappe precedenti','icon outline',17)+ib('next','ChevronRight','Tappe successive','icon outline',17):''}</div>`)}
- <div class="cityrail">${T.stops.map((s,i)=>click('city:'+i,`<span class="viewpic">${stopPic(s)}<span class="cityStay">${nights(s)}</span></span><span class="postName"><b>${esc(s.city)}</b><small>${range(s.start,s.end)}</small></span>${s.visited?travelStamp(s):''}`,'postcity '+(s===start?'firststay':''),'style="--city:'+stopInk(s)+'" aria-label="Guida di '+esc(s.city)+' · '+range(s.start,s.end)+'"')).join('')}${click('newstop',ico('Plus',24)+'Aggiungi tappa','postcity addstop')}</div></section>`;
+ const idee=ideeServono(),scelta=idee&&guTappaOra();   // a viaggio finito le idee non servono: la foto apre la guida
+ const cityDeck=`<section class="cityShelf">${sectionHead(idee?'Le tue città':'Guide delle città',`<div class="inline">${btn('go:map','Mappa','Map','textbtn')}${T.stops.length>2?ib('prev','ChevronLeft','Tappe precedenti','icon outline',17)+ib('next','ChevronRight','Tappe successive','icon outline',17):''}</div>`)}
+ <div class="cityrail">${T.stops.map((s,i)=>click(idee?'ideatappa:'+s.id:'city:'+i,`<span class="viewpic">${stopPic(s)}<span class="cityStay">${nights(s)}</span></span><span class="postName"><b>${esc(s.city)}</b><small>${range(s.start,s.end)}</small></span>${s.visited?travelStamp(s):''}`,'postcity '+(s===scelta?'mostrata':''),'style="--city:'+stopInk(s)+'" '+(idee?'data-citta="'+s.id+'" aria-pressed="'+(s===scelta)+'" aria-label="Idee per ':'aria-label="Guida di ')+esc(s.city)+' · '+range(s.start,s.end)+'"')).join('')}${click('newstop',ico('Plus',24)+'Aggiungi tappa','postcity addstop')}</div>${scelta?`<div id="cittaIdee" class="cittaIdee card">${guCittaUI()}</div>`:''}</section>`;
  const actions=[['docs','Files','Documenti'],['money','Wallet','Spese'],['bag','Backpack','Valigia'],['planpdf','Download','PDF']];
  return `${oggiUI()}<div class="dispatch ${now?'ora':''}">${now?homeStack()+hero():hero()+(oggiLi()>T.end?dopoViaggio():homeStack())}</div>
  ${leggeUI()}${T.stops.length?cityDeck:'<div class="firststop">'+row('newstop',dot('MapPinPlus','red'),'Da dove cominci?','Aggiungi la prima tappa del viaggio.')+'</div>'}${ideeSezione()}${altreSezione()}
@@ -2979,7 +2979,7 @@ async function fai(el){
  case 'scartaletta':lette.splice(+id,1);return lette.length?sceltaLette():close();
  case 'import':return importBox();
  case 'leggimail':{const t=$('#incolla').value.trim();if(!t)return $('#incolla').focus();return importBox(t)}
- case 'ideameta':case 'ideascheda':case 'ideatappa':case 'idearipeti':case 'idea':return azioneIdee(act,id);
+ case 'ideamia':case 'ideameta':case 'ideascheda':case 'ideatappa':case 'idearipeti':case 'idea':return azioneIdee(act,id);
  case 'video':return videoBox();
  case 'copy':{const code=get('books',id).code;try{await navigator.clipboard.writeText(code);if(!el.dataset.busy){const old=el.innerHTML;el.dataset.busy='1';el.innerHTML=ico('Check',16)+' Copiato!';setTimeout(()=>{el.innerHTML=old;delete el.dataset.busy},1800)}}catch{show('Codice prenotazione',input('Seleziona e copia','code',code,'text','readonly'));modal.querySelector('input').select()}return}
  case 'bookfilter':if(bookFilter!==id){bookFilter=id;drawTickets(true)}return;
@@ -3104,6 +3104,7 @@ let viewportWidth=window.innerWidth,planResize=0;
 window.addEventListener('resize',()=>{
  if(viewportWidth===window.innerWidth)return;
  viewportWidth=window.innerWidth;
+ if(nav==='home')guPunta();
  if(nav!=='plan'||planResize)return;
  planResize=requestAnimationFrame(()=>{
    planResize=0;if(nav!=='plan')return;

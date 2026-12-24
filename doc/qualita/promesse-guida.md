@@ -20,7 +20,7 @@ Risultato: 52 dimostrate, 5 dimostrate solo in parte (serve un telefono, un acco
 | G011 | Cerca | Tappe, biglietti, programma, spese, valigia, documenti; ⌘K | `promesse` G011: una ricerca per ogni tipo | ✓ |
 | G012 | Panoramica | Copertina, In arrivo, Oggi, guide, consigli, Da sistemare | `viaggio`, `giappone`, `esiti` (deck, city) | ✓ |
 | G013 | Avvio e scorciatoie | Viaggio vuoto: da dove cominciare | `viaggio` (viaggio di esempio e vuoto), `esiti` (leggimail) | ✓ |
-| G014 | Consigli | Fare, mangiare, dormire; il + apre il modulo già scritto | `esiti` (idea: attività, pranzo alle 12:30, hotel, tappa) | ✓ |
+| G014 | Le tue città | La foto apre le sue idee; distanza, giorno proposto, niente doppioni; il modulo già scritto | `idee`, `esiti` (idea: attività, pranzo alle 12:30, hotel, tappa) | ✓ |
 | G015 | Da sistemare | Trasporti, notti, da prenotare, valigia, giorni vuoti; assegna, riapri | `esiti` (task, assign, fix), `comandi` (resolve, undo), `tempo.test` (notti) | ✓ |
 | G016 | Programma | Mese e settimana, dito di lato, Scegli data | `promesse` G016, `esiti` (calendar, period, pickday) | ✓ |
 | G017 | Agenda | Mattina, pomeriggio, sera; hotel della notte; giorno libero | `kippu`, `esiti` (free, expand) | ✓ |

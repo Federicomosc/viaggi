@@ -53,7 +53,7 @@ test("nel Programma la prima cosa di oggi si vede senza scorrere", async ({ page
 
 test("Salva, nella guida di una città, salva il posto", async ({ page }) => {
   const finto = await alle(page, "09:00");
-  await page.locator('[data-do="city:0"]').first().click();
+  await page.locator('[data-do^="city:"]').first().click();
   await page.locator('dialog [data-do^="salvatappa"]').click();
   await expect(page.locator('dialog [data-do^="salvatappa"]')).toContainText("Salvato");
   await expect.poll(() => finto.arrivate.some((a) => a.corpo.tipo === "preferito")).toBe(true);

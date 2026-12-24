@@ -80,6 +80,7 @@ const ESITI: [string, string[], Esito][] = [
   // I consigli della guida: che cosa si compila per ogni tipo
   [P, ["idea:p0"], { finestra: "Nuova attività", vero: campo("name", "Museo finto") }], [P, ["ideascheda:mangiare", "idea:p1"], { finestra: "Nuova attività", vero: campo("name", "Trattoria finta") + "&&" + campo("time", "12:30") }],
   [P, ["ideascheda:dormire", "idea:p2"], { finestra: "Nuova prenotazione", vero: campo("name", "Locanda finta") }], [P, ["idea:c0"], { finestra: "Aggiungi tappa", vero: campo("city", "Kanazawa") }],
+  [P, ["ideatappa:11", "ideascheda:mangiare", "ideamia"], { finestra: "Nuova attività", vero: campo("place", "Kyoto") + "&&" + campo("time", "12:30") }],
   [V, ["next"], { largo: true, vero: "document.querySelector('.vl-consigli .vl-striscia').scrollLeft>0" }], [V, ["next", "js:new Promise(r=>setTimeout(r,300))", "prev"], { largo: true, vero: "document.querySelector('.vl-consigli .vl-striscia').scrollLeft===0" }],
   // Qui il browser non dà il permesso: si vede che lo dice. L'arrivo di una notifica vera si prova solo su un telefono
   [P, [tu, "notifiche", "notifichesi:poco"], { detto: "Le notifiche sono bloccate" }],
@@ -97,6 +98,7 @@ for (const [i, [pagina, strada, e]] of ESITI.entries()) test(`esito ${i + 1}: ${
     const voci = (k: string, v: object[]) => localStorage.setItem("kippu-guida7:" + k, JSON.stringify({ quando: Date.parse("2027-07-10"), voci: v }));
     voci("Giappone", [{ tipo: "citta", nome: "Kanazawa", xy: [36.56, 136.65], desc: "Inventata", dove: "", prezzo: "" }]);
     voci("Osaka", [["vedere", "Museo finto"], ["mangiare", "Trattoria finta"], ["dormire", "Locanda finta"]].map(([tipo, nome]) => ({ tipo, nome, xy: [34.7, 135.5], desc: "Inventata", dove: "Via finta 1", prezzo: "" })));
+    voci("Kyoto", [{ tipo: "vedere", nome: "Tempio finto", xy: [35.01, 135.77], desc: "Inventata", dove: "", prezzo: "" }]);
     Object.defineProperty(navigator, "share", { value: undefined });
   });
   if (e.largo) await page.setViewportSize({ width: 1440, height: 900 });

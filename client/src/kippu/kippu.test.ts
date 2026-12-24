@@ -22,7 +22,7 @@ const sandbox: any={
   addEventListener(k: string,f: any){handlers["win"+k]=f},scrollTo(){},open(){const x={document:{write(){}},close(){},set location(f: any){this.testo=f},testo:null as any};schede.push(x);return x},innerWidth:390,innerHeight:844},
  document:{
   querySelectorAll(){return []},addEventListener(event: string,fn: any){handlers[event]=fn},
-  querySelector(){return {dataset:{},classList:{add(){},remove(){}},contains:()=>false,addEventListener(){},close(){},getBoundingClientRect(){return {top:410}}}},
+  querySelector(){return {dataset:{},style:{setProperty(){}},classList:{add(){},remove(){}},contains:()=>false,addEventListener(){},close(){},getBoundingClientRect(){return {top:410}}}},
   documentElement:{dataset:{}}
  },
  Blob,structuredClone,URL:Object.assign(class extends URL{},{createObjectURL:(b: Blob)=>b.text()}),Intl,AbortSignal,location:{pathname:'/trips/1/panoramica',href:'https://kippu.test/trips/1/panoramica',origin:'https://kippu.test'},history:{pushState(_: any,__: any,u: string){sandbox.location.pathname=u},replaceState(){}},
@@ -61,7 +61,17 @@ assert.ok(menuViaggi().includes('selecttrip:1')&&!menuViaggi().includes('go:plan
 // Le attività si consigliano anche prima di aggiungere una tappa, alternate alle cose da vedere e con le foto davanti
 {const veri=T.stops;T.stops=[];guMeta={stato:'ok',meta:'Portogallo',voci:[{tipo:'citta',nome:'Lisbona'},{tipo:'citta',nome:'Porto'}]};
  guPosti={stato:'ok',voci:[{tipo:'vedere',nome:'Torre',dove:'',foto:'x'},{tipo:'fare',nome:'Giro in tram',dove:''},{tipo:'mangiare',nome:'Pasteis',dove:''}]};
- assert.equal(guTappaOra().city,'Lisbona');assert.equal(guVociPosti().map(v=>v.nome).join(),'Torre,Giro in tram');assert.ok(ideeUI().includes('Cosa fare: Lisbona')&&ideeUI().includes('Dove andare: Portogallo'));T.stops=veri;guMeta={chiave:''};guPosti={chiave:''}}
+ assert.equal(guTappaOra().city,'Lisbona');assert.equal(guVociPosti().map(v=>v.nome).join(),'Torre,Giro in tram');assert.ok(ideeUI().includes('Quando sarà una tappa')&&ideeUI().includes('Dove andare: Portogallo')&&!ideeUI().includes('Apri la guida'));T.stops=veri;guMeta={chiave:''};guPosti={chiave:''}}
+// Le idee dicono il giorno: quello in cui sei già lì vicino, se no il più libero, che non è un giorno col treno
+{const veri=[T.stops,T.activities,T.books],s={id:'k',city:'Kyoto',xy:[35.0116,135.7681],start:T.start,end:days()[3]},[g0,g1,g2]=days();
+ T.stops=[s];T.books=[{id:'t',type:'train',name:'Treno',a:'Osaka',b:'Kyoto',date:g0,end:g0,dep:'09:00',arr:'09:30'}];
+ T.activities=[{id:'f',name:'Fushimi Inari',kind:'visit',date:g1,time:'08:00',place:'Kyoto',xy:[34.9671,135.7727]}];
+ const g=xy=>{const {giorno,nota}=guGiorno({xy},s);return giorno+' '+nota};
+ assert.equal(g([34.9763,135.7738]),g1+' 1,0 km da Fushimi Inari');assert.equal(g([34.9672,135.7728]),g1+' Accanto a Fushimi Inari');
+ assert.equal(g([35.0394,135.7292]),g2+' Giorno ancora libero');assert.equal(g(null),g2+' Giorno ancora libero');
+ assert.ok(guGiaDentro({tipo:'vedere',nome:'Santuario di Fushimi Inari-taisha'})&&!guGiaDentro({tipo:'vedere',nome:'Kinkaku-ji'})&&!guGiaDentro({tipo:'mangiare',nome:'Fushimi Inari Sushi'}));
+ T.books.push({id:'h',type:'hotel',name:'Ryokan Prova',b:'Kyoto',date:g0,end:s.end,booked:false});guScheda='dormire';assert.equal(guFrase(s),'Ryokan Prova è ancora da prenotare.');guScheda='fare';assert.ok(guFrase(s).startsWith('Una cosa già in programma'));
+ [T.stops,T.activities,T.books]=veri}
 // Le altre città: senza quelle già nel viaggio, dalla più vicina al percorso
 guMeta={stato:'ok',meta:'Giappone',voci:[{tipo:'citta',nome:'Sapporo',xy:[43.06,141.35]},{tipo:'citta',nome:T.stops[0].city,xy:[34.69,135.5]},{tipo:'citta',nome:'Nara',xy:[34.68,135.8]},{tipo:'citta',nome:'Senza posto'}]};
 assert.equal(guAltre().map(v=>v.nome).join(),'Nara,Sapporo,Senza posto');assert.ok(altreUI().includes('idea:c2')&&altreUI().includes(' km da '));guMeta={chiave:''}

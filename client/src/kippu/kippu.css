@@ -1475,18 +1475,36 @@ html{overscroll-behavior-y:contain;scroll-behavior:auto}
 .legge.grande{padding:22px 24px 15px}.legge.grande .lg-testo b{font:400 1.3rem/1.2 Kippu;letter-spacing:-.04em}
 /* ---- Idee dalla guida */
 #idee .shead .inline{flex:none}.id-schede{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 0 10px;padding:1px}.id-schede button{display:flex;align-items:center;gap:6px;flex:none;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:17px;background:var(--panel);font-weight:600;font-size:.84rem;white-space:nowrap}.id-schede .on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.id-tipi{margin:0 0 0 auto}.id-posti .shead{gap:8px 14px}
 #idee .vl-striscia{gap:12px;margin:-3px -4px -6px;padding:3px 4px 9px;scroll-padding:4px}.idea{flex-basis:calc((100% - 48px)/4.5);min-width:196px}.idea .vl-dis{height:118px;overflow:hidden;color:#6b6964}.idea .vl-dis>svg:not(.dis){position:static;width:38px;height:38px;padding:0;background:none;color:var(--accentText);stroke-width:1.6;transform:none}.idea:not(.attesa) .vl-dis:not(:has(img)){background:var(--soft)}.idea .vl-dis img{width:100%;height:100%;object-fit:cover}
 .id-desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.id-dove{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)!important}
 .id-fonte{display:block;margin-top:9px;font-size:.78rem;color:var(--muted)}.id-fonte a{text-decoration:underline}.id-vuoto{padding:24px;text-align:center;display:grid;gap:14px;justify-items:center}.id-vuoto p{margin:0}
 .attesa{min-height:236px}.attesa .vl-dis,.attesa b,.attesa small{animation:respira 1.3s ease-in-out infinite alternate}.attesa b,.attesa small{background:var(--faint);border-radius:6px}@keyframes respira{to{opacity:.5}}
 #idee+.footgrid{margin-top:28px}
+/* Le tue città: la foto scelta apre il suo riquadro, e la punta dice quale */
+.postcity.mostrata{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.cittaIdee{position:relative;padding:18px 18px 8px;border-radius:22px;overflow:visible}#cittaIdee{margin-top:12px}
+#cittaIdee:before{content:'';position:absolute;top:-8px;left:var(--punta,50%);width:15px;height:15px;margin-left:-8px;background:var(--panel);border:1px solid var(--line);border-width:1px 0 0 1px;border-radius:4px 0 0;transform:rotate(45deg)}#cittaIdee.mossa:before{transition:left .45s var(--curva)}
+.cittaIdee header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px 12px}.ci-frase{font-size:.92rem;line-height:1.42}
+.cittaIdee h3{flex:1 1 7rem;min-width:0;font-size:1.25rem;line-height:1.2;overflow-wrap:anywhere}.cittaIdee h3:before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:9px;background:var(--city);vertical-align:.09em}
+.ci-vai{display:flex;align-items:center;margin:-9px -11px 0 0}.ci-vai .icon{width:44px;height:44px;color:var(--accentText)}.ci-guida{flex:none;min-height:44px;padding:0 4px;gap:7px;color:var(--accentText);font-weight:700;font-size:.92rem}
+.ci-tipi{display:flex;flex-wrap:wrap;gap:4px;max-width:440px;margin:14px 0 16px;padding:4px;border-radius:14px;background:var(--faint)}.ci-tipi button{flex:1 1 auto;min-height:44px;gap:6px;padding:0 6px;border-radius:11px;font-weight:600;font-size:.9rem;color:var(--muted)}.ci-tipi .on{background:var(--panel);color:var(--ink);box-shadow:0 1px 5px #34230f1f}[data-theme=dark] .ci-tipi .on{background:#454a55}
+.ci-corpo{position:relative}.ci-frecce{position:absolute;right:0;top:-54px;display:flex;gap:8px}
+#idee .cittaIdee .vl-striscia,.cittaIdee .vl-striscia{gap:16px;margin:0 -18px;padding:0 18px 4px;scroll-padding:18px}
+.ci-idea{flex:0 0 calc((100% - 64px)/4.6);min-width:190px;display:flex;flex-direction:column}.ci-idea b{font-size:1.02rem;line-height:1.25;overflow-wrap:anywhere}
+.ci-foto{display:grid;place-items:center;aspect-ratio:1.45;margin-bottom:10px;border-radius:13px;overflow:hidden;background:var(--soft);color:var(--accentText)}.ci-foto img{width:100%;height:100%;object-fit:cover}
+.ci-nota{display:flex;gap:5px;margin-top:5px;color:var(--ink);font-weight:600;font-size:.84rem;line-height:1.35}.ci-nota svg{margin-top:2px;color:var(--accentText)}
+.ci-costo,.ci-desc{margin-top:4px;font-size:.84rem;line-height:1.38}.ci-costo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ci-nota span,.ci-desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ci-metti{justify-content:flex-start;gap:6px;min-height:46px;margin-top:auto;color:var(--accentText);font-weight:700;font-size:.9rem;text-align:left}
+.ci-idea.vuota{min-height:250px}.vuota .ci-foto,.vuota b,.vuota small{background:var(--faint);border-radius:9px;animation:respira 1.3s ease-in-out infinite alternate}.vuota b{width:70%}.vuota small{width:50%;margin-top:8px}
+.cittaIdee .id-vuoto{min-height:250px;align-content:center;border:0;box-shadow:none}
+@media(max-width:750px){.cittaIdee{padding:16px 14px 6px}#idee .cittaIdee .vl-striscia,.cittaIdee .vl-striscia{gap:14px;margin:0 -14px;padding:0 14px 4px;scroll-padding:14px}.ci-idea{flex-basis:66%;min-width:0}.ci-frecce{display:none}.ci-tipi{max-width:none}}
+@media(max-width:360px){.ci-tipi svg{display:none}}
 /* Altre città: righe basse, per non confonderle con le tappe del viaggio */
 #altre .shead .inline{flex:none}.altra .al-testo b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#altre .vl-striscia{gap:12px;margin:-3px -4px -6px;padding:3px 4px 9px;scroll-padding:4px}
 .altra{flex:0 0 calc((100% - 36px)/3.3);min-width:250px;display:flex;align-items:center;gap:13px;padding:9px 13px 9px 9px;border:1px solid var(--line);border-radius:16px;background:var(--panel);text-align:left;scroll-snap-align:start}.altra:hover{border-color:var(--muted)}.altra>svg{flex:none;color:var(--accentText)}.altra.attesa{min-height:92px;animation:respira 1.3s ease-in-out infinite alternate}
 .al-foto{flex:none;width:72px;height:72px;border-radius:11px;overflow:hidden;display:grid;place-items:center;background:var(--soft);color:var(--accentText)}.al-foto img{width:100%;height:100%;object-fit:cover}
 .al-testo{flex:1;min-width:0;display:grid;gap:2px}.al-testo b{line-height:1.2}.al-testo small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.8rem;line-height:1.3;font-weight:400;color:var(--muted)}.al-testo .al-km{-webkit-line-clamp:1;color:var(--accentText);font-weight:600}
-#altre+.footgrid{margin-top:28px}@media(max-width:750px){.id-posti .shead{flex-wrap:wrap}.id-tipi{order:3;width:100%;margin:0}.id-schede button{min-height:38px}#altre .vl-striscia{margin:-4px -12px -8px;padding:4px 12px 10px;scroll-padding:12px}.altra{min-width:0;flex-basis:84%}#altre .shead .outline{display:none}}
+#altre+.footgrid{margin-top:28px}@media(max-width:750px){.id-schede button{min-height:38px}#altre .vl-striscia{margin:-4px -12px -8px;padding:4px 12px 10px;scroll-padding:12px}.altra{min-width:0;flex-basis:84%}#altre .shead .outline{display:none}}
 /* ---- Tutti i viaggi */
 .prossimo .poster{cursor:pointer}.prossimo .pr-conto{display:flex;align-items:flex-end;gap:11px;margin:auto 0}.pr-conto b{font:400 4.6rem/.85 Kippu;letter-spacing:-.07em;color:#c8331a}.pr-conto span{font-weight:600;line-height:1.3}
 .pr-cose{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;font-size:.9rem;color:#5e6572}.pr-cose b{color:#172131}.prossimo .stubtools .btn{width:100%}
@@ -1717,7 +1735,7 @@ dialog .row+.piani{margin:10px 0 12px}
 .id-fonte a{padding-block:13px;margin-block:-13px}
 .fieldCalendar .mutedday{color:#74716a}
 @media(max-width:860px){
- .prenota .coupon input:not([type=checkbox]),.altro>button,.id-schede.id-schede button,.id-tipi.id-tipi button,.lg-altri.lg-altri button{min-height:44px}
+ .prenota .coupon input:not([type=checkbox]),.altro>button,.id-schede.id-schede button,.lg-altri.lg-altri button{min-height:44px}
  :is(.fieldCalendar,.dayTools,.dayband) :is(.periodButton,.turnDay),.maplayout .icon.icon{width:44px;height:44px}
  .grab.grab{height:30px}
 }

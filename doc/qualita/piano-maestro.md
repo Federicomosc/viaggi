@@ -319,3 +319,17 @@ Mediana di 5 (di 2 nell'ultima riga), `strumenti/apertura.ts`: Chrome sul Mac, b
 **Passaggio di versione**: da `cb50573`, quella sul sito, 2 su 2; da `a8f06fb` col ritorno compatibile 3 su 3. Lo strumento ora accetta la versione di partenza: `node strumenti/passaggio.mts cb50573`. Ogni tanto il server di prova scrive un errore 26000 (istruzione preparata che non c'è più). Causa probabile, non dimostrata: il database in memoria ha una sola sessione per più connessioni. L'app riprova e la prova passa.
 
 Il voto delle prestazioni resta 6 su 10: i 4 punti che mancano chiedono telefoni e visite vere.
+
+### Le tue città (24 dicembre)
+
+Ramo `le-tue-citta`, solo sul Mac. Non tocca il server né il database. Chiesta da Federico: «Cosa fare» sembrava sconnessa dal resto della Home.
+
+- **Una sezione sola** al posto di «Guide delle città» e «Cosa fare»: la foto scelta apre il riquadro con le sue idee. A viaggio finito resta «Guide delle città» e la foto apre la guida.
+- **Il giorno proposto** (`guGiorno` in `guida.js`): quello della cosa in programma più vicina entro 2,5 km in linea d'aria; se non c'è, quello con meno attività, voli e treni. Non conosce gli orari di apertura.
+- **Doppioni**: un posto già in programma non si ripropone, anche se la guida lo chiama in un modo più lungo.
+- **Wikipedia lenta**: finché arrivano altre idee, in coda restano tre schede vuote.
+- **Tocchi**: la guida ne vuole uno in più se la città non è quella aperta; spostare una tappa ne vuole quanti prima, grazie alla matita.
+- **Senza tappe**: stesso riquadro per le città consigliate, senza un giorno.
+- **Prove**: unità 53 su 53, browser 402 su 402, build ordinaria 3 su 3. Nuove: `idee.spec.ts` (7) e il giorno proposto in `kippu.test.ts`. La serie ha trovato da sola due difetti, corretti: bottoni sovrapposti col testo al 200% e un tocco in più per spostare una tappa.
+
+Dopo: il passaporto di viaggio come gioco (livelli, missioni secondarie, distintivi), da disegnare con una prova prima di costruirlo.
