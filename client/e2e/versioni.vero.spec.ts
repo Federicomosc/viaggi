@@ -30,7 +30,7 @@ test("Q13: l'inventario scritto nella pagina dice i byte veri di ogni pezzo", ()
     const { avvio, mappa, altri } = JSON.parse(pagina.match(/id="pezzi">([^<]+)</)![1]) as Record<string, Record<string, number>>;
     const veri = Object.fromEntries(pezziDi(v).map((f) => [`/assets/${f}`, statSync(new URL(`assets/${f}`, cartella)).size]));
     expect({ ...avvio, ...mappa, ...altri }).toEqual(veri);
-    for (const f of ["index", "kippu", "icons", "citta", "valigia", "guida", "salvataggi"]) expect(Object.keys(avvio).some((u) => u.startsWith(`/assets/${f}-`)), f).toBe(true);
+    for (const f of ["index", "kippu", "icons", "citta", "valigia", "quest", "guida", "salvataggi"]) expect(Object.keys(avvio).some((u) => u.startsWith(`/assets/${f}-`)), f).toBe(true);
   }
 });
 

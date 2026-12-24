@@ -326,7 +326,7 @@ test("nomi scritti per fare danni restano testo in ogni pagina e finestra", asyn
     v.spese.persone.push({ uid: "bea", name: m });
     v.spese.spese = [{ id: 1, titolo: m, categoria: "cibo", data: "2027-07-16", importo: 1600, valuta: "JPY", divisione: "uguale", cambio_del: "2027-07-16", creata_da: "io", pagata: true, pagatori: [{ uid: "io", importo: 1600 }], quote: [{ uid: "io", valore: 1, importo: 1600 }] }] as never;
   }, "2027-07-17T09:00:00+09:00");
-  for (const p of ["home", "plan", "map", "book", "money", "bag", "docs", "trips"]) await js(page, `go('${p}',true)`);
+  for (const p of ["home", "plan", "map", "book", "money", "bag", "docs", "quest", "trips"]) await js(page, `go('${p}',true)`);
   for (const apre of ["stopForm(T.stops[0])", "activityForm(T.activities[0])", "bookingForm(T.books[2])", "moneyForm(T.money[0])", "spostaVisita(T.activities[0])", "selectDay('2027-07-17');spostaGiorno()", "invite()", "prontoUI()", "titoli({...T.books[0],files:[...T.books[0].files,...T.books[0].files]})", "pianiConferma(T.books[2])", "confermaPiano()", "fai({dataset:{do:'ticket:22'}})", "fai({dataset:{do:'remove:books:22'}})"]) {
     await js(page, `try{${apre}}catch(e){if(!/undefined|null/.test(e.message))throw e}`);
     await page.waitForTimeout(40);
@@ -343,7 +343,7 @@ test("filtri, viste e tema: lo stato attivo è detto, non solo colorato", async 
     return b.filter((e) => !e.hasAttribute("aria-pressed") && !e.hasAttribute("aria-current") && !e.hasAttribute("aria-selected") || acceso(e) && e.getAttribute("aria-pressed") === "false" || !acceso(e) && b.some(acceso) && e.getAttribute("aria-pressed") === "true").map((e) => `${g.className}: ${e.dataset.do ?? e.textContent}`);
   }));
   const visti: string[] = [];
-  for (const p of ["home", "plan", "map", "book", "money", "bag", "docs"]) {
+  for (const p of ["home", "plan", "map", "book", "money", "bag", "docs", "quest"]) {
     await js(page, `go('${p}',true)`);
     visti.push(...await storti());
     for (const g of await page.locator(".filters button,.modebar button,.typeStrip button").all()) {

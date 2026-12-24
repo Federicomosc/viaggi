@@ -17,7 +17,7 @@ type Esito = {
   scheda?: true; scarica?: RegExp; chiede?: RegExp;   // una scheda nuova, un file, una richiesta fuori
 };
 // [sezione, strada, risultato]. La strada: i comandi da premere, uno dopo l'altro; «js:» prepara la pagina
-const P = "panoramica", G = "programma", M = "mappa", B = "prenotazioni", S = "spese", V = "valigia", D = "documenti";
+const P = "panoramica", G = "programma", M = "mappa", B = "prenotazioni", S = "spese", V = "valigia", D = "documenti", Q = "sidequest";
 const tu = "js:settings('tu')", via = "js:settings('viaggio')", volo = "ticket:20", testo = (sel: string, v: string) => `(document.querySelector(${JSON.stringify(sel)})?.textContent??'').includes(${JSON.stringify(v)})`;
 const sceglie = (d: string) => `document.querySelector('[data-do="${d}"]').getAttribute('aria-pressed')==='true'||document.querySelector('[data-do="${d}"]').matches('.on,.current')`;
 const campo = (n: string, v: string) => `document.querySelector('dialog[open] [name="${n}"]').value===${JSON.stringify(v)}`;
@@ -40,6 +40,7 @@ const ESITI: [string, string[], Esito][] = [
   [D, ["newdoc"], { finestra: "Nuovo documento" }], [D, ["doc:81"], { finestra: "Documento", vero: testo("dialog[open]", "assicurazione.pdf") }], [D, ["doc:81", "editdoc:81"], { finestra: "Modifica documento" }],
   [M, ["whichmap"], { finestra: "Cosa vuoi vedere?" }], [M, ["places"], { finestra: "Cerca sulla mappa" }], [M, ["placeinfo"], { finestra: "Osaka" }], [M, ["around"], { finestra: "Cosa c’è vicino?" }], [M, ["placeinfo", "aroundpicked"], { finestra: "Cosa c’è vicino?" }],
   [M, ["places", "explore:sight", "photolist"], { finestra: "Luoghi in zona" }], [M, ["cityideas:10", "planidea:0"], { finestra: "Nuova attività", vero: campo("name", "Acquario Kaiyukan") }], [M, ["places", "found:0", "planplace"], { finestra: "Nuova attività", vero: campo("name", "Osaka") }],
+  [Q, ["quest:pesca"], { manda: ["POST", /\/quest$/, { azione: "pesca", citta: "osaka" }], vero: "!!document.querySelector('.qs-carta h2')" }], [Q, ["quest:crea"], { finestra: "Inventa una missione" }], [P, ["more", "go:quest"], { vero: "location.pathname.endsWith('/sidequest')" }],
   // Domande prima di una cosa che non si rifà, e la cosa che poi succede
   [P, [tu, "eliminaaccount"], { finestra: "Eliminare il tuo account?" }], [P, [tu, "eliminaaccount", "eliminaaccountsi"], { manda: ["DELETE", /\/me$/] }],
   [P, [tu, "esciovunque"], { finestra: "Uscire da tutti i dispositivi?" }], [P, [tu, "esciovunque", "uscitasi:1:0"], { manda: ["POST", /\/me\/esci-ovunque$/], uscito: true }], [P, [tu, "esci"], { uscito: true }],

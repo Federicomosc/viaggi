@@ -43,14 +43,14 @@ before(async () => {
     ["activities", { title: "Museo", date: "2027-04-07" }], ["stops", { city: "Osaka", start: "2027-04-06", end: "2027-04-09" }], ["checklist", { text: "Adattatore" }],
     ["bookings", { type: "treno", title: "Haruka", date: "2027-04-07" }], ["idee", { nome: "Acquario", lat: 34.6, lng: 135.4 }],
     ["spese", { titolo: "Cena", categoria: "cibo", data: new Date().toISOString().slice(0, 10), importo: 30, valuta: "EUR", divisione: "uguale", pagatori: [{ uid: ADA, importo: 30 }], quote: [{ uid: ADA, valore: 1 }] }],
-    ["rimborsi", { da: BEA, a: ADA, importo: 5, valuta: "EUR" }], ["allegati?nome=x.pdf", Buffer.from("%PDF-1.4\nfinto\n%%EOF")],
+    ["quest", { azione: "pesca" }], ["rimborsi", { da: BEA, a: ADA, importo: 5, valuta: "EUR" }], ["allegati?nome=x.pdf", Buffer.from("%PDF-1.4\nfinto\n%%EOF")],
   ];
   for (const [via, corpo] of crea) { const r = await manda(finto, ADA, "POST", `/trips/${viaggio}/${via}`, corpo); assert.ok(r.ok, `${via}: ${r.status} ${await r.text()}`); }
   for (const t of TABELLE) righe[t] = (await una<{ id: number }>(`SELECT id FROM ${t} WHERE trip_id = ? ORDER BY id LIMIT 1`, viaggio))!.id;
 });
 after(async () => { for (const s of [finto, vero]) { s.closeAllConnections(); s.close(); } await pulisci(); });
 
-const foto = async () => JSON.stringify([await tutte("SELECT * FROM trips WHERE id = ?", viaggio), ...(await Promise.all(TABELLE.map((t) => tutte(`SELECT * FROM ${t} WHERE trip_id = ? ORDER BY id`, viaggio))))]);
+const foto = async () => JSON.stringify([await tutte("SELECT * FROM trips WHERE id = ?", viaggio), await tutte("SELECT * FROM quest WHERE trip_id = ?", viaggio), ...(await Promise.all(TABELLE.map((t) => tutte(`SELECT * FROM ${t} WHERE trip_id = ? ORDER BY id`, viaggio))))]);
 
 test("da fuori del viaggio ogni indirizzo che ne parla risponde 404, e non cambia niente", async () => {
   const sue = ROTTE.filter((r) => !SENZA_VIAGGIO.includes(`${r.metodo} ${r.via}`)), prima = await foto();

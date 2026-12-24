@@ -8,6 +8,7 @@
 const $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), statusBox=$('#status');
 const K=window.KIPPU;
 const esc=s=>String(s??'').replace(/[<>"'&]/g,c=>({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[c]));
+Object.assign(ICONS,QSICONE);
 const ico=(k,size=20)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]||ICONS.Circle}</svg>`;
 const click=(a,txt,cls='',attrs='')=>`<button type="button" class="${cls}" data-do="${esc(a)}" ${attrs}>${txt}</button>`;
 const ib=(a,i,label,cls='icon',size=20)=>click(a,ico(i,size),cls,`title="${esc(label)}" aria-label="${esc(label)}"`);
@@ -34,7 +35,7 @@ function duration(b){if(b.senzaFuso)return b.durata||'';let m=Math.round((instan
 const types={flight:['Plane','Volo','red'],train:['TrainFront','Treno','blue'],hotel:['BedDouble','Hotel','sand'],bus:['Bus','Bus','blue'],car:['Car','Auto','green'],other:['Ticket','Altro','lilac']};
 const acts={visit:['Landmark','Visita','red'],food:['Utensils','Cibo','sand'],tour:['Camera','Escursione','blue'],other:['MapPin','Altro','green']};
 const colors=['red','blue','green','sand','lilac'];
-const NAV={home:['Home','Panoramica'],plan:['CalendarDays','Programma'],map:['Map','Mappa'],book:['Ticket','Biglietti'],money:['Wallet','Spese'],bag:['Backpack','Valigia'],docs:['Files','Documenti']};
+const NAV={home:['Home','Panoramica'],plan:['CalendarDays','Programma'],map:['Map','Mappa'],book:['Ticket','Biglietti'],money:['Wallet','Spese'],bag:['Backpack','Valigia'],docs:['Files','Documenti'],quest:['Flag','SideQuest']};
 const initTrip=(name,start,end)=>({id:'',name,start,end,members:['Tu'],people:[],stops:[],books:[],activities:[],pack:[],docs:[],money:[],saldi:[],ideas:[],resolved:{},assign:{},daysOff:[],fav:[],target:0,cambi:{}});
 const oggiQui=()=>new Date().toLocaleDateString('sv-SE');
 let state=K.stato;
@@ -209,7 +210,7 @@ document.addEventListener('keydown',e=>{
 
 
 // Ogni pagina ha il suo indirizzo (/trips/7/programma): funzionano il tasto indietro, il ricarica e i link delle notifiche
-const PAGINE={home:'panoramica',plan:'programma',map:'mappa',book:'prenotazioni',money:'spese',bag:'valigia',docs:'documenti'};
+const PAGINE={home:'panoramica',plan:'programma',map:'mappa',book:'prenotazioni',money:'spese',bag:'valigia',docs:'documenti',quest:'sidequest'};
 const indirizzo=()=>nav==='trips'?'/':'/trips/'+T.id+'/'+PAGINE[nav];
 function segnaIndirizzo(){if(location.pathname!==indirizzo())history.pushState(null,'',indirizzo())}
 function daIndirizzo(){
@@ -277,12 +278,12 @@ function disegna(){
  if(nav==='plan')day=boundDay(day);
  cleanMap();document.documentElement.dataset.page=nav;
  document.documentElement.dataset.theme=temaVero();
- let main=({home:homePage,plan:planPage,book:bookPage,map:mapPage,money:moneyPage,bag:bagPage,docs:docsPage,trips:tripsPage}[nav]||homePage)();
+ let main=({home:homePage,plan:planPage,book:bookPage,map:mapPage,money:moneyPage,bag:bagPage,docs:docsPage,quest:questPage,trips:tripsPage}[nav]||homePage)();
  const fuori=nav==='trips'||!state.trips.length;   // fuori da un viaggio: niente menu del viaggio
  app.innerHTML=`<aside class="sidebar">
  ${click('go:trips','<span class="logoart"></span>kippu','logo','aria-label="Kippu, tutti i viaggi"')}
  ${fuori?menuViaggi():`<nav aria-label="Viaggio"><div class="eyebrow">Il viaggio</div>${['home','plan','map','book'].map(k=>navbutton(k)).join('')}
- <div class="eyebrow tools">Strumenti</div>${['money','bag','docs'].map(k=>navbutton(k)).join('')}</nav>`}
+ <div class="eyebrow tools">Strumenti</div>${['money','bag','docs','quest'].map(k=>navbutton(k)).join('')}</nav>`}
  <div class="sidefoot">${fuori?'':btn('planpdf','Scarica PDF','Download','navitem offline')+btn('settings','Impostazioni','Settings','navitem')}
  ${click('settings:tu',faccia(io().nome,io().foto,38)+'<span><b>'+esc(io().nome)+'</b><small>'+esc(io().email)+'</small></span>'+ico('ChevronsUpDown',17),'profile')}</div>
  </aside>
@@ -292,8 +293,9 @@ function disegna(){
  <div class="mobileBrand">${click('go:trips','<span class="logoart"></span>kippu','logo moblogo','aria-label="Kippu, tutti i viaggi"')}${fuori?'':click('trips','<span>'+(T.piani?esc(T.piani[T.piano]):'Viaggi')+'</span>'+ico('ChevronDown',15),'tripswitch','aria-label="'+(T.piani?'Piano aperto: '+esc(T.piani[T.piano])+'. ':'')+'I miei viaggi"')}</div>
  <div class="utility">${fuori?click('newtrip',ico('Plus',21)+'<span>Nuovo viaggio</span>','btn ink addtop','aria-label="Nuovo viaggio"')+click('settings:tu',faccia(io().nome,io().foto,34),'mobprof','aria-label="Il tuo profilo"'):`${inGiappone()?ib('emergenze','CircleAlert','Emergenze','icon soloLargo'):''}${ib('search','Search','Cerca nel viaggio')}${ib('bell','Bell','Promemoria','icon bell '+(tasks().length?'unread':''))}<span class="vsep"></span>${click('add',ico('Plus',21)+'<span>Aggiungi</span>','btn ink addtop','aria-label="Aggiungi"')}${click('more',faccia(io().nome,io().foto,32),'mobprof','aria-label="Profilo e strumenti"')}`}</div></div>
  <main>${main}</main>
- ${fuori?'':`<nav class="tabs" aria-label="Navigazione mobile">${['home','plan','map','book'].map(k=>navbutton(k,true)).join('')}${click('more',ico('LayoutGrid',21)+'<span>Altro</span>','navitem '+(['bag','docs','money'].includes(nav)?'active':''),'aria-haspopup="dialog" aria-label="Altro'+(['bag','docs','money'].includes(nav)?', sei in '+NAV[nav][1]:'')+'"')}</nav>`}</div>`;
+ ${fuori?'':`<nav class="tabs" aria-label="Navigazione mobile">${['home','plan','map','book'].map(k=>navbutton(k,true)).join('')}${click('more',ico('LayoutGrid',21)+'<span>Altro</span>','navitem '+(['bag','docs','money','quest'].includes(nav)?'active':''),'aria-haspopup="dialog" aria-label="Altro'+(['bag','docs','money','quest'].includes(nav)?', sei in '+NAV[nav][1]:'')+'"')}</nav>`}</div>`;
  if(nav==='bag')void arricchisci();
+ if(nav!=='quest')qsAperta='';else if(qsAperta!==T.id){qsAperta=T.id;void qsLeggi()}
  if(nav==='home'){guPunta();void cercaIdee()}
  if(nav==='plan')void mettiFoto();
  if(nav==='home'){
@@ -2950,7 +2952,8 @@ async function fai(el){
  case 'creaaltro':K.lasciaCreazione(id);return tripForm(true,'viaggio',x||'');
  case 'newtrip':return tripForm(true,'viaggio',id||'');
  case 'custom':return tripForm();
- case 'more':return show('Altri strumenti',menu([['go:money','Wallet','Spese'],['go:bag','Backpack','Valigia'],['go:docs','Files','Documenti'],['planpdf','Download','Scarica PDF'],['calendario','CalendarPlus','Calendario'],['passport','Stamp','Passaporto'],...(inGiappone()?[['emergenze','CircleAlert','Emergenze']]:[]),['settings','Settings','Impostazioni']]));
+ case 'quest':return chiediServer(()=>azioneQuest(id,x));
+ case 'more':return show('Altri strumenti',questBanner()+menu([['go:money','Wallet','Spese'],['go:bag','Backpack','Valigia'],['go:docs','Files','Documenti'],['planpdf','Download','Scarica PDF'],['calendario','CalendarPlus','Calendario'],['passport','Stamp','Passaporto'],...(inGiappone()?[['emergenze','CircleAlert','Emergenze']]:[]),['settings','Settings','Impostazioni']]));
  case 'settings':return settings(id);
  case 'add':return show('Aggiungi',aggiungiUI());
  case 'bell':return show('Promemoria',(T.books.length?row('go:book',dot('Ticket','blue'),'Riepilogo delle prenotazioni',T.books.length+' prenotazioni disponibili'):'')+tasks().map(taskRow).join('')||'<p>Tutto pronto per partire.</p>');
@@ -3119,6 +3122,7 @@ modal.addEventListener('input',segnaToccato);modal.addEventListener('change',seg
 {
  // main.ts ha dati nuovi (li ha cambiati un compagno, o il server ne ha rifiutato uno)
  K.occupato=()=>modal.open||!!gesture||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+ K.altriHannoCambiato=()=>{if(nav==='quest')void qsLeggi()};   // le mosse di SideQuest non cambiano il viaggio: si rilegge solo la partita
  K.aggiorna=t=>{if(t&&t.id===T.id){T=t;riprendiAnnulli()}if(nav!=='trips')day=boundDay(day);render()};
  K.toast=toast;
  K.daDecidere=daDecidere;K.guardaMancanti=guardaMancanti;K.moduloModificato=toccato;

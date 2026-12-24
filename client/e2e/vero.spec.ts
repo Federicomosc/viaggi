@@ -339,3 +339,26 @@ test("due persone sulla stessa visita: ora e luogo insieme, due orari si scelgon
   await ca.close();
   await cb.close();
 });
+
+// SideQuest dal vero: due persone, la stessa partita nel database
+test("SideQuest in due: la carta si vede sull'altro telefono, i punti li tiene il server, e una risposta persa non ne regala", async ({ browser }) => {
+  const [ca, cb] = [await browser.newContext(), await browser.newContext()];
+  const ada = await entra(ca, "ada"), bea = await entra(cb, "bea");
+  for (const p of [ada, bea]) { await js(p, "go('quest')"); await expect(p.locator(".qs-tavolo")).toContainText("83 missioni coperte"); }   // con il Museo del programma
+  await ada.locator('.btn[data-do="quest:pesca"]').click();
+  const cosa = (await ada.locator(".qs-carta h2").textContent())!;
+  await expect(bea.locator(".qs-carta h2")).toHaveText(cosa, { timeout: 25_000 });
+  await expect(bea.locator(".qs-carta .qs-fai")).toHaveCount(0);
+  await ada.getByRole("button", { name: "Fatta!" }).click();
+  await banco({ barriera: { metodo: "POST", indirizzo: "/quest$", quando: "dopo" } });
+  await ada.getByRole("button", { name: "Timbra" }).click();
+  await expect.poll(async () => (await banco({})).fermi).toBe(1);
+  await banco({ perdi: true });
+  await expect(ada.locator("dialog .formerr")).toContainText("Sei offline");
+  await ada.getByRole("button", { name: "Timbra" }).click();   // il server l'aveva già scritta
+  await expect(ada.locator("dialog .formerr")).toContainText("andato avanti");
+  const [{ partita }] = await sql("SELECT partita FROM quest WHERE trip_id = ?", d.viaggio) as { partita: { fatte: { punti: number }[]; punti: Record<string, number>; turno: string } }[];
+  expect([partita.fatte.length, partita.punti.ada, partita.turno]).toEqual([1, partita.fatte[0].punti, "bea"]);
+  await expect(bea.locator(".qs-chie")).toContainText("Tocca a te", { timeout: 25_000 });
+  await Promise.all([ca.close(), cb.close()]);
+});

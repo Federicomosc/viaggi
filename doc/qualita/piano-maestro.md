@@ -332,4 +332,18 @@ Unita in `main` sul Mac il 24 dicembre, da pubblicare. Non tocca il server né i
 - **Senza tappe**: stesso riquadro per le città consigliate, senza un giorno.
 - **Prove**: unità 53 su 53, browser 402 su 402, build ordinaria 3 su 3. Nuove: `idee.spec.ts` (7) e il giorno proposto in `kippu.test.ts`. La serie ha trovato da sola due difetti, corretti: bottoni sovrapposti col testo al 200% e un tocco in più per spostare una tappa.
 
-Dopo: il passaporto di viaggio come gioco (livelli, missioni secondarie, distintivi), da disegnare con una prova prima di costruirlo.
+### SideQuest (24 dicembre)
+
+Costruita sul ramo `sidequest`, sul Mac: da unire in `main` e da pubblicare. Approvata da Federico dopo due prove. **Usa due tabelle nuove**: prima della pubblicazione servono `copia:sito` e `aggiungi-tabelle:sito`.
+
+- **Dove si apre**: da Altro (riquadro grande in cima) e dal menu del computer. Non sta nella Home, come chiesto.
+- **Chi comanda è il server** (`quest.ts`, `routes/quest.ts`): mazzo, turno, punti, abilità. Il telefono manda solo la mossa. Delle missioni coperte riceve solo quante sono. Ogni mossa ha il viaggio bloccato: due tocchi insieme danno una carta sola.
+- **Missioni** (`missioni.ts`): 52 per Osaka, Kyoto e Tokyo, 30 per tutto il Giappone, 30 per tutto il mondo, e quelle nate da visite e pasti del programma. I codici delle missioni restano nelle partite: non si riusano.
+- **Altre città**: Gemini ne scrive circa 60, solo se si tocca «Scrivi». Riceve nome della città e posizione al grado. La lista vale per tutti i viaggi (tabella `missioni`); sotto le 40 valide non si conserva. Conta nel tetto delle 20 letture al giorno.
+- **Aggiunto rispetto alla prova**: ognuno gioca dal suo telefono; «La faccio dopo» (due al massimo); dopo tre ore gli altri possono passare il turno di chi non gioca; notifica a chi tocca, senza dire la missione; da soli i punti sono pieni; chi inventa una missione non la pesca.
+- **Luoghi**: ricontrollati sul web quelli più incerti (ruota di Umeda, Rainbow Bridge, Godzilla, Sanjusangendo, Sumiyoshi, Kawai). Il gatto 3D di Shinjuku non è confermato per il 2026: il testo ora parla dello schermo. Gli altri sono scritti a memoria e **non verificati uno per uno**.
+- **Difetto trovato dalla serie intera e corretto**: se `quest.js` finiva di scaricarsi prima delle icone l'app non partiva. Ora non usa niente degli altri file mentre si carica, e `kippu.test.ts` lo carica sempre per primo.
+- **Prove**: server 74 su 74 e database 78 su 78 (in memoria); client: unità 53 su 53, browser 429 su 429, build ordinaria 3 su 3. Nuove: `quest.test.ts`, `quest.dbtest.ts`, `quest.spec.ts` (18) e due telefoni sul server vero in `vero.spec.ts`. Il server finto delle prove usa le regole vere del gioco.
+- **Non provato**: Gemini vero (la chiave è in `.env`), la notifica sul telefono, la pronuncia sui telefoni, e la serie su PostgreSQL 17: Docker risponde con un errore 500.
+
+Dopo: il passaporto di viaggio come gioco, se serve ancora accanto ai timbri di SideQuest.

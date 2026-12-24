@@ -8,6 +8,24 @@ const spesa = (id, titolo, categoria, data, importo, valuta, chi, tutti = true) 
 });
 const cosa = (id, text, category, done, member_id = 1) => ({ id, text, category, done, member_id });
 
+const missione = (id, diff, tipo, testo, nota, altro = {}) => ({ id, citta: "osaka", diff, tipo, testo, nota, ...altro });
+// La partita di SideQuest come la manda il server (server/src/quest.ts, vista)
+export const partita = {
+  turno: "io", fermo: false, daParte: 2, punti: [10, 25, 50, 100, 250], esito: null, mano: null,
+  sospese: [{ di: "io", vale: 60, m: missione("o5", 3, "cibo", "Takoyaki da tre banchi diversi", "Poi il verdetto del gruppo, a voti segreti.") }],
+  fatte: [
+    { di: "io", punti: 20, a: ["io"], teste: "b", m: missione("o1", 1, "coraggio", "Fai la posa del corridore Glico", "A Dotonbori, davanti all’insegna.") },
+    { di: "b", punti: 35, a: ["b"], teste: "io", m: missione("o11", 2, "gente", "Fatti dire «Maido» da chi sta al banco", "È il saluto dei commercianti di Osaka.") },
+    { di: "io", punti: 60, a: ["io"], teste: "b", m: missione("o6", 3, "gente", "Fai ridere qualcuno di Osaka", "È la battuta classica dei comici di qui.") },
+  ],
+  giocatori: [
+    { uid: "io", punti: 80, carte: ["salta", "cambia", "doppio"], livello: 2, titolo: "Apripista", prossimo: "Globetrotter", mancano: 70, quota: 0.22 },
+    { uid: "b", punti: 35, carte: ["salta", "cambia", "coppia"], livello: 1, titolo: "Turista", prossimo: "Apripista", mancano: 25, quota: 0.58 },
+  ],
+  citta: [["Osaka", 78], ["Kyoto", 83], ["Tokyo", 84]].map(([nome, coperte]) => ({ nome, chiave: nome.toLowerCase(), coperte, pronta: true })),
+};
+export const carta = { vale: 35, m: missione("g1", 2, "lingua", "Fai i complimenti a chi cucina", "Con la bocca ormai vuota.", { frase: ["おいしいです", "Oishii desu", "È buonissimo"], lingua: "ja-JP" }) };
+
 export const giappone = {
   trip: { id: 1, name: "Giappone", start: "2027-04-03", end: "2027-04-12", code: null, design: null, budget: 1800, invito: "ESEMPIO", sei_creatore: true, foto_v: null, cambiato: "1" },
   members: [{ id: 1, uid: "io", name: "Ada", creatore: true }, { id: 2, uid: "b", name: "Bruno" }],

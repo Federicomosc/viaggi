@@ -64,3 +64,4 @@ Risultato: 52 dimostrate, 5 dimostrate solo in parte (serve un telefono, un acco
 | G055 | Architettura dichiarata | File, librerie, comandi, rotte, tabelle | `controlla.mjs`: ogni rotta e tabella, nei due sensi | **corretta la guida**: mancavano sei comandi |
 | G056 | Controlli e messaggi | I messaggi del server e i limiti | `controlla.mjs`: i 37 messaggi elencati | **corretta la guida**: «Sto ancora salvando» non esiste più |
 | G057 | Glossario | Le parole usate nell'app | lettura, contro i testi dell'app | ✓ |
+| G058 | SideQuest | Missioni coperte, punti, abilità, turni, sfide; altre città solo se tocchi «Scrivi» | `quest.test`, `quest.dbtest`, `quest` (18), `vero` (due telefoni), `esiti` | parziale: le missioni scritte da Gemini vero non sono provate |

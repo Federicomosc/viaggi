@@ -24,6 +24,7 @@ import icons from "./kippu/icons.js?url";
 import atlas from "./kippu/atlas.js?url";
 import citta from "./kippu/citta.js?url";
 import valigia from "./kippu/valigia.js?url";
+import quest from "./kippu/quest.js?url";
 import guida from "./kippu/guida.js?url";
 import salvataggi from "./kippu/salvataggi.js?url";
 import kippu from "./kippu/kippu.js?url";
@@ -316,6 +317,7 @@ async function controlla(): Promise<boolean> {
     // La data dice solo se sono cambiate le righe: i nomi dei compagni e i cambi no. Appena aperti, il viaggio si riprende comunque
     const altro = c.cambiato !== versioni.get(id);
     if (altro || quando || daRicaricare.has(id)) await ricarica(id, altro ? c : undefined);
+    if (altro) K.altriHannoCambiato?.();
     if (daRicaricare.has(id)) { dillo(); return false; }
     return true;
   } catch (e) {
@@ -347,7 +349,7 @@ const K: any = {
   stato,
   tempo,
   ricorda,
-  risorse: { icons, citta, atlas, valigia, guida, salvataggi, kippu, css: document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href },
+  risorse: { icons, citta, atlas, valigia, quest, guida, salvataggi, kippu, css: document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href },
   salva(T: Viaggio) {
     separa(T);
     void spedisci(T.id);
@@ -444,6 +446,10 @@ const K: any = {
     }
   },
   valigia: (id: string) => chiedi<any[]>(`/api/trips/${id}/checklist`),   // quella di un altro viaggio, per i consigli
+  // SideQuest (quest.js): la partita sta sul server. Una copia vecchia non va bene, il turno può essere già passato
+  quest: (T: Viaggio) => chiediFresco(`/api/trips/${T.id}/quest`),
+  questFai: (T: Viaggio, mossa: object) => chiedi(`/api/trips/${T.id}/quest`, "POST", mossa),
+  questScrivi: (T: Viaggio, citta: string) => chiedi(`/api/trips/${T.id}/quest/prepara`, "POST", { citta }),
   mappa: async () => (await Promise.all([mappa(), K.atlante()]))[0],
   atlante: () => (contorni ??= carica(atlas).catch((e) => { contorni = undefined; throw e; })),
   aeroporti: () => fetch(aeroporti).then((r) => r.json()),
@@ -579,7 +585,7 @@ async function svuotaTutto(uid: string) {
 // ---- Avvio
 let contorni: Promise<void> | undefined;
 // I pezzi dell'interfaccia si scaricano mentre si controlla chi sei, non dopo
-for (const href of [icons, citta, valigia, guida, salvataggi, kippu]) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href }));
+for (const href of [icons, citta, valigia, quest, guida, salvataggi, kippu]) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href }));
 const carica = (src: string) => new Promise<void>((ok, no) => {
   const s = document.createElement("script");
   s.src = src;
@@ -662,7 +668,7 @@ async function avvia() {
   }
   if (!vecchio) await togliIPersi(dati);
   const primo = primoDaAprire(daInvito);
-  await Promise.all([primo && K.apri(primo.id, subito).catch((e: ErroreServer) => (e.fuori ? new Promise<never>(() => {}) : Promise.reject(e))).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(citta), carica(valigia), carica(guida), carica(salvataggi)]);
+  await Promise.all([primo && K.apri(primo.id, subito).catch((e: ErroreServer) => (e.fuori ? new Promise<never>(() => {}) : Promise.reject(e))).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(citta), carica(valigia), carica(quest), carica(guida), carica(salvataggi)]);
   if (primo) K.scelto(primo.id);
   (window as any).KIPPU = K;
   await carica(kippu);

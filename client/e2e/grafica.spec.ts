@@ -10,7 +10,7 @@ import { serverFinto, viaggioPieno } from "./finto.ts";
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" } as object);
 const js = (page: Page, codice: string) => page.evaluate((c) => (0, eval)(c), codice);
 const scrivi = (nome: string, cosa: unknown) => { mkdirSync("test-results/grafica", { recursive: true }); writeFileSync(`test-results/grafica/${nome.replace(/[^\w-]+/g, "-")}.json`, JSON.stringify(cosa, null, 1)); };
-const NOMI = { home: "panoramica", plan: "programma", map: "mappa", book: "biglietti", money: "spese", bag: "valigia", docs: "documenti" };
+const NOMI = { home: "panoramica", plan: "programma", map: "mappa", book: "biglietti", money: "spese", bag: "valigia", docs: "documenti", quest: "sidequest" };
 
 async function apri(page: Page, tema = "chiaro") {
   const f = await serverFinto(page, { tema }), v = f.viaggio;
@@ -21,13 +21,17 @@ async function apri(page: Page, tema = "chiaro") {
   v.checklist = [{ id: 1, text: "Adattatore universale per le prese giapponesi 変換プラグ", done: 0, member_id: null, category: "elettronica" }] as never;
   v.allegati[0].nome = "carta-imbarco-con-un-nome-molto-molto-lungo-搭乗券.pdf";
   v.spese.spese = [{ id: 1, titolo: "Cena kaiseki 懐石料理 con vista sul fiume", categoria: "cibo", data: "2027-07-16", importo: 160000, valuta: "JPY", divisione: "uguale", cambio_del: "2027-07-16", creata_da: "io", pagata: true, pagatori: [{ uid: "io", importo: 160000 }], quote: [{ uid: "io", valore: 1, importo: 160000 }] }] as never;
+  // SideQuest con tutto quello che ci può stare: la carta scoperta con la frase, l'imprevisto, una da parte e una compiuta
+  const carta = (id: string) => ({ id, citta: "osaka", diff: 5, tipo: "lingua", testo: "Donaudampfschifffahrtsgesellschaftskapitän: dillo tre volte davanti a un tempio", nota: "Senza ridere, e con chi passa che ti guarda.", frase: ["伏見稲荷大社の千本鳥居はどこですか", "Fushimi-inari-taisha no senbon-torii wa doko desu ka", "Dov’è il sentiero dei mille portali?"], lingua: "ja-JP" });
+  f.gioca("io");
+  Object.assign(f.quest!, { mano: { m: carta("a"), evento: "oro", doppio: true }, sospese: [{ m: carta("b"), di: "io" }], fatte: [{ m: carta("c"), di: "io", punti: 260, a: ["io"], teste: null }] });
   await page.clock.install({ time: new Date("2027-07-10T09:00:00+02:00") });
   await page.goto("/trips/7/panoramica");
   await page.locator(".stage").waitFor();
   return f;
 }
 const ferma = (page: Page) => page.clock.runFor(600);
-const vai = async (page: Page, p: string) => { await js(page, `modal.open&&close();go('${p}',true);scrollTo(0,0)`); await ferma(page); };
+const vai = async (page: Page, p: string) => { await js(page, `modal.open&&close();go('${p}',true);scrollTo(0,0)`); if (p === "quest") await page.locator(".qs-tavolo").waitFor(); await ferma(page); };
 
 // Da eseguire nella pagina: il testo tagliato da un contenitore che non scorre, quello coperto da altro, e quello che esce dallo schermo
 const testi = (dove: string) => {

@@ -33,6 +33,7 @@ const misura = () => {
 const pagine: [string, string[]][] = [
   ["home", []], ["programma", ['.tabs [data-do="go:plan"]']], ["biglietti", ['.tabs [data-do="go:book"]']], ["altro", ['.tabs [data-do="more"]']],
   ["spese", ['.tabs [data-do="more"]', 'dialog [data-do="go:money"]']], ["valigia", ['.tabs [data-do="more"]', 'dialog [data-do="go:bag"]']], ["documenti", ['.tabs [data-do="more"]', 'dialog [data-do="go:docs"]']],
+  ["sidequest", ['.tabs [data-do="more"]', 'dialog [data-do="go:quest"]']], ["carta di sidequest", ['.tabs [data-do="more"]', 'dialog [data-do="go:quest"]', '.btn[data-do="quest:pesca"]']],
   ["mappa", ['.tabs [data-do="go:map"]']], ["impostazioni", ['.tabs [data-do="more"]', 'dialog [data-do^="settings"]']], ["nuova attività", ['.tabs [data-do="go:plan"]', '[data-do="newact"]']],
   ["nuova prenotazione", ['.tabs [data-do="go:book"]', '[data-do="newbook"]']],
 ];

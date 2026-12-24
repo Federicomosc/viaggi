@@ -68,7 +68,7 @@ export async function controllaViaggio(req: Request, res: Response, next: NextFu
   });
 }
 
-const SOLO_LETTURE = /\/(leggi|video)\/?$/;   // chiedono a Gemini e non cambiano il viaggio: niente blocco nell'attesa
+const SOLO_LETTURE = /\/(leggi|video|prepara)\/?$/;   // chiedono a Gemini e non cambiano il viaggio: niente blocco nell'attesa
 export const MASSIMO_CORPO = 4 * 1024 * 1024;   // sopra i 4,5 MB Vercel rifiuta la richiesta
 // I file (tutto quello che non è JSON) si ricevono prima di aprire la transazione: un caricamento lento non deve bloccare gli altri
 const leggiCorpo = express.raw({ type: (req) => !/^application\/json/i.test(req.headers["content-type"] ?? ""), limit: MASSIMO_CORPO });

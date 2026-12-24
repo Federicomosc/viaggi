@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { transazione } from "./db";
 
-const NUOVE = ["cambi", "spese", "spese_pagatori", "spese_quote", "rimborsi", "allegati", "notifiche_token", "luoghi", "idee", "letture", "copertine", "segni", "richieste"];
+const NUOVE = ["cambi", "spese", "spese_pagatori", "spese_quote", "rimborsi", "allegati", "notifiche_token", "luoghi", "idee", "letture", "copertine", "segni", "richieste", "quest", "missioni"];
 // via i commenti: un ";" scritto lì dentro spezzerebbe il comando
 const schema = readFileSync(new URL("./schema.sql", import.meta.url), "utf8").replace(/--.*$/gm, "");
 const comandi = [

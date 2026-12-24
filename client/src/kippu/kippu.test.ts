@@ -14,7 +14,7 @@ test("l'interfaccia col viaggio di esempio", async () => {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const handlers: any={};
 const salvati: any[]=[],schede: any[]=[];
-const risorse={css:'kippu.css',icons:'icons.js',atlas:'atlas.js',valigia:'valigia.js',guida:'guida.js',salvataggi:'salvataggi.js',kippu:'kippu.js'};
+const risorse={css:'kippu.css',icons:'icons.js',atlas:'atlas.js',valigia:'valigia.js',quest:'quest.js',guida:'guida.js',salvataggi:'salvataggi.js',kippu:'kippu.js'};
 const esempio=JSON.parse(read('esempio.json'));
 const sandbox: any={
  console,assert,setTimeout:()=>0,clearTimeout(){},localStorage:{getItem:()=>null,setItem(){},removeItem(){}},salvati:()=>salvati.length,handlers,requestAnimationFrame(){},
@@ -28,7 +28,7 @@ const sandbox: any={
  Blob,structuredClone,URL:Object.assign(class extends URL{},{createObjectURL:(b: Blob)=>b.text()}),Intl,AbortSignal,location:{pathname:'/trips/1/panoramica',href:'https://kippu.test/trips/1/panoramica',origin:'https://kippu.test'},history:{pushState(_: any,__: any,u: string){sandbox.location.pathname=u},replaceState(){}},
  fetch:async (p: any)=>({ok:true,text:()=>read(p),blob:()=>fs.readFileSync(typeof p==='string'?new URL(p,qui):new URL('.'+p.pathname.replace('/trips/1',''),qui))})
 };
-await vm.runInNewContext('(async()=>{'+read('citta.js')+'\n'+read('atlas.js')+'\n'+read('icons.js')+'\n'+read('valigia.js')+'\n'+read('guida.js')+'\n'+read('salvataggi.js')+'\n'+read('kippu.js')+`
+await vm.runInNewContext('(async()=>{'+read('quest.js')+'\n'+read('citta.js')+'\n'+read('atlas.js')+'\n'+read('icons.js')+'\n'+read('valigia.js')+'\n'+read('guida.js')+'\n'+read('salvataggi.js')+'\n'+read('kippu.js')+`
 cercaIdee=cercaFoto=async()=>{};   // qui non c'è rete
 assert.equal(tasks().length,3)
 assert.equal(duration(T.books[0]),'17 h 55 min');

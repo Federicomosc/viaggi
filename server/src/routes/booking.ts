@@ -119,8 +119,8 @@ export async function puoLeggere(res: Response): Promise<boolean> {
   const no = (stato: number, error: string) => (res.status(stato).json({ error }), false);
   if (!process.env.GEMINI_API_KEY) return no(503, "La lettura con l'intelligenza artificiale non è ancora attiva su questo server");
   const giorno = new Date().toISOString().slice(0, 10);
-  if ((await contaLettura(res.locals.utente.uid, giorno)) > LETTURE_AL_GIORNO) return no(429, `Per oggi hai già usato le tue ${LETTURE_AL_GIORNO} letture tra mail, biglietti e video: domani si riparte. Intanto puoi aggiungere a mano`);
-  if ((await lettureInTutto(giorno)) > LETTURE_IN_TUTTO) return no(429, "Per oggi Kippu ha finito le letture tra mail, biglietti e video: domani si riparte. Intanto puoi aggiungere a mano");
+  if ((await contaLettura(res.locals.utente.uid, giorno)) > LETTURE_AL_GIORNO) return no(429, `Per oggi hai già usato le tue ${LETTURE_AL_GIORNO} letture tra mail, biglietti, video e missioni: domani si riparte. Intanto puoi aggiungere a mano`);
+  if ((await lettureInTutto(giorno)) > LETTURE_IN_TUTTO) return no(429, "Per oggi Kippu ha finito le letture tra mail, biglietti, video e missioni: domani si riparte. Intanto puoi aggiungere a mano");
   return true;
 }
 

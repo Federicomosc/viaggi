@@ -259,6 +259,19 @@ CREATE TABLE IF NOT EXISTS letture (
   PRIMARY KEY (uid, giorno)
 );
 
+-- SideQuest: la partita di un viaggio (quest.ts): di chi è il turno, la carta in mano, punti, abilità, missioni fatte e inventate.
+-- Una riga sola: ogni mossa la rilegge e la riscrive col viaggio bloccato (viaggio.ts)
+CREATE TABLE IF NOT EXISTS quest (
+  trip_id INTEGER PRIMARY KEY REFERENCES trips(id) ON DELETE CASCADE,
+  partita JSONB NOT NULL
+);
+
+-- Le missioni che Gemini ha scritto per una città (missioni.ts). Comuni a tutti i viaggi: ogni città si chiede una volta sola
+CREATE TABLE IF NOT EXISTS missioni (
+  citta TEXT PRIMARY KEY,        -- es. "lisbona|39,-9"
+  lista JSONB NOT NULL
+);
+
 -- Le righe nuove già arrivate, col codice che dà loro il telefono: così rimandarle non le crea due volte (richieste.ts).
 -- riga = l'id creato; impronta = del contenuto, per riconoscere un codice riusato per un'altra cosa
 CREATE TABLE IF NOT EXISTS richieste (

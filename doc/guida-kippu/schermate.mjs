@@ -3,7 +3,7 @@ import { chromium } from "../../client/node_modules/@playwright/test/index.mjs";
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { viaggi } from "./viaggio-finto.mjs";
+import { carta, partita, viaggi } from "./viaggio-finto.mjs";
 
 const dove = resolve(process.argv[2] ?? "schermate"), solo = process.argv[3], porta = solo ? 5195 + (solo.charCodeAt(0) % 5) : 5195, client = new URL("../../client/", import.meta.url).pathname;
 mkdirSync(dove, { recursive: true });
@@ -17,6 +17,7 @@ async function pagina(largo, alto, tema = "chiaro", p = porta) {
   await pg.route((u) => u.pathname.startsWith("/api/"), (vera) => {
     const r = { request: () => vera.request(), abort: () => vera.abort(), fulfill: (f) => vera.fulfill({ headers: { "x-kippu": "1" }, ...f }) };   // firmate come quelle del server vero
     const url = new URL(r.request().url()).pathname, id = Number(url.match(/trips\/(\d+)/)?.[1]);
+    if (url.endsWith("/quest")) return r.fulfill({ json: r.request().method() === "GET" ? partita : { ...partita, mano: carta } });
     if (r.request().method() !== "GET") return r.fulfill({ json: { id: 900, ok: true } });
     if (url === "/api/me") return r.fulfill({ json: { nome: "Ada", cognome: "Prova", email: "ada@esempio.it", tema } });
     if (url === "/api/trips") return r.fulfill({ json: viaggi.map((v) => v.trip) });
@@ -76,6 +77,7 @@ const passi = {
     await pg.evaluate(() => scrollTo(0, 700)); await foto(pg, "spese-2");
     await tocca(pg, "newmoney"); await foto(pg, "modulo-spesa"); await tocca(pg, "close");
     await vai(pg, T1 + "valigia"); await foto(pg, "valigia", 1500); await pg.evaluate(() => scrollTo(0, 700)); await foto(pg, "valigia-2");
+    await pg.evaluate(() => { go("quest"); scrollTo(0, 0); }); await foto(pg, "sidequest", 1200); await tocca(pg, "quest:pesca"); await foto(pg, "sidequest-carta"); await pg.evaluate(() => { qsParte = "timbri"; qsD.mano = null; render(); scrollTo(0, 560); }); await foto(pg, "sidequest-timbri");
     await vai(pg, T1 + "documenti"); await foto(pg, "documenti", 1200); await tocca(pg, "newdoc"); await foto(pg, "modulo-documento"); await tocca(pg, "close");
     await vai(pg, T1 + "mappa"); await foto(pg, "mappa", 6000);
     await pg.evaluate(() => chooseMap("day", "2027-04-07")); await foto(pg, "mappa-giorno", 5000);

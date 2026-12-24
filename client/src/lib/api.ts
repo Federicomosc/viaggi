@@ -13,7 +13,7 @@ const OFFLINE = "Sei offline: riprova quando torna la rete.";
 // e Gemini ancora di più: il server si ferma da solo a 60 secondi (vercel.json)
 const LIMITI = { leggere: 10_000, scrivere: 15_000, file: 45_000, gemini: 65_000 };
 const limite = (url: string, metodo: string) =>
-  LIMITI[/\/(leggi|video)$/.test(url) ? "gemini" : /\/allegati(\/\d+)?(\?|$)/.test(url) && ["GET", "POST"].includes(metodo) ? "file" : metodo === "GET" ? "leggere" : "scrivere"];
+  LIMITI[/\/(leggi|video|prepara)$/.test(url) ? "gemini" : /\/allegati(\/\d+)?(\?|$)/.test(url) && ["GET", "POST"].includes(metodo) ? "file" : metodo === "GET" ? "leggere" : "scrivere"];
 
 // Il pass si rinnova da solo quando scade; in locale il server non lo guarda.
 // Senza rete non si rinnova: si chiede lo stesso, e risponde la copia salvata (public/sw.js)

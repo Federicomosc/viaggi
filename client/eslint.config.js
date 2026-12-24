@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 // I nomi che ogni script mette a disposizione degli altri
-const traLoro = Object.fromEntries(['icons', 'atlas', 'citta', 'valigia', 'guida', 'salvataggi', 'kippu'].flatMap((f) => {
+const traLoro = Object.fromEntries(['icons', 'atlas', 'citta', 'valigia', 'quest', 'guida', 'salvataggi', 'kippu'].flatMap((f) => {
   const testo = readFileSync(new URL(`src/kippu/${f}.js`, import.meta.url), 'utf8')
   return espree.parse(testo, { ecmaVersion: 'latest' }).body.flatMap((n) => (n.declarations ?? (n.id ? [n] : [])).flatMap((d) => (d.id.type === 'Identifier' ? [d.id.name] : (d.id.properties ?? d.id.elements).map((p) => (p.value ?? p).name))))
 }).map((n) => [n, 'writable']))
@@ -20,7 +20,7 @@ export default defineConfig([
   },
   {
     // L'interfaccia: script classici che si vedono tra loro. Qui si cercano gli errori veri (nomi che non esistono, casi doppi), non lo stile
-    files: ['src/kippu/{kippu,guida,valigia,salvataggi}.js'],
+    files: ['src/kippu/{kippu,quest,guida,valigia,salvataggi}.js'],
     languageOptions: { sourceType: 'script', globals: { ...globals.browser, maplibregl: 'readonly', ...traLoro } },
     rules: { 'no-undef': 'error', 'no-duplicate-case': 'error', 'no-dupe-keys': 'error', 'no-const-assign': 'error', 'no-unreachable': 'error', 'no-redeclare': ['error', { builtinGlobals: false }] },
   },

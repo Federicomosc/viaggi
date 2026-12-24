@@ -1,5 +1,7 @@
 // Un server finto con un viaggio inventato: risponde al posto di /api e segna quello che gli arriva
 import type { Page } from "@playwright/test";
+import { chiaveCitta, chiaveGemini, missioniDi, type Missione } from "../../server/src/missioni.ts";
+import { Regola, gioca, nuova, sistema, vista, type Mossa, type Partita } from "../../server/src/quest.ts";
 
 const volo = {
   id: 20, type: "volo", title: "Andata", date: "2027-07-15", depart_time: "11:15", arrive_time: "08:10", end_date: "2027-07-16", code: "PROVA1", origin: "MXP", destination: "KIX",
@@ -30,6 +32,19 @@ export async function serverFinto(page: Page, opzioni: { fuori?: boolean; tema?:
     rete: true,                                                              // false = le modifiche non partono
     arrivate: [] as { metodo: string; url: string; corpo: Record<string, unknown>; codice?: string }[],
     viaggio: viaggioFinto(),
+    // SideQuest con le regole vere: qui di finto c'è solo il database. `scritte`: le città per cui «Gemini» ha già scritto
+    quest: null as Partita | null, scritte: [] as string[], ora: undefined as number | undefined,
+    gioca(chi: string, mossa: Mossa = {}) {
+      const g = finto.viaggio.members.map((m) => m.uid), p = (finto.quest = sistema(finto.quest ?? nuova(g, finto.ora), g, finto.ora));
+      const citta = finto.viaggio.stops.map((s) => {
+        const chiave = chiaveCitta(s.city), pronta = !chiaveGemini(s) || finto.scritte.includes(chiave);
+        const nuove: Missione[] = pronta && chiaveGemini(s) ? Array.from({ length: 60 }, (_, i) => ({ id: `x${chiave}-${i}`, citta: chiave, diff: 1, tipo: "occhi", testo: `Missione scritta ${i}`, nota: "", ia: true })) : [];
+        return { nome: s.city, chiave, pronta, mazzo: [...missioniDi(s), ...nuove, ...p.inventate.filter((m) => !m.citta || m.citta === chiave)] };
+      });
+      if (!citta.length) citta.push({ nome: "", chiave: "", pronta: true, mazzo: [...missioniDi(), ...p.inventate] });
+      const dove = citta.find((c) => c.chiave === mossa.citta) ?? citta[0];
+      return vista(p, g, citta, mossa.azione ? gioca(p, chi, g, mossa, dove.mazzo, mossa.citta ? dove.chiave : "", () => 0, finto.ora) : null, finto.ora);
+    },
   };
   // Niente siti veri: la mappa disegna l'atlante che ha in casa
   if (!opzioni.fuori) await page.route((u) => u.hostname !== "localhost", (r) => r.abort());
@@ -41,6 +56,10 @@ export async function serverFinto(page: Page, opzioni: { fuori?: boolean; tema?:
       const corpo = q.postDataJSON() ?? {};
       finto.arrivate.push({ metodo, url, corpo, codice: q.headers()["x-richiesta"] });
       if (metodo !== "POST") return r.fulfill({ json: { ok: true } });
+      if (url.endsWith("/prepara")) { finto.scritte.push(corpo.citta); return r.fulfill({ json: finto.gioca("io") }); }
+      if (url.endsWith("/quest")) {
+        try { return await r.fulfill({ json: finto.gioca("io", corpo) }); } catch (e) { if (!(e instanceof Regola)) throw e; return r.fulfill({ status: e.status, json: { error: e.message } }); }
+      }
       const id = 100 + finto.arrivate.length;
       if (url.endsWith("/activities")) finto.viaggio.activities.push({ ...corpo, id });
       return r.fulfill({ status: 201, json: { id } });
@@ -49,6 +68,7 @@ export async function serverFinto(page: Page, opzioni: { fuori?: boolean; tema?:
     if (url === "/api/trips") return r.fulfill({ json: [finto.viaggio.trip] });
     if (url.endsWith("/tutto")) return r.fulfill({ json: finto.viaggio });
     if (url.endsWith("/cambiato")) return r.fulfill({ json: { cambiato: "1", tu: true, nome: "Ada" } });
+    if (url.endsWith("/quest")) return finto.rete ? r.fulfill({ json: finto.gioca("io") }) : r.abort();
     return r.fulfill({ json: [] });
   });
   return finto;

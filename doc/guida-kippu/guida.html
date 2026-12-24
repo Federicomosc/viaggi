@@ -73,7 +73,7 @@
 <div class="biglietto"><div>Aggiornata al<b>24 dicembre 2026</b></div><div>Indirizzo<b>kippu-eosin.vercel.app</b></div></div>
 </div></section>
 <h2>Indice</h2>
-<ol class="indice"><li><a href="#c1"><span>1</span>Cos'è Kippu</a></li><li><a href="#c2"><span>2</span>La mappa dei collegamenti</a></li><li><a href="#c3"><span>3</span>Entrare</a></li><li><a href="#c4"><span>4</span>I miei viaggi</a></li><li><a href="#c5"><span>5</span>La cornice di un viaggio</a></li><li><a href="#c6"><span>6</span>Home del viaggio</a></li><li><a href="#c7"><span>7</span>Programma</a></li><li><a href="#c8"><span>8</span>Due o tre piani per lo stesso viaggio</a></li><li><a href="#c9"><span>9</span>Mappa</a></li><li><a href="#c10"><span>10</span>Biglietti</a></li><li><a href="#c11"><span>11</span>Lo legge Kippu: mail, biglietti e video</a></li><li><a href="#c12"><span>12</span>Spese</a></li><li><a href="#c13"><span>13</span>Valigia</a></li><li><a href="#c14"><span>14</span>Documenti</a></li><li><a href="#c15"><span>15</span>Guida delle città e Passaporto</a></li><li><a href="#c16"><span>16</span>Le persone</a></li><li><a href="#c17"><span>17</span>Impostazioni e profilo</a></li><li><a href="#c18"><span>18</span>PDF e calendario</a></li><li><a href="#c19"><span>19</span>Notifiche</a></li><li><a href="#c20"><span>20</span>Insieme e senza rete</a></li><li><a href="#c21"><span>21</span>Sul computer</a></li><li><a href="#c22"><span>22</span>L'aspetto</a></li><li><a href="#c23"><span>23</span>Come è costruita</a></li><li><a href="#c24"><span>24</span>Gli indirizzi del server (API)</a></li><li><a href="#c25"><span>25</span>Il database</a></li><li><a href="#c26"><span>26</span>La logica, passo per passo</a></li><li><a href="#c27"><span>27</span>I messaggi del server</a></li><li><a href="#c28"><span>28</span>Sicurezza e limiti</a></li><li><a href="#c29"><span>29</span>Glossario</a></li></ol>
+<ol class="indice"><li><a href="#c1"><span>1</span>Cos'è Kippu</a></li><li><a href="#c2"><span>2</span>La mappa dei collegamenti</a></li><li><a href="#c3"><span>3</span>Entrare</a></li><li><a href="#c4"><span>4</span>I miei viaggi</a></li><li><a href="#c5"><span>5</span>La cornice di un viaggio</a></li><li><a href="#c6"><span>6</span>Home del viaggio</a></li><li><a href="#c7"><span>7</span>Programma</a></li><li><a href="#c8"><span>8</span>Due o tre piani per lo stesso viaggio</a></li><li><a href="#c9"><span>9</span>Mappa</a></li><li><a href="#c10"><span>10</span>Biglietti</a></li><li><a href="#c11"><span>11</span>Lo legge Kippu: mail, biglietti e video</a></li><li><a href="#c12"><span>12</span>Spese</a></li><li><a href="#c13"><span>13</span>Valigia</a></li><li><a href="#c14"><span>14</span>Documenti</a></li><li><a href="#c15"><span>15</span>Guida delle città, Passaporto e SideQuest</a></li><li><a href="#c16"><span>16</span>Le persone</a></li><li><a href="#c17"><span>17</span>Impostazioni e profilo</a></li><li><a href="#c18"><span>18</span>PDF e calendario</a></li><li><a href="#c19"><span>19</span>Notifiche</a></li><li><a href="#c20"><span>20</span>Insieme e senza rete</a></li><li><a href="#c21"><span>21</span>Sul computer</a></li><li><a href="#c22"><span>22</span>L'aspetto</a></li><li><a href="#c23"><span>23</span>Come è costruita</a></li><li><a href="#c24"><span>24</span>Gli indirizzi del server (API)</a></li><li><a href="#c25"><span>25</span>Il database</a></li><li><a href="#c26"><span>26</span>La logica, passo per passo</a></li><li><a href="#c27"><span>27</span>I messaggi del server</a></li><li><a href="#c28"><span>28</span>Sicurezza e limiti</a></li><li><a href="#c29"><span>29</span>Glossario</a></li></ol>
 <div class="riquadro"><div class="titolo">Questa guida e il sito</div>Descrive Kippu com'è sul Mac il 24 dicembre 2026, dopo la revisione di qualità. Queste novità non sono ancora sul sito: la scheda Oggi con l'ora del posto, la preparazione per l'uso senza rete, la scelta tra due versioni e le correzioni, Annulla che resta anche riaprendo l'app, i conti e la valigia corretti, gli inviti che scadono, le notifiche discrete, il controllo di quello che perdi uscendo, il testo molto ingrandito, la pagina «Dove vanno i tuoi dati». Come pubblicarle è scritto in <code>doc/qualita/collaudo-e-rilascio.md</code>.</div>
 
 <h2 id="c1"><span class="n">1</span>Cos'è Kippu</h2>
@@ -88,6 +88,7 @@
 <tr><td>Cosa portare e cosa fare prima</td><td>Valigia</td></tr>
 <tr><td>Passaporti, assicurazione, visti</td><td>Documenti, privati o del gruppo</td></tr>
 <tr><td>Cosa manca ancora</td><td>"Da sistemare": lo calcola Kippu</td></tr>
+<tr><td>Un gioco da fare in viaggio</td><td>SideQuest: missioni coperte, punti e timbri</td></tr>
 <tr><td>Un'altra versione dello stesso viaggio</td><td>I piani: due o tre alternative da confrontare</td></tr>
 </table>
 <h3>Le idee guida</h3>
@@ -112,7 +113,8 @@
    ├─ <b>prenotazioni</b>      Biglietti       (barra in basso)
    ├─ <b>spese</b>             Spese           (da Altro)
    ├─ <b>valigia</b>           Valigia         (da Altro)
-   └─ <b>documenti</b>         Documenti       (da Altro)</div>
+   ├─ <b>documenti</b>         Documenti       (da Altro)
+   └─ <b>sidequest</b>         SideQuest       (da Altro)</div>
 <p>Aprendo Kippu dalla schermata Home si riapre <b>l'ultimo viaggio guardato</b>. Tutto il resto (moduli, impostazioni, passaporto, guida di una città, ricerca) si apre in una finestra sopra la pagina e non ha un indirizzo suo.</p>
 <h3>Dove porta ogni tocco</h3>
 <table class="lungo">
@@ -122,7 +124,7 @@
 <tr><td>Un viaggio</td><td>La lente</td><td>Cerca nel viaggio</td></tr>
 <tr><td>Un viaggio</td><td>La campanella (un puntino se manca qualcosa)</td><td>Promemoria</td></tr>
 <tr><td>Un viaggio</td><td>Il + rosso</td><td>Aggiungi</td></tr>
-<tr><td>Un viaggio</td><td>Altro</td><td>Spese, Valigia, Documenti, Scarica PDF, Calendario, Passaporto, Impostazioni</td></tr>
+<tr><td>Un viaggio</td><td>Altro</td><td>SideQuest, Spese, Valigia, Documenti, Scarica PDF, Calendario, Passaporto, Impostazioni</td></tr>
 <tr><td>Home</td><td>"Apri biglietto"</td><td>Il dettaglio della prenotazione in arrivo</td></tr>
 <tr><td>Home</td><td>La foto di una città</td><td>Le idee per quella città, nel riquadro sotto</td></tr>
 <tr><td>Home</td><td>"Guida" nel riquadro della città</td><td>La guida di quella città (a viaggio finito basta la foto)</td></tr>
@@ -346,11 +348,25 @@
 <li><b>Apri a schermo intero</b> usa il lettore del telefono: da lì si salva o si stampa.</li>
 </ul>
 
-<h2 id="c15"><span class="n">15</span>Guida delle città e Passaporto</h2>
+<h2 id="c15"><span class="n">15</span>Guida delle città, Passaporto e SideQuest</h2>
 <div class="fila"><figure><div class="telefono"><img src="schermate/citta.jpg" alt="La guida di una tappa."></div><figcaption>La guida di una tappa.</figcaption></figure><figure><div class="telefono"><img src="schermate/passaporto.jpg" alt="I timbri del viaggio."></div><figcaption>I timbri del viaggio.</figcaption></figure><div class="testo-fila">
 <p><b>La guida</b> raccoglie le notti, la descrizione di Wikivoyage, i capitoli da aprire (Da sapere, Come spostarsi, Cosa vedere, Dove mangiare…), un posto da scoprire e l'hotel della tappa. La matita modifica la tappa.</p>
 <p>I testi sono estratti abbreviati, con il link alla fonte e agli autori.</p>
 <p><b>Il passaporto</b> ha un timbro per ogni tappa, disegnato dal nome e dalla posizione della città. Si tocca per raccoglierlo quando ci siete stati ("Visitata"), e si tocca ancora per annullarlo.</p></div></div>
+
+<h3>SideQuest</h3>
+<div class="fila"><figure><div class="telefono"><img src="schermate/sidequest.jpg" alt="Il mazzo: le missioni restano coperte."></div><figcaption>Il mazzo: le missioni restano coperte.</figcaption></figure><figure><div class="telefono"><img src="schermate/sidequest-carta.jpg" alt="Una missione pescata, con la frase da dire."></div><figcaption>Una missione pescata, con la frase da dire.</figcaption></figure><figure><div class="telefono"><img src="schermate/sidequest-timbri.jpg" alt="I timbri da raccogliere."></div><figcaption>I timbri da raccogliere.</figcaption></figure></div>
+<p>Il gioco del viaggio: piccole imprese da fare in città, un turno a testa. Si apre da <b>Altro</b>, o dal menu sul computer. Serve la rete.</p>
+<ul>
+<li><b>Coperte</b>: di quelle nel mazzo si sa solo quante sono. Si scoprono pescando, e la carta pescata la vede tutto il gruppo.</li>
+<li><b>Quante</b>: 52 per Osaka, 52 per Kyoto, 52 per Tokyo, più 30 buone in tutto il Giappone. Se nel programma ci sono visite e pasti, ne nascono anche da lì.</li>
+<li><b>Altre città</b>: si parte con 30 missioni buone ovunque. Toccando <b>Scrivi</b>, Gemini (Google) ne prepara circa 60 fatte apposta; riceve solo il nome della città e dove si trova. Succede una volta sola per città e conta come una delle letture del giorno.</li>
+<li><b>Punti</b>: Facile 10, Media 25, Difficile 50, Folle 100, Impossibile 250, più 10 per aver pescato. Se nessuno ti ha visto valgono la metà; in viaggio da soli sono pieni. Rinunciare costa 5 punti.</li>
+<li><b>La faccio dopo</b>: se ne tengono due da parte, e intanto tocca al prossimo. Se una persona non gioca per tre ore, gli altri possono passare il suo turno.</li>
+<li><b>Abilità</b>: Salta il turno, Cambia carta, Doppio, In due, Passa la palla. Se ne hanno tre all'inizio, una a ogni livello e una per ogni missione Folle o Impossibile.</li>
+<li><b>Imprevisti</b>: ogni tre carte capita punti doppi, punti a tutto il gruppo o un'abilità in regalo.</li>
+<li><b>Inventa una missione</b>: finisce coperta nel mazzo. Può essere una sfida per una persona sola. Se qualcun altro la completa, chi l'ha inventata prende 5 punti.</li>
+</ul>
 
 <h2 id="c16"><span class="n">16</span>Le persone</h2>
 <div class="scheda"><figure><div class="telefono"><img src="schermate/invita.jpg" alt="Schermata di Kippu: invita"></div></figure><div>
@@ -421,7 +437,7 @@
 <li><b>Se non sei più in un viaggio</b>, o viene eliminato: al primo contatto con il server Kippu toglie da questo telefono le copie, i file e le modifiche in attesa di quel viaggio.</li>
 <li><b>Se perdi il telefono</b>: su quello nuovo ritrovi tutto quello che era arrivato al gruppo. Le modifiche ancora da inviare erano solo sul telefono perso.</li>
 </ul>
-<div class="riquadro"><div class="titolo">Quello che senza rete non funziona</div>Entrare la prima volta, creare un viaggio, caricare un file, leggere mail e video, cercare posti online, i dettagli delle strade sulla mappa. In navigazione privata il telefono può rifiutarsi di conservare le modifiche: in quel caso Kippu chiede di tenere aperta l'app.</div>
+<div class="riquadro"><div class="titolo">Quello che senza rete non funziona</div>Entrare la prima volta, creare un viaggio, caricare un file, leggere mail e video, giocare a SideQuest, cercare posti online, i dettagli delle strade sulla mappa. In navigazione privata il telefono può rifiutarsi di conservare le modifiche: in quel caso Kippu chiede di tenere aperta l'app.</div>
 
 <h2 id="c21"><span class="n">21</span>Sul computer</h2>
 <p>Stessa app, più spazio: menu a sinistra, "I miei viaggi › nome del viaggio" in alto, più colonne.</p>
@@ -457,7 +473,7 @@
 <div class="passo"><b>Telefono o browser</b>Disegna le pagine e tiene una copia dei dati.</div><div class="freccia">→</div>
 <div class="passo"><b>Vercel (Londra)</b><code>/api/…</code> va al server, il resto all'app.</div><div class="freccia">→</div>
 <div class="passo"><b>Server Express</b>Controlla chi sei, se sei nel viaggio, se i dati vanno bene.</div><div class="freccia">→</div>
-<div class="passo"><b>Postgres su Neon</b>20 tabelle, file compresi.</div></div>
+<div class="passo"><b>Postgres su Neon</b>22 tabelle, file compresi.</div></div>
 <h3>L'app (cartella <code>client/</code>)</h3>
 <p>È scritta in JavaScript e TypeScript <b>senza React</b> o altre librerie per le pagine: ogni pagina è una funzione che restituisce l'HTML.</p>
 <table class="lungo">
@@ -466,6 +482,7 @@
 <tr><td>src/accesso.ts</td><td>accesso e pagina dell'invito</td></tr>
 <tr><td>src/kippu/kippu.js</td><td>l'interfaccia: tutte le pagine, i moduli e le azioni dei bottoni (<code>data-do</code>)</td></tr>
 <tr><td>src/kippu/guida.js</td><td>i consigli da Wikivoyage e la pagina con tutti i viaggi</td></tr>
+<tr><td>src/kippu/quest.js</td><td>la pagina di SideQuest; mazzo, turni e punti stanno sul server</td></tr>
 <tr><td>src/kippu/valigia.js</td><td>la valigia: disegni, regole dei consigli, meteo</td></tr>
 <tr><td>src/kippu/salvataggi.js</td><td>due versioni, correzioni, Annulla, copie per l'offline, uscita</td></tr>
 <tr><td>src/kippu/kippu.css</td><td>tutto lo stile</td></tr>
@@ -498,7 +515,8 @@
 <tr><td>copia.ts</td><td>la copia di sicurezza del database e il ripristino</td></tr>
 <tr><td>posto.ts, testo.ts, profilo.ts</td><td>le regole dei dati</td></tr>
 <tr><td>conti.ts, cambi.ts, valute.ts</td><td>divisione delle spese e cambi</td></tr>
-<tr><td>leggi.ts</td><td>mail, biglietti e video con Gemini</td></tr>
+<tr><td>leggi.ts</td><td>mail, biglietti, video e missioni con Gemini</td></tr>
+<tr><td>quest.ts · missioni.ts</td><td>le regole di SideQuest · le missioni scritte a mano</td></tr>
 <tr><td>notifiche.ts, invito.ts, luoghi.ts</td><td>notifiche e promemoria, codici d'invito, coordinate</td></tr>
 <tr><td>db.ts, schema.sql, aggiungi-tabelle.ts</td><td>il collegamento a Postgres, le tabelle, lo script che aggiunge quelle nuove</td></tr>
 </table>
@@ -507,7 +525,7 @@
 <tr><th>Servizio</th><th>A cosa serve</th></tr>
 <tr><td>Firebase (Google)</td><td>accesso e notifiche</td></tr>
 <tr><td>Neon · Vercel</td><td>il database · app e server online, con il promemoria del mattino</td></tr>
-<tr><td>Google Gemini</td><td>leggere mail, biglietti e video. È a pagamento, con un tetto di circa 20 centesimi al giorno</td></tr>
+<tr><td>Google Gemini</td><td>leggere mail, biglietti e video, e scrivere le missioni di una città. È a pagamento, con un tetto di circa 20 centesimi al giorno</td></tr>
 <tr><td>OpenFreeMap, OpenStreetMap</td><td>i disegni e i dati della cartina</td></tr>
 <tr><td>Photon (komoot)</td><td>cercare luoghi e categorie</td></tr>
 <tr><td>Wikivoyage, Wikipedia, Wikidata, Commons</td><td>guide, consigli, "Da vedere", foto</td></tr>
@@ -561,6 +579,8 @@
 <tr><td>POST /trips/:id/rimborsi · DELETE /rimborsi/:id</td><td>i rimborsi</td></tr>
 <tr><td>GET · POST /trips/:id/idee · DELETE /idee/:id</td><td>le idee</td></tr>
 <tr><td>POST /trips/:id/idee/video</td><td>trova i posti in un video</td></tr>
+<tr><td>GET · POST /trips/:id/quest</td><td>la partita di SideQuest · una mossa</td></tr>
+<tr><td>POST /trips/:id/quest/prepara</td><td>fa scrivere a Gemini le missioni di una città, se mancano</td></tr>
 <tr><td>GET /cron/promemoria</td><td>i promemoria del mattino, solo per Vercel</td></tr>
 </table>
 <p class="tenue">Ci sono ancora <code>/trips/:id/mappa</code> e <code>/ristoranti</code>, dell'interfaccia vecchia: l'app di oggi non li usa.</p>
@@ -582,6 +602,7 @@
 <tr><td>allegati</td><td>PDF e foto: nome, categoria, di chi è, privato sì o no, il file</td></tr>
 <tr><td>idee · luoghi</td><td>i posti salvati · le coordinate già cercate</td></tr>
 <tr><td>notifiche_token</td><td>l'indirizzo di ogni telefono con le notifiche</td></tr>
+<tr><td>quest · missioni</td><td>la partita di SideQuest di ogni viaggio · le missioni scritte da Gemini, comuni a tutti i viaggi</td></tr>
 <tr><td>letture</td><td>quante letture con Gemini, per persona e giorno</td></tr>
 <tr><td>richieste</td><td>i codici delle righe già arrivate, contro i doppioni</td></tr>
 </table>

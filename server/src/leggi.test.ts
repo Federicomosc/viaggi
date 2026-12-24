@@ -1,7 +1,7 @@
 // Quello che risponde Claude va ripulito prima di arrivare al modulo
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FOTOGRAMMI, leggiPrenotazioni, pulisci, pulisciPosti, testoDi, tipoAmmesso, videoValido } from "./leggi";
+import { FOTOGRAMMI, leggiPrenotazioni, pulisci, pulisciMissioni, pulisciPosti, testoDi, tipoAmmesso, videoValido } from "./leggi";
 
 const volo = {
   type: "volo", title: "ITA Airways AZ784", date: "2027-04-02", end_date: "2027-04-09", code: "XK7P2Q",
@@ -80,4 +80,12 @@ test("a Gemini si chiede di non conservare la mail", async () => {
   }
   assert.equal(corpo.store, false);
   assert.match(JSON.stringify(corpo.input), /Volo finto/);
+});
+
+test("pulisciMissioni tiene quelle giocabili e scarta doppioni, tipi inventati e testi enormi", () => {
+  const buona = { diff: 2, tipo: "lingua", testo: "Ordina un pastel", nota: "Con un sorriso.", frase: "Um pastel", lettura: "Um pashtél", significato: "Un pastel", lingua: "pt-PT" };
+  assert.equal(pulisciMissioni({}, "x"), null);
+  const [una, due, ...altre] = pulisciMissioni({ missioni: [buona, buona, null, { ...buona, testo: "Altra", diff: 9 }, { ...buona, testo: "Altra", tipo: "crimine" }, { ...buona, testo: "a".repeat(500), lingua: "<b>", significato: "" }] }, "x")!;
+  assert.deepEqual(una, { id: "x-1", citta: "", diff: 2, tipo: "lingua", testo: "Ordina un pastel", nota: "Con un sorriso.", ia: true, frase: ["Um pastel", "Um pashtél", "Un pastel"], lingua: "pt-PT" });
+  assert.deepEqual([due.id, due.testo.length, due.frase, altre.length], ["x-2", 90, undefined, 0]);
 });

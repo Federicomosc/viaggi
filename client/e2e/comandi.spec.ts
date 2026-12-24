@@ -7,7 +7,7 @@ import { riempi, serverFinto } from "./finto.ts";
 
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", acceptDownloads: true } as object);
 const TUTTO = !!process.env.TUTTI_I_COMANDI;   // anche al terzo livello: due minuti invece di pochi secondi
-const DOVE = { home: "panoramica", plan: "programma", map: "mappa", book: "prenotazioni", money: "spese", bag: "valigia", docs: "documenti", impostazioni: "panoramica", tappa: "panoramica" };
+const DOVE = { home: "panoramica", plan: "programma", map: "mappa", book: "prenotazioni", money: "spese", bag: "valigia", docs: "documenti", quest: "sidequest", impostazioni: "panoramica", tappa: "panoramica" };
 const APRE: Record<string, string> = { impostazioni: "settings('tu')", tappa: "fai({dataset:{do:'stop:10'}})" };
 
 type Visto = { comando: string; via: string[] };
@@ -28,6 +28,7 @@ for (const [sezione, pagina] of Object.entries(DOVE))
     await page.clock.setFixedTime(new Date("2027-07-17T09:00:00+09:00"));
     const parti = async () => {
       f.viaggio = JSON.parse(partenza);
+      f.quest = null;
       await page.goto(`/trips/7/${pagina}`);
       await page.locator(".tabs").waitFor();
       if (APRE[sezione]) await page.evaluate((c) => (0, eval)(c), APRE[sezione]);

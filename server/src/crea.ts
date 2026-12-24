@@ -13,6 +13,7 @@ import { speseRouter } from "./routes/spese";
 import { allegatiRouter } from "./routes/allegati";
 import { mappaRouter } from "./routes/mappa";
 import { ideeRouter } from "./routes/idee";
+import { questRouter } from "./routes/quest";
 import { ristorantiRouter } from "./routes/ristoranti";
 import { controllaViaggio } from "./viaggio";
 import { mandaPromemoria } from "./notifiche";
@@ -49,7 +50,7 @@ app.get("/api/cron/promemoria", async (req, res) => {
 
 app.use("/api", login, controllaViaggio, nienteDoppioni, unisciModifiche);
 
-app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter, meRouter, invitiRouter, speseRouter, allegatiRouter, mappaRouter, ideeRouter, ristorantiRouter);
+app.use("/api", tripsRouter, activitiesRouter, checklistRouter, bookingsRouter, stopsRouter, membersRouter, meRouter, invitiRouter, speseRouter, allegatiRouter, mappaRouter, ideeRouter, ristorantiRouter, questRouter);
 
 // Un errore che nessuna rotta ha previsto (database lento, un bug): senza questo Express risponde
 // con una pagina HTML che l'app non sa leggere, e tu non vedi niente. Così vedi l'avviso rosso.
