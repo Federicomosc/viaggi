@@ -55,8 +55,8 @@ const mezzi = (T: Viaggio) => T.books.filter((b) => MEZZI.includes(b.type) && b.
 const spostamenti = (T: Viaggio, { fusoDi, gia = {} }: Aiuti) => gia.punti ??= trovaSpostamenti(T, fusoDi);
 function trovaSpostamenti(T: Viaggio, fusoDi: Aiuti["fusoDi"]) {
   const usati = mezzi(T);
-  // Se quel giorno arrivi da un altro fuso, sei lì da quando atterri e non da mezzanotte
-  const arrivo = (s: any, zona: string) => usati.some((m) => m.end === s.start && m.toZone === zona && m.zone !== zona);
+  // Se quel giorno arrivi da un altro fuso, o sei ancora in volo, sei lì da quando atterri e non da mezzanotte
+  const arrivo = (s: any, zona: string) => usati.some((m) => m.date <= s.start && m.end >= s.start && m.toZone === zona && m.zone !== zona);
   return [
     ...T.stops.flatMap((s) => { const zona = fusoDi(s.city); return zona && !arrivo(s, zona) ? [{ dal: `${s.start}00:00`, ms: istante(s.start, "00:00", zona), zona, luogo: s.city as string, certezza: "tappa" as const }] : []; }),
     ...usati.map((b) => ({ dal: b.end + b.arr, ms: istante(b.end, b.arr, b.toZone), zona: b.toZone as string, luogo: b.b as string, certezza: "biglietto" as const })),

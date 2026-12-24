@@ -78,18 +78,27 @@ function annulla(k){
  const a=annulli.find(a=>a.k===k&&a.tid===T.id);annulli=annulli.filter(x=>x!==a);mostraAnnulli();
  if(a)a.fai()
 }
-// Il biglietto torna nel piano da cui l'avevi tolto, anche se adesso ne guardi un altro
-function rimettiBiglietto(b,piano){
+const TABELLE={stops:'stops',books:'bookings',activities:'activities',pack:'checklist',money:'spese',saldi:'rimborsi',docs:'allegati'};
+const nomeVoce=(c,x)=>c==='saldi'?'il rimborso di '+money(x.value,x.cur):'«'+(c==='books'?bookLabel(x):x.city||x.name)+'»';
+// La voce torna dov'era, nel piano da cui l'avevi tolta anche se adesso ne guardi un altro
+function rimetti(c,x,com,piano){
  const qui=T.piano;if(T.piani&&piano&&piano!==qui)K.mostraPiano(T,piano);
- if(!get('books',b.id)){
-  T.docs=T.docs.filter(d=>!b.files?.some(f=>f.id===d.id));T.books.push(b);K.salva(T)
+ if(!get(c,x.id)){
+  if(c==='books')T.docs=T.docs.filter(d=>!x.files?.some(f=>f.id===d.id));
+  T[c].splice(com?.i??T[c].length,0,x);
+  if(com?.tappa){if(com.tappa.fav)T.fav.push(x.id);for(const b of T.books)if(!b.stop&&com.tappa.libri.includes(b.id))b.stop=x.id}
+  for(const [k,v] of com?.segni||[])T.resolved[k]??=v;
+  K.salva(T)
  }
  if(T.piano!==qui)K.mostraPiano(T,qui);
- render();toast('Biglietto ripristinato')
+ render();toast(c==='books'?'Biglietto ripristinato':'Ripristinato')
 }
-const annullaBiglietto=(b,piano,fino)=>conAnnulla('bookings:'+b.id,'«'+bookLabel(b)+'» eliminato',()=>rimettiBiglietto(b,piano),fino);
+const annullaVoce=(c,x,com,piano,fino)=>conAnnulla(TABELLE[c]+':'+x.id,cap(nomeVoce(c,x))+(['stops','activities','money'].includes(c)?' eliminata':' eliminato'),()=>rimetti(c,x,com,piano),fino);
 // Dopo aver riaperto l'app: quelle che si possono ancora annullare
-const riprendiAnnulli=()=>{for(const a of K.annullabili(T))if(a.chiave.startsWith('bookings:')&&a.cosa){const {inPiano,...b}=a.cosa;annullaBiglietto(b,inPiano,a.fino)}};
+const riprendiAnnulli=()=>{for(const a of K.annullabili(T)){
+ const c=Object.keys(TABELLE).find(k=>a.chiave.startsWith(TABELLE[k]+':'));
+ if(c&&a.cosa){const {inPiano,com,...x}=a.cosa;annullaVoce(c,x,com,inPiano,a.fino)}
+}};
 
 // ---- Uscire, da qui o da tutti i dispositivi. Prima si dice che cosa si perde; per il telefono perso non si aspetta niente
 const nMod=n=>n===1?'1 modifica':n+' modifiche';

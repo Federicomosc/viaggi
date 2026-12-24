@@ -21,8 +21,8 @@ test("prima di partire le indicazioni portano alla stazione di partenza", async 
   await expect(page.locator(".nextdeck")).toContainText("In arrivo");
   await page.locator('[data-do="deck:1"]').click();   // prima c'è il check-out dell'hotel
   await page.locator('.nextdeck [data-do="ticket:22"]').first().click();
-  expect(decodeURIComponent((await page.locator("dialog .actions a").first().getAttribute("href"))!)).toContain("Stazione Osaka");
-  await expect(page.locator("dialog .actions a")).toHaveCount(2);   // prima la partenza, poi l'arrivo da guardare
+  expect(decodeURIComponent((await page.locator("dialog .vie a").first().getAttribute("href"))!)).toContain("Stazione Osaka");
+  await expect(page.locator("dialog .vie a")).toHaveCount(2);   // prima la partenza, poi l'arrivo da guardare
 });
 
 test("il treno partito resta in cima fino all'arrivo, poi se ne va", async ({ page }) => {
@@ -30,7 +30,7 @@ test("il treno partito resta in cima fino all'arrivo, poi se ne va", async ({ pa
   await expect(page.locator(".nextdeck")).toContainText("In corso");
   await expect(page.locator(".nextdeck")).toContainText("TRENO9");
   await page.locator('.nextdeck [data-do="ticket:22"]').first().click();
-  expect(decodeURIComponent((await page.locator("dialog .actions a").getAttribute("href"))!)).toContain("Stazione Kyoto");
+  expect(decodeURIComponent((await page.locator("dialog .vie a").getAttribute("href"))!)).toContain("Stazione Kyoto");
   await page.clock.setFixedTime(new Date("2027-07-18T12:31:00+09:00"));
   await page.reload();
   await expect(page.locator(".nextdeck")).not.toContainText("TRENO9");

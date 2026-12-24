@@ -1,0 +1,134 @@
+// La cura dell'esperienza (doc/qualita/cura-esperienza.md): finestre, tocchi, «Annulla», posizione delle pagine
+import { expect, test, type Page } from "@playwright/test";
+import { serverFinto, viaggioPieno } from "./finto.ts";
+
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+const apri = async (page: Page, pagina: string, ora = "2027-07-10T09:00:00+02:00") => {
+  const finto = await serverFinto(page);
+  finto.viaggio = viaggioPieno(12, 8, 40) as never;
+  await page.clock.setFixedTime(new Date(ora));
+  await page.goto(`/trips/7/${pagina}`);
+  await page.locator(".stage").waitFor();
+  return finto;
+};
+const js = <V>(page: Page, codice: string) => page.evaluate((c) => (0, eval)(c), codice) as Promise<V>;
+const titolo = (page: Page) => page.locator("dialog[open] #modalName");
+
+test("il cestino chiede sopra il modulo: con «Annulla» quello che hai scritto è ancora lì", async ({ page }) => {
+  await apri(page, "programma");
+  await js(page, "activityForm(T.activities[0])");
+  await page.locator("dialog [name=place]").fill("Cancello nord");
+  await page.waitForTimeout(400);
+  const xAlta = async () => Math.round((await page.locator("dialog .dhead [data-do=close]").boundingBox())!.y), prima = await xAlta();
+  await page.locator('dialog [data-do^="delete:"]').click();
+  await expect(page.locator(".scarto")).toContainText("Eliminare «");
+  expect(await xAlta()).toBe(prima);   // la domanda copre il fondo, la finestra non salta
+  await page.locator(".scarto [data-do=continua]").click();
+  await expect(page.locator("dialog [name=place]")).toHaveValue("Cancello nord");
+});
+
+test("un'attività eliminata torna dov'era con «Annulla»; se non la riprendi, dopo gli otto secondi parte", async ({ page }) => {
+  const finto = await apri(page, "programma"), via = () => finto.arrivate.filter((a) => a.metodo === "DELETE").length;
+  const prima = await js<string>(page, "T.activities.map(a=>a.id).join()");
+  const elimina = async () => {
+    await js(page, "activityForm(T.activities[3])");
+    await page.locator('dialog [data-do^="delete:"]').click();
+    await page.locator('.scarto [data-do^="remove:"]').click();
+  };
+  await elimina();
+  await page.locator("#annulla button").click();
+  expect(await js(page, "T.activities.map(a=>a.id).join()")).toBe(prima);
+  expect(via()).toBe(0);
+  await elimina();
+  await page.clock.setFixedTime(new Date("2027-07-10T09:00:20+02:00"));
+  await expect.poll(via, { timeout: 12_000 }).toBe(1);
+});
+
+test("una tappa ripresa ritrova i suoi biglietti, una cosa della valigia la sua spunta", async ({ page }) => {
+  await apri(page, "panoramica");
+  const r = await js<unknown[]>(page, `(()=>{
+    const s=T.stops[1];T.books[0].stop=s.id;T.fav=[s.id];fai({dataset:{do:'remove:stops:'+s.id}});const senza=[T.stops.length,T.books[0].stop,T.fav.length];annulla('stops:'+s.id);
+    const x={id:'v1',name:'Torcia',cat:'Vestiario e altro',done:false,who:0};T.pack.push(x);segnaV(x,'o','mano');fai({dataset:{do:'remove:pack:v1'}});const via=segnoV(x,'o')||'';annulla('checklist:v1');
+    return [senza,T.stops[1].id===s.id,T.books[0].stop===s.id,T.fav.length,via,segnoV(x,'o')]})()`);
+  expect(r).toEqual([[2, "", 0], true, true, 1, "", "mano"]);
+});
+
+test("anche spese e documenti si riprendono, uguali a prima, e al server non arriva niente", async ({ page }) => {
+  const finto = await apri(page, "panoramica");
+  const r = await js<unknown[]>(page, `(()=>{
+    T.money=[{id:'9001',name:'Cena',cat:'Cibo',data:T.start,paid:true,value:20,cur:'EUR',rate:1,who:0,parts:[0]},{id:'9002',name:'Bus',cat:'Trasporti',data:T.start,paid:true,value:3,cur:'EUR',rate:1,who:0,parts:[0]}];
+    T.docs=[{id:'8001',name:'Passaporto',cat:'id',holder:0,priv:true}];
+    return [['money','spese:9001','9001'],['docs','allegati:8001','8001']].map(([c,k,id])=>{const prima=JSON.stringify(T[c]);fai({dataset:{do:'remove:'+c+':'+id}});const tolta=!get(c,id);annulla(k);return [tolta,JSON.stringify(T[c])===prima]})})()`);
+  expect(r).toEqual([[true, true], [true, true]]);
+  expect(finto.arrivate.filter((a) => a.metodo === "DELETE")).toEqual([]);
+});
+
+test("due tocchi di fila nello stesso punto valgono per uno", async ({ page }) => {
+  await apri(page, "prenotazioni");
+  const b = (await page.locator(".ticketmain").first().boundingBox())!, x = b.x + b.width / 2, y = b.y + 20;
+  await page.touchscreen.tap(x, y);
+  await page.touchscreen.tap(x, y);   // qui sotto adesso c'è il fondo scuro: senza la guardia la finestra si richiudeva
+  await page.waitForTimeout(500);
+  await expect(titolo(page)).toBeVisible();
+  await page.touchscreen.tap(x, 20);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+});
+
+test("la X di «Modifica» riporta al biglietto, e dalla ricerca si torna alla ricerca", async ({ page }) => {
+  await apri(page, "prenotazioni");
+  await js(page, "details(T.books[0])");
+  const nome = await titolo(page).textContent();
+  await page.locator('dialog [data-do^="editbook:"]').click();
+  await expect(titolo(page)).toHaveText("Modifica prenotazione");
+  await page.locator("dialog .dhead [data-do=close]").click();
+  await expect(titolo(page)).toHaveText(nome!);
+  await page.waitForTimeout(420);
+  await page.locator("dialog .dhead [data-do=close]").click();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+
+  await js(page, "searchModal()");
+  await page.locator("#query").fill("kyoto");
+  await page.locator('#results [data-do^="ticket:"]').first().click();
+  await page.waitForTimeout(420);
+  await page.locator("dialog .dhead [data-do=close]").click();
+  await expect(page.locator("#query")).toHaveValue("kyoto");
+});
+
+test("tornando in una pagina ritrovi il punto e il filtro; toccando la sua scheda si va in cima", async ({ page }) => {
+  await apri(page, "prenotazioni");
+  await page.locator('[data-do="bookfilter:train"]').click();
+  await js(page, "scrollTo(0,260)");
+  await page.locator('.tabs [data-do="go:plan"]').click();
+  await page.locator('.tabs [data-do="go:book"]').click();
+  expect(await js(page, "[scrollY,bookFilter]")).toEqual([260, "train"]);
+  await js(page, "go('money')");
+  await page.goBack();
+  await expect.poll(() => js(page, "[nav,scrollY]")).toEqual(["book", 260]);
+  await page.waitForTimeout(420);
+  await page.locator('.tabs [data-do="go:book"]').click();
+  await expect.poll(() => js(page, "scrollY")).toBe(0);
+});
+
+test("«Prenotato» resta sullo schermo dopo averlo cambiato", async ({ page }) => {
+  await apri(page, "prenotazioni");
+  const stato = page.locator(".bookstate").first();
+  await stato.click();
+  await page.waitForTimeout(1000);
+  expect(await stato.evaluate((e) => [getComputedStyle(e).opacity, e.getBoundingClientRect().width > 80])).toEqual(["1", true]);
+});
+
+test("in viaggio la mappa si apre su quello che deve ancora succedere, e dà la strada", async ({ page }) => {
+  await apri(page, "panoramica", "2027-07-18T14:00:00+09:00");
+  await page.locator('.tabs [data-do="go:map"]').click();
+  await expect.poll(() => js(page, "mapped()[stopIndex].time>='13:'&&(mapped()[stopIndex].until||mapped()[stopIndex].time)>='14:00'")).toBe(true);
+  await expect(page.locator('.placeButtons a[href*="maps/dir"]')).toHaveCount(1);
+});
+
+test("un'attività nuova parte da quando finisce l'ultima del giorno", async ({ page }) => {
+  await apri(page, "programma");
+  expect(await js(page, "T.activities=[{id:'a',date:day,time:'09:00',until:'11:30',name:'A',kind:'visit'}],oraLibera(day)")).toBe("11:30");
+  expect(await js(page, "T.activities[0].until='',oraLibera(day)")).toBe("10:00");
+  expect(await js(page, "T.activities[0].time='23:30',oraLibera(day)")).toBe("");
+  expect(await js(page, "T.activities=[],oraLibera(day)")).toBe("10:00");
+});

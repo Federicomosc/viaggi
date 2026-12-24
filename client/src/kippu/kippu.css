@@ -41,7 +41,7 @@ main{padding-bottom:56px;animation:fade .2s ease-out}main,section,.stage,.inline
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:0;max-height:90dvh;border-radius:22px;width:510px;max-width:calc(100% - 32px);box-shadow:0 20px 100px #0e162230;overscroll-behavior:contain}
 dialog[open]{animation:open .18s ease-out}dialog::backdrop{background:#13192169;}.dhead{justify-content:space-between;padding:18px 19px 15px 23px;position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);z-index:4}.dhead h2{overflow-wrap:anywhere}.dbody{padding:21px 23px 24px}.dbody,.dbody form{display:flex;flex-direction:column;gap:15px}.dbody .hint,.dbody .filters{margin:0}.dbody .row{padding:14px}.dbody>.row+.row{margin-top:-14px}.dbody .row b{overflow-wrap:anywhere}.dbody .ticket{flex-shrink:0}.dbody>*,.dbody form>*{flex-shrink:0}.dbody p,.dbody b{overflow-wrap:anywhere}.dbody .rowtext{overflow-wrap:anywhere}
 label,legend{font-size:.91rem;display:block;font-weight:700;min-width:0}input:not([type=checkbox]),textarea,select{display:block;width:100%;max-width:100%;min-width:0;margin-top:6px;border:1px solid var(--line);background:var(--page);color:var(--ink);font-weight:400;border-radius:11px;padding:11px 12px;font-size:1rem;min-height:46px;line-height:1.4}input[type=checkbox]{accent-color:var(--accent);width:19px;height:19px;flex-shrink:0}select{appearance:none;padding-right:33px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23787e85' stroke-width='1.8'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:16px;background-position:calc(100% - 13px) 50%}fieldset{border:1px solid var(--line);min-width:0;padding:12px;border-radius:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}fieldset label{overflow-wrap:anywhere}.cols,.menugrid,.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-width:0}.menuitem{gap:12px;border:1px solid var(--line);border-radius:14px;justify-content:flex-start;padding:11px 12px;font-weight:700;line-height:1.25;font-size:.955rem}.menuitem:hover{background:var(--faint)}.menuitem .dotbox{width:38px;height:38px}.actions{justify-content:flex-end;flex-wrap:wrap;margin-top:6px}.actions>.danger:first-child,.actions>a:first-child{margin-right:auto}.actions>a{font-size:.91rem}.formerr{color:var(--accentText);font-size:.9rem}.formerr:empty,#rate:empty,#ready:empty{display:none}.sampledoc{display:grid;place-items:center;gap:12px;background:var(--page);border:1px dashed var(--line);min-height:200px;border-radius:16px;padding:20px;text-align:center}.sampledoc svg{color:var(--accentText)}
-#status{position:fixed;inset:auto;margin:0;border:0;bottom:calc(30px + var(--annulla,0px));left:50%;transform:translate(-50%,10px);z-index:20;background:var(--ink);color:var(--panel);padding:13px 22px;box-shadow:0 6px 16px #2222;border-radius:14px;visibility:hidden;opacity:0;transition:.18s;pointer-events:none;max-width:90%;width:max-content}#status.visible{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#status{position:fixed;inset:auto;margin:0;border:0;bottom:calc(30px + var(--annulla,0px));left:50%;transform:translate(-50%,10px);z-index:20;background:var(--ink);color:var(--panel);padding:13px 22px;box-shadow:0 6px 16px #2222;border-radius:14px;visibility:hidden;opacity:0;transition:opacity .18s,transform .18s,visibility .18s;pointer-events:none;max-width:90%;width:max-content}#status.visible{opacity:1;visibility:visible;transform:translate(-50%,0)}
 @keyframes open{from{transform:translateY(12px);opacity:.2}}@keyframes fade{from{opacity:.55}}
 @media(min-width:1800px){.stage{margin-inline:auto;padding-left:calc(var(--side) + var(--g))}}
 @media(max-width:1240px){:root{--side:206px;--g:28px;--gap:19px}.sidebar{padding:0 13px}.navitem{padding:0 12px;gap:11px}.dashboard{grid-template-columns:1.24fr 1fr}.taskcard{padding:0 16px}.task{gap:11px}.ticket{--pad:19px}.desk{display:none}.cityrail{gap:14px}.citycard{flex-basis:calc((100% - 42px)/4)}.num{font-size:.8rem}}
@@ -113,7 +113,7 @@ h1,h2,.daypart h3{font-weight:700;-webkit-text-stroke:.35px}
 #previewArt b{position:absolute;bottom:15px;left:17px;right:17px;font:700 2.25rem/.97 Sign,sans-serif;z-index:1;color:white;text-transform:uppercase;overflow-wrap:anywhere}
 .coverchoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .designpick{height:63px;border-radius:9px;overflow:hidden;position:relative;color:white}
-.designpick>span:last-child{position:absolute;inset:auto 0 0;background:linear-gradient(0deg,#071525d9,transparent);padding:14px 0 6px;font-size:.81rem;font-weight:600}
+.designpick>span:last-child{position:absolute;inset:auto 0 0;background:linear-gradient(0deg,#071525f2,#071525b0 60%,transparent);padding:16px 0 6px;font-size:.81rem;font-weight:600}
 .designpick[aria-pressed=true]:after{content:'';position:absolute;inset:1px;border-radius:8px;box-shadow:inset 0 0 0 2px white,0 0 0 3px var(--accent)}
 .autoicon{background:#313238}.autoicon svg{width:23px;height:23px;top:9px;left:calc(50% - 12px);color:#ffc795}
 #printlab:not([hidden]),.geoNote,.geoNote small{display:flex;gap:7px;align-items:center}
@@ -261,7 +261,7 @@ h1,h2,.daypart h3{font-weight:700;-webkit-text-stroke:.35px}
 .eventrow>svg{color:var(--muted)}
 .arrival{gap:6px;font-size:.81rem;padding:9px 13px;color:var(--muted);border-bottom:1px dashed var(--line);overflow-wrap:anywhere}
 .eventtools{justify-content:flex-end;flex-wrap:wrap;border-top:1px dashed var(--line);padding:10px 12px}
-.eventtools a{margin-right:auto;font-size:.89rem}
+.eventtools a{margin-right:auto;font-size:.89rem;display:inline-flex;align-items:center;min-height:44px}
 .addempty{width:100%;min-height:48px;color:var(--muted);font-size:.9rem;font-weight:600;border:1px dashed color-mix(in srgb,var(--muted) 32%, transparent);border-radius:12px}
 .nextday{margin-top:12px}
 .nextday button:last-child[data-do=tomorrow]{margin-left:auto}
@@ -346,10 +346,10 @@ h1,h2,.daypart h3{font-weight:700;-webkit-text-stroke:.35px}
 .pointitem .rowtext small{font-size:.8rem;margin-top:3px}
 .noPoints{color:var(--muted);font-size:.945rem;padding:16px;border-radius:13px;background:var(--faint)}
 @media(max-width:860px){
- [data-page=map] .topbar{height:calc(58px + var(--notch))}
+ [data-page=map] .topbar{height:var(--top)}
  [data-page=map] .stage{padding:0}
  [data-page=map] .topbar{padding-inline:var(--g)}
- .maplayout{--sheet:270px;grid-template-areas:"map" "list";grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) min(var(--sheet),53%);height:calc(100dvh - 58px - var(--notch) - var(--navh) - var(--striscia,0px));min-height:0;position:relative;border:0;border-radius:0;transition:grid-template-rows .2s}
+ .maplayout{--sheet:270px;grid-template-areas:"map" "list";grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) min(var(--sheet),53%);height:calc(100dvh - var(--top) - var(--navh) - var(--striscia,0px));min-height:0;position:relative;border:0;border-radius:0;transition:grid-template-rows .2s}
  .maplayout[data-height="0"]{grid-template-rows:minmax(0,1fr) 75px}
  .maplayout[data-height="2"]{grid-template-rows:minmax(0,1fr) 78%}
  .maplayout[data-height="2"] .modes,.maplayout[data-height="2"] .mapcontrol,.mapcontrol .mag{display:none}
@@ -556,7 +556,7 @@ dialog .copyref span{white-space:normal;overflow-wrap:anywhere}
 .bookstate{border-radius:11px;gap:7px;min-height:42px;font-size:.87rem;letter-spacing:-.02em;color:var(--booking);font-weight:700;white-space:nowrap;position:relative;flex:none}
 .bookstate.ready{padding:0 8px;background:var(--success-bg);color:var(--success-text);min-height:44px}
 [data-theme=dark] .coupon{--success-bg:#cfe6db;--success-text:#195646}
-.bookstate.pending,.bookstate.spring,.bookstate.returning{width:139px;padding-left:9px;border-left:1.5px dashed #84786385;border-radius:0}
+.bookstate.pending,.bookstate.returning{width:139px;padding-left:9px;border-left:1.5px dashed #84786385;border-radius:0}
 .bookstate.pending,.bookstate.returning{color:var(--ticket)}
 .bookstate:disabled{opacity:1}
 .minicheck{display:grid;place-items:center;flex:none;width:24px;height:24px;background:var(--booking);color:#fff;border-radius:50%}
@@ -567,11 +567,9 @@ dialog .copyref span{white-space:normal;overflow-wrap:anywhere}
 .pending .minicheck svg,.returning .minicheck svg{visibility:hidden}
 .bookstate.spring .minicheck{animation:hop .48s both}
 .bookstate.spring .minicheck svg{animation:pencheck .3s .11s both}
-.bookstate.spring{animation:shut .25s .59s both;transform-origin:100% center;overflow:hidden}
 .bookstate.returning{animation:openstub .31s both;transform-origin:100% center}
 @keyframes hop{0%{background:transparent;transform:scale(.8)}49%{transform:translateY(-3px) scale(1.19)}79%{transform:translateY(1px) scale(.93)}}
 @keyframes pencheck{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@keyframes shut{to{transform:scaleX(.05);opacity:0}}
 @keyframes openstub{from{transform:scaleX(.2);opacity:0}}
 .coupon-flight{background:radial-gradient(circle at 85% 22%,#e0edf7,transparent 53%),#fafcfc;--ticket:#14263c}
 .flytop,.traintop,.roadtop,.roomhead{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -597,7 +595,7 @@ dialog .copyref span{white-space:normal;overflow-wrap:anywhere}
 .traintop b{font-size:1.19rem;line-height:1.14}
 .bullet{width:40%;max-width:200px;color:#db411d;transform:scaleX(-1);margin-right:-23px;flex-shrink:0;align-self:end}
 .stations{display:grid;padding:13px 18px 5px;gap:10px}
-.stations>span{display:grid;grid-template-columns:66px 14px minmax(0,1fr);align-items:center;gap:10px;line-height:1.2}
+.stations>span{display:grid;grid-template-columns:4.125rem 14px minmax(0,1fr);align-items:center;gap:10px;line-height:1.2}
 .stations strong{font:400 1.16rem Code;letter-spacing:-.05em}
 .stations b{font-size:1.16rem;line-height:1.12}
 .stations i{width:13px;height:13px;background:#fff5e3;border:3px solid #d63b19;border-radius:50%;position:relative}
@@ -634,13 +632,12 @@ dialog .copyref span{white-space:normal;overflow-wrap:anywhere}
 .entryticket b{font-size:1.4rem}
 .tearstrip .btn{font-size:.88rem;min-height:41px}
 .deck{position:relative;display:flex;flex-direction:column;justify-content:stretch;flex:1;isolation:isolate}
-.deck .coupon{flex:1;width:100%;animation:slip .25s ease-out}
+.deck .coupon{flex:1;width:100%}
 .deck.stacked{margin-bottom:10px}
 .deck.stacked:after,.deck.stacked:before{content:'';border:1px solid var(--line);border-radius:14px;position:absolute;inset:auto 10px -5px;height:29px;background:var(--panel);z-index:-1;box-shadow:0 2px 4px #0e193007}
 .deck.stacked:before{inset:auto 19px -10px;z-index:-2}
 .decknav{gap:1px}.decknav>span{font:400 .76rem Code;white-space:nowrap}
 .decknav .icon{width:33px;height:37px}
-@keyframes slip{from{transform:translateY(3px);opacity:.73}}
 .gaproom{gap:12px;margin:16px 0 8px;border:1px dashed var(--accentText);padding:16px;text-align:left;justify-content:space-between;border-radius:14px;color:var(--accentText);width:100%}
 .gaproom>span{flex:1}
 .filetools{flex-wrap:wrap;gap:9px}
@@ -682,12 +679,12 @@ dialog .tripinfo small{font-size:.8rem}
  .hotelkey{width:60px}
  .bookstate{font-size:.82rem}
  .passGroupHead>svg{width:20px;height:20px}
- .bookstate.pending,.bookstate.spring,.bookstate.returning{width:125px}
+ .bookstate.pending,.bookstate.returning{width:125px}
  .decknav .icon{width:28px}
  .decknav>span{font-size:.715rem}
  .decknav{margin-right:-4px}
 }
-@media(max-width:370px){.flytop em,.flytop i{font-size:.75rem}.airfield b{font-size:min(1.49rem,9vw)}.airfield strong{font-size:.91rem}.flycenter{font-size:.75rem}.flyroute{padding-inline:13px}.tearstrip{padding-inline:12px}.walletTitle>div+div{gap:6px}.dashboard .shead h2{font-size:.9rem}.decknav .icon{width:25px}.bookstate.pending,.bookstate.spring,.bookstate.returning{width:119px}.stations>span{gap:8px}.filetools .btn{font-size:.79rem}}
+@media(max-width:370px){.flytop em,.flytop i{font-size:.75rem}.airfield b{font-size:min(1.49rem,9vw)}.airfield strong{font-size:.91rem}.flycenter{font-size:.75rem}.flyroute{padding-inline:13px}.tearstrip{padding-inline:12px}.walletTitle>div+div{gap:6px}.dashboard .shead h2{font-size:.9rem}.decknav .icon{width:25px}.bookstate.pending,.bookstate.returning{width:119px}.stations>span{gap:8px}.filetools .btn{font-size:.79rem}}
 
 
 /* Atlante di viaggio */
@@ -777,9 +774,6 @@ dialog .tripinfo small{font-size:.8rem}
 
 
 #geo [hidden]{display:none!important}
-.coupon:has(.spring) .pendinglabel{display:block;animation:statusfade .32s ease .25s both}
-.coupon:has(.spring) .codearea{display:none}
-@keyframes statusfade{from{opacity:1}to{opacity:0}}
 .bookstate:disabled{opacity:1}
 .shead h2,.passGroupHead h2,.dhead h2,.drawerTitle h2,.calhead h2,.parttitle h3,.dayband h2{letter-spacing:-.018em;word-spacing:.06em}
 @media (max-width:370px){.dashboard .shead h2{font-size:.89rem;letter-spacing:-.027em}}
@@ -887,7 +881,7 @@ dialog .tripinfo small{font-size:.8rem}
 .dispatch .decknav{margin-right:-9px;color:#444858}
 .dispatch .decknav .icon{width:37px;height:39px}
 .dispatch .decknav .icon:hover{background:#f4efe6}
-.stubmain{display:grid;text-align:left;gap:10px;width:100%;justify-content:stretch;min-height:100px;border-radius:8px;animation:slip .25s ease-out;overflow-wrap:anywhere}
+.stubmain{display:grid;text-align:left;gap:10px;width:100%;justify-content:stretch;min-height:100px;border-radius:8px;overflow-wrap:anywhere}
 .stubmeta,.stubcompany{font-size:.94rem;color:#414854}
 .stubmeta b{margin-right:5px;color:#b83820}
 .flystub,.otherstub{display:flex;gap:15px;justify-content:space-between;align-items:center}
@@ -1172,7 +1166,8 @@ html{overscroll-behavior-y:contain;scroll-behavior:auto}
 }
 @media(hover:none){
  button:active{opacity:.83}
- .daytile:active,.ticketmain:active,.eventrow:active,.postcity:active,.row:active{opacity:1}
+ /* Le righe rispondono al dito, ma non a chi sta solo scorrendo: aspettano 70 ms */
+ .daytile:active,.ticketmain:active,.eventrow:active,.postcity:active,.row:active{opacity:.7;transition:opacity 0s .07s}
 }
 .coupon,.event,.docitem,.postcity{contain:layout paint style}
 .sidebar,.tabs{will-change:transform}
@@ -1230,7 +1225,7 @@ html{overscroll-behavior-y:contain;scroll-behavior:auto}
 .accesso [role=alert]{color:var(--accentText)}.accesso [role=alert]:empty{display:none}
 /* La Terra dallo spazio, nei giorni senza luoghi */
 #geo .globo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:900;cursor:pointer;background:radial-gradient(1.5px 1.5px at 12% 22%,#fff,#fff0),radial-gradient(1px 1px at 27% 78%,#fffc,#fff0),radial-gradient(1.5px 1.5px at 8% 61%,#ffd9b0,#fff0),radial-gradient(1px 1px at 41% 9%,#fff,#fff0),radial-gradient(1.5px 1.5px at 88% 16%,#fff,#fff0),radial-gradient(1px 1px at 73% 91%,#fffc,#fff0),radial-gradient(1.5px 1.5px at 94% 70%,#cfe6ff,#fff0),radial-gradient(1px 1px at 82% 44%,#fff,#fff0),radial-gradient(1px 1px at 18% 43%,#fff,#fff0),#0c1424}
-.allcities{min-height:28px;padding:0;margin-left:-4px;font-size:.85rem}
+.allcities{min-height:32px;margin-block:-2px;padding:0;margin-left:-4px;font-size:.85rem}
 .maplayout:not(.vicino) .solovicino{display:none}
 /* La cartina (MapLibre) */
 #geo{position:relative;overflow:hidden}
@@ -1576,7 +1571,7 @@ html{overscroll-behavior-y:contain;scroll-behavior:auto}
 .dayAgenda .ev-carte:not(.opened) .eventrow{min-height:38px}
 .dayAgenda .eventtools{flex-wrap:wrap;gap:8px;padding:9px 11px}
 @media(hover:hover){.dayAgenda .eventrow:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}}
-@media(max-width:540px){.dayAgenda .event{grid-template-columns:44px 28px minmax(0,1fr);column-gap:7px}.dayAgenda .event:before,.dayAgenda .arrival:before{left:64px}.dayAgenda .arrival{padding-left:86px}.dayAgenda .clock{font-size:1.22rem}.dayAgenda .eventrow{--foto:84px}.dayAgenda .eventbody{padding-inline:11px}.ev-riposo:not(.opened) .eventbody{padding-inline:0}}
+@media(max-width:540px){.dayAgenda .event{grid-template-columns:min(2.75rem,15vw) 28px minmax(0,1fr);column-gap:7px}.dayAgenda .event:before,.dayAgenda .arrival:before{left:64px}.dayAgenda .arrival{padding-left:86px}.dayAgenda .clock{font-size:1.22rem}.dayAgenda .eventrow{--foto:84px}.dayAgenda .eventbody{padding-inline:11px}.ev-riposo:not(.opened) .eventbody{padding-inline:0}}
 @media(min-width:1101px){.dayAgenda .eventrow{min-height:50px}.ev-cose button{min-height:26px;padding:2px 6px;font-size:.75rem}.ev-cose{gap:4px}}
 [data-theme=dark] .ev-volo .ev-carta{border-color:var(--line)}
 [data-theme=dark] .ev-hotel .ev-carta{background:#3a3020;border-color:#5a4a2c;color:#f7ecd6}
@@ -1794,7 +1789,7 @@ dialog .row+.piani{margin:10px 0 12px}
 @media(max-width:750px){.vl-pronti>div{grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 20px)/3),min(100%,5.4rem)),1fr))}}
 .tipi{grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - (var(--n) - 1)*7px)/var(--n)),2.6rem),1fr))}
 .tipi:has([data-k=visit]){grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 35px)/6),3.6rem),1fr))}
-@media(max-width:375px){.tipi:has([data-k=visit]){grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 14px)/3),3.6rem),1fr))}}
+@media(max-width:420px){.tipi:has([data-k=visit]){grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 14px)/3),3.6rem),1fr))}}
 .menuitem{min-width:0;overflow-wrap:anywhere}
 .ev-rotta,.sp-conto .flytop,.geoNote,.copiaFai,.tearstrip,.walletTitle>div+div,.walletTitle .modebar,.vl-tit{flex-wrap:wrap}
 .copia .btn,.vl-vuota .btn{white-space:normal}.copia .btn,.geoNote .textbtn{flex:0 1 auto}
@@ -1870,3 +1865,55 @@ dialog .row+.piani{margin:10px 0 12px}
 .qs-inventa{margin:14px 0 0}.quest>.qs-citta{margin-bottom:12px}.qs-vuoto{display:flex;gap:13px;align-items:center;padding:20px;color:var(--muted);line-height:1.45}.qs-vuoto svg{flex:none}.qs-testo>p b{color:#ffe8b1}
 .qs-vuoto .btn{margin-left:auto}.qs-tit{margin:24px 0 10px;font-size:1.15rem}.qs-guarda{display:flex;gap:9px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.qs-guarda svg{flex:none;margin-top:2px}.qs-carta .qs-orig{margin:12px 0 0}
 .qs-scrivi{display:flex;align-items:center;gap:16px;margin-top:14px;padding:16px 18px}.qs-scrivi>div{flex:1;min-width:0;display:grid;gap:4px}.qs-scrivi small{color:var(--muted);font-size:.88rem;line-height:1.45}.qs-scrivi .btn{flex:none}.qs-attesa{flex:none;width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--action);border-radius:50%;animation:qsattesa .9s linear infinite}@keyframes qsattesa{to{transform:rotate(1turn)}}@media(max-width:480px){.qs-scrivi{flex-wrap:wrap}.qs-scrivi .btn{width:100%}}@media(prefers-reduced-motion:reduce){.qs-attesa{animation-duration:4s}}
+
+/* ---- Finestre: come si aprono si chiudono. Il fondo sfuma, il foglio scende */
+dialog{translate:0 14px;opacity:0;transition:translate .18s ease-in,opacity .18s ease-in,display .18s allow-discrete,overlay .18s allow-discrete}
+dialog[open]{translate:none;opacity:1}
+dialog:not([open]){pointer-events:none}
+dialog::backdrop{background:#13192100;transition:background-color .18s,display .18s allow-discrete,overlay .18s allow-discrete}
+dialog[open]::backdrop{background:#13192169}
+@media(max-width:860px){dialog{translate:0 45%}.dhead{touch-action:none}}
+#modalName:focus{outline:0}
+.scarto p{margin:0;color:var(--muted)}
+/* Il cestino sta lontano da Salva e Modifica */
+.actions .icon.danger{width:44px;height:44px;margin-right:auto}
+.copia .icon{width:44px;height:44px;margin-left:8px}
+.vie{display:flex;flex-wrap:wrap;gap:2px 18px}.vie:empty{display:none}.vie a{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.dbody>.fisse{position:sticky;bottom:0;z-index:3;margin:0 -23px -24px;padding:11px 23px calc(13px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+@media(max-width:540px){.dbody>.fisse{margin:0 -17px calc(-23px - env(safe-area-inset-bottom));padding-inline:17px}}
+.drawerTitle{touch-action:none}
+.sigla::-webkit-calendar-picker-indicator{display:none!important}
+.scontrino>.sp-tit{margin-bottom:-12px}
+
+/* ---- Spese e valigia con tante cose dentro */
+.sp-mov{content-visibility:auto;contain-intrinsic-size:auto 74px}
+.sp-altrui>summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 20px;font-weight:700;cursor:pointer;list-style:none;border-top:1.5px dashed #84786385}
+.sp-altrui>summary::-webkit-details-marker{display:none}.sp-altrui[open]>summary svg{transform:rotate(180deg)}
+.sp-colonne.tante{overflow-x:auto;height:188px;padding-top:30px;margin-top:-30px;overscroll-behavior-x:contain;scrollbar-width:none}.sp-colonne.tante button{flex:1 0 12px}
+.vl-meteo .vl-striscia>div{flex-basis:160px}
+.vl-meteo.attesa .vl-striscia>div{opacity:.55}
+
+/* ---- Rifiniture */
+.findfield input,.scope select{margin-top:0}
+.agendaAdd+.btn{margin-top:10px}
+.typeTab.current span{opacity:1}
+::placeholder{color:var(--muted);opacity:1}
+[data-theme=dark] .coupon input[type=checkbox]{color-scheme:light}
+[data-theme=dark] .cartolina .veduta{border-color:#dee8ef}
+[data-theme=dark] .dotbox:not(.coupon *,.quest *){&.blue{color:#a9c6f5;background:#24344d}&.green{color:#8fd6bb;background:#1f3d34}&.sand{color:#f0c98b;background:#43331c}&.lilac{color:#cdb8f5;background:#372d4c}}
+@media(forced-colors:active){.current,.on,.chosen,.picked,.navitem.active,[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}}
+/* Telefono di traverso: la tacca sta di lato */
+@media(orientation:landscape) and (max-height:500px){
+ .stage{margin-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+ .sidebar{left:env(safe-area-inset-left)}
+ .tabs{padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right))}
+}
+/* I titoli delle pagine: stessa altezza e stessa misura, così cambiando pagina non saltano */
+@media(max-width:600px){:is(.pagehead,.walletTitle) h1{font-size:clamp(1.18rem,5.51vw,1.52rem)}.plantitle{margin-top:3px}.walletTitle{margin-top:12px}}
+@media(max-height:630px) and (max-width:860px){[data-page=map]{--top:calc(58px + var(--notch))}}
+/* Su iPhone le caselle native di data e ora aggiungono i margini alla larghezza e uscivano dal cartoncino; il valore sta a sinistra come negli altri campi */
+@supports(-webkit-touch-callout:none){input:is([type=date],[type=time]){appearance:none;display:flex;align-items:center}input::-webkit-date-and-time-value{text-align:left}}
+/* Bersagli piccoli: si toccano su 44 px, si vedono come prima */
+#geo .poi:after{content:'';position:absolute;inset:-4px;border-radius:50%}
+.id-fonte a{position:relative}.id-fonte a:after{content:'';position:absolute;inset:-6px 0}
+.dbody p+a[href*="wikipedia.org"]{min-height:44px}

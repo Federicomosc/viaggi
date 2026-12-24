@@ -43,7 +43,7 @@ const disegno=k=>`<svg class="dis" viewBox="0 0 48 48" aria-hidden="true">${DISE
 
 // ---- Quello che Kippu sa del viaggio
 const PRESE={'Asia/Tokyo':'A','Asia/Taipei':'A','America/New_York':'A','America/Los_Angeles':'A','America/Chicago':'A','Europe/London':'G','Asia/Hong_Kong':'G','Asia/Singapore':'G','Asia/Dubai':'G','Asia/Qatar':'G','Europe/Zurich':'J','Australia/Sydney':'I','Asia/Shanghai':'A'};
-let meteo=[],meteoChiave='',meteoQuando=0,ricordi=[],ricordiDi='';
+let meteo=[],meteoChiave='',meteoQuando=0,ricordi=[],ricordiDi='',senzaMeteo=false;
 // Pioggia prevista e pioggia dell'anno scorso si contano a parte: insieme non vogliono dire niente
 const piovosi=vero=>meteo.filter(g=>g.vero===vero&&g.pioggia>=3).length;
 const conosco=()=>unaVolta('conosco',guardaViaggio);
@@ -131,7 +131,9 @@ const slugV=n=>/\p{L}/u.test(clean(n).replace(/[a-z]/g,''))?clean(n).replace(/[^
    Quelle di prima erano sotto il nome: valgono ancora finché una sola voce ha quel nome */
 const vecchiaV=(x,tipo)=>{const s=slugVecchio(x.name);return {o:'val-d-'+s,f:'val-m-'+s,t:'val-t-'+(T.people[0]?.uid||'io')+'-'+s,r:'val-r-'+s}[tipo]};
 const chiaveV=(x,tipo)=>'val-'+tipo+'-'+(tipo==='t'||tipo==='r'?(tipo==='t'||aTesta(x)?T.people[0]?.id||0:0)+'-':'')+x.id;
-const unica=x=>T.pack.every(y=>y.id===x.id||slugVecchio(y.name)!==slugVecchio(x.name));
+// Chi porta un certo nome: durante il disegno si conta una volta sola, non una per ogni coppia di cose
+const perNome=()=>unaVolta('perNome',()=>{const m=new Map();for(const y of T.pack){const k=slugVecchio(y.name);m.set(k,[...m.get(k)||[],y.id])}return m});
+const unica=x=>(perNome().get(slugVecchio(x.name))||[]).every(id=>id===x.id);
 const segnoV=(x,tipo)=>T.resolved[chiaveV(x,tipo)]||(unica(x)?T.resolved[vecchiaV(x,tipo)]:undefined);
 function segnaV(x,tipo,v){
  if(unica(x))delete T.resolved[vecchiaV(x,tipo)];
@@ -144,8 +146,11 @@ const parole=t=>new Set(clean(t).split(/[^a-z0-9]+/).filter(p=>p.length>2&&!/^(d
 const inComune=(a,b)=>{const p=parole(a);let n=0;for(const x of parole(b))if(p.has(x))n++;return n};
 const COMPITO=/^(prenot|verific|registr|avvis|controll|decid|organizz|inser|iscriv|ripass|scaric|compr|rinnov|chied|pag|stamp|ritir|ritorno)|bigliett|prenotazion|\btour\b|\bonline\b|sorteggio|\bapp\b/;
 // Dove va: quello che hai scelto tu, poi la regola, poi "è una cosa da fare?"
-function doveVa(x){
- return segnoV(x,'o')||regola(x.name)?.d||(COMPITO.test(clean(x.name))||T.activities.some(a=>inComune(a.name,x.name)>1)?'prima':'stiva')
+const paroleAttivita=()=>unaVolta('paroleAttivita',()=>T.activities.map(a=>parole(a.name)));
+const doveVa=x=>unaVolta('va'+x.id,()=>decidiDove(x));
+function decidiDove(x){
+ const mie=parole(x.name);
+ return segnoV(x,'o')||regola(x.name)?.d||(COMPITO.test(clean(x.name))||paroleAttivita().some(a=>[...mie].filter(p=>a.has(p)).length>1)?'prima':'stiva')
 }
 const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 // La data scritta in una voce. Senza anno vale l'ultima prima della fine del viaggio. iso null = quel giorno non esiste ("31 febbraio")
@@ -207,7 +212,7 @@ async function arricchisci(){
   Promise.all(viaggi.map(async t=>(await K.valigia(t.id)).map(v=>[v.text,t.name]))).then(l=>{if(T.id!==io)return;ricordi=l.flat();if(ricordi.length)aggiorna()}).catch(()=>{})
  }
  if(chiave===meteoChiave||!tappe.length)return;
- meteoChiave=chiave;meteo=[];
+ meteoChiave=chiave;meteo=[];senzaMeteo=false;
  const oggi=oggiQui();let indietro=0;
  const sposta=(d,n)=>{const s=(+d.slice(0,4)-n)+d.slice(4);return s.endsWith('-02-29')?s.slice(0,8)+'28':s};
  while(plus(sposta(T.end,indietro),7)>oggi)indietro++;
@@ -220,7 +225,7 @@ async function arricchisci(){
  const [passato,futuro]=await Promise.all([chiedi('https://archive-api.open-meteo.com/v1/archive',sposta(T.start,indietro),sposta(T.end,indietro)).catch(()=>[]),da<=a?chiedi('https://api.open-meteo.com/v1/forecast',da,a).catch(()=>[]):[]]);
  if(chiave!==meteoChiave)return;
  // Se la rete non c'era, ci riprova la prossima volta che apri la pagina
- if(!passato.length&&!futuro.length){meteoChiave='';return}
+ if(!passato.length&&!futuro.length){meteoChiave='';senzaMeteo=true;return aggiorna()}
  meteo=tappe.flatMap(([s],i)=>days().filter(d=>d>=s.start&&(d<s.end||d===s.start||s===T.stops.at(-1)&&d===s.end)).map(d=>{
   const v=futuro[i]?.[d],m=v||passato[i]?.[sposta(d,indietro)];
   return m&&m[0]!=null?{tappa:s.id,giorno:d,vero:!!v,max:Math.round(m[0]),min:Math.round(m[1]),pioggia:m[2]||0}:null
@@ -246,7 +251,8 @@ function valigiaDisegnata(quota,spuntano){
  <div class="vl-adesivi">${tappe.map((s,i)=>`<span class="${i<presi?'preso':''}" style="--g:${(i*47)%23-11}deg">${travelStamp(s)}</span>`).join('')}</div>${quota===1?'<div class="timbro">Pronta!</div>':''}</div>`
 }
 function cieloV(){
- if(!meteo.length)return '';
+ // Il posto del meteo è già suo mentre arriva: se no le schede sotto scendono proprio mentre le tocchi
+ if(!meteo.length)return senzaMeteo||K.offline?.()||!T.stops.some(s=>validXY(stopXY(s)))?'':`<section class="vl-meteo attesa" aria-hidden="true"><div class="vl-striscia">${T.stops.map(s=>`<div><svg viewBox="0 0 40 34"></svg><b>${esc(s.city)}</b><span>&nbsp;</span><small>&nbsp;</small><small class="vl-fonte">&nbsp;</small></div>`).join('')}</div><small>Guardo che tempo fa…</small></section>`;
  // Previsione e anno scorso non si mescolano: una tappa a metà fra i due ha due cartellini
  const oggi=meteoQuando?' delle '+new Date(meteoQuando).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'';
  const carte=T.stops.flatMap(s=>[true,false].map(vero=>{
@@ -309,9 +315,15 @@ const bagPage=()=>`<div id="valigia">${valigiaUI()}</div>`;
 function ridisegnaValigia(){
  const v=$('#valigia');if(!v)return;
  const strisce=[...v.querySelectorAll('.vl-striscia')].map(s=>s.scrollLeft),aperte=v.querySelector('.vl-fatte')?.open;
- v.innerHTML=valigiaUI();
+ const dove=reduced()?[]:[...v.querySelectorAll('.vl-cosa>.vl-spunta')].map(e=>[e.dataset.do,e.getBoundingClientRect()]),erano=new Map(dove);
+ tieniFuoco(()=>{v.innerHTML=disegnando(valigiaUI)});
  [...v.querySelectorAll('.vl-striscia')].forEach((s,i)=>{s.scrollLeft=strisce[i]||0});
- if(aperte&&v.querySelector('.vl-fatte'))v.querySelector('.vl-fatte').open=true
+ if(aperte&&v.querySelector('.vl-fatte'))v.querySelector('.vl-fatte').open=true;
+ // Una cosa spuntata va in fondo: scivola fin lì, non sparisce per ricomparire altrove
+ if(erano.size)for(const e of v.querySelectorAll('.vl-cosa>.vl-spunta')){
+  const a=erano.get(e.dataset.do),b=a&&e.getBoundingClientRect();if(!a||a.left===b.left&&a.top===b.top||Math.min(a.top,b.top)>window.innerHeight||Math.max(a.bottom,b.bottom)<0)continue;
+  e.parentElement.animate?.([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px)`},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'})
+ }
 }
 // Salva e ridisegna; se `da` è un disegno sullo schermo, vola dentro la valigia
 function salvaValigia(msg,da){

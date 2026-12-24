@@ -86,7 +86,7 @@ const CASI: { nome: string; pagina: string; largo?: number; cambia?: (f: Finto) 
   { nome: "spese di una categoria", pagina: "spese", premi: ["spcat:"], vedi: (p) => expect(p.locator('[data-do^="spcat:"][aria-pressed="true"]')).toHaveCount(1) },
   { nome: "spese in un'altra valuta", pagina: "spese", premi: ["spval:JPY"], vedi: (p) => expect(p.locator('[data-do="spval:JPY"]')).toHaveAttribute("aria-pressed", "true") },
   { nome: "valigia vuota: la prepara Kippu", pagina: "valigia", cambia: (f) => { f.viaggio.checklist = []; }, premi: ["vprepara"], vedi: (p) => expect.poll(() => p.locator('[data-do^="toggle:"]').count()).toBeGreaterThan(5) },
-  { nome: "da sistemare: già organizzato, e si riapre", pagina: "panoramica", cambia: (f) => { f.viaggio.bookings.splice(1, 1); }, prima: "tasks().length||null;fai({dataset:{do:'task:'+tasks().find(q=>q.kind==='stay').k}})", premi: ["resolve:"], vedi: async (p) => { await expect(p.locator("#status")).toContainText("Segnato come organizzato"); await p.evaluate(() => (0, eval)("fai({dataset:{do:'tasks'}})")); await p.locator('[data-do^="undo:"]').click(); await expect(p.locator("#status")).toContainText("Promemoria riaperto"); } },
+  { nome: "da sistemare: già organizzato, e si riapre", pagina: "panoramica", cambia: (f) => { f.viaggio.bookings.splice(1, 1); }, prima: "tasks().length||null;fai({dataset:{do:'task:'+tasks().find(q=>q.kind==='stay').k}})", premi: ["resolve:"], vedi: async (p) => { await expect(p.locator("#status")).toContainText("Segnato come organizzato"); await p.waitForTimeout(420); await p.evaluate(() => (0, eval)("fai({dataset:{do:'tasks'}})")); await p.locator('[data-do^="undo:"]').click(); await expect(p.locator("#status")).toContainText("Promemoria riaperto"); } },
   { nome: "da sistemare: manca la notte, si aggiunge l'hotel", pagina: "panoramica", cambia: (f) => { f.viaggio.bookings.splice(1, 1); }, prima: "fai({dataset:{do:'task:'+tasks().find(q=>q.kind==='stay').k}})", premi: ["fix:"], vedi: (p) => expect(p.locator("dialog[open] form")).toBeVisible() },
   { nome: "chi non ha creato il viaggio può uscirne", pagina: "panoramica", cambia: (f) => { f.viaggio.trip.sei_creatore = false; }, prima: "settings('viaggio')", premi: ["lasciaviaggio", "toglisi:"], vedi: (_, f) => expect.poll(() => f.arrivate.some((a) => a.metodo === "DELETE" && /members/.test(a.url))).toBe(true) },
   { nome: "tieni un piano solo", pagina: "programma", prima: "fai({dataset:{do:'tienipiano'}})", premi: ["pianoscelto"], vedi: /Hai scelto il piano/ },
@@ -114,6 +114,7 @@ for (const c of CASI) test(`comando in situazione: ${c.nome}`, async ({ page }) 
   await page.waitForTimeout(150);
   if (c.prima) await page.evaluate((x) => (0, eval)(x), c.prima);
   for (const p of c.premi) {
+    if (p !== c.premi[0]) await page.waitForTimeout(420);   // due tocchi più vicini di così, nello stesso punto, Kippu li prende per uno
     const dove = (await page.locator("dialog[open]").count()) ? page.locator("dialog[open]") : page.locator("body");   // con una finestra aperta conta solo quella
     const quale = p.startsWith("=") ? dove.getByRole("button", { name: p.slice(1), exact: true }) : dove.locator(p.split("|").map((x) => `[data-do^="${x}"]`).join());
     await quale.filter({ visible: true }).first().click({ timeout: 4000 });
