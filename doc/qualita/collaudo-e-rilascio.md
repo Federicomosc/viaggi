@@ -97,7 +97,7 @@ Il ripristino (`npm run ripristina -- copie/nome-file`) serve solo se i dati si 
 
 ## 4. Da provare sui telefoni veri
 
-Il computer non può dimostrare queste cose. **Nessuna è stata fatta.** Serve un indirizzo di prova in https (su Vercel, un'anteprima con un database di prova: non quello del sito) e un viaggio inventato con due PDF inventati.
+Il computer non può dimostrare queste cose. **Nessuna è stata fatta.** Serve un indirizzo di prova in https, separato dal sito, e un viaggio inventato con due PDF inventati. Come crearlo, passo per passo: [indirizzo-di-prova.md](indirizzo-di-prova.md).
 
 **Come annotare**: modello, versione del sistema, browser, app installata o no, ora, esito. Fotografa lo schermo solo sul viaggio inventato, e taglia nome, email e notifiche di altre app.
 
