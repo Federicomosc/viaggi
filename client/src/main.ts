@@ -4,8 +4,8 @@
 // =============================================================
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth, esci, utenteLocale } from "./lib/firebase";
-import { chiedi, chiediConCopia, chiediFile, chiediFresco, copia } from "./lib/api";
-import { apriScatola, copiaDi, inOrdine, leggiCopia, nonVoluto, potaCopie, pulisciViaggio, salvaCopia, scordaNonVoluti, svuotaCopie, togliCopia, travasaCopie, viaggiInCopia } from "./lib/copie";
+import { chiedi, chiediConCopia, chiediFile, chiediFresco, copia, intanto } from "./lib/api";
+import { apriScatola, copiaDi, datiInCopia, inOrdine, leggiCopia, nonVoluto, potaCopie, pulisciViaggio, salvaCopia, scordaNonVoluti, svuotaCopie, togliCopia, travasaCopie, viaggiInCopia } from "./lib/copie";
 import { aggiornaCopia, chiediApp, prontezza, viaggioBuono } from "./lib/pronto";
 import { ErroreServer } from "./lib/errore";
 import type { Impegno } from "./lib/calendario";
@@ -43,6 +43,7 @@ const versioni = new Map<string, string>();   // quando è cambiato l'ultima vol
 const foto = new Map<string, string>();       // le copertine già scaricate, per versione
 const alSicuro = new Set<string>();            // i viaggi con modifiche in attesa, già scritte sul telefono
 const scoperti = new Set<string>();            // quelli che il telefono non ha lasciato scrivere
+const daVerificare = new Map<string, { quando: number; dati: string }>();   // aperti con la copia del telefono, e il server non ha ancora detto se vale
 const daRicaricare = new Set<string>();        // il server ha una versione diversa: si prende appena non stai scrivendo
 let mio = "", profilo: any, avvisatoOffline = false;
 const senzaCopia = new Set<string>();         // quello che il telefono non è riuscito a mettere da parte: lo dice il postino (public/sw.js)
@@ -75,7 +76,7 @@ async function conFoto(T: Viaggio) {
     const r = await chiedi<{ dati: string | null }>(`/api/trips/${T.id}/copertina`).catch(() => null);
     if (r?.dati) foto.set(T.fotoV, r.dati);
   }
-  T.picture = foto.get(T.fotoV);
+  T.picture = foto.get(T.fotoV) ?? T.picture;   // non arriva? Resta quella della copia
   return T;
 }
 
@@ -85,10 +86,18 @@ const inElenco = (r: any): Viaggio => ({
   activities: [], pack: [], docs: [], money: [], saldi: [], ideas: [], resolved: {}, assign: {}, daysOff: [], fav: [], target: 0, cambi: {},
 });
 
-async function leggi(id: string) {
+// `subito`: la copia del telefono, se c'è, senza aspettare il server. Poi tocca a sentiIlServer
+async function leggi(id: string, subito = false) {
   conosci(id);
   const sospeso = await riprendi(mio, id);   // l'ultima volta l'app si è chiusa prima di mandare tutto, o prima di aggiornare la copia
   let letto: { dati: any; copia: number } | undefined;
+  const mia = subito && !sospeso ? await datiInCopia<any>(mio, `/api/trips/${id}/tutto`) : undefined;
+  if (mia && String(mia.dati.trip?.id) === id && Array.isArray(mia.dati.bookings) && ancoraMio(id)) {
+    const T = daServer(mia.dati, mio);
+    if (T.fotoV) T.picture = (await datiInCopia<{ dati: string }>(mio, `/api/trips/${id}/copertina`))?.dati.dati;   // quella vera arriva dopo, con conFoto
+    daVerificare.set(id, { quando: mia.copia, dati: JSON.stringify(mia.dati) });
+    return pronto(id, T, String(mia.dati.trip.cambiato));
+  }
   try {
     letto = await chiediConCopia<any>(`/api/trips/${id}/tutto`);
   } catch (e) {
@@ -198,7 +207,7 @@ function statoDi(id: string) {
   if (s.conflitti.size) return "Ci sono due versioni di questa modifica";
   if (s.bozze.size) return "Correggi la modifica";
   if (s.fermo !== null && s.quante) return "Salvato su questo dispositivo · Da inviare";
-  return s.quante ? (alSicuro.has(id) ? "In sincronizzazione" : "Salvataggio in corso") : copia.quando ? "Dati salvati su questo dispositivo" : "Sincronizzato";
+  return s.quante ? (alSicuro.has(id) ? "In sincronizzazione" : "Salvataggio in corso") : copia.quando || daVerificare.has(id) ? "Dati salvati su questo dispositivo" : "Sincronizzato";
 }
 // La striscia in alto c'è solo se c'è qualcosa da sapere: una copia, modifiche ferme, una scelta da fare
 function striscia() {
@@ -232,7 +241,7 @@ for (const id of ["offline", "annulla"]) misura.observe(document.getElementById(
 function scollega(id: string) {
   clearTimeout(attese.get(id));
   sincri.get(id)?.ferma();
-  for (const m of [sincri, attese, versioni, daRiconciliare]) m.delete(id);
+  for (const m of [sincri, attese, versioni, daRiconciliare, daVerificare]) m.delete(id);
   for (const m of [alSicuro, scoperti, daRicaricare]) m.delete(id);
   const i = stato.trips.findIndex((t) => t.id === id);
   if (i >= 0) stato.trips.splice(i, 1);
@@ -275,9 +284,11 @@ async function ricarica(id: string, chi?: { tu: boolean; nome: string }) {
     // Mentre aspettavo è partito qualcosa, o hai aperto un modulo: ci riprovo alla fine di quello
     if (sincri.get(id) !== s || s.mandando || K.occupato?.()) return;
     const ripresa = s.ripresa(), nuovo = pronto(id, T, String(dati.trip.cambiato), s.daTenere ? riporta(T, ripresa) : undefined);
+    // Spesso è solo l'eco di una modifica tua, o la copia con cui si è aperto era già buona: lo schermo è giusto
+    const aperto = daVerificare.get(id), uguale = aperto ? aperto.dati === JSON.stringify(dati) : nuovo.s.impronta() === s.impronta();
     daRicaricare.delete(id);
-    // Spesso è solo l'eco di una modifica tua: lo schermo è già giusto
-    if (!s.daTenere && nuovo.s.impronta() === s.impronta()) versioni.set(id, nuovo.versione);
+    daVerificare.delete(id);
+    if (!s.daTenere && uguale) versioni.set(id, nuovo.versione);
     else {
       K.aggiorna?.(metti(nuovo));
       void scaricaBiglietti();
@@ -293,16 +304,26 @@ async function ricarica(id: string, chi?: { tu: boolean; nome: string }) {
 
 // ---- I cambiamenti dei compagni
 let controllando = false;
-async function controlla() {
+const LENTO = 4_000;   // come ASPETTA nel postino (public/sw.js): da qui in poi si dice che i dati sono quelli salvati
+// true = quello sullo schermo è quello del server
+async function controlla(): Promise<boolean> {
   const id = stato.selected, s = sincri.get(id);
-  if (!s || controllando || document.hidden || s.inMoto || K.occupato?.()) return;
+  if (!s || controllando || document.hidden || s.inMoto || K.occupato?.()) return false;
   controllando = true;
+  const quando = daVerificare.get(id)?.quando, dillo = () => { if (quando && stato.selected === id && !K.occupato?.()) { copia.quando = quando; striscia(); } }, tardi = setTimeout(dillo, LENTO);
   try {
     const c = await chiediFresco<{ cambiato: string; tu: boolean; nome: string }>(`/api/trips/${id}/cambiato`);
-    if (c.cambiato !== versioni.get(id) || daRicaricare.has(id)) await ricarica(id, c);
+    // La data dice solo se sono cambiate le righe: i nomi dei compagni e i cambi no. Appena aperti, il viaggio si riprende comunque
+    const altro = c.cambiato !== versioni.get(id);
+    if (altro || quando || daRicaricare.has(id)) await ricarica(id, altro ? c : undefined);
+    if (daRicaricare.has(id)) { dillo(); return false; }
+    return true;
   } catch (e) {
     if ((e as ErroreServer).fuori) void fuori(id);
+    else dillo();
+    return false;
   } finally {
+    clearTimeout(tardi);
     controllando = false;
   }
 }
@@ -345,8 +366,8 @@ const K: any = {
     sincro(T).scarta(chiave);
     await finito(T.id, sincro(T));
   },
-  async apri(id: string) {
-    const T = metti(await leggi(id).catch((e: ErroreServer) => { if (e.fuori) void fuori(id); throw e; })), c = creazioni(mio).find((x) => x.id === id);
+  async apri(id: string, subito = false) {
+    const T = metti(await leggi(id, subito).catch((e: ErroreServer) => { if (e.fuori) void fuori(id); throw e; })), c = creazioni(mio).find((x) => x.id === id);
     if (c) {   // è la prima volta che si apre dopo la creazione: ci va la copertina scelta, e il nome se l'avevi corretto
       completa(T, c);
       if (modulo?.codice === c.codice && modulo.foto) T.picture = modulo.foto;
@@ -590,7 +611,13 @@ async function avvia() {
   const sporco = localStorage.getItem(DA_PULIRE);
   if (sporco && await entro(svuotaTutto(sporco), false)) localStorage.removeItem(DA_PULIRE);
   if (localStorage.getItem(INCERTE)) await spegniDaFuori();
-  let utente = utenteLocale ?? (await new Promise<User | null>((ok) => { const smetti = onAuthStateChanged(auth, (u) => { smetti(); ok(u); }); }));
+  const codice = location.pathname.match(/^\/invito\/([^/]+)/)?.[1], chiEra = localStorage.getItem(CHI);
+  let risposto = false;
+  const risponde = new Promise<User | null>((ok) => { const smetti = onAuthStateChanged(auth, (u) => { smetti(); risposto = true; intanto.uid = undefined; ok(u); }); });
+  // Firebase a ogni apertura richiede chi sei, e con una rete che non risponde ci mette anche mezzo minuto. Se tarda si apre per chi c'era: la sua copia c'è solo se non è uscito.
+  // Quando risponde, se non sei tu la pagina si ricarica (più sotto)
+  const chiCera = new Promise<{ uid: string; photoURL?: string | null }>((ok) => setTimeout(async () => { if (!codice && chiEra && await leggiCopia(chiEra, "/api/trips").catch(() => null) && !risposto) ok({ uid: intanto.uid = chiEra }); }, 500));
+  let utente = utenteLocale ?? await Promise.race([risponde, chiCera]);
   if (!utente) {
     await globalThis.caches?.delete("kippu-dati");   // una scatola di una volta, rimasta dopo un'uscita: non è di nessuno
     await accesso();
@@ -611,11 +638,12 @@ async function avvia() {
   // Se esci (o cambi account) da un'altra scheda, questa non deve restare con i tuoi viaggi
   if (!utenteLocale) onAuthStateChanged(auth, (u) => { if (u?.uid !== mio) location.reload(); });
 
-  const codice = location.pathname.match(/^\/invito\/([^/]+)/)?.[1];
-  const [io, elenco] = await Promise.all([chiedi<any>("/api/me").catch(accountAMeta), codice ? null : chiediConCopia<any[]>("/api/trips").catch((e) => { if (e.stato === 410) return { dati: [], copia: true }; throw e; })]);
-  profilo = io;
-  stato.theme = ({ chiaro: "light", scuro: "dark" } as Record<string, string>)[profilo.tema] ?? "auto";
-  K.io = { nome: profilo.nome, cognome: profilo.cognome, email: profilo.email, foto: utente.photoURL ?? null };
+  // Il viaggio è già sul telefono: si apre con quello, e il server si sente dopo. Con qualcosa ancora da mandare, o se l'indirizzo è di un viaggio nuovo, si chiede prima
+  const [miaCopia, elencoCopia, sospesi] = codice ? [] : await Promise.all([datiInCopia<any>(mio, "/api/me"), datiInCopia<any[]>(mio, "/api/trips"), viaggiSospesi(mio)]);
+  const cercato = location.pathname.match(/^\/trips\/(\d+)/)?.[1], righe = Array.isArray(elencoCopia?.dati) ? elencoCopia.dati : [];
+  const subito = typeof miaCopia?.dati.email === "string" && !sospesi!.length && !creazioni(mio).length && (cercato ? righe.some((r) => String(r.id) === cercato) : righe.length > 0);
+  const [io, elenco] = subito ? [miaCopia.dati, elencoCopia!] : await Promise.all([chiedi<any>("/api/me").catch(accountAMeta), codice ? null : chiediConCopia<any[]>("/api/trips").catch((e) => { if (e.stato === 410) return { dati: [], copia: true }; throw e; })]);
+  sonoIo(io, utente.photoURL);
 
   const daInvito = codice ? await invito(decodeURIComponent(codice)) : null;
   if (codice) history.replaceState(null, "", daInvito ? `/trips/${daInvito}/panoramica` : "/");
@@ -632,10 +660,9 @@ async function avvia() {
     if (vecchio) stato.trips.push(inElenco({ ...c.vuole, id: c.id, design: c.design }));
     else finita(mio, c.codice);
   }
-  // L'elenco fresco non ha un viaggio di cui qui c'è ancora qualcosa: prima di buttare si chiede, perché un'altra scheda può averlo appena creato
-  if (!vecchio) for (const id of new Set([...await viaggiInCopia(mio), ...await viaggiSospesi(mio)])) if (!stato.trips.some((t) => t.id === id) && await nonPiuMio(id)) await togliViaggio(id);
+  if (!vecchio) await togliIPersi(dati);
   const primo = primoDaAprire(daInvito);
-  await Promise.all([primo && K.apri(primo.id).catch((e: ErroreServer) => (e.fuori ? new Promise<never>(() => {}) : Promise.reject(e))).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(citta), carica(valigia), carica(guida), carica(salvataggi)]);
+  await Promise.all([primo && K.apri(primo.id, subito).catch((e: ErroreServer) => (e.fuori ? new Promise<never>(() => {}) : Promise.reject(e))).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(citta), carica(valigia), carica(guida), carica(salvataggi)]);
   if (primo) K.scelto(primo.id);
   (window as any).KIPPU = K;
   await carica(kippu);
@@ -644,7 +671,8 @@ async function avvia() {
   if (daDire) avvisa(daDire);
   striscia();
 
-  Promise.all(stato.trips.map(conFoto)).then(() => { if (stato.trips.some((t) => !t.caricato && t.picture) && !K.occupato()) K.aggiorna(); });
+  if (subito) void sentiIlServer(risponde);
+  void copertine();
   let battito = 0;
   setInterval(() => {   // un viaggio finito non cambia quasi più: si guarda una volta al minuto
     const T = stato.trips.find((t) => t.id === stato.selected), finito = !!T && T.end < new Date().toISOString().slice(0, 10);
@@ -662,8 +690,47 @@ async function avvia() {
   }
   K.daDecidere?.(stato.selected);
   riconciliaTutti();
-  if (!vecchio) await potaCopie(mio, new Map(stato.trips.filter((t) => t.books && sincri.has(t.id)).map((t) => [t.id, fileDi(t).map((f) => f.id)])));
+  if (!vecchio) await pota();
   await archivia();
+}
+const pota = () => potaCopie(mio, new Map(stato.trips.filter((t) => t.books && sincri.has(t.id)).map((t) => [t.id, fileDi(t).map((f) => f.id)])));
+function sonoIo(io: any, foto: string | null = null) {
+  profilo = io;
+  stato.theme = ({ chiaro: "light", scuro: "dark" } as Record<string, string>)[profilo.tema] ?? "auto";
+  K.io = { nome: profilo.nome, cognome: profilo.cognome, email: profilo.email, foto };
+}
+async function copertine() {
+  const prima = stato.trips.map((t) => [t, t.picture] as const);
+  await Promise.all(stato.trips.map(conFoto));
+  if (prima.some(([t, p]) => t.picture !== p) && !K.occupato()) K.aggiorna();
+}
+// Quello che c'è qui di un viaggio che l'elenco fresco non ha più: prima di buttare si chiede, perché un'altra scheda può averlo appena creato
+async function togliIPersi(righe: any[]) {
+  const miei = new Set(righe.map((r) => String(r.id)));
+  for (const id of new Set([...await viaggiInCopia(mio), ...await viaggiSospesi(mio), ...stato.trips.map((t) => t.id)])) if (!miei.has(id) && await nonPiuMio(id)) await (id === stato.selected ? fuori(id) : togliViaggio(id));
+}
+// Aperto con quello che c'era sul telefono: adesso si guarda che cosa è cambiato, e si sistema solo quello
+async function sentiIlServer(risponde: Promise<User | null>) {
+  const giusto = controlla(), prima = JSON.stringify([profilo, stato.trips.map((t) => t.id)]);
+  try {
+    const [io, righe] = await Promise.all([chiediFresco<any>("/api/me"), chiediFresco<any[]>("/api/trips")]);
+    sonoIo(io, (await risponde)?.photoURL);
+    let nuovi = false;
+    for (const r of righe) {
+      const nuovo = inElenco(r), i = stato.trips.findIndex((t) => t.id === nuovo.id), c = stato.trips[i];
+      if (c && (sincri.has(c.id) || ["name", "start", "end", "design", "fotoV"].every((k) => c[k] === nuovo[k]))) continue;   // quello aperto lo guarda `controlla`
+      if (c) stato.trips[i] = nuovo; else stato.trips.push(nuovo);
+      nuovi = true;
+    }
+    await togliIPersi(righe);
+    if ((nuovi || JSON.stringify([profilo, stato.trips.map((t) => t.id)]) !== prima) && !K.occupato()) K.aggiorna();
+    if (nuovi) await copertine();
+    if (await giusto) await pota();
+  } catch (e) {
+    if ((e as ErroreServer).stato !== 410) return;   // senza rete si riprova da soli, come sempre
+    await svuotaCopie();   // l'account è stato eliminato: senza copie, riaprendo si arriva a «Manca un passaggio»
+    location.reload();
+  }
 }
 
 // Il postino-archivista (public/sw.js): così l'app si apre anche senza rete. Solo online: in sviluppo darebbe copie vecchie.

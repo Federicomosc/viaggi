@@ -11,7 +11,7 @@ Dalla cartella `client/`:
 | `npm run lint` e `npm run build` | regole e tipi |
 | `npm test` | le regole dell'app (date, conti, sincronizzazione) |
 | `npm run test:browser` | l'app in Chrome: con server finto, compilata senza rete, e con il server vero su un database in memoria |
-| `npm run test:ordinaria` | la build ordinaria. Prima serve `npm run build` |
+| `npm run test:ordinaria` | la build ordinaria. Prima serve `npm run build` coi valori finti di Firebase: `VITE_FIREBASE_API_KEY=finta VITE_FIREBASE_PROJECT_ID=finto VITE_FIREBASE_APP_ID=finta` |
 | `npm run test:passaggio` | il passaggio dalla versione di prima a questa, il ritorno compatibile e il rientro. Serve la storia di Git |
 
 Dalla cartella `server/`:
@@ -26,7 +26,7 @@ Dalla cartella `server/`:
 
 La build ordinaria è stata provata in una copia pulita con valori inventati. Quella vera la fa Vercel: la sua configurazione resta da controllare. I risultati sono in [piano-maestro.md](piano-maestro.md).
 
-`test:browser` accende da solo i suoi server, tutti finti o in memoria, sulle porte 5190, 5192, 5194, 5197, 5198, 5199 e 5200. La guida usa la 5195, il confronto di velocità la 5196. Se una porta è occupata si ferma e lo dice: chiudi quello che la usa e rilancia. Dopo le prove i server si spengono.
+`test:browser` accende da solo i suoi server, tutti finti o in memoria, sulle porte 5190, 5192, 5194, 5197, 5198, 5199, 5200 e 5201. La guida usa la 5195, il confronto di velocità la 5196. Se una porta è occupata si ferma e lo dice: chiudi quello che la usa e rilancia. Dopo le prove i server si spengono.
 
 
 ## 2. Pubblicare, in quest'ordine

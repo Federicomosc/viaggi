@@ -284,7 +284,7 @@ I cinque criteri di ogni area sono nel capitolo 10 del piano, nello stesso ordin
 
 ### Dopo la pubblicazione: tre ritocchi chiesti da Federico
 
-Ramo `ritocchi-emergenze-mappa-biglietti`, solo sul Mac, da provare e unire. Non toccano il server né il database.
+Uniti in `main` e pubblicati da Federico il 24 dicembre (`cb50573`). Non toccano il server né il database.
 
 - **Emergenze**: sul computer non sta più nella barra laterale, è l'icona rossa in alto. Sul telefono resta in Altro.
 - **Mappa, telefono**: la scheda è quella di prima (il luogo coi suoi bottoni, poi i giorni). Il pannello è più alto, 304 px, così i giorni restano interi e staccati dalla barra. Sugli schermi bassi i tre bottoni della cartina stanno in fila. Provata e scartata da Federico: i giorni sopra e il luogo su una riga.
@@ -292,3 +292,30 @@ Ramo `ritocchi-emergenze-mappa-biglietti`, solo sul Mac, da provare e unire. Non
 - **Prove**: unità 53 su 53, browser 386 su 386, build ordinaria 2 su 2. Nuove: i giorni interi a 320×568, 360×640, 390×664, 390×844 e 412×915; il primo biglietto nel primo 30% dello schermo.
 
 Aperto, su GitHub (giro 51568278149): due prove del browser rosse (`comandi` impostazioni, `vero` due persone sulla stessa visita). `test:ordinaria` vuole una build con i valori finti di Firebase (`VITE_FIREBASE_API_KEY=finta`…): con `npm run build` da solo fallisce, qui e quando ci arriverà anche GitHub.
+
+### Apertura immediata (24 dicembre, dopo la pubblicazione di `cb50573`)
+
+Ramo `apertura-immediata`, solo sul Mac. Non cambia il database. Del server cambia solo lo strumento di prova (`ritardo` in `prova-vera.mts`).
+
+**Il difetto.** Anche col viaggio già sul telefono, Kippu aspettava in fila quattro risposte prima di mostrarlo: la pagina, Firebase, profilo ed elenco, il viaggio. Le misure di prima non lo vedevano, perché il server finto risponde subito.
+
+| Rete | Prima | Ora |
+| --- | ---: | ---: |
+| buona, 50 ms a risposta | 273 ms | 153 ms |
+| debole, 800 ms | 3327 ms | 1371 ms |
+| molto debole, 2500 ms | 10 129 ms | 1578 ms |
+| agganciata ma non risponde | 42 111 ms | 1579 ms |
+
+Mediana di 5 (di 2 nell'ultima riga), `strumenti/apertura.ts`: Chrome sul Mac, build con postino e libreria di Firebase veri, risposte di Firebase finte. Non è un telefono.
+
+**Come funziona.** La pagina si aspetta 1 secondo e Firebase mezzo; poi si apre con la copia. Subito dopo si riprendono profilo, elenco e viaggio intero, e si aggiorna solo quello che è diverso. Entro 4 secondi senza risposta la striscia dice di quando sono i dati, come prima. Fino alla conferma del server lo stato non è «Sincronizzato».
+
+**Si aspetta ancora il server** se ci sono modifiche da inviare, un viaggio appena creato, un invito, o un indirizzo che il telefono non conosce.
+
+**Limiti.** Con la rete lenta una versione nuova dell'app si vede alla seconda apertura. Se la sessione è stata chiusa da un altro dispositivo e Firebase tarda più di mezzo secondo, il viaggio in copia si vede finché Firebase non risponde: senza rete era già così.
+
+**Prove**: unità 53 su 53; browser 394 su 394 (393 nel giro intero, più una prova scritta male, corretta e ripassata 3 volte); build ordinaria 3 su 3. Nuove: `apertura.vero.spec.ts` (8) e, in `ordinaria.vero.ts`, Firebase lento con la sessione finita. Le prove vecchie hanno fermato una prima versione che si fidava della sola data di modifica: nomi dei compagni e cambi non la spostano.
+
+**Passaggio di versione**: da `cb50573`, quella sul sito, 2 su 2; da `a8f06fb` col ritorno compatibile 3 su 3. Lo strumento ora accetta la versione di partenza: `node strumenti/passaggio.mts cb50573`. Ogni tanto il server di prova scrive un errore 26000 (istruzione preparata che non c'è più). Causa probabile, non dimostrata: il database in memoria ha una sola sessione per più connessioni. L'app riprova e la prova passa.
+
+Il voto delle prestazioni resta 6 su 10: i 4 punti che mancano chiedono telefoni e visite vere.

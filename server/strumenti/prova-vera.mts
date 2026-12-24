@@ -16,7 +16,7 @@ const { headers: [{ headers }] } = JSON.parse(readFileSync(new URL("../../vercel
 type Barriera = { metodo: string; indirizzo: string; quando: "prima" | "dopo" };
 // Una risposta che non viene da Kippu (l'hosting, il Wi-Fi di un albergo) o un guasto suo, per `volte` volte (vuoto = sempre)
 type Guasto = { metodo?: string; indirizzo: string; stato: number; tipo?: string; corpo?: string; volte?: number };
-type Stato = { guasto?: Guasto | Guasto[] | null; codici: string[]; giu: boolean; pagina: boolean; versione: "a" | "b"; pieno: boolean; barriera?: Barriera; arrivate: string[] };
+type Stato = { guasto?: Guasto | Guasto[] | null; codici: string[]; giu: boolean; pagina: boolean; versione: "a" | "b"; pieno: boolean; ritardo?: number; barriera?: Barriera; arrivate: string[] };
 const nuovo = (): Stato => ({ giu: false, pagina: false, versione: "a", pieno: false, arrivate: [], codici: [] });
 let stato = nuovo(), fermi: { vai: () => void; perdi: () => void }[] = [];
 const libera = (come: "vai" | "perdi") => { const f = fermi; fermi = []; delete stato.barriera; f.forEach((x) => x[come]()); };
@@ -47,10 +47,11 @@ app.post("/prova", express.json(), async (req, res) => {
   const c = req.body, r: Record<string, unknown> = {};
   if (c.daCapo) Object.assign(r, await daCapo());
   if (c.libera || c.perdi) libera(c.perdi ? "perdi" : "vai");
-  for (const k of ["giu", "pagina", "versione", "pieno", "barriera", "guasto"] as const) if (k in c) Object.assign(stato, { [k]: c[k] });
+  for (const k of ["giu", "pagina", "versione", "pieno", "ritardo", "barriera", "guasto"] as const) if (k in c) Object.assign(stato, { [k]: c[k] });
   if (c.sql) r.righe = await tutte(c.sql, ...(c.valori ?? []));
   res.json({ ...r, arrivate: stato.arrivate, codici: stato.codici, fermi: fermi.length });
 });
+app.use((_req, _res, next) => (stato.ritardo ? void setTimeout(next, stato.ritardo) : next()));   // una rete debole: ogni risposta arriva dopo tanti millisecondi
 app.use((req, res, next) => {
   if (stato.giu) return void req.socket.destroy();
   if (stato.pagina && req.path.startsWith("/api/")) return void res.status(404).type("html").send("<h1>404: NOT_FOUND</h1>");

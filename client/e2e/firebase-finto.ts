@@ -15,6 +15,7 @@ export const auth = {
     queueMicrotask(() => f(auth.currentUser));
     return () => { ascolta = ascolta.filter((x) => x !== f); };
   },
+  authStateReady: async () => {},
   async signOut() {
     localStorage.setItem("prova-uscito", "1");
     auth.currentUser = null;

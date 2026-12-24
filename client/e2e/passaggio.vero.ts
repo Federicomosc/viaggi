@@ -7,7 +7,7 @@ test.beforeEach(async ({ request }) => { d = await (await request.post("/prova",
 const js = (page: Page, codice: string) => page.evaluate((c) => (0, eval)(c), codice);
 const copie = (page: Page, scatola = "kippu-dati-ada") => page.evaluate(async (s) => ((await caches.has(s)) ? (await (await caches.open(s)).keys()).map((r) => new URL(r.url).pathname) : []), scatola);
 const inAttesa = (page: Page) => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
-const NUOVA = "typeof KIPPU.statoDi === 'function'";   // c'è solo nella versione nuova
+const NUOVA = "/-b[^/]{7}\\.js$/.test(document.querySelector('script[type=module][src]').src)";   // solo la versione nuova è compilata con VERSIONE=b
 
 // Con RITORNO=1 la cartella è quella del ritorno compatibile, e si prova la strada opposta
 const RITORNO = !!process.env.RITORNO;
@@ -18,7 +18,7 @@ if (!RITORNO) for (const rete of [true, false]) test(`dalla versione di prima a 
   const apri = async () => { const p = await context.newPage(); await p.goto(`/trips/${d.viaggio}/programma`); await expect(p.locator(".stage")).toBeVisible(); return p; };
   let page = await apri();
   expect(await js(page, NUOVA)).toBe(false);
-  await expect.poll(() => copie(page, "kippu-dati"), { timeout: 15_000 }).toEqual(expect.arrayContaining(d.file.map((f) => `/api/allegati/${f}`)));
+  await expect.poll(async () => [...await copie(page, "kippu-dati"), ...await copie(page)], { timeout: 15_000 }).toEqual(expect.arrayContaining(d.file.map((f) => `/api/allegati/${f}`)));
   await banco({ giu: true });
   await js(page, "upsert('activities',{id:'ncastello',name:'Castello',date:'2027-07-11',time:'09:00',until:'',place:'Osaka',kind:'visit',via:'',reserve:'',next:''},'Fatto')");
   await expect(page.locator("#offline")).toBeVisible();

@@ -18,7 +18,7 @@ const limite = (url: string, metodo: string) =>
 // Il pass si rinnova da solo quando scade; in locale il server non lo guarda.
 // Senza rete non si rinnova: si chiede lo stesso, e risponde la copia salvata (public/sw.js)
 const pass = async () => (utenteLocale ? "locale" : Promise.race([
-  auth.currentUser?.getIdToken().catch(() => undefined),
+  auth.authStateReady().then(() => auth.currentUser?.getIdToken()).catch(() => undefined),
   new Promise<undefined>((ok) => setTimeout(ok, LIMITI.leggere)),
 ]));
 
@@ -38,7 +38,9 @@ async function passNuovo() {
   }
 }
 
-const chi = () => auth.currentUser?.uid ?? utenteLocale?.uid;
+// `uid`: chi c'era l'ultima volta, finché Firebase non ha risposto (main.ts)
+export const intanto = { uid: undefined as string | undefined };
+const chi = () => auth.currentUser?.uid ?? utenteLocale?.uid ?? intanto.uid;
 
 async function richiesta(url: string, metodo: string, corpo?: object | Blob, codice?: string, nuovo?: string): Promise<Response> {
   const token = nuovo ?? await pass();

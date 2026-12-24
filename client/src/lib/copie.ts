@@ -19,6 +19,11 @@ type Segni = { sessione: string; ultimo: string; via: Record<string, string> };
 export const inOrdine = <T>(come: LockMode, fai: () => Promise<T>): Promise<T> => (navigator.locks ? navigator.locks.request("kippu-copie", { mode: come }, fai) as Promise<T> : fai());
 // Leggere non crea mai la scatola: la crea solo apriScatola, entrando
 export const leggiCopia = async (uid: string, u: string) => globalThis.caches?.match(u, { cacheName: nome(uid), ignoreVary: true });
+// Quello che c'è già sul telefono, senza chiedere niente a nessuno
+export async function datiInCopia<T>(uid: string, u: string): Promise<{ dati: T; copia: number } | undefined> {
+  const r = await leggiCopia(uid, u).catch(() => undefined), dati = await r?.json().catch(() => null);
+  return dati ? { dati, copia: Number(r!.headers.get("x-salvato")) || 1 } : undefined;
+}
 const scatola = async (uid: string) => ((await globalThis.caches?.has(nome(uid))) ? caches.open(nome(uid)) : undefined);
 const segniDi = async (uid: string): Promise<Segni | undefined> => (await leggiCopia(uid, SEGNI))?.json();
 const scriviSegni = (c: Cache, s: Segni) => c.put(SEGNI, new Response(JSON.stringify(s)));

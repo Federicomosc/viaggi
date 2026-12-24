@@ -46,3 +46,19 @@ test("due schede: esci da una e l'altra si chiude; poi entra un'altra persona", 
   await expect.poll(async () => (await copie(una)).length).toBeGreaterThan(2);
   expect((await copie(una)).filter((k) => !k.startsWith("kippu-dati-bea/"))).toEqual([]);
 });
+
+test("Firebase tarda: intanto si apre la copia; se poi dice che la sessione è finita si torna all'accesso, e riaprendo non si vede più niente", async ({ context }) => {
+  await (await entra(context, "ada")).close();
+  let parla = () => {};
+  const aspetta = new Promise<void>((ok) => { parla = ok; });
+  await context.route(/googleapis\.com/, async (r) => { await aspetta; await r.fulfill({ status: 400, json: { error: { code: 400, message: "TOKEN_EXPIRED" } } }); });
+  const page = await context.newPage();
+  await page.goto(`/trips/${viaggio}/programma`);
+  await expect(page.locator(".stage")).toContainText("Osaka");
+  parla();
+  await expect(page.locator(".accesso")).toBeVisible();
+  await page.goto(`/trips/${viaggio}/programma`);
+  await expect(page.locator(".accesso")).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.locator(".stage")).toHaveCount(0);
+});

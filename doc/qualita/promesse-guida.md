@@ -56,7 +56,7 @@ Risultato: 52 dimostrate, 5 dimostrate solo in parte (serve un telefono, un acco
 | G047 | Notifiche di gruppo | A chi arrivano e che cosa dicono | `spese.dbtest` (a chi va, e a chi no), testi confrontati uno per uno nelle rotte | parziale: l'arrivo sul telefono è da provare a mano |
 | G048 | Promemoria automatici | Un giorno e tre giorni prima, alle 7:00 di Greenwich | `notifiche.test`, orario in `vercel.json` | parziale: come sopra |
 | G049 | Sincronizzazione | Ogni 10 secondi; campi diversi insieme, stesso campo si sceglie | `main.ts:33`, `unione.test`, `vero`, `dispositivi.dbtest` | ✓ |
-| G050 | Offline | Copie, preparazione, spazio finito, versione nuova | `finale`, `mirate`, `versioni`, `ordinaria` | ✓ |
+| G050 | Offline | Copie, apertura immediata, preparazione, spazio finito, versione nuova | `finale`, `mirate`, `versioni`, `ordinaria`, `apertura` | ✓ |
 | G051 | Ripresa dopo chiusura | Le modifiche ripartono alla riapertura | `kippu`, `sincro.test`, `scenari` F | ✓ |
 | G052 | Protezione dai doppioni | Risposta persa: una riga sola | `richieste.dbtest`, `dispositivi.dbtest`, `mirate` Q02 e Q14, `due-connessioni` | ✓ |
 | G053 | Computer | Menu a sinistra, ⌘K, Esc, frecce | `promesse` G053, `giappone` (emergenze). Con un testo scritto, il primo Esc svuota la ricerca e il secondo chiude | ✓ |

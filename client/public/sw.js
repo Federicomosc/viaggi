@@ -5,6 +5,7 @@
 const APP = "kippu-app";     // i pezzi dell'app: la pagina, il codice, i caratteri. Ci scrive solo questo file
 const DATI = "kippu-dati";   // i dati dei viaggi, una scatola per persona: kippu-dati-<uid> (src/lib/copie.ts)
 const ASPETTA = 4000;        // con rete lenta, dopo 4 secondi dà la copia (se c'è) invece di far aspettare
+const ASPETTA_PAGINA = 1000;   // la pagina dell'app invece è sempre la stessa: se tarda si apre quella in copia, e la versione nuova si prepara per la volta dopo
 // Solo quello che serve per riaprire l'app: niente inviti, niente errori, niente file che non hai scelto (quelli li salva copie.ts)
 const DA_TENERE = /^\/api\/(me|trips|trips\/\d+\/(tutto|copertina|checklist))$/, FILE = /^\/api\/allegati\/\d+$/;
 
@@ -90,7 +91,7 @@ async function apriPagina(e) {
     return res;
   });
   e.waitUntil(dalServer.catch(() => {}));
-  const res = await Promise.race([dalServer.then((r) => (r.status >= 500 ? undefined : r), () => undefined), new Promise((ok) => setTimeout(ok, ASPETTA))]);
+  const res = await Promise.race([dalServer.then((r) => (r.status >= 500 ? undefined : r), () => undefined), new Promise((ok) => setTimeout(ok, ASPETTA_PAGINA))]);
   return res ?? (await paginaInCopia().catch(() => undefined)) ?? dalServer.catch(() => new Response(NON_PRONTA, { status: 503, headers: { "content-type": "text/html; charset=utf-8" } }));
 }
 
