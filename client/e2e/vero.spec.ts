@@ -58,7 +58,8 @@ test("versione nuova pronta e pagina ricaricata nell'istante del salvataggio: B 
   await expect.poll(async () => (await banco({})).fermi).toBe(1);
   await page.goto(`/trips/${d.viaggio}/panoramica`);   // la stessa scheda: niente pausa tra la richiesta e la riapertura
   await banco({ libera: true });
-  await expect.poll(() => postino(page), { timeout: 20_000 }).toBe("b");
+  await expect.poll(() => inAttesa(page), { timeout: 20_000 }).toBe(false);   // non si interroga la A: ogni domanda la terrebbe sveglia
+  expect(await postino(page)).toBe("b");
   await tuttoInviato(page);
   expect((await visite()).filter((v) => v.title === "Castello")).toHaveLength(1);
 });

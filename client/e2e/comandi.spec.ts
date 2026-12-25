@@ -47,6 +47,8 @@ for (const [sezione, pagina] of Object.entries(DOVE))
     const daProvare = async (via: string[]) => { const nuovi = new Map<string, string>(); for (const c of await visibili()) if (!c.startsWith("go:") && !(via.length && /^(toggle|pack):/.test(c)) && !provati.has(nome(c)) && !nuovi.has(nome(c))) nuovi.set(nome(c), c); return [...nuovi.values()].map((comando) => ({ comando, via })); };
     const premi = async (c: string) => page.locator(`dialog[open] [data-do="${CSS_(c)}"], body:not(:has(dialog[open])) [data-do="${CSS_(c)}"]`).filter({ visible: true }).first().click({ timeout: 1500 });
     const firma = () => page.evaluate(() => document.body.innerHTML.length + "|" + document.body.innerText + "|" + scrollY + "|" + location.href + "|" + [...document.querySelectorAll("[class]")].map((e) => e.getAttribute("class")).join() + "|" + (document.activeElement as HTMLElement)?.outerHTML.slice(0, 80));
+    // «Esci» ricarica la pagina, e la lettura può cadere a metà: null vuol dire che il comando ha portato via
+    const seResta = <R>(lettura: Promise<R>) => lettura.catch(async (e: Error) => { if (!/context was destroyed/.test(e.message)) throw e; await page.waitForLoadState(); return null; });
     await parti();
     const coda: Visto[] = await daProvare([]);
     while (coda.length) {
@@ -59,8 +61,10 @@ for (const [sezione, pagina] of Object.entries(DOVE))
       const prima = await firma(), r = rumore;
       try { await premi(comando); } catch { coperti.push(adesso); continue; }
       await page.waitForTimeout(120);
-      if (prima === (await firma()) && r === rumore) muti.push(adesso);
-      if (via.length < (TUTTO ? 2 : 1) && !page.isClosed() && page.url().includes("/trips/7")) coda.push(...(await daProvare([...via, comando])));
+      const dopo = await seResta(firma());
+      if (dopo === null) continue;
+      if (prima === dopo && r === rumore) muti.push(adesso);
+      if (via.length < (TUTTO ? 2 : 1) && !page.isClosed() && page.url().includes("/trips/7")) coda.push(...((await seResta(daProvare([...via, comando]))) ?? []));
     }
     mkdirSync("test-results/comandi", { recursive: true });
     writeFileSync(`test-results/comandi/${sezione}.json`, JSON.stringify({ provati: [...provati].sort(), muti, coperti, guai }, null, 1));

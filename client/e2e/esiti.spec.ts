@@ -113,11 +113,8 @@ for (const [i, [pagina, strada, e]] of ESITI.entries()) test(`esito ${i + 1}: ${
   for (const s of strada) {
     if (s.startsWith("js:")) { await page.evaluate(async (c) => { await (0, eval)(c); }, s.slice(3)); continue; }
     const uno = /[:\d]$/.test(s) && !s.endsWith(":") ? `[data-do="${s}"]` : `[data-do="${s}"],[data-do^="${s}${s.endsWith(":") ? "" : ":"}"]`;
-    // Una finestra che si sta chiudendo conta ancora come aperta: si riprova finché il comando è dove si può toccare
-    await expect(async () => {
-      const dove = (await page.locator("dialog[open]").count()) ? page.locator("dialog[open]") : page.locator("body");
-      await dove.locator(uno).filter({ visible: true }).first().click({ timeout: 700 });
-    }).toPass({ timeout: 6000 });
+    // Un tocco solo, che aspetta: ripeterlo è sbagliato, perché su un computer lento può essere già riuscito e il comando non c'è più
+    await page.locator(`dialog[open] :is(${uno}), body:not(:has(dialog[open])) :is(${uno})`).filter({ visible: true }).first().click({ timeout: 6000 });
   }
   if (e.finestra) await expect(page.locator("dialog[open] h2").first()).toHaveText(e.finestra);
   if (e.chiusa) await expect(page.locator("dialog[open]")).toHaveCount(0);

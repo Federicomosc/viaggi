@@ -47,6 +47,7 @@ jobs:
       - run: npm run lint
       - run: npm run lint --prefix ../server   # usa eslint del client
       - run: npm run build
+        env: { VITE_FIREBASE_API_KEY: finta, VITE_FIREBASE_PROJECT_ID: finto, VITE_FIREBASE_APP_ID: finta }   # valori inventati: li vuole test:ordinaria
       - run: npm test
       - run: npx playwright install chrome
       - run: npm run test:browser

@@ -164,6 +164,8 @@ for (const cosa of ["il dettaglio", "un titolo"] as const) for (const come of ["
     await expect.poll(() => js(page, "KIPPU.stato.trips.map(t=>t.name)").catch(() => null)).toEqual(["Corea"]);
     await expect.poll(async () => (await copie(page, chi)).filter((u) => dettagli().includes(u))).toEqual([]);
     await banco({ libera: true });
+    await page.waitForURL((u) => !u.pathname.startsWith(`/trips/${d.viaggio}/`));   // l'app torna all'elenco da sola: prima di leggere si aspetta che ci sia arrivata
+    await expect(page.locator(".stage")).toBeVisible();
     await page.waitForLoadState("networkidle");
     expect(await page.evaluate((v) => Object.keys(localStorage).filter((k) => /vista|fuso|piano/.test(k) && k.endsWith(`-${v}`)), String(d.viaggio))).toEqual([]);
     await sparito(page, corea, chi);

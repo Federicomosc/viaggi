@@ -133,14 +133,13 @@ test("gli errori dicono quale campo, e il primo prende il cursore", async ({ pag
 
 test("due tocchi su Salva fanno una cosa sola, senza aspettare il timbro", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  const finto = await apri(page, "programma");
+  const finto = await apri(page, "programma", () => {}, "2027-07-17T09:00:00+09:00");
   await js(page, "bookingForm({type:'other',name:'Biglietto museo',b:'Osaka',date:'2027-07-17',end:'2027-07-17',dep:'10:00',arr:'11:00'})");
-  const ms = await page.evaluate(() => new Promise<number>((ok) => {
-    const d = document.querySelector("dialog")!, b = d.querySelector<HTMLElement>(".redbtn")!, da = performance.now();
-    new MutationObserver(() => { if (!d.open) ok(performance.now() - da); }).observe(d, { attributes: true });
-    b.click(); b.click();
-  }));
-  expect(ms).toBeLessThan(150);
+  await page.clock.pauseAt(new Date("2027-07-17T09:01:00+09:00"));   // a orologio fermo nessuna attesa finisce: se si chiude, non aspettava niente
+  await js(page, "(b=>{b.click();b.click()})(document.querySelector('dialog .redbtn'))");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(page.locator(".timbro.volante")).toHaveCount(1);
+  await page.clock.resume();
   await page.waitForTimeout(900);
   expect(fatte(finto, "POST", "/bookings").length).toBe(1);
 });
