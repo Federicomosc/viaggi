@@ -14,7 +14,7 @@ test("il Programma: calendario, giornata e mappa", async ({ page }) => {
   await page.locator('.fieldCalendar [data-do="day:2027-07-17"]').click();
   await expect(page.locator(".dayAgenda")).toContainText("Castello di Osaka");
   await expect(page.locator("#geo .maplibregl-canvas")).toBeVisible();
-  await expect(page.locator("#geo .poi").first()).toBeVisible();
+  await expect(page.locator("#geo .maplibregl-marker").first()).toBeVisible();
 });
 
 test("la mappa si avvia solo quando serve", async ({ page }) => {

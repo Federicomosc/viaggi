@@ -2,6 +2,8 @@
 
 > **Aggiornamento, 23 dicembre 2026, sera.** I lavori successivi (aggiornamento dell'app, creazione dei viaggi, testo grande, titoli senza rete, privacy) sono in [piano-maestro.md](piano-maestro.md). Dove i due documenti non concordano vale quello.
 
+> **Mappa nuova, 25 dicembre 2026 (solo in locale, non ancora pubblicata).** Sei viste, percorsi veri, posizione dal vivo, Esplora, idee, piano B, ricordi, uso senza rete. I file sono `client/src/kippu/mappa-*.js`, `client/src/lib/giro.ts`, `server/src/percorsi.ts`. Prove: 537 nel browser, 76 dei conti, 81 + 89 del server, tutte su questo Mac. **Non provato**: telefoni veri, GPS vero, trasporti pubblici (Transitous, spenti). Prima di pubblicare serve la tabella `mappa_copie`: `npm run copia:sito` e poi `npm run aggiungi-tabelle:sito`.
+
 23 dicembre 2026 · base: commit `a8f06fb` (ramo `main`) · codice provato: `cf7f21e`, ramo locale `quality/kippu-correzioni-mirate`.
 Specifica: `Kippu-Prompt-Claude-Opus-5.6.md`. Collaudo sui telefoni e rilascio: [collaudo-e-rilascio.md](collaudo-e-rilascio.md). Build, casi ambigui, prestazioni e migrazione: [verifica-finale.md](verifica-finale.md).
 

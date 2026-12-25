@@ -110,7 +110,11 @@ export function righe(T: Dati, idServer: (tabella: string, id: string) => string
   // "ride12", "stay12", "verify30", "val-r-1-40", "val-o-40" (valigia.js): il promemoria finisce con l'id di una tappa, di una prenotazione o di una cosa da portare
   const promemoria = (k: string) =>
     k.replace(/^(ride|stay|verify)(.+)$/, (_, p, id) => p + idServer(p === "verify" ? "bookings" : "stops", id))
-      .replace(/^(val-(?:[rt]-\d+|[of])-)([\w-]+)$/, (_, p, id) => p + idServer("checklist", id));
+      .replace(/^(val-(?:[rt]-\d+|[of])-)([\w-]+)$/, (_, p, id) => p + idServer("checklist", id))
+      .replace(/^(val-mp-[a-z]-)([\w-]+)$/, (_, p, id) => p + luogo(id));
+  // I segni della mappa (kippu/mappa-base.js) finiscono con la lettera della tabella e l'id: "a12" è l'attività 12
+  const TABELLE: Record<string, string> = { a: "activities", b: "bookings", d: "allegati", i: "idee", s: "spese", t: "stops", f: "stops" };
+  const luogo = (k: string) => (TABELLE[k[0]] && k.length > 1 ? k[0] + idServer(TABELLE[k[0]], k.slice(1)) : k);
   const segno = (tipo: string, chiave: string, valore = "") => ({ tabella: "segni", id: `${tipo}/${chiave}`, corpo: { tipo, chiave, valore } });
 
   // Anche le cose dell'altro piano, che adesso non si vedono: per il server ci sono sempre
@@ -147,7 +151,7 @@ export function righe(T: Dati, idServer: (tabella: string, id: string) => string
     ...T.ideas.map((i: Dati) => ({ tabella: "idee", id: i.id, corpo: { nome: i.name, zona: i.place, foto: i.thumb ?? null, wiki: i.wiki ?? null, ...latLng(i.xy) } })),
     ...T.docs.map((d: Dati) => ({ tabella: "allegati", id: d.id, corpo: { nome: d.name, categoria: d.cat ?? null, titolare: d.holder === "group" ? "gruppo" : uid(Number(d.holder)), privato: !!d.priv } })),
     ...tutte("books").flatMap((b: Dati) => (b.files ?? []).map((f: Dati) => ({ tabella: "allegati", id: f.id, corpo: { biglietto: b.id } }))),
-    ...Object.entries(T.resolved).map(([k, v]) => segno("risolto", promemoria(k), String(v))),
+    ...Object.entries(T.resolved).map(([k, v]) => segno("risolto", promemoria(k), /^val-mp-[rs]-/.test(k) ? luogo(String(v)) : /^val-mp-n-/.test(k) ? String(v).replace(/"l":"([\w-]+)"/, (_, l) => `"l":"${luogo(l)}"`) : String(v))),
     ...Object.entries(T.assign).map(([k, i]) => segno("assegnato", promemoria(k), uid(i as number) ?? "")),
     ...T.daysOff.map((d: string) => segno("libero", d)),
     ...T.fav.map((id: string) => segno("preferito", idServer("stops", id))),

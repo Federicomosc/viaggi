@@ -17,7 +17,7 @@ export const viaggioFinto = () => ({
     { id: 10, city: "Osaka", start: "2027-07-16", end: "2027-07-18", lat: 34.69, lng: 135.5, design: null, motivo: null, visitata: false },
     { id: 11, city: "Kyoto", start: "2027-07-18", end: "2027-07-20", lat: 35.01, lng: 135.77, design: null, motivo: null, visitata: false },
   ],
-  bookings: [volo, hotel],
+  bookings: [{ ...volo }, { ...hotel }],   // copie: una prova che li cambia non tocca le altre
   activities: [attivita(30, "Castello di Osaka", "2027-07-17", "10:00", 34.687, 135.526), attivita(31, "Dotonbori", "2027-07-17", "18:30", 34.669, 135.501)] as Record<string, unknown>[],
   checklist: [], allegati: [{ id: 80, booking_id: 20, nome: "carta-imbarco.pdf", tipo: "application/pdf", dimensione: 18, creato_da: "io", categoria: null, titolare: null, privato: false }], segni: [] as object[],
   spese: { persone: [{ uid: "io", name: "Ada" }], cambi: {}, rimborsi: [], spese: [] },
@@ -26,6 +26,38 @@ export const viaggioFinto = () => ({
     { id: 71, nome: "Fushimi Inari", zona: "Kyoto", foto: null, wiki: null, lat: 34.967, lng: 135.773 },
   ],
 });
+
+// Una linea come la manda il server (sei decimali, codificata): due punti e uno in mezzo un po' di lato
+const linea6 = (punti: number[][]) => {
+  let prima = [0, 0], out = "";
+  for (const p of punti.map((x) => x.map((n) => Math.round(n * 1e6)))) {
+    for (const i of [0, 1]) { let n = p[i] - prima[i]; n = n < 0 ? ~(n << 1) : n << 1; while (n >= 32) { out += String.fromCharCode((32 | (n & 31)) + 63); n >>>= 5; } out += String.fromCharCode(n + 63); }
+    prima = p;
+  }
+  return out;
+};
+// La mappa: strade, zone e posti inventati, sempre gli stessi
+// Il corpo c'è solo se si parte da dove si trova la persona (allora l'indirizzo è vuoto)
+export function mappaFinta(u: URL, corpo?: Record<string, string> | null) {
+  const q = corpo ? new URLSearchParams(corpo) : u.searchParams, xy = (k: string) => q.get(k)!.split(",").map(Number), che = u.pathname.split("/").at(-1);
+  if (che === "strada") {
+    const [da, a] = [xy("da"), xy("a")], km = Math.max(0.1, Math.hypot(da[0] - a[0], da[1] - a[1]) * 125);
+    return { km, min: km / { piedi: 0.08, bici: 0.23, auto: 0.5 }[q.get("mezzo")!]!, salita: 12, linea: linea6([da, [(da[0] + a[0]) / 2 + 0.002, (da[1] + a[1]) / 2], a]), passi: [{ testo: "Prosegui dritto.", km, min: 3 }], fonte: "valhalla",
+      altre: [{ km: km * 1.2, min: 90, linea: linea6([da, [(da[0] + a[0]) / 2 - 0.004, (da[1] + a[1]) / 2], a]), passi: [{ testo: "Passa dal parco.", km, min: 4 }], fonte: "valhalla" }] };
+  }
+  if (che === "mezzi") return { attivo: false, soluzioni: [] };
+  if (che === "zona") {
+    const [la, lo] = xy("da");
+    return { zone: [30, 15, 10, 5].map((min) => ({ min, geometria: { type: "Polygon", coordinates: [[[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([x, y]) => [lo + (x * min) / 1000, la + (y * min) / 1000])] } })) };
+  }
+  if (che === "posti") {
+    const la = Number(q.get("lat")), lo = Number(q.get("lng")), c = q.get("categoria");
+    return { fonte: "overpass", campi: { orari: true, sedia: true }, posti: [
+      { id: "N1", nome: `Posto ${c}`, xy: [la + 0.001, lo + 0.001], tipo: "Prova", orari: "Mo-Su 00:00-24:00", sedia: "yes", gratis: true, sito: "https://example.org/", telefono: "+81 6 0000 0000", indirizzo: "Via finta 1" },
+      { id: "N2", nome: "石燈籠", xy: [la - 0.001, lo - 0.002], tipo: "Luogo storico", orari: "Mo-Su 01:00-02:00", sedia: "no" },
+      { id: "N3", nome: `Altro ${c}`, xy: [la + 0.004, lo - 0.004], tipo: "Prova" }] };
+  }
+}
 
 export async function serverFinto(page: Page, opzioni: { fuori?: boolean; tema?: string } = {}) {
   const finto = {
@@ -51,6 +83,7 @@ export async function serverFinto(page: Page, opzioni: { fuori?: boolean; tema?:
   await page.route((u) => u.pathname.startsWith("/api/"), async (vera) => {
     const r = { request: () => vera.request(), abort: () => vera.abort(), fulfill: (f: object) => vera.fulfill({ headers: { "x-kippu": "1" }, ...f }) };   // firmate come quelle del server vero
     const q = r.request(), url = new URL(q.url()).pathname, metodo = q.method();
+    if (url.startsWith("/api/mappa/")) return finto.rete ? r.fulfill({ json: mappaFinta(new URL(q.url()), q.postDataJSON()) }) : r.abort();
     if (metodo !== "GET") {
       if (!finto.rete) return r.abort();
       const corpo = q.postDataJSON() ?? {};

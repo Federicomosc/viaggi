@@ -81,6 +81,13 @@ test("una riga nuova usa poi l'id del server, anche nei promemoria", async () =>
   assert.equal(corpi[1].chiave, "ride99");
 });
 
+test("i segni della mappa su cose create senza rete seguono l'id del server, nella chiave e nel valore", () => {
+  const T = daServer(tutto(), "io");
+  Object.assign(T.resolved, { "val-mp-f-atmp": "1", "val-mp-s-stmp": "btmp", "val-mp-n-k1": '{"t":"Scarpe comode","l":"itmp"}', "val-mp-f-a30": "1" });
+  const segni = Object.fromEntries(righe(T, (_, id) => (id === "tmp" ? "99" : id)).filter((r) => r.corpo.chiave?.startsWith("val-mp-")).map((r) => [r.corpo.chiave, r.corpo.valore]));
+  assert.deepEqual(segni, { "val-mp-f-a99": "1", "val-mp-s-s99": "b99", "val-mp-n-k1": '{"t":"Scarpe comode","l":"i99"}', "val-mp-f-a30": "1" });
+});
+
 test("un biglietto eliminato aspetta l'Annulla, coi suoi file", async () => {
   const { T, s, chiamate } = prova();
   const [b] = T.books.splice(0, 1);

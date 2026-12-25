@@ -101,6 +101,8 @@ test("i segni si mettono e si tolgono uno alla volta", async () => {
   await chiedi(ADA, "PUT", `/trips/${viaggio}/segni`, { tipo: "libero", chiave: "2027-07-20", valore: null });
   assert.deepEqual(await segni(), [{ tipo: "assegnato", chiave: "ride1", valore: ADA }]);
   assert.equal((await chiedi(ADA, "PUT", `/trips/${viaggio}/segni`, { tipo: "boh", chiave: "x", valore: "" })).stato, 400);
+  for (const chiave of ["val-mp-1", "val-altro"]) await chiedi(ADA, "PUT", `/trips/${viaggio}/segni`, { tipo: "preferito", chiave, valore: "x".repeat(1200) });
+  assert.deepEqual((await segni()).filter((s: { tipo: string }) => s.tipo === "preferito").map((s: { valore: string }) => s.valore.length), [200, 1000]);   // solo le note della mappa sono lunghe
 });
 
 test("copertina: solo una foto, e la vede il gruppo", async () => {

@@ -121,8 +121,8 @@ test("«Prenotato» resta sullo schermo dopo averlo cambiato", async ({ page }) 
 test("in viaggio la mappa si apre su quello che deve ancora succedere, e dà la strada", async ({ page }) => {
   await apri(page, "panoramica", "2027-07-18T14:00:00+09:00");
   await page.locator('.tabs [data-do="go:map"]').click();
-  await expect.poll(() => js(page, "mapped()[stopIndex].time>='13:'&&(mapped()[stopIndex].until||mapped()[stopIndex].time)>='14:00'")).toBe(true);
-  await expect(page.locator('.placeButtons a[href*="maps/dir"]')).toHaveCount(1);
+  await expect.poll(() => js(page, "typeof mp!=='undefined'&&mp.vista==='adesso'&&mpAdesso().v.fine>=Date.now()")).toBe(true);
+  await expect(page.locator('[data-do="mpvai"]')).toBeVisible();
 });
 
 test("un'attività nuova parte da quando finisce l'ultima del giorno", async ({ page }) => {

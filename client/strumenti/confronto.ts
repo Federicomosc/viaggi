@@ -90,8 +90,8 @@ for (const v of ["prima", "dopo"] as const) {
 const POSTI: [string, string[], string, string][] = [
   ["Biglietti", ['.tabs [data-do="go:book"]'], "", "#bookresults .coupon"],
   ["Programma", ['.tabs [data-do="go:plan"]'], "", ".dayAgenda .event"],
-  ["Mappa, elenco dei luoghi", ['.tabs [data-do="go:map"]', '?.maplayout[data-height="0"] .grab', '?.maplayout[data-height="1"] .grab'], ".drawerInner", ".pointlist>*"],
-  ["Mappa, trascinata", ['.tabs [data-do="go:map"]', '?.maplayout[data-height="2"] .grab', '?.maplayout[data-height="0"] .grab'], "#geo", ""],   // qui non scorre una pagina: si guarda di quanti px si sposta il centro di partenza
+  ["Mappa, elenco dei luoghi", ['.tabs [data-do="go:map"]', '?.mp[data-altezza="0"] .mp-maniglia', '?.mp[data-altezza="1"] .mp-maniglia'], ".mp-corpo", ".mp-corpo [data-do]"],
+  ["Mappa, trascinata", ['.tabs [data-do="go:map"]', '?.mp[data-altezza="2"] .mp-maniglia', '?.mp[data-altezza="0"] .mp-maniglia'], "#geo", ""],   // qui non scorre una pagina: si guarda di quanti px si sposta il centro di partenza
 ];
 const MOSSA = 2400, VELOCE = 3000, MINIMO = 200;   // px, px al secondo, e sotto quanto non è uno scorrimento
 type Scorsa = { mosso: number; tornato: number; disponibile: number; righe: number; fotogrammi: number[]; mossi: number[]; blocchi: number; immagini: number; altezze: number; salti: number };
@@ -102,7 +102,7 @@ async function scorri(page: (typeof dita)["prima"], [, passi, chi, righe]: (type
   if (mappa && !(await page.locator("#geo .maplibregl-canvas").count())) throw new Error("La mappa non si è aperta: chi serve i file deve dare ai .mjs il tipo text/javascript");
   const quanto = await page.evaluate(([c, r]) => {
     const e = c ? document.querySelector(c)! : document.scrollingElement!, w = window as unknown as { corsa: { ferma: () => object }; lunghi: number[] };
-    const carta = c === "#geo" ? (0, eval)("mapEngine") : null, fermo = carta?.getCenter(), m0 = carta?.project(fermo).x, dove = () => (carta ? m0 - carta.project(fermo).x : e.scrollTop);
+    const carta = c === "#geo" ? (0, eval)("mpMappa") : null, fermo = carta?.getCenter(), m0 = carta?.project(fermo).x, dove = () => (carta ? m0 - carta.project(fermo).x : e.scrollTop);
     e.scrollTop = 0;
     const alto = () => (c ? e.getBoundingClientRect().top : 0), sopra = () => [...document.querySelectorAll(r || "nessuna")].filter((x) => x.getBoundingClientRect().bottom < alto()).length;
     const pronte = () => [...document.images].filter((i) => i.complete && i.naturalWidth).length;

@@ -40,7 +40,7 @@ const NAV={home:['Home','Panoramica'],plan:['CalendarDays','Programma'],map:['Ma
 const initTrip=(name,start,end)=>({id:'',name,start,end,members:['Tu'],people:[],stops:[],books:[],activities:[],pack:[],docs:[],money:[],saldi:[],ideas:[],resolved:{},assign:{},daysOff:[],fav:[],target:0,cambi:{}});
 const oggiQui=()=>new Date().toLocaleDateString('sv-SE');
 let state=K.stato;
-let T=state.trips.find(t=>t.id===state.selected)||state.trips[0]||initTrip('Kippu',oggiQui(),oggiQui()),nav='home',day=T.start,stopIndex=0,bookFilter='all',expenseFilter='all',zoom=1,formAction;
+let T=state.trips.find(t=>t.id===state.selected)||state.trips[0]||initTrip('Kippu',oggiQui(),oggiQui()),nav='home',day=T.start,bookFilter='all',expenseFilter='all',zoom=1,formAction;
 let notice;
 // Una finestra aperta copre il resto della pagina, e chi legge lo schermo sente solo lei: il messaggio va dentro, e sopra
 const posaMessaggio=()=>{(modal.open?modal:document.body).append(statusBox);statusBox.showPopover?.()};
@@ -252,7 +252,7 @@ window.addEventListener('popstate',()=>{
  if(id&&id!==T.id)goTrip(id,pagina);else go(pagina)
 });
 // Di ogni pagina si ricorda il punto in cui eri, e della mappa anche che cosa guardavi
-const ricordaPunto=()=>scorsi.set(vistaMia()+nav,{day,y:window.scrollY,a:$('.dayAgenda')?.scrollTop||0,mapMode,stopIndex});
+const ricordaPunto=()=>scorsi.set(vistaMia()+nav,{day,y:window.scrollY,a:$('.dayAgenda')?.scrollTop||0});
 function go(next,keep=false){
  if(!state.trips.length)next='trips';
  const stesso=shownScreen?.trip===T.id;if(stesso)ricordaPunto();
@@ -261,17 +261,17 @@ function go(next,keep=false){
    day=rememberedDates.get(vistaMia());keep=true
  }
  if(!keep&&next==='map'&&previous==='plan'){
-   mapMode='day';cityIdeas='';drawer=1;stopIndex=primoLuogo();found=null;chosenMapDate=true;keep=true
+   vuoleMappa='giorno';keep=true
  }
- if(!keep&&next==='map'&&era&&['route','day','ideas'].includes(era.mapMode)){({mapMode,stopIndex}=era);day=era.day;month=day.slice(0,7);keep=true}
- if(next==='plan'&&previous!=='plan')calendarMode=vistaScelta();if(!keep&&next==='map'){mapMode=during()?'day':'route';cityIdeas='';drawer=1}
- if(!keep&&next==='plan'&&previous==='map'&&mapMode==='route'){day=T.stops[stopIndex]?.start||day;month=day.slice(0,7)}
+ if(!keep&&next==='map'&&era){day=era.day;month=day.slice(0,7);keep=true}
+ if(next==='plan'&&previous!=='plan')calendarMode=vistaScelta();
+ if(!keep&&next==='plan'&&previous==='map'&&mappaPronta){day=mpGiornoGuardato();month=day.slice(0,7)}
  if(!keep&&next==='plan'&&previous==='map')keep=true;
  if(keep)day=boundDay(day);
  nav=next;
  // Ricerche e filtri restano come li hai lasciati finché resti nello stesso viaggio
  if(!stesso){bookFilter='all';query=freshQuery();cercaBiglietti=false;docKind='all';docFind='';docScope='all';expenseFilter='all';spCat='';spDay=''}
- if(!keep){day=during()||T.start;month=day.slice(0,7);stopIndex=next==='map'?primoLuogo():0}opened='';render();
+ if(!keep){day=during()||T.start;month=day.slice(0,7)}opened='';render();
  const qui=era&&(next!=='plan'||era.day===day);
  window.scrollTo(0,qui?era.y:0);if(qui&&$('.dayAgenda'))$('.dayAgenda').scrollTop=era.a
 }
@@ -287,7 +287,7 @@ function pianiForm(nuovo=!T.piani){
   const nomi={...p,...Object.fromEntries(k.map(x=>[x,v[x].trim()]))};
   if(k.some(x=>!nomi[x]))return err('Dai un nome a ogni piano.');
   if(nuovo){K.creaPiani(T,nomi);annulli=[]}else T.piani=nomi;
-  stopIndex=0;save(nuovo?'Ora sei in «'+T.piani[T.piano]+'»':'Nomi aggiornati')
+  save(nuovo?'Ora sei in «'+T.piani[T.piano]+'»':'Nomi aggiornati')
  },nuovo?'Crea':'Salva')
 }
 function confermaPiano(){
@@ -324,7 +324,6 @@ function disegna(){
  </aside>
  <div class="stage">
  <div class="topbar"><div class="crumb">${btn('go:trips','I miei viaggi','Luggage','bare')}${nav==='trips'?'':ico('ChevronRight',15)+click('trips',esc(T.name)+(T.name.includes(T.start.slice(0,4))?'':' '+T.start.slice(0,4))+(T.piani?' · '+esc(T.piani[T.piano]):'')+ico('ChevronDown',15),'bare titletrip')}</div>
- ${nav==='map'?mapActions():''}
  <div class="mobileBrand">${click('go:trips','<span class="logoart"></span>kippu','logo moblogo','aria-label="Kippu, tutti i viaggi"')}${fuori?'':click('trips','<span>'+(T.piani?esc(T.piani[T.piano]):'Viaggi')+'</span>'+ico('ChevronDown',15),'tripswitch','aria-label="'+(T.piani?'Piano aperto: '+esc(T.piani[T.piano])+'. ':'')+'I miei viaggi"')}</div>
  <div class="utility">${fuori?click('newtrip',ico('Plus',21)+'<span>Nuovo viaggio</span>','btn ink addtop','aria-label="Nuovo viaggio"')+click('settings:tu',faccia(io().nome,io().foto,34),'mobprof','aria-label="Il tuo profilo"'):`${inGiappone()?ib('emergenze','CircleAlert','Emergenze','icon soloLargo'):''}${ib('search','Search','Cerca nel viaggio')}${ib('tasks','Bell','Da sistemare','icon bell '+(tasks().length?'unread':''))}<span class="vsep"></span>${click('add',ico('Plus',21)+'<span>Aggiungi</span>','btn ink addtop','aria-label="Aggiungi"')}${click('more',faccia(io().nome,io().foto,32),'mobprof','aria-label="Profilo e strumenti"')}`}</div></div>
  <main>${main}</main>
@@ -338,7 +337,7 @@ function disegna(){
  if(el?.addEventListener){el.addEventListener('touchstart',e=>{t=e.touches[0]},{passive:true});el.addEventListener('touchend',e=>{if(!t)return;let dx=e.changedTouches[0].clientX-t.clientX;if(Math.abs(dx)>55&&Math.abs(e.changedTouches[0].clientY-t.clientY)<35&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-t.clientY)*2)$('[data-do="deck:'+-Math.sign(dx)+'"]')?.click();t=null},{passive:true})}}
  if(nav==='book'&&T.books.length){drawTickets(bookFilter!=='all');requestAnimationFrame(()=>requestAnimationFrame(()=>riempiGusci()))}
  afterNavigation(oldtab);
- if(nav==='plan'||nav==='map')requestAnimationFrame(initMap);
+ if(nav==='map')initMap();else if(nav==='plan')requestAnimationFrame(initMap);
  segnaIndirizzo();mostraAnnulli();segnaOra();
  if(aFuoco&&!modal.open)[...app.querySelectorAll('[data-do="'+CSS.escape(aFuoco)+'"]')].find(x=>x.offsetParent)?.focus({preventScroll:true});
  document.title='Kippu · '+(nav==='trips'?'I miei viaggi':NAV[nav][1]+' · '+T.name);
@@ -405,7 +404,7 @@ function posterize(image,print){
 // Chi è entrato senza un invito lo sa prima di compilare
 const SUINVITO='Per creare un viaggio devi prima entrare in quello di qualcuno: chiedi il suo link d’invito e aprilo qui, con questo account. Poi potrai crearne quanti ne vuoi.';
 const suInvito=()=>show('Kippu è su invito',`<p>${SUINVITO}</p><div class="actions">${btn('close','Ho capito','','btn ink')}</div>`);
-function apriNuovo(t){close();T=t;state.selected=T.id;spReset();mapMode='route';stopIndex=0;go('home');toast('Viaggio creato')}
+function apriNuovo(t){close();T=t;state.selected=T.id;spReset();go('home');toast('Viaggio creato')}
 function tripForm(create=false,scheda='viaggio',nome='',bozza){
  const era={...T,...bozza};
  let design=create?'auto':era.design||'auto',picture=create?'':T.picture,image,loading=false;
@@ -724,7 +723,7 @@ function details(b){
  `<div class="tripinfo">${times.map(([l,d,t,z])=>`<div><small>${l}${b.senzaFuso?'':' · ora di '+esc(nomeZona(z))}</small><b>${short(d)} · ${esc(t)}</b></div>`).join('')}</div>
  ${b.note?'<p class="righe">'+esc(b.note)+'</p>':''}${safeLink(b.url)?'<a href="'+esc(b.url)+'" target="_blank" rel="noopener noreferrer">'+ico('ExternalLink',16)+'Apri la prenotazione</a>':''}
  ${!isTransport(b)?b.locale?btn('taxi:'+b.id,'Mostra al tassista','Car','btn ink full'):isHotel&&inJP(b.b,b.xy)?btn('editbook:'+b.id+':locale','Aggiungi l’indirizzo in giapponese','Languages','btn subtle full'):'':''}
- ${files?'<div class="copie">'+files+'</div>':''}<div class="vie">${portami(b)}</div><div class="filetools">${btn('allega:'+b.id,'Allega biglietto','Plus','btn subtle')}${btn('downloadticket:'+b.id,'Esporta','Download','btn subtle')}${btn('calendario:'+b.id,'Calendario','CalendarPlus','btn subtle')}</div>
+ ${files?'<div class="copie">'+files+'</div>':''}<div class="vie">${portami(b)}</div><div class="filetools">${btn('allega:'+b.id,'Allega biglietto','Plus','btn subtle')}${btn('downloadticket:'+b.id,'Esporta','Download','btn subtle')}${btn('calendario:'+b.id,'Calendario','CalendarPlus','btn subtle')}${btn('sullamappa:books:'+b.id,'Mappa','Map','btn subtle')}</div>
  <small>Gli allegati li vedono tutti quelli del viaggio. Questa scheda non sostituisce il biglietto vero.</small>
  <div class="actions fisse">${del('books',b.id)}${btn('editbook:'+b.id,'Modifica','Pencil','btn ink')}</div>`);
  segnaOffline()
@@ -806,9 +805,11 @@ function starter(){
 // ---- Adesso e dopo. Una cronologia sola: le righe di Programma, ognuna col suo istante nel fuso del posto dove sei a quell'ora.
 // Una visita senza ora di fine conta per un'ora, come nel calendario che esporti
 const ORA=3600000;
+// Gli stati che si segnano dalla mappa valgono anche qui: una cosa saltata non è più il prossimo impegno
+const segnata=a=>a.booking?'':T.resolved['val-mp-x-a'+a.id]?'Saltata':T.resolved['val-mp-f-a'+a.id]==='1'?'Fatta':T.resolved['val-mp-o-a'+a.id]?'Facoltativa':'';
 function eventiDi(d){
  const fuso=(g,o)=>K.tempo.fusoAlle(T,g,o,aiutiTempo(T));
- return giornata(d).filter(r=>r.time&&!r.insieme).flatMap(r=>{
+ return giornata(d).filter(r=>r.time&&!r.insieme&&segnata(r)!=='Saltata').flatMap(r=>{
   const b=r.booking?get('books',r.id):r.libro,e={id:r.ref+(siEsce(r)?':esce':''),r,b,d,nome:r.name,luogo:r.place};
   if(r.booking&&isTransport(b)&&!(b.type==='car'&&b.end!==b.date)){
    if(d!==b.date)return [];   // l'arrivo del giorno dopo è la fine dello stesso viaggio
@@ -847,7 +848,7 @@ function oggiUI(){
   `${click(saltaA(e),`<small>${mezzo&&adesso?'In viaggio':adesso?'Adesso':fraQuanto(e,oggi)}${b&&!isBooked(b)?' · da prenotare':''}</small><b>${esc(mezzo?types[b.type][1]+' '+miniTitle(b):e.nome)}</b><span>${esc([orario(e),mezzo?[b.name,b.number,b.seat,b.code].filter(Boolean).join(' · '):e.luogo].filter(Boolean).join(' · '))}</span>`,'og-cosa','aria-label="'+esc((adesso?'Adesso: ':'Prossimo impegno: ')+e.nome+', '+orario(e))+'"')}${fusi}<div class="og-fai">${titolo}${portami(b||e.r)}</div>`;
  return `<section class="today card" aria-label="Oggi"><header>${click('day:'+oggi,`<b>${long(oggi)}</b><span>${esc(dove.inViaggio?dove.inViaggio.a+' → '+dove.inViaggio.b:dayPlace(oggi))}</span>`,'og-giorno','aria-label="Apri il programma di '+esc(long(oggi))+'"')}${click('fuso',`<b>${K.tempo.oraIn(Date.now(),dove.zona)}</b><span>ora di ${esc(nomeZona(dove.zona))}</span>`,'og-ora','aria-label="Ora di '+esc(nomeZona(dove.zona))+', cambia fuso"')}</header>
  ${scheda}${altri.length||vaghe.length?`<div class="og-poi">${altri.map(x=>click(saltaA(x),`<b>${esc(x.limite?'entro '+x.r.time:x.r.time)}</b><span>${esc(x.mezzo?miniTitle(x.b):x.nome)}</span>`)).join('')}${vaghe.length?click('day:'+oggi,`<b>—</b><span>${esc(vaghe.map(v=>v.name).slice(0,3).join(', '))}</span>`):''}</div>`:''}
- ${e?.d>oggi?btn('day:'+e.d,'Il programma di '+(e.d===plus(oggi,1)?'domani':long(e.d).toLowerCase()),'CalendarDays','textbtn'):btn('day:'+oggi,'Tutta la giornata','CalendarDays','textbtn')}</section>`
+ ${e?.d>oggi?btn('day:'+e.d,'Il programma di '+(e.d===plus(oggi,1)?'domani':long(e.d).toLowerCase()),'CalendarDays','textbtn'):btn('day:'+oggi,'Tutta la giornata','CalendarDays','textbtn')}${btn('mpmappa:adesso','Sulla mappa','Map','textbtn')}</section>`
 }
 // L'ora che Kippu usa, da dove viene, e come correggerla
 const PERCHEFUSO={scelta:'L’hai scelto tu, solo su questo dispositivo. Vale finché non arrivi in un altro posto.',biglietto:'Lo dicono i tuoi biglietti prenotati.',tappa:'Lo dicono le date delle tappe.',partenza:'Non sei ancora partito: vale il posto da cui parti.',telefono:'Non so dove sei: uso l’ora di questo dispositivo.'};
@@ -1220,14 +1221,14 @@ function segniOggi(){
  return r
 }
 function rigaGiorno(a){
- const e=aspetto(a),aperta=!a.booking&&opened===a.id,foto=e.posto&&guRicordo(e.posto.k),manca=a.booking&&!isBooked(a);
+ const e=aspetto(a),aperta=!a.booking&&opened===a.id,foto=e.posto&&guRicordo(e.posto.k),manca=a.booking&&!isBooked(a),stato=segnata(a);
  const testo=e.tipo==='volo'?`<span class="ev-rotta"><strong class="${/^[A-Z]{3}$/.test(e.da)?'':'lungo'}">${esc(e.da)}</strong><i>${ico('Plane',17)}</i><strong class="${/^[A-Z]{3}$/.test(e.a)?'':'lungo'}">${esc(e.a)}</strong></span>`:e.tipo==='treno'&&e.mezzo?`<span class="ev-mezzo">${esc(e.mezzo)}</span><span class="ev-binario">${e.da?'<b>'+esc(e.da)+'</b>':''}<i></i><b>${esc(e.titolo)}</b></span>`:`<b>${e.strada?'<span class="ev-freccia" aria-hidden="true">↑</span>':''}${esc(e.titolo)}</b>`;
  const limite=a.booking&&e.quale?(e.quale==='Check-in'?'dalle':'entro'):'';
  if(a.insieme)return `<div class="event ev-foglio"><span class="clock">${esc(a.time||'—')}${a.until?'<small>'+esc(a.until)+'</small>':''}</span><span class="dotbox ev-nodo ${e.tono}">${ico(e.icona,15)}</span><div class="ev-carta"><h4>Da prenotare</h4>${a.insieme.map(x=>click(x.ref,'<span class="eventbody"><b>'+esc(x.name)+'</b></span>'+ico('ChevronRight',16),'eventrow')).join('')}</div></div>`;
- const corpo=`<span class="eventbody">${manca?'<span class="kicker needs">Da prenotare</span>':''}${testo}${e.dettaglio?'<small>'+esc(e.dettaglio)+'</small>':''}${a.reserve?'<em>Prenotato · '+esc(a.reserve)+'</em>':''}</span>${foto?conFoto(foto):''}${e.quale?`<span class="ev-chiave">${ico(e.quale==='Check-in'?'KeyRound':'DoorOpen',17)}${e.quale}</span>`:''}${e.sigle?.length?`<span class="ev-tagliando">${e.sigle.map(c=>`<img src="${LOGHI+c}.png" alt="${esc(COMPAGNIE[c]?.[0]||c)}" width="40" height="40" referrerpolicy="no-referrer">`).join('')}</span>`:''}`;
- return `${a.via&&!a.booking?'<div class="arrival">'+arrivo(a)+'</div>':''}<div class="event ev-${e.tipo} ${unaVolta('segniOggi',segniOggi)[a.id]||''} ${e.quale==='Check-out'?'ev-esce':''} ${aperta?'opened':''}"><span class="clock">${limite&&a.time?'<small>'+limite+'</small>':''}${esc(a.time||'—')}${a.until?'<small>'+esc(a.until)+'</small>':''}</span><span class="dotbox ev-nodo ${e.tono}">${ico(e.icona,15)}</span><div class="ev-carta">
+ const corpo=`<span class="eventbody">${manca?'<span class="kicker needs">Da prenotare</span>':''}${testo}${e.dettaglio?'<small>'+esc(e.dettaglio)+'</small>':''}${a.reserve?'<em>Prenotato · '+esc(a.reserve)+'</em>':''}${stato?'<em class="ev-stato">'+stato+'</em>':''}</span>${foto?conFoto(foto):''}${e.quale?`<span class="ev-chiave">${ico(e.quale==='Check-in'?'KeyRound':'DoorOpen',17)}${e.quale}</span>`:''}${e.sigle?.length?`<span class="ev-tagliando">${e.sigle.map(c=>`<img src="${LOGHI+c}.png" alt="${esc(COMPAGNIE[c]?.[0]||c)}" width="40" height="40" referrerpolicy="no-referrer">`).join('')}</span>`:''}`;
+ return `${a.via&&!a.booking?'<div class="arrival">'+arrivo(a)+'</div>':''}<div class="event ev-${e.tipo} ${stato==='Fatta'||stato==='Saltata'?'ev-fatto'+(stato==='Saltata'?' ev-saltato':''):unaVolta('segniOggi',segniOggi)[a.id]||''} ${e.quale==='Check-out'?'ev-esce':''} ${aperta?'opened':''}"><span class="clock">${limite&&a.time?'<small>'+limite+'</small>':''}${esc(a.time||'—')}${a.until?'<small>'+esc(a.until)+'</small>':''}</span><span class="dotbox ev-nodo ${e.tono}">${ico(e.icona,15)}</span><div class="ev-carta">
  ${click(a.booking?a.ref:'expand:'+a.id,corpo,'eventrow',(e.tipo==='volo'||e.quale?'aria-label="'+esc([a.time,manca?'Da prenotare':'',e.quale?e.quale+' · '+e.titolo:a.name,e.dettaglio].filter(Boolean).join(', '))+'"':'')+(a.booking?'':' aria-expanded="'+aperta+'"')+(e.posto?' data-foto="'+esc(e.posto.k)+'"':''))}
- ${aperta?'<div class="eventtools">'+(['volo','carte'].includes(e.tipo)?'':indicazioni(destinazione(a)))+(days().length>1?btn('spostavisita:'+a.id,'Sposta giorno','CalendarDays','btn subtle'):'')+(a.libro?btn('ticket:'+a.libro.id,'Biglietto','Ticket','btn subtle'):'')+(a.scalo?btn('activity:'+a.scalo.id,'Scalo','Pencil','btn subtle'):'')+btn('activity:'+a.id,'Modifica','Pencil','btn ink')+del('activities',a.id)+'</div>':''}
+ ${aperta?'<div class="eventtools">'+(['volo','carte'].includes(e.tipo)?'':indicazioni(destinazione(a)))+(days().length>1?btn('spostavisita:'+a.id,'Sposta giorno','CalendarDays','btn subtle'):'')+(stato==='Saltata'?btn('mpripristina:'+a.id,'Rimetti','RotateCcw','btn subtle'):validXY(postoDi(a))?btn('sullamappa:activities:'+a.id,'Mappa','Map','btn subtle'):'')+(a.libro?btn('ticket:'+a.libro.id,'Biglietto','Ticket','btn subtle'):'')+(a.scalo?btn('activity:'+a.scalo.id,'Scalo','Pencil','btn subtle'):'')+btn('activity:'+a.id,'Modifica','Pencil','btn ink')+del('activities',a.id)+'</div>':''}
  ${e.cose?.length?'<div class="ev-cose">'+e.cose.map(c=>{const k=chiaveCosa(a.date,c);return click('porta:'+k,'<i>'+ico('Check',12)+'</i>'+esc(c),'','aria-pressed="'+!!T.resolved[k]+'"')}).join('')+'</div>':''}
  </div></div>`
 }
@@ -1320,59 +1321,26 @@ function planPage(){
 
 
 const filters=(name,items,on)=>`<div class="filters">${Object.entries(items).map(([v,n])=>click(name+':'+v,esc(n),'filter '+(v===on?'on':''),'aria-pressed="'+(v===on)+'"')).join('')}</div>`;
-let mapMode='route',mapEngine,drawer=1,markers=[],mapObserver,lastResults=[],found=null,chosenMapDate=false;
 const validXY=p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180;
 const stopXY=s=>s?.xy||geo(s?.city);
-function mapped(mode=mapMode){
- if(mode==='route')return T.stops.map((s,i)=>({name:s.city,subtitle:range(s.start,s.end)+' · '+nights(s),xy:stopXY(s),action:'city:'+i,photo:stopPic(s),s,icon:'MapPin'}));
- if(mode==='ideas')return allIdeas().filter(p=>!cityIdeas||!get('stops',cityIdeas)||nearStop(p,get('stops',cityIdeas))).map((x,i)=>({...x,subtitle:x.place||'Idea salvata',action:'planidea:'+i,xy:x.xy||geo(x.name)||geo(x.place),icon:'Star'}));
- if(mode==='near')return nearby||[];
- const list=scheduleFor(day),h=hotelAt(day);if(h&&!list.some(a=>a.id===h.id))list.push({...h,booking:true,tag:'Notte',place:h.b,point:h.b,ref:'ticket:'+h.id,icon:'BedDouble',time:''});
- return list.map(a=>{
- let location=a.point||a.place;
- let xy=a.xy||(!a.booking&&geo(a.name))||geo(location)||stopXY(T.stops.find(s=>s.city===location));
- let approx=!validXY(a.xy)&&(a.type==='hotel'||a.booking&&!geo(a.point)||(!a.booking&&!geo(a.name)&&T.stops.some(s=>s.city===location)));
- return {...a,xy,approx,action:a.ref,subtitle:[a.time,a.tag,location].filter(Boolean).join(' · ')}
- }).filter(eUnLuogo)
-}
 // Passaporto, assicurazione, eSIM, riposo, spostamenti: hanno la città (la scrive da solo il modulo), ma non sono luoghi.
 // Restano nel programma; sulla mappa vanno solo se hanno una posizione vera
 const eUnLuogo=a=>validXY(a.xy)&&!a.approx||(a.booking?a.type!=='other':!a.approx&&!!a.place&&a.kind!=='other');
 
-function markerLabel(p,i,mode){
- return mode==='near'?ico(p.icon||'MapPin',17):mode==='ideas'?ico('Star',17):p.type==='hotel'?ico('BedDouble',17):i+1
-}
-// Oggi la mappa si apre su quello che deve ancora succedere, non sulla colazione
-function primoLuogo(){
- if(mapMode!=='day'||day!==during())return 0;
- const ora=K.tempo.oraIn(Date.now(),doveSei().zona),l=mapped(),i=l.findIndex(a=>a.time&&(a.until||a.time)>=ora);
- return i>=0?i:l.some(a=>a.time)?l.length-1:0
-}
-function chooseMap(mode,d=day,n){
- mapMode=mode;day=d;month=d.slice(0,7);stopIndex=n??primoLuogo();drawer=1;found=null;chosenMapDate=mode==='day';go('map',true)
-}
 
-let nearby=null,around=null,nearSeq=0,cityIdeas='',lastCategory='sight';
-const views={route:'Viaggio',day:'Giorno',ideas:'Idee'};
-const kinds={sight:['Da vedere','Landmark','tourism:attraction'],food:['Mangiare','Utensils','amenity:restaurant'],coffee:['Caffè','Coffee','amenity:cafe'],museum:['Musei','Building2','tourism:museum'],park:['Parchi','Trees','leisure:park'],shop:['Konbini','Store','shop:convenience']};
-// Sul telefono sta sopra la mappa, sul computer nella barra in alto (la scelta la fa il CSS)
-function mapActions(){
- const selected=mapMode==='day'?short(day):views[mapMode]||'Cerca';
- return `<div class="mapactions">${click('places',ico('Search',19)+'<span>Cerca sulla mappa</span>','mapsearch')+click('whichmap',ico('CalendarDays',17)+selected+ico('ChevronDown',14),'mapchoice','aria-label="Cambia vista · '+selected+'"')}</div>`
+// ---- La mappa: i suoi file (mappa-*.js) si caricano la prima volta che serve, e la pagina resta viva da una volta all'altra
+let mappaPronta=false,cercati=[],vuoleMappa=null;
+const conMappa=fai=>mappaPronta?fai():K.mappaPezzi().then(()=>{mappaPronta=true;return fai()},()=>toast('La mappa non si è caricata: controlla la connessione e riprova.'));
+const mapPage=()=>'<div id="mp-posto" class="mp-posto"><span>Apro la mappa…</span></div>';
+function initMap(){
+ if(nav==='map')return mappaPronta&&!$('#mp-posto')?undefined:conMappa(()=>nav==='map'&&mpMostra());
+ const div=$('#geo');if(!div||div.clientWidth<1||div.dataset.pronta)return;
+ div.dataset.pronta='1';void conMappa(()=>div.isConnected&&mpMonta(div,true))
 }
-function mapPage(){
- const n=mapped().length;stopIndex=Math.max(0,Math.min(stopIndex,n-1));
- return `<div class="maplayout" data-height="${drawer}"><div class="viewport">
- <div id="geo" aria-label="Mappa interattiva"></div>
- <div class="maptop">${mapActions()}
- ${mapMode==='near'?`<div class="searchRow">${btn('morehere','Cerca in questa zona','RefreshCw','btn ink')+ib('mapview:route','X','Chiudi risultati','icon')}</div>`:''}</div>
- <div class="mapcontrol">${ib('reframe','Scan','Mostra il percorso','icon')+ib('where','LocateFixed','La mia posizione','icon')+btn('tilt','3D','','icon tiltbutton')+ib('larger','Plus','Ingrandisci','icon mag')+ib('smaller','Minus','Riduci','icon mag')}</div>
- <div class="credits">Natural Earth</div></div><section class="drawer" aria-label="Luoghi"><button class="grab" data-do="drawer" aria-label="Cambia altezza del pannello"><span></span></button><div class="drawerInner">${sheetHTML()}</div></section></div>`
-}
-function mapChoice(){
- const opts=`<div class="choosemap">${[['route','Route','Viaggio'],['day','CalendarDays','Giorno'],['ideas','Star','Idee · '+allIdeas().length]].map(([k,i,l])=>btn('mapview:'+k,l,i,'btn '+(mapMode===k?'ink':'subtle'))).join('')}</div>`;
- show('Cosa vuoi vedere?',opts+'<h3>Scegli il giorno</h3><div class="pickdates">'+days().map(d=>click('mapday:'+d,'<b>'+short(d)+'</b><small>'+esc(cityAt(d)?.city||fmt(d,{weekday:'short'}))+'</small><i class="'+(hasEvent(d)?'hasdot':'')+'"></i>','chooseDay '+(day===d?'chosen':''),'aria-label="'+long(d)+'"')).join('')+'</div>')
-}
+// Restando sulla mappa la pagina si rifà intorno a lei; uscendo, la cartina si ferma
+const cleanMap=()=>{if(mappaPronta)nav==='map'?mpFerma():mpLascia()};
+const apriMappa=(vista,d,scegli)=>conMappa(()=>{close();mpApri(vista,d,scegli)});
+
 function allIdeas(){
  return [...T.ideas,...T.stops.filter(s=>T.fav.includes(s.id)).map(s=>({name:sights[cities.indexOf(s.city)]||s.city,place:s.city,date:s.start,favorite:s.id}))]
 }
@@ -1383,31 +1351,6 @@ function nearStop(idea,s){
  return T.stops.every(x=>!stopXY(x)||distance(p,stopXY(x))>=distance(p,stopXY(s)))
 }
 const photoFor=p=>p.thumb&&/^https:\/\/upload\.wikimedia\.org\//.test(p.thumb)?'<img class="sheetphoto" loading="lazy" src="'+esc(p.thumb)+'" alt="">':p.photo?'<span class="sheetphoto">'+p.photo+'</span>':miniPic(p.pic??picIndex(p),p.icon||'MapPin',p.tone||'sand');
-function sheetHTML(){
- const items=mapped(),p=items[stopIndex],route=mapMode==='route',daily=mapMode==='day',near=mapMode==='near';
- let s=route?p?.s:cityAt(day);
- const title=route?'Il percorso':daily?long(day):near?(kinds[lastCategory]?.[0]||'Risultati'):cityIdeas?'Idee · '+(get('stops',cityIdeas)?.city||T.name):'Idee salvate';
- const count=items.length+(items.length===1?' luogo':' luoghi');
- const sub=route?items.length+(items.length===1?' tappa · ':' tappe · ')+days().length+(T.start===T.end?' giorno':' giorni'):daily?(s?.city||T.name)+' · '+count:count;
- const listing=items.map((a,i)=>click('focus:'+i,`<span class="cardindex">${markerLabel(a,i,mapMode)}</span><span class="rowtext"><b>${esc(a.name)}</b><small>${esc(a.subtitle)}${!a.xy||a.approx?' · posizione indicativa':''}</small></span>${photoFor(a)}`,'pointitem '+(i===stopIndex?'picked':''))).join('');
- const daylist=daily?days():route&&s?days().filter(d=>d>=s.start&&d<=s.end):[];
- const hotel=route&&s&&T.books.find(b=>b.type==='hotel'&&b.b&&clean(b.b)===clean(s.city)&&b.date<=s.start&&b.end>=s.end);
- const hotelText=hotel?hotel.name+(isBooked(hotel)?'':' · Da prenotare'):s&&s.start!==s.end?'Nessun hotel':'In giornata';
- const favs=route&&s?allIdeas().filter(i=>nearStop(i,s)).length:0;
- const chips=p&&route&&s?`<div class="placeButtons">${btn(p.action,'Tappa','MapPin','textbtn')+btn('around','Vicino','Compass','textbtn')+btn('cityideas:'+s.id,'Idee · '+favs,'Star','textbtn')}</div>`:'';
- let actions='';
- // In giornata serve la strada: i dettagli si aprono toccando la scheda qui sopra
- const strada=daily&&p?isTransport(p)?portami(p).split('</a>')[0]+'</a>':indicazioni(p.approx?{dove:[p.name,p.place].filter(Boolean).join(' ')}:destinazione(p)):'';
- if(p&&!route)actions=`<div class="placeButtons">${(/dir\//.test(strada)?strada:btn('placeinfo','Dettagli','BookOpen','textbtn'))+btn('around','Vicino','Compass','textbtn')+(near?btn('savemap',saved(p)?'Salvato':'Salva','Star','textbtn'):daily?btn('day:'+day,'Agenda','CalendarDays','textbtn'):btn(p.action,'Programma','Plus','textbtn'))}</div>`;
- const titlebar=`<div class="drawerTitle"><div>${!near&&T.stops.length>1?btn(route?'reframe':'mapview:route','Tutte le città','ChevronLeft','textbtn allcities'+(route?' solovicino':'')):''}<h2>${esc(title)}</h2><small>${esc(sub)}</small></div><div class="inline">${items.length>1?ib('mprev','ChevronLeft','Luogo precedente','icon')+ib('mnext','ChevronRight','Luogo successivo','icon'):''}${near?ib('photolist','LayoutGrid','Elenco e foto','icon ink'):ib(route?'newstop':daily?'newact':'places','Plus',route?'Aggiungi tappa':daily?'Aggiungi attività':'Nuova idea','icon ink')}</div></div>`;
- return titlebar+
- (p?`<div class="focusCard">
- ${click('placeinfo',`${photoFor(p)}<span class="rowtext"><b>${esc(p.name)}</b><small>${esc(p.subtitle)}${!p.xy||p.approx?' · posizione indicativa':''}</small>
- ${route?'<small class="whereSleep '+(!hotel&&s?.start!==s?.end?'missing':'')+'">'+ico('BedDouble',14)+esc(hotelText)+'</small>':''}</span>${ico('ChevronRight',16)}`,'currPoint','aria-label="Dettagli di '+esc(p.name)+'"')}
- ${chips+actions}</div>`:`<div class="noPoints">${daily?'Nessun luogo da segnare in questo giorno.':route?'Aggiungi la prima tappa per disegnare il percorso.':near?'Nessun risultato. Sposta la mappa e ripeti la ricerca.':'Cerca un luogo sulla mappa e salvalo qui.'}${cityIdeas&&mapMode==='ideas'?btn('mapview:ideas','Tutte le idee','Star','textbtn'):''}</div>`)+
- (mapMode==='ideas'?btn('video','Posti da un video','Video','btn subtle full davideo'):'')+
- (daylist.length?'<div class="dateChips">'+daylist.map(d=>click('mapday:'+d,fmt(d,{weekday:'short'})+' '+Number(d.slice(-2)),'daychip '+(daily&&d===day?'chosen':''),'aria-label="'+long(d)+'"')).join('')+'</div>':'')+`<div class="pointlist">${listing}</div>`
-}
 function saved(p){return allIdeas().some(a=>a.name===p.name&&(a.favorite||String(a.xy)===String(p.xy)))}
 function saveIdea(p){
  if(!validXY(p.xy))return toast('Aggiungi prima una posizione.');
@@ -1415,444 +1358,29 @@ function saveIdea(p){
  T.ideas.unshift({id:uid(),name:p.name,xy:p.xy,place:p.desc||p.place||p.subtitle,pic:p.pic,thumb:p.thumb,wiki:p.wiki});
  if(save('Salvato nelle idee',false,false))render()
 }
-function placeInfo(p){
- if(!p)return;
- selectedPlace=p;
- const direct=indicazioni(p.approx?{dove:[p.name,p.place].filter(Boolean).join(' ')}:destinazione(p));
- const primary=p.s?btn(p.action,'Apri tappa','MapPin','btn ink'):mapMode==='day'&&p.action?btn(p.action,p.booking?'Biglietto':'Modifica',p.booking?'Ticket':'Pencil','btn ink'):mapMode==='ideas'&&p.action?btn(p.action,'Programma','Plus','btn ink'):btn('planplace','Programma','Plus','btn ink');
- const image=photoFor(p),isImage=/sheetphoto|placepic/.test(image);
- const meta=[p.subtitle||p.desc||p.place,p.via&&!p.booking?'Come arrivare · '+p.via:'',p.reserve?'Prenotato · '+p.reserve:'',p.approx?'Posizione indicativa':''].filter(Boolean);
- const placeLink=p.wiki&&/^https:\/\/[a-z]+\.wikipedia\.org\//.test(p.wiki)?'<a href="'+esc(p.wiki)+'" target="_blank" rel="noopener noreferrer">Wikipedia '+ico('ExternalLink',16)+'</a>':'';
- show(p.name,`${isImage?'<div class="dphoto">'+image+'</div>':''}<div class="placeMeta">${meta.map(m=>'<p>'+esc(m)+'</p>').join('')}</div>
- <div class="actions">${direct}${primary}</div>
- <div class="placeOptions">${p.xy?btn('aroundpicked','Cosa c’è vicino','Compass','btn subtle full'):''}
- ${mapMode==='ideas'&&p.action?btn('dropidea:'+stopIndex,'Togli dalle idee','Trash2','btn subtle full'):p.xy&&!p.s?btn('savepicked',saved(p)?'Nelle idee':'Salva nelle idee','Star','btn subtle full'):''}${placeLink}</div>`)
-}
-function hookupDrawer(){
- const grip=$('.grab');if(!grip)return;moveChip();
- let start=null,height,then,limit,frame=0,delta=0;
- const box=$('.maplayout');
- const presa=$('.drawer');   // si tira dalla maniglia o dal titolo
- presa.onpointerdown=e=>{
-   if(!e.target.closest('.grab,.drawerTitle')||e.target.closest('.drawerTitle button'))return;
-   start=e.clientY;then=Date.now();height=$('.drawer').offsetHeight;
-   limit=box.clientHeight;e.target.closest('.grab,.drawerTitle').setPointerCapture(e.pointerId)
- };
- presa.onpointermove=e=>{
-   if(start==null)return;
-   delta=start-e.clientY;
-   if(frame||Math.abs(delta)<5)return;
-   frame=requestAnimationFrame(()=>{
-     frame=0;box.style.transition='none';
-     box.style.gridTemplateRows='minmax(0,1fr) '+Math.max(76,Math.min(limit*.8,height+delta))+'px'
-   })
- };
- const finish=e=>{
-   if(start==null)return;
-   cancelAnimationFrame(frame);frame=0;
-   delta=start-e.clientY;start=null;box.style.transition='';box.style.gridTemplateRows='';
-   if(Math.abs(delta)>5&&e.type!=='pointercancel'){
-     grip.dataset.drag='1';const h=height+delta;
-     const next=Math.abs(delta)/(Date.now()-then+1)>.38?drawer+Math.sign(delta):h<155?0:h>limit*.55?2:1;
-     setDrawer(next);setTimeout(()=>{grip.dataset.drag=''},300)
-   }
- };
- presa.onpointerup=finish;presa.onpointercancel=finish;
- const c=$('.drawerInner');let down;
- c.addEventListener('touchstart',e=>{down=e.target.closest('.dateChips')||e.touches.length!==1?null:{clientX:e.touches[0].clientX,clientY:e.touches[0].clientY,top:c.scrollTop}},{passive:true});
- c.addEventListener('touchend',e=>{if(!down||Math.abs(c.scrollTop-down.top)>4)return;const dx=e.changedTouches[0].clientX-down.clientX,dy=e.changedTouches[0].clientY-down.clientY;down=null;
- if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.6)return;
- if(drawer===2&&mapMode==='day'){let d=plus(day,-Math.sign(dx));if(d>=T.start&&d<=T.end)chooseMap('day',d);return}
- shiftMap(stopIndex-Math.sign(dx))
- },{passive:true})
-}
-
-
-
 const distance=(a,b)=>{let r=Math.PI/180,u=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(u)))};
 const kmtext=n=>n<1?Math.round(n*1000)+' m':n.toLocaleString('it-IT',{maximumFractionDigits:1})+' km';
-const catUI=()=>'<div class="catbuttons">'+Object.entries(kinds).map(([k,a])=>btn('explore:'+k,a[0],a[1],'btn subtle')).join('')+'</div>';
-function aroundUI(p){
- if(!mapEngine&&!p?.xy)return;const c=mapEngine?.getCenter()||{};
- around=p&&p.xy?{name:p.name,xy:p.xy}:{name:'questa zona',xy:[c.lat,c.lng]};
- show('Cosa c’è vicino?',`<h3>${esc(around.name)}</h3>${catUI()}<small>Cerco nel viaggio e, se disponibile, online con OpenStreetMap o Wikipedia. La ricerca usa il centro della zona.</small>`)
-}
-function localPoints(kind,center,radius){
- let list=T.activities.map(a=>{
- const xy=a.xy||geo(a.name);
- return {name:a.name,xy,place:a.place,pic:picIndex(a),kind:a.kind==='food'?(/tè|caff|matcha/i.test(a.name)?'coffee':'food'):a.kind==='shop'?'store':/parco|park|giardino|bambù/i.test(a.name)?'park':a.kind==='visit'||a.kind==='tour'?'sight':'other'}
- });
- const library=[
- ['Osaka','Museo di storia di Osaka',34.6827,135.52,'museum'],['Osaka','Parco del castello',34.6874,135.529,'park'],['Osaka','Mercato Kuromon',34.665,135.506,'food'],
- ['Kyoto','Museo nazionale di Kyoto',34.99,135.773,'museum'],['Kyoto','Parco Maruyama',35.0036,135.7822,'park'],['Kyoto','Museo internazionale del manga',35.0117,135.759,'museum'],
- ['Kyoto','Giardino botanico',35.0499,135.763,'park'],['Kyoto','Torre di Kyoto',34.9875,135.7593,'sight'],
- ['Tokyo','Museo nazionale di Tokyo',35.7188,139.7765,'museum'],['Tokyo','Giardino nazionale di Shinjuku',35.6852,139.71,'park'],['Tokyo','Santuario Meiji',35.6764,139.6993,'sight'],
- ['Milano','Duomo di Milano',45.4641,9.1919,'sight'],['Milano','Parco Sempione',45.472,9.176,'park'],['Parigi','Torre Eiffel',48.8584,2.2945,'sight'],['Parigi','Louvre',48.86,2.3376,'museum']
- ];
- for(const [place,name,x,y,k] of library)list.push({place,name,xy:[x,y],kind:k});
- return list.filter(p=>p.kind===kind&&validXY(p.xy)&&distance(center,p.xy)<=radius)
-}
-async function publicPlaces(kind,center,rad){
- const [lat,lon]=center;
- const opt={referrerPolicy:'no-referrer',signal:AbortSignal.timeout(7200)};
- if(kind==='sight'){
- const qs=new URLSearchParams({action:'query',generator:'geosearch',ggscoord:lat+'|'+lon,ggsradius:Math.min(10000,Math.round(rad*1000)),ggslimit:24,prop:'coordinates|pageimages|info',inprop:'url',pithumbsize:400,format:'json',origin:'*'});
- const res=await fetch('https://it.wikipedia.org/w/api.php?'+qs,opt);if(!res.ok)throw Error();
- const data=await res.json();
- return Object.values(data.query?.pages||{}).filter(x=>x.coordinates?.length).map(x=>({name:x.title,xy:[x.coordinates[0].lat,x.coordinates[0].lon],thumb:x.thumbnail?.source,wiki:x.fullurl,place:'Wikipedia'}))
- }
- const dx=rad/(111*Math.max(.2,Math.cos(lat*Math.PI/180))),dy=rad/111;
- const bounds=[lon-dx,lat-dy,lon+dx,lat+dy].join(',');
- const tag=kinds[kind][2],chiedi=async u=>{const res=await fetch('https://photon.komoot.io/'+u,opt);if(!res.ok)throw Error();return (await res.json()).features};
- // Prima «cosa c'è qui di questo tipo»; la ricerca per parola trova solo i posti che si chiamano così (nessun konbini si chiama «convenience»).
- // In inglese: dove c'è, il nome è in lettere che sai leggere
- let trovati=await chiedi('reverse?'+new URLSearchParams({lat,lon,radius:Math.min(rad,5),limit:24,osm_tag:tag,lang:'en'})).catch(()=>[]);
- if(!trovati.length)trovati=await chiedi('api/?'+new URLSearchParams({q:tag.split(':')[1],limit:24,lat,lon,bbox:bounds,osm_tag:tag,lang:'en'}));
- return trovati.filter(p=>p.properties.name).map(p=>({name:p.properties.name,place:[p.properties.street,p.properties.city].filter(Boolean).join(' · '),xy:p.geometry.coordinates.slice(0,2).reverse()}))
-}
-async function explore(kind,again=false){
- // Se la cartina si sta ancora aprendo (o non può), si cerca intorno al primo luogo: il tocco non va perso
- const point=(again?null:around)||(!mapEngine&&mapped().find(p=>validXY(p.xy)));
- if(!point&&!mapEngine)return toast('La mappa si sta ancora aprendo: riprova tra un attimo.');
- const current=mapEngine?.getCenter(),center=point?.xy||[current.lat,current.lng];
- const rad=point?5:Math.min(55,Math.max(1.5,distance(center,[mapEngine.getBounds().getNorth(),current.lng])*1.15));
- const seq=++nearSeq,rows=localPoints(kind,center,rad);
- show(kinds[kind][0],`<div class="searchwait">${ico('Compass',24)}<b>Cerco vicino a ${esc(point?.name||'questa zona')}…</b></div>`);
- const waiting=$('.searchwait');let ok=false;
- try{rows.push(...await publicPlaces(kind,center,rad));ok=true}catch{}
- if(seq!==nearSeq||!waiting?.isConnected||!modal.open)return;
- lastCategory=kind;
- nearby=rows.filter(x=>validXY(x.xy)&&distance(center,x.xy)<=rad)
- .map(x=>({...x,dist:distance(center,x.xy),icon:kinds[kind][1],subtitle:kmtext(distance(center,x.xy))+(x.place?' · '+x.place:'')}))
- .sort((a,b)=>a.dist-b.dist).filter((x,i,l)=>l.findIndex(p=>clean(p.name)===clean(x.name)&&distance(p.xy,x.xy)<.2)===i).slice(0,30);
- if(!nearby.length){
- const ext=`<a class="btn ink" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/${encodeURIComponent(kinds[kind][0])}/@${center[0]},${center[1]},15z">Cerca su Google Maps</a>`;
- return show(kinds[kind][0],'<p>'+(ok?'Nessun risultato in questa zona.':'Fonte online non disponibile e nessun risultato locale.')+' Puoi scegliere un’altra categoria o spostare la mappa.</p>'+catUI()+ext)
- }
- chooseMap('near');if(!ok)toast('Mostro i luoghi disponibili nel viaggio.')
-}
-function photoList(sort='dist'){
- const list=nearby.map((p,i)=>({...p,i}));if(sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name));if(sort==='photo')list.sort((a,b)=>Number(!!(b.thumb||b.pic!=null))-Number(!!(a.thumb||a.pic!=null)));
- const wiki=list.some(p=>p.wiki);
- show('Luoghi in zona',filters('sortnear',{dist:'Più vicini',photo:'Con foto',name:'A–Z'},sort)+'<div class="exploregrid">'+list.map(p=>click('looknear:'+p.i,photoFor(p)+'<b>'+esc(p.name)+'</b><small>'+esc(p.subtitle)+'</small>','foundtile')).join('')+'</div>'+(wiki?'<small>Foto da Wikimedia Commons. Apri la voce Wikipedia per autore e licenza.</small>':'')+btn('close','Torna alla mappa','Map','btn ink'))
-}
-// ---- La cartina: una sola (MapLibre), in piano o inclinata in 3D, la stessa per Programma e Mappa.
-// Si crea la prima volta e poi si sposta da una pagina all'altra. MapLibre vuole [lng, lat]; i nostri punti sono [lat, lng]
-const lngLat=p=>[p[1],p[0]];
-let cartina=null,mapTurn=0,treD=false,stileOnline,mapLibrary,mapEvents=[],gruppi=[],alloggi=[];
-function libreriaMappa(){
- // Senza WebGL 2 la libreria non dà errore: la mappa resterebbe vuota per sempre
- if(!document.createElement('canvas').getContext('webgl2'))return Promise.reject(Error('WebGL'));
- return mapLibrary??=K.mappa().then(m=>{window.maplibregl=m},e=>{mapLibrary=null;throw e})
-}
-// Senza rete (o nella copia offline) si disegna l'atlante che abbiamo in casa
-const atlante=()=>({version:8,sources:{terra:{type:'geojson',data:EARTH},giappone:{type:'geojson',data:JP}},layers:[
- {id:'mare',type:'background',paint:{'background-color':'#b8d7e6'}},
- ...['terra','giappone'].flatMap(source=>[{id:source,type:'fill',source,paint:{'fill-color':'#f8f2e6'}},{id:source+'-bordo',type:'line',source,paint:{'line-color':'#d2cebd','line-width':.8}}])
-]});
-// OpenFreeMap "liberty", quella a colori: gratis e senza chiave. Ha già dentro gli edifici in rilievo
-function stileCartina(){
- if(navigator.onLine===false)return Promise.resolve(null);
- return stileOnline??=fetch('https://tiles.openfreemap.org/styles/liberty',{signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(stile=>{
- for(const s of stile.layers){
-  // Nomi solo in lettere latine: "Osaka" invece di "Osaka 大阪"
-  if(JSON.stringify(s.layout?.['text-field']??'').includes('name:latin'))s.layout['text-field']=['coalesce',['get','name:latin'],''];
-  // Via cartelli, sensi unici e negozi: i posti li mettiamo noi
-  if(/^poi_r|shield|one_way/.test(s.id))s.layout={...s.layout,visibility:'none'}
- }
- return stile
- }).catch(()=>{stileOnline=null;return null})
-}
-async function prendiCartina(){
- const [stile]=await Promise.all([stileCartina(),libreriaMappa()]);
- // Era partita senza rete e la rete è tornata: si rifà con le strade
- if(cartina?.atlante&&stile){cartina.map.remove();cartina=null}
- if(cartina)return cartina.pronta;   // può essere ancora in costruzione: si aspetta la stessa
- const nodo=document.createElement('div');nodo.className='cartina';$('#geo').prepend(nodo);
- const map=new maplibregl.Map({container:nodo,style:stile||atlante(),center:[14,35],zoom:1,minZoom:1,maxZoom:18.5,maxPitch:70,attributionControl:false,trackResize:false,dragRotate:false,pitchWithRotate:false,touchPitch:false});
- map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();
- const nuova=cartina={map,nodo,atlante:!stile};
- return nuova.pronta=new Promise(ok=>map.once('style.load',ok)).then(()=>{
- map.addSource('giro',{type:'geojson',data:linee([])});map.addSource('steli',{type:'geojson',data:linee([])});
- const linea=(id,source,paint)=>map.addLayer({id,type:'line',source,layout:{'line-cap':'round','line-join':'round'},paint});
- linea('giro-bordo','giro',{'line-color':'#fff','line-width':6,'line-opacity':.88});
- linea('giro','giro',{'line-color':['get','colore'],'line-width':3.3,'line-dasharray':[1.2,2.4]});
- linea('steli','steli',{'line-color':'#202427','line-width':1.75});
- map.addLayer({id:'piedi',type:'circle',source:'steli',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':3,'circle-color':'#242422','circle-stroke-color':'#fff','circle-stroke-width':1.2}});
- return nuova
- })
-}
-const linee=righe=>({type:'FeatureCollection',features:righe.flatMap(({punti,colore,piede})=>[
- {type:'Feature',properties:{colore:colore||''},geometry:{type:'LineString',coordinates:punti}},
- ...(piede?[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:punti[0]}}]:[])
-])});
-function segnaposto(xy,classe,html,nome,fai){
- const el=document.createElement('div');el.className=classe;el.innerHTML=html;
- if(fai){
-  el.title=nome;el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',nome);
-  el.onclick=e=>{e.stopPropagation();fai()};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();fai()}}
- }
- return new maplibregl.Marker({element:el}).setLngLat(xy).addTo(mapEngine)
-}
-function vaiA(xy,zoom,anima=true){
- const dove={center:lngLat(xy),zoom:Math.max(zoom,treD?15.5:0)};
- if(!anima||reduced())return mapEngine.jumpTo(dove);
- return treD?mapEngine.flyTo({...dove,duration:1400}):mapEngine.easeTo({...dove,duration:450})
-}
-// 3D: la stessa cartina si inclina e si avvicina finché si vedono gli edifici; lì si può anche girare con due dita
-function inclina(su){
- const m=mapEngine;if(!m)return toast('La mappa si sta ancora aprendo: riprova tra un attimo.');
- if(su&&cartina.atlante)return toast('Per il 3D serve la connessione.');
- treD=su;const b=$('.tiltbutton');if(b)b.textContent=su?'2D':'3D';
- for(const x of [m.dragRotate,m.touchPitch])su?x.enable():x.disable();
- su?m.touchZoomRotate.enableRotation():m.touchZoomRotate.disableRotation();
- const p=mapped()[stopIndex],anima=!reduced();
- if(su)m.flyTo({center:validXY(p?.xy)?lngLat(p.xy):m.getCenter(),zoom:Math.max(m.getZoom(),15.5),pitch:60,duration:1800,animate:anima});
- else m.easeTo({pitch:0,bearing:0,duration:900,animate:anima})
-}
-
-function shiftMap(i,fly=true){
- const items=mapped(); if(!items.length)return;
- stopIndex=(i+items.length)%items.length;
- const p=items[stopIndex],panel=$('.drawerInner');
- tieniFuoco(()=>{panel.innerHTML=sheetHTML()});panel.scrollTop=0;
- if(drawer!==1){drawer=1;$('.maplayout').dataset.height='1'}
- moveChip();markers.forEach((m,j)=>{const el=m?.getElement();if(!el)return;el.style.zIndex=j===stopIndex?3:'';el.classList.toggle('sel',j===stopIndex)});
- if(mapEngine&&validXY(p.xy)&&fly)vaiA(p.xy,Math.max(mapEngine.getZoom(),mapMode==='route'?8:13));
- else if(!p.xy)toast('Aggiungi la posizione nei dettagli del luogo.')
-}
-function moveChip(){
- const el=$('.daychip.chosen');if(el)el.parentNode.scrollLeft=el.offsetLeft-el.parentNode.offsetLeft-el.parentNode.offsetWidth/2+el.offsetWidth/2
-}
-function setDrawer(val){
- drawer=Math.max(0,Math.min(val,2));$('.maplayout').dataset.height=String(drawer);$('.drawerInner').scrollTop=0
-}
-function cleanMap(){
- mapTurn++;mapObserver?.disconnect();mapObserver=null;
- if(mapEngine){
- mapEngine.stop();if(treD)inclina(false);mapEngine.stop();mapEngine.jumpTo({pitch:0,bearing:0});
- for(const [ev,fn] of mapEvents)mapEngine.off(ev,fn);
- [...markers,...gruppi,...alloggi,locationPin].forEach(m=>m?.remove());cartina.nodo.remove()
- }
- mapEngine=null;mapEvents=[];markers=[];gruppi=[];alloggi=[];locationPin=null
-}
-function boundsFor(map,items,mode,anima=true){
- const path=items.filter(a=>!a.approx).map(a=>a.xy).filter(validXY),box=map.getContainer().parentElement;
- const crop=nav==='map'?Math.max(0,(box.clientHeight-box.parentElement.clientHeight)/2):0,tiny=box.clientHeight-2*crop<270;
- if(!path.length){
- const pt=stopXY(cityAt(day))||geo(T.name)||stopXY(T.stops[0]);
- return map.jumpTo({center:lngLat(pt||[35,14]),zoom:pt?9:1})
- }
- const b=new maplibregl.LngLatBounds();path.forEach(p=>b.extend(lngLat(p)));
- // Sul computer la ricerca è nella barra in alto: sopra i segnaposti basta poco margine
- const alto=nav==='plan'||tiny||innerWidth>860?46:mode==='near'?136:103;
- map.fitBounds(b,{padding:{left:34,right:nav==='plan'?35:60,top:crop+alto,bottom:crop+60},maxZoom:mode==='route'?9:mode==='ideas'?12:14,animate:anima&&!reduced(),duration:600})
-}
-// La Terra dallo spazio: si vede nei giorni senza luoghi (o in volo, con la rotta) al posto di una cartina vuota.
-// Sta sopra la mappa vera: un tocco, una ricerca o uno zoom la tolgono
-function globo(div){
- const volo=T.books.find(b=>b.type==='flight'&&(b.date===day||b.end===day));
- const capi=volo?[geo(volo.from)||geo(volo.a),geo(volo.to)||geo(volo.b)]:[],rotta=capi.every(validXY)&&capi.length===2;
- const rad=Math.PI/180,vet=([la,lo])=>[Math.cos(la*rad)*Math.cos(lo*rad),Math.cos(la*rad)*Math.sin(lo*rad),Math.sin(la*rad)];
- const unit=v=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n)};
- const [va,vb]=rotta?capi.map(vet):[],mezzo=rotta?unit(va.map((x,i)=>x+vb[i])):vet(stopXY(cityAt(day))||geo(T.name)||stopXY(T.stops[0])||[35,14]);
- const la0=Math.asin(mezzo[2]),lo0=Math.atan2(mezzo[1],mezzo[0]),C=500,R=425;
- // [x, y, davanti?] sul foglio da 1000 × 1000, guardando la Terra dal punto di mezzo
- const punto=([x,y,z])=>{
-  const e=-x*Math.sin(lo0)+y*Math.cos(lo0),q=x*Math.cos(lo0)+y*Math.sin(lo0);
-  return [C+R*e,C-R*(z*Math.cos(la0)-q*Math.sin(la0)),z*Math.sin(la0)+q*Math.cos(la0)>0]
- };
- const tela=document.createElement('canvas');tela.width=tela.height=1000;tela.className='globo';
- tela.setAttribute('role','img');tela.setAttribute('aria-label',rotta?'La Terra dallo spazio, con il volo '+(volo.a||volo.from)+' – '+(volo.b||volo.to):'La Terra vista dallo spazio');
- const g=tela.getContext('2d'),tondo=(r,fill)=>{g.beginPath();g.arc(C,C,r,0,7);g.fillStyle=fill;g.fill()};
- const alone=g.createRadialGradient(C,C,R*.96,C,C,R*1.16);alone.addColorStop(0,'#8fd0ff99');alone.addColorStop(1,'#8fd0ff00');tondo(R*1.16,alone);
- const mare=g.createRadialGradient(380,340,40,C,C,R);mare.addColorStop(0,'#5fb0d6');mare.addColorStop(1,'#1c5f93');tondo(R,mare);
- g.save();g.beginPath();g.arc(C,C,R,0,7);g.clip();
- g.fillStyle='#f3e6c4';g.strokeStyle='#cdbd92';g.lineWidth=1.5;
- for(const {geometry:q} of EARTH.features)for(const poli of q.type==='Polygon'?[q.coordinates]:q.coordinates){
-  g.beginPath();let davanti=false;
-  for(const anello of poli){
-   anello.forEach(([lo,la],i)=>{
-    let [x,y,ok]=punto(vet([la,lo]));davanti||=ok;
-    // dietro l'orizzonte: il punto si appoggia al bordo
-    if(!ok){const k=R*1.03/(Math.hypot(x-C,y-C)||1);x=C+(x-C)*k;y=C+(y-C)*k}
-    i?g.lineTo(x,y):g.moveTo(x,y)
-   });g.closePath()
-  }
-  if(davanti){g.fill('evenodd');g.stroke()}
- }
- const ombra=g.createRadialGradient(360,320,R*.45,C,C,R*1.08);ombra.addColorStop(0,'#06122500');ombra.addColorStop(1,'#061225b8');tondo(R,ombra);
- g.restore();
- if(rotta){
-  const w=Math.acos(Math.max(-1,Math.min(1,va.reduce((t,x,i)=>t+x*vb[i],0))))||.001;
-  g.beginPath();
-  for(let i=0;i<=60;i++){
-   const t=i/60,p=Math.sin((1-t)*w)/Math.sin(w),q=Math.sin(t*w)/Math.sin(w),su=1+.2*w*Math.sin(Math.PI*t);
-   const [x,y]=punto(va.map((v,k)=>(v*p+vb[k]*q)*su));i?g.lineTo(x,y):g.moveTo(x,y)
-  }
-  g.lineCap='round';g.lineWidth=8;g.setLineDash([4,17]);g.strokeStyle='#fff';g.stroke();g.setLineDash([]);
-  g.font='700 38px DM, sans-serif';g.textAlign='center';
-  [[va,volo.from||volo.a],[vb,volo.to||volo.b]].forEach(([v,nome])=>{
-   const [x,y]=punto(v),l=g.measureText(nome).width+34;
-   g.beginPath();g.arc(x,y,15,0,7);g.fillStyle='#eb4424';g.fill();g.lineWidth=5;g.strokeStyle='#fff';g.stroke();
-   g.beginPath();g.roundRect(x-l/2,y+30,l,56,15);g.fillStyle='#181c22';g.fill();g.fillStyle='#fff';g.fillText(nome,x,y+71)
-  })
- }
- const via=()=>tela.remove();
- tela.onclick=e=>{e.stopPropagation();via()};div.append(tela);return via
-}
-async function initMap(){
- const div=$('#geo');if(!div||div.clientWidth<1||mapEngine||div.dataset.mode)return;
- const mode=nav==='plan'?'day':mapMode,items=mapped(mode),turno=++mapTurn;div.dataset.mode=mode;
- if(nav==='map')hookupDrawer();
- const togliGlobo=typeof EARTH!=='undefined'&&mode==='day'&&!items.some(p=>validXY(p.xy)&&p.type!=='flight')?globo(div):null;
- let presa;
- try{presa=await prendiCartina()}catch{if(div.isConnected&&!togliGlobo)div.innerHTML='<p class="nomap">La mappa non si apre su questo browser. I luoghi sono nell’elenco.</p>';return}
- if(turno!==mapTurn||!div.isConnected)return;
- const map=mapEngine=presa.map;div.prepend(presa.nodo);map.resize();
- const quando=(ev,fn)=>{map.on(ev,fn);mapEvents.push([ev,fn])};
- nav==='map'?map.scrollZoom.enable():map.scrollZoom.disable();
- let crediti=div.parentElement.querySelector('.credits');if(!crediti){crediti=document.createElement('div');crediti.className='credits';div.append(crediti)}
- crediti.innerHTML=presa.atlante?'Natural Earth':'<a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
- boundsFor(map,items,mode,false);
- const path=items.filter(a=>!a.approx&&validXY(a.xy)).map(p=>lngLat(p.xy));
- map.getSource('giro').setData(linee(path.length>1&&!['ideas','near'].includes(mode)?[{punti:path,colore:mode==='route'?'#272625':'#e64726'}]:[]));
- items.forEach((p,i)=>{
- // Un hotel senza indirizzo si segna lo stesso, tratteggiato, in centro città: la posizione è indicativa
- const vago=p.approx&&p.type==='hotel';
- if(!validXY(p.xy)||p.approx&&!vago)return;
- const scelto=i===(nav==='plan'?0:stopIndex),m=markers[i]=segnaposto(lngLat(p.xy),'poi '+(scelto?'sel ':'')+(p.type==='hotel'?'casa ':'')+(vago?'vago':''),'<span class="numlabel">'+markerLabel(p,i,mode)+'</span><span class="pinname">'+esc(p.name)+'</span>',p.name+(vago?' · posizione indicativa':''),()=>nav==='plan'?chooseMap('day',day,i):shiftMap(i));
- if(scelto)m.getElement().style.zIndex=3;
- if(p.s)m.getElement().style.setProperty('--city',stopInk(p.s))
- });
- // Nel viaggio e tra le idee gli hotel compaiono quando ti avvicini alla città
- const case_=mode==='day'?[]:T.books.filter(b=>b.type==='hotel'&&validXY(b.xy)).map(b=>segnaposto(lngLat(b.xy),'poi casa','<span class="numlabel">'+ico('BedDouble',17)+'</span><span class="pinname">'+esc(b.name)+'</span>',b.name,()=>details(b)));
- const mostraCase=()=>case_.forEach(m=>{m.getElement().hidden=map.getZoom()<10});
- if(case_.length){alloggi=case_;quando('zoom',mostraCase);mostraCase()}
- const misura=()=>({x:div.clientWidth,y:div.clientHeight}),lontani=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
- function separate(){
- gruppi.forEach(g=>g.remove());gruppi=[];
- const occupied=[],groups=[],steli=[],z=map.getZoom()+1,margin=misura();
- markers.forEach((m,i)=>{
- if(!m)return;
- m.getElement().hidden=false;m.setLngLat(lngLat(items[i].xy));
- if(treD)return;
- const real=map.project(lngLat(items[i].xy));let pt=real;
- const hotel=items[i].type==='hotel'; // l'hotel si vede sempre: non entra nei cerchi col numero
- const group=!hotel&&groups.find(g=>!g.hotel&&lontani(g.pt,pt)<(mode==='route'?42:48));
- if(group&&(mode==='route'?z<5.4||items.length>12&&z<10:mode==='day'?z<10||items.length>10&&z<15:z<16)){group.ids.push(i);return}
- groups.push({pt,ids:[i],hotel});
- const collides=pt=>occupied.some(q=>lontani(q,pt)<41);
- if(collides(pt)){
- for(let j=0;j<36;j++){
- const angle=[-1,1,-.75,.75,-.5,.5,-.25,.25,0,-1.25,1.25,2][j%12]*Math.PI/2,rad=47+Math.floor(j/12)*46;
- const pos={x:real.x+Math.cos(angle)*rad,y:real.y+Math.sin(angle)*rad};
- if(!collides(pos)&&pos.x>=22&&pos.x<=margin.x-22&&pos.y>(nav==='plan'?22:82)&&pos.y<margin.y-32&&(pos.y<margin.y-170||pos.x<margin.x-78)){pt=pos;break}
- }
- if(collides(pt))pt={x:real.x,y:real.y+47}
- }
- occupied.push(pt);
- if(lontani(real,pt)>3){const via=map.unproject([pt.x,pt.y]);m.setLngLat(via);steli.push({punti:[lngLat(items[i].xy),via.toArray()],piede:true})}
- });
- map.getSource('steli').setData(linee(steli));
- for(const {ids} of groups){
- if(ids.length<2)continue;
- const b=new maplibregl.LngLatBounds();ids.forEach(i=>{markers[i].getElement().hidden=true;b.extend(lngLat(items[i].xy))});
- const c=b.getCenter();
- gruppi.push(segnaposto(c,'groupPin '+(ids.includes(stopIndex)?'focusPin':''),'<b>'+ids.length+'</b>'+ico('Plus',12),'Ingrandisci · '+ids.map(i=>items[i].name).join(', '),()=>vaiA([c.lat,c.lng],Math.min(16,map.getZoom()+2))))
- }
- positionNames()
- }
- function positionNames(){
- const points=markers.map(m=>m&&!m.getElement().hidden?map.project(m.getLngLat()):null);
- const size=misura(),rects=[];
- const crop=nav==='map'?Math.max(0,(size.y-div.parentElement.clientHeight)/2):0;
- const index=nav==='plan'?0:stopIndex;
- const order=items.map((_,i)=>i).filter(i=>points[i]).sort((a,b)=>a===index?-1:b===index?1:mode==='route'?diff(items[b].s.start,items[b].s.end)-diff(items[a].s.start,items[a].s.end):a-b);
- for(const i of order){
- const t=markers[i].getElement()?.querySelector('.pinname');if(!t)continue;
- const {x,y}=points[i],w=Math.min(158,items[i].name.length*7+18),h=27;
- if(x<0||x>size.x||y<crop||y>size.y-crop){t.hidden=true;continue}
- const approaches=[...(mode==='route'&&y>size.y*.6?[[x,y+41]]:[]),[x,y-41],[x,y+41],[x+26+w/2,y],[x-26-w/2,y],[x-20-w/2,y+22],[x-20-w/2,y-22],[x+20+w/2,y-22],[x+20+w/2,y+22]];
- let fit=false;
- for(const [sx,sy] of approaches){
- let cx=Math.min(size.x-w/2-4,Math.max(w/2+4,sx));
- if(sy<crop+(nav==='plan'?15:78)||sy>size.y-crop-36||(cx+w/2>size.x-60&&sy>size.y-crop-168&&nav==='map')||points.some(q=>q&&Math.abs(q.x-cx)<w/2+22&&Math.abs(q.y-sy)<h/2+20)||rects.some(([rx,ry,rw])=>Math.abs(rx-cx)<(rw+w)/2+5&&Math.abs(ry-sy)<h+4))continue;
- t.style.left=(18+cx-x)+'px';t.style.top=(18+sy-y)+'px';fit=true;rects.push([cx,sy,w]);break
- }
- t.hidden=!fit||mode!=='route'&&i!==index
- }
- }
- // Sull'atlante di casa i nomi delle città li scriviamo noi
- let nomi=[];
- function renderLabels(){
- nomi.forEach(n=>n.remove());nomi=[];gruppi=gruppi.filter(g=>g.getElement().isConnected);
- const taken=markers.filter(Boolean).map(m=>map.project(m.getLngLat())),bounds=map.getBounds();
- for(const [name,xy] of Object.entries({...coords,...CENTERS})){
- if(!bounds.contains(lngLat(xy))||name.length<=3||items.some(a=>a.name===name))continue;
- const pt=map.project(lngLat(xy));if(taken.some(p=>Math.abs(p.x-pt.x)<95&&Math.abs(p.y-pt.y)<42))continue;
- taken.push(pt);const n=segnaposto(lngLat(xy),'geolabel',esc(name));nomi.push(n);gruppi.push(n)
- }}
- let lastZoom=map.getZoom(),lastTilt=treD;
- quando('moveend',()=>{
- if(lastZoom!==map.getZoom()||lastTilt!==treD){lastZoom=map.getZoom();lastTilt=treD;separate()}else positionNames();
- if(presa.atlante)renderLabels()
- });
- separate();if(presa.atlante)renderLabels();
- if(togliGlobo)quando('movestart',togliGlobo);
- if(nav==='map'){
- // Nel viaggio "Tutte le città" serve solo quando qualche tappa è uscita dallo schermo
- if(mode==='route'){const guarda=()=>$('.maplayout')?.classList.toggle('vicino',treD||items.some(p=>validXY(p.xy)&&!map.getBounds().contains(lngLat(p.xy))));quando('moveend',guarda);guarda()}
- quando('click',e=>{if(drawer===2)setDrawer(1);else if(!mapped().length||mapMode==='ideas')placeDetail({name:'Punto sulla mappa',xy:[+e.lngLat.lat.toFixed(5),+e.lngLat.lng.toFixed(5)]})})
- }
- let resizeTimer,prevW=div.clientWidth,prevH=div.clientHeight;
- const observer=new ResizeObserver(()=>{
-   clearTimeout(resizeTimer);
-   resizeTimer=setTimeout(()=>{
-     if(turno!==mapTurn||!div.clientWidth||!div.clientHeight)return;
-     if(prevW===div.clientWidth&&prevH===div.clientHeight)return;
-     prevW=div.clientWidth;prevH=div.clientHeight;map.resize()
-   },85)
- });
- observer.observe(div);
- mapObserver={disconnect(){clearTimeout(resizeTimer);observer.disconnect()}};
- if(found){let p=found;found=null;placeDetail(p)}
-}
-
-let selectedPlace=null,locationPin=null;
-function placeDetail(p){
- selectedPlace=p;close();if(!p.xy)return;
- if(!mapEngine){if(nav==='map')found=p;return} // la cartina si sta ancora caricando: lo apre lei
- locationPin?.remove();
- vaiA(p.xy,Math.max(mapEngine.getZoom(),12),false);
- mapEngine.panBy([0,-70],{animate:false}); // il fumetto si apre verso l'alto: gli si fa posto sotto la ricerca
- locationPin=segnaposto(lngLat(p.xy),'searchpin',ico('MapPin',25));
- locationPin.setPopup(new maplibregl.Popup({offset:22,maxWidth:'270px'}).setHTML(`<div class="placepopup"><b>${esc(p.name)}</b><small>${esc(p.desc||p.xy.map(n=>n.toFixed(4)).join(', '))}</small><div class="inline">${btn('starplace','Salva','Star','textbtn')+btn('planplace','Programma','Plus','textbtn')}</div>${btn('aroundpicked','Cosa c’è vicino','Compass','textbtn')} ${indicazioni(destinazione(p))}</div>`)).togglePopup()
-}
-function placeSearch(){around=null;
- show('Cerca sulla mappa',`<input type="search" autofocus id="placeQuery" aria-label="Luogo" placeholder="Luogo, città o coordinate…">${catUI()}<small>Categorie nella zona visibile · Ricerca locale e online</small><div id="foundPlaces"></div>${btn('globalSearch','Cerca online con Photon','Globe','btn ink full')+'<small>La ricerca online invia solo il testo inserito a Photon. Dati © OpenStreetMap.</small>'}`);
+// Cercare per nome: prima tra le cose del viaggio, poi online. Quello che scegli si apre sulla mappa
+function placeSearch(){
+ show('Cerca sulla mappa',`<input type="search" autofocus id="placeQuery" aria-label="Luogo" placeholder="Luogo, città o coordinate…"><div id="foundPlaces"></div>${btn('globalSearch','Cerca online','Globe','btn ink full')+'<small>La ricerca online invia solo il testo inserito a Photon. Dati © OpenStreetMap.</small>'}`);
  const q=$('#placeQuery'),out=$('#foundPlaces');
  function draw(){
  const name=q.value.trim(),xy=parseCoordinates(name);
- const idx=[...mapped('route'),...mapped('ideas'),...T.activities.map(a=>({...a,xy:a.xy||geo(a.name),subtitle:a.place}))];
- let known=idx.filter(p=>p.xy&&clean(p.name).includes(clean(name))).map(p=>({...p,desc:p.subtitle}));
- let rows=xy?[{name:'Posizione scelta',xy}]:[...known,...(name?locationOptions(name):[])];
- lastResults=[...new Map(rows.map(p=>[p.name,p])).values()].filter(p=>validXY(p.xy)).slice(0,8);
- out.innerHTML=lastResults.map((a,i)=>row('found:'+i,miniPic(picIndex(a),'MapPin','sand'),a.name,a.desc||'Sulla mappa')).join('')||'<small>'+(name?'Nessun risultato locale. ':'')+'Cerca un luogo per nome o inserisci le coordinate.</small>'
+ const idx=[...T.stops.map(s=>({name:s.city,xy:stopXY(s),desc:range(s.start,s.end),pic:picIndex({name:s.city})})),...allIdeas().map(x=>({...x,xy:x.xy||geo(x.name)||geo(x.place),desc:x.place||'Idea salvata'})),...T.books.filter(b=>b.type==='hotel').map(b=>({name:b.name,xy:b.xy,desc:b.b})),...T.activities.map(a=>({...a,xy:postoDi(a),desc:a.place}))];
+ const known=idx.filter(p=>p.xy&&clean(p.name).includes(clean(name)));
+ const rows=xy?[{name:'Posizione scelta',xy}]:[...known,...(name?locationOptions(name):[])];
+ cercati=[...new Map(rows.map(p=>[p.name,p])).values()].filter(p=>validXY(p.xy)).slice(0,8);
+ out.innerHTML=cercati.map((a,i)=>row('found:'+i,miniPic(picIndex(a),'MapPin','sand'),a.name,a.desc||'Sulla mappa')).join('')||'<small>'+(name?'Niente nel viaggio con questo nome. ':'')+'Cerca un luogo per nome o inserisci le coordinate.</small>'
  }
- q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter'){if(lastResults.length)placeDetail(lastResults[0]);else searchWorld()}};draw()
+ q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter'){if(cercati.length)trovato(0);else searchWorld()}};draw()
 }
+const trovato=i=>{const p=cercati[i];close();return p&&conMappa(()=>mpMostraTrovato(p))};
 async function searchWorld(){
  const query=$('#placeQuery'),v=query.value.trim(),out=$('#foundPlaces');if(!v)return query.focus();
  out.innerHTML='<small>Ricerca in corso…</small>';
- try{let list=await findOnline(v);if(!query.isConnected||query.value.trim()!==v)return;lastResults=list;out.innerHTML=list.map((a,i)=>row('found:'+i,dot('MapPin','blue'),a.name,a.desc)).join('')||'<small>Nessun risultato. Prova con un indirizzo più preciso.</small>'}
+ try{const list=await findOnline(v);if(!query.isConnected||query.value.trim()!==v)return;cercati=list;out.innerHTML=list.map((a,i)=>row('found:'+i,dot('MapPin','blue'),a.name,a.desc)).join('')||'<small>Nessun risultato. Prova con un indirizzo più preciso.</small>'}
  catch{out.innerHTML='<small>Ricerca online non disponibile. Modifica il testo per cercare tra i luoghi disponibili sul dispositivo.</small>'}
 }
-function locateMe(){
- if(!navigator.geolocation)return toast('Posizione non disponibile su questo dispositivo.');
- navigator.geolocation.getCurrentPosition(p=>{if(nav==='map')placeDetail({name:'La mia posizione',xy:[p.coords.latitude,p.coords.longitude]})},()=>toast('Posizione non disponibile. Verifica i permessi del browser.'),{timeout:10000})
-}
-
 
 // Un percorso se il posto è preciso, se no una ricerca, e il bottone lo dice
 const indicazioni=({dove,preciso},testo='Indicazioni',cls='')=>`<a class="${cls}" href="https://www.google.com/maps/${preciso?'dir/?api=1&destination=':'search/?api=1&query='}${encodeURIComponent(dove)}" rel="noopener noreferrer" target="_blank">${ico(preciso?'Navigation':'Search',16)}${preciso?testo:'Cerca '+esc(dove)}</a>`;
@@ -2146,8 +1674,8 @@ function stopForm(s){
  for(const a of T.activities)if(porta.has(a.id)){a.date=plus(a.date,passi);T.daysOff=T.daysOff.filter(d=>d!==a.date)}
  let x={...dati,city:v.city.trim(),id:s?.id||uid(),xy:chosenPos||geo(v.city)};
  if(!vecchia)timbra('Si va a '+esc(x.city.slice(0,16)));
- if(vecchia)Object.assign(s,x);else T.stops.push(x);T.stops.sort((a,b)=>a.start.localeCompare(b.start));stopIndex=T.stops.indexOf(vecchia?s:x);mapMode='route';if(date){day=v.start;month=day.slice(0,7)}save('Itinerario aggiornato');if(annulla)annulla();
- if(!vecchia&&nav==='home')$('.cityShelf .cityrail')?.children[stopIndex]?.scrollIntoView({block:'nearest',inline:'center',behavior:reduced()?'instant':'smooth'})
+ if(vecchia)Object.assign(s,x);else T.stops.push(x);T.stops.sort((a,b)=>a.start.localeCompare(b.start));if(date){day=v.start;month=day.slice(0,7)}save('Itinerario aggiornato');if(annulla)annulla();
+ if(!vecchia&&nav==='home')$('.cityShelf .cityrail')?.children[T.stops.indexOf(x)]?.scrollIntoView({block:'nearest',inline:'center',behavior:reduced()?'instant':'smooth'})
  },vecchia?'Salva':'Aggiungi tappa',del('stops',s?.id));
  bindLocation('city');
  // Cambiando l'arrivo si sposta tutto il soggiorno; «In giornata» tiene i due giorni uguali
@@ -2231,7 +1759,7 @@ function activityForm(x,city){
  const {mezzo,nota,...dati}=v;dati.via=[mezzo,nota.trim()].filter(Boolean).join(' · ');
  if(!x?.id)timbra('In programma');
  day=v.date;month=day.slice(0,7);T.daysOff=T.daysOff.filter(x=>x!==day);opened='';
- if(nav!=='plan'){ricordaPunto();nav='plan';window.scrollTo(0,0)}
+ if(nav!=='plan'&&nav!=='map'){ricordaPunto();nav='plan';window.scrollTo(0,0)}
  const id=x?.id||uid();
  if(x?.idea)T.ideas=T.ideas.filter(p=>p.id!==x.idea);
  if(x?.favorite)T.fav=T.fav.filter(p=>p!==x.favorite);
@@ -2844,7 +2372,7 @@ function sceltaPosti(){
  const scelti=fd.getAll('posto').map(i=>postiVideo[+i]);
  if(!scelti.length)return err('Scegli almeno un posto.');
  T.ideas.unshift(...scelti.map(p=>({id:uid(),name:p.name,xy:p.xy,place:[p.place,p.vago?'posizione indicativa':''].filter(Boolean).join(' · ')})));
- cityIdeas='';stopIndex=0;mapMode='ideas';drawer=1;go('map',true);
+ apriMappa('idee');
  save(scelti.length===1?'1 posto salvato nelle idee':scelti.length+' posti salvati nelle idee',false,false)
  },'Salva nelle idee')
 }
@@ -2891,7 +2419,7 @@ const profiloImpostazioni=()=>{
  const p=io();
  return `<div class="inline">${faccia(p.nome,p.foto,48)}<div><h3>${esc([p.nome,p.cognome].filter(Boolean).join(' '))}</h3><small>${esc(p.email)}</small></div>${ib('profilo','Pencil','Modifica il tuo nome','icon outline',17)}</div>
  <b class="sp-tit">Tema</b>${filters('theme',{light:'Chiaro',dark:'Scuro',auto:'Automatico'},state.theme)}
- ${`<div class="card">${row('notifiche',dot('Bell','lilac'),'Attiva le notifiche','Quando un compagno cambia qualcosa')}${row('dati',dot('Info','green'),'Dove vanno i tuoi dati','Chi li vede e che cosa esce da Kippu')}${row('esci',dot('DoorOpen','sand'),'Esci','Da questo dispositivo')}${row('esciovunque',dot('LockKeyhole','blue'),'Esci da tutti i dispositivi','Se hai perso il telefono')}${row('eliminaaccount',dot('Trash2','red'),'Elimina il mio account','Non si può tornare indietro')}</div>`}`
+ ${`<div class="card">${row('notifiche',dot('Bell','lilac'),'Attiva le notifiche','Quando un compagno cambia qualcosa')}${state.trips.length&&nav!=='trips'?row('mpmappa:mia',dot('Map','blue'),'Mappa e posizione','Che cosa si vede, percorsi, uso senza rete'):''}${row('dati',dot('Info','green'),'Dove vanno i tuoi dati','Chi li vede e che cosa esce da Kippu')}${row('esci',dot('DoorOpen','sand'),'Esci','Da questo dispositivo')}${row('esciovunque',dot('LockKeyhole','blue'),'Esci da tutti i dispositivi','Se hai perso il telefono')}${row('eliminaaccount',dot('Trash2','red'),'Elimina il mio account','Non si può tornare indietro')}</div>`}`
 };
 const settings=scheda=>state.trips.length&&nav!=='trips'?tripForm(false,scheda):show('Impostazioni',profiloImpostazioni());
 function profilo(){
@@ -2907,7 +2435,7 @@ async function goTrip(id,pagina='home'){
  if(!t.caricato){toast('Apro il viaggio…');try{t=await K.apri(id)}catch(x){return toast(x.message)}}
  statusBox.classList.remove('visible');   // «Apro il viaggio…» ha finito
  if(shownScreen)ricordaPunto();
- mapMode='route';T=t;cityIdeas='';state.selected=T.id;spReset();day=T.start;
+ T=t;state.selected=T.id;spReset();day=T.start;
  K.scelto(T.id);
  go(pagina);riprendiAnnulli();daDecidere(T.id)
 }
@@ -3001,6 +2529,7 @@ document.addEventListener('click',e=>{
 },true);
 async function fai(el){
  const [act,id,x]=el.dataset.do.split(':'),resto=el.dataset.do.slice(act.length+1);
+ if(act.startsWith('mp'))return conMappa(()=>mpFai(act,id,x,el));
  switch(act){
  case 'scartamodifiche':{const f=dopoScarto;dopoScarto=null;close();return f?.()}
  case 'continua':return continua();
@@ -3036,19 +2565,6 @@ async function fai(el){
  case 'addkind':return bookingForm({},id);
  case 'passport':return passport();
  case 'stamp':{const s=get('stops',id);s.visited=!s.visited;el.classList.toggle('pressed',s.visited);el.setAttribute('aria-pressed',String(s.visited));el.querySelector('small').textContent=s.visited?'Visitata':'Da visitare';$('.passhead b').textContent=T.stops.filter(x=>x.visited).length+' di '+T.stops.length+' timbri';return save('',true)}
- case 'whichmap':return mapChoice();
- case 'cityideas':cityIdeas=id;return chooseMap('ideas');
- case 'around':return aroundUI(mapped()[stopIndex]);
- case 'aroundpicked':return aroundUI(selectedPlace);
- case 'savepicked':return saveIdea(selectedPlace);
- case 'savemap':return saveIdea(mapped()[stopIndex]);
- case 'placeinfo':return placeInfo(mapped()[stopIndex]);
- case 'explore':return explore(id);
- case 'morehere':return explore(lastCategory,true);
- case 'tilt':return inclina(!treD);
- case 'photolist':return photoList();
- case 'sortnear':return photoList(id);
- case 'looknear':close();return shiftMap(+id);
 
  case 'go':
  if(id===nav&&!modal.open)return window.scrollTo({top:0,behavior:reduced()?'instant':'smooth'});
@@ -3082,7 +2598,7 @@ async function fai(el){
  case 'salda':return salda(+id,+x);
  case 'letta':return bookingForm({...lette[+id],letta:+id});
  case 'soloGruppo':docScope=docScope==='shared'?'all':'shared';docKind='all';docFind='';return render();
- case 'piano':if(T.piano!==id){K.mostraPiano(T,id);stopIndex=0;day=boundDay(rememberedDates.get(vistaMia())||day);const y=window.scrollY;render();window.scrollTo(0,y);toast('Ora vedi «'+T.piani[id]+'»')}return close();
+ case 'piano':if(T.piano!==id){K.mostraPiano(T,id);day=boundDay(rememberedDates.get(vistaMia())||day);const y=window.scrollY;render();window.scrollTo(0,y);toast('Ora vedi «'+T.piani[id]+'»')}return close();
  case 'piani':return pianiForm();
  case 'nuovopiano':return pianiForm(true);
  case 'tienipiano':return confermaPiano();
@@ -3143,7 +2659,7 @@ async function fai(el){
  case 'newstop':return stopForm();
  case 'editstop':return stopForm(get('stops',id));
  case 'city':return cityModal(+id);
- case 'citymap':return chooseMap('route',T.stops[+id].start,+id);
+ case 'citymap':return apriMappa('viaggio',T.stops[+id].start,'s'+T.stops[+id].id);
  case 'salvatappa':{let sid=T.stops[id].id;T.fav=T.fav.includes(sid)?T.fav.filter(a=>a!==sid):[...T.fav,sid];save('',true);return cityModal(+id)}
 
  case 'calendar':{
@@ -3182,29 +2698,11 @@ async function fai(el){
    }
    return
  }
- case 'daymap':return chooseMap('day');
- case 'mapview':cityIdeas='';return chooseMap(id,id==='day'&&mapMode==='route'?T.stops[stopIndex]?.start||day:day);
- case 'mapday':return chooseMap('day',id);
- case 'mprev':case 'mnext':return shiftMap(stopIndex+(act==='mprev'?-1:1));
- case 'focus':return shiftMap(+id);
- case 'reframe':if(mapEngine){if(treD){inclina(false);mapEngine.stop();mapEngine.jumpTo({pitch:0,bearing:0})}locationPin?.remove();boundsFor(mapEngine,mapped(),mapMode)}return;
- case 'larger':return mapEngine?.zoomIn();
- case 'smaller':return mapEngine?.zoomOut();
- case 'where':return locateMe();
- case 'drawer':if(!el.dataset.drag)setDrawer((drawer+1)%3);return;
+ case 'daymap':return apriMappa('giorno',day);
+ case 'sullamappa':{const d=id==='books'?get('books',x)?.date:get('activities',x)?.date;return conMappa(()=>{const l=mpLuogoDi(id==='books'?'libri':'attivita',x);close();mpApri('giorno',boundDay(d),l?.id)})}
  case 'places':return placeSearch();
  case 'globalSearch':return searchWorld();
- case 'found':return placeDetail(lastResults[id]);
- case 'planplace':return activityForm({...selectedPlace,place:selectedPlace.desc||selectedPlace.name,id:undefined});
- case 'starplace':{cityIdeas='';
- if(!T.ideas.some(p=>p.name===selectedPlace.name&&String(p.xy)===String(selectedPlace.xy)))T.ideas.unshift({id:uid(),name:selectedPlace.name,xy:selectedPlace.xy,place:selectedPlace.desc});
- stopIndex=0;mapMode='ideas';drawer=1;return save('Luogo salvato nelle idee')}
- case 'dropidea':{
- const item=mapped('ideas')[+id];if(item.favorite)T.fav=T.fav.filter(v=>v!==item.favorite);else T.ideas=T.ideas.filter(p=>p.id!==item.id);
- stopIndex=0;return save('Idea rimossa')}
- case 'planidea':{const p=mapped('ideas')[id];return activityForm({name:p.name,xy:p.xy,place:p.place,date:p.date||day,idea:p.id,favorite:p.favorite})}
-
-
+ case 'found':return trovato(+id);
  case 'day':return selectDay(id);
  case 'yesterday':case 'tomorrow':return selectDay(plus(day,act==='tomorrow'?1:-1),'agenda');
  case 'pickday':return submitBox('Scegli giorno',dates('Giorno','d',day),v=>{close();selectDay(v.d)},'Apri'),$('#edit').dataset.libero='1';
@@ -3241,12 +2739,11 @@ async function fai(el){
  case 'remove':{
  const v=get(id,x),piano=T.piano;if(!v)return close();
  const com={i:T[id].indexOf(v),tappa:id==='stops'?{fav:T.fav.includes(x),libri:T.books.filter(b=>b.stop===x).map(b=>b.id)}:null,segni:id==='pack'?Object.entries(T.resolved).filter(([k])=>k.startsWith('val-')):null};
- T[id]=T[id].filter(y=>y.id!==x);stopIndex=0;
+ T[id]=T[id].filter(y=>y.id!==x);
  if(id==='books'&&(!T.piani||v.piano===T.piano))scollega(v.files||[]);
  if(id==='stops'){
    T.fav=T.fav.filter(f=>f!==x);
    for(const b of T.books)if(b.stop===x)b.stop='';
-   if(cityIdeas===x)cityIdeas=''
  }
  if(id==='pack'){scordaV(v);com.segni=com.segni.filter(([k])=>!(k in T.resolved))}
  // Il server lo elimina solo passato il tempo di «Annulla», anche se nel frattempo chiudi l'app. I file di un biglietto tornano nei Documenti
@@ -3272,7 +2769,7 @@ window.addEventListener('resize',()=>{
  planResize=requestAnimationFrame(()=>{
    planResize=0;if(nav!=='plan')return;
    fitNames();
-   if(!mapEngine)initMap()
+   initMap()
  })
 },{passive:true});
 window.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!modal.open&&state.trips.length&&nav!=='trips')searchModal()}});

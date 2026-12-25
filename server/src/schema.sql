@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS activities (
   booked         TEXT,          -- cosa hai prenotato, es. "4 posti"
   transfer_after TEXT,          -- dopo l'ultima: come torni in hotel
   lat            DOUBLE PRECISION,   -- dove sta il luogo, se l'hai scelto dai suggerimenti
-  lng            DOUBLE PRECISION    -- (senza: la mappa lo cerca dal testo, luoghi.ts)
+  lng            DOUBLE PRECISION    -- (senza: sulla mappa non c'è)
 );
 
 -- Le cose da portare. done: 0 = da fare, 1 = fatto
@@ -227,12 +227,20 @@ CREATE TABLE IF NOT EXISTS notifiche_token (
 --  MAPPA (si aggiunge a un database che c'è già con: npm run aggiungi-tabelle)
 -- ---------------------------------------------------------------
 
--- Dove sta un luogo, come l'ha trovato OpenStreetMap (luoghi.ts). Comune a tutti i viaggi:
--- ogni testo si chiede una volta sola. lat e lng vuoti = cercato ma non trovato
+-- Dove sta un luogo, come l'aveva trovato OpenStreetMap: la usava la mappa di prima, adesso non la legge nessuno.
+-- lat e lng vuoti = cercato ma non trovato
 CREATE TABLE IF NOT EXISTS luoghi (
   testo TEXT PRIMARY KEY,
   lat   DOUBLE PRECISION,
   lng   DOUBLE PRECISION
+);
+
+-- Le risposte dei servizi della mappa (percorsi.ts): strade, tempi, zone e posti intorno. Comuni a tutti, senza dire chi ha chiesto;
+-- la posizione dal vivo di una persona qui non entra mai. Si può svuotare quando si vuole: si richiedono da sole
+CREATE TABLE IF NOT EXISTS mappa_copie (
+  chiave TEXT PRIMARY KEY,       -- es. "strada|piedi|35.658,139.7016|35.6586,139.7454"
+  dati   TEXT NOT NULL,          -- JSON
+  quando TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- Le idee: posti che ti interessano ma non sono ancora in un giorno del programma.

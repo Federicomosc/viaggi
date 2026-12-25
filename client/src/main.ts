@@ -16,6 +16,7 @@ import { ricorda } from "./lib/ricorda";
 import { riporta, Sincro, temporaneo, type Ripresa } from "./lib/sincro";
 import { entro, INCERTE, scollegaNotifiche, spegniDaFuori } from "./lib/scollega";
 import * as tempo from "./lib/tempo";
+import { delMany, get, keys, set } from "idb-keyval";
 import { ancoraMio, apriSessione, conosci, riprendi, scorda, scordaTutto, scordaViaggio, segnaVia, sospesiAltrove, tieni, viaggiSospesi } from "./lib/sospesi";
 import { fotogrammi, prepara } from "./lib/file";
 import { creaPiani, fotografa, mostraPiano, separa, tieniPiano, type Nomi, type Piano } from "./lib/piani";
@@ -28,6 +29,17 @@ import quest from "./kippu/quest.js?url";
 import guida from "./kippu/guida.js?url";
 import salvataggi from "./kippu/salvataggi.js?url";
 import kippu from "./kippu/kippu.js?url";
+import mappaBase from "./kippu/mappa-base.js?url";
+import mappaCartina from "./kippu/mappa-cartina.js?url";
+import mappaPannello from "./kippu/mappa-pannello.js?url";
+import mappaStrada from "./kippu/mappa-strada.js?url";
+import mappaViste from "./kippu/mappa-viste.js?url";
+import mappaCerca from "./kippu/mappa-cerca.js?url";
+import mappaConsigli from "./kippu/mappa-consigli.js?url";
+import mappaRicordi from "./kippu/mappa-ricordi.js?url";
+import mappaOffline from "./kippu/mappa-offline.js?url";
+import mappaComandi from "./kippu/mappa-comandi.js?url";
+import mappaCss from "./kippu/mappa.css?url";
 import aeroporti from "./kippu/aeroporti.json?url";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- i viaggi di kippu.js, che è JavaScript */
@@ -451,6 +463,21 @@ const K: any = {
   questFai: (T: Viaggio, mossa: object) => chiedi(`/api/trips/${T.id}/quest`, "POST", mossa),
   questScrivi: (T: Viaggio, citta: string) => chiedi(`/api/trips/${T.id}/quest/prepara`, "POST", { citta }),
   mappa: async () => (await Promise.all([mappa(), K.atlante()]))[0],
+  // I file della mappa (kippu/mappa-*.js): in ordine, perché ognuno usa quelli prima. La libreria che disegna arriva dopo, e senza di lei l'elenco funziona lo stesso
+  mappaPezzi: () => (pezziMappa ??= (async () => {
+    const stile = Object.assign(document.createElement("link"), { rel: "stylesheet", href: mappaCss });
+    const vestita = new Promise<void>((ok) => { stile.onload = stile.onerror = () => ok(); });
+    document.head.append(stile);
+    K.giro = await import("./lib/giro");
+    for (const p of [mappaBase, mappaCartina, mappaPannello, mappaStrada, mappaViste, mappaCerca, mappaConsigli, mappaRicordi, mappaOffline, mappaComandi]) await carica(p);
+    await vestita;
+  })().catch((e) => { pezziMappa = undefined; throw e; })),
+  // `vivo` = si parte da dove ti trovi adesso: il punto va nel corpo, perché gli indirizzi delle richieste il server se li annota
+  mappaApi: (via: string, vivo = false) => { const [che, dati] = via.split("?"); return vivo ? chiedi(`/api/mappa/${che}`, "POST", Object.fromEntries(new URLSearchParams(dati))) : chiediFresco(`/api/mappa/${via}`); },
+  // Hot Pepper, solo Giappone. raggio: 1 = 300 m … 5 = 3 km
+  ristoranti: ([lat, lng]: [number, number], raggio: number, caffe: boolean) => chiediFresco(`/api/ristoranti?lat=${lat.toFixed(3)}&lng=${lng.toFixed(3)}&raggio=${raggio}${caffe ? "&genere=G014" : ""}`),
+  // Quello che la mappa tiene su questo dispositivo: strade già viste, cartine scaricate, passeggiate. È di questa persona e si cancella uscendo
+  dispensa: { leggi: (k: string) => get(`kippu-mappa|${mio}|${k}`), scrivi: (k: string, v: unknown) => set(`kippu-mappa|${mio}|${k}`, v) },
   atlante: () => (contorni ??= carica(atlas).catch((e) => { contorni = undefined; throw e; })),
   aeroporti: () => fetch(aeroporti).then((r) => r.json()),
   // Gli impegni li prepara kippu.js; l'id del server serve perché riaprendo il file il calendario aggiorni, senza doppioni
@@ -576,15 +603,20 @@ async function creaEApri(codice: string): Promise<Viaggio> {
   }
 }
 
+async function svuotaMappa(uid: string) {
+  await delMany((await keys<string>()).filter((k) => String(k).startsWith(`kippu-mappa|${uid}|`))).catch(() => {});
+  await globalThis.caches?.delete("kippu-cartine");
+}
 const DA_PULIRE = "kippu-da-pulire";   // di chi è rimasto qualcosa dopo un'uscita
 async function svuotaTutto(uid: string) {
   await inOrdine("exclusive", () => scordaTutto(uid));
   await svuotaCopie();
+  await svuotaMappa(uid);
   return !(await viaggiSospesi(uid)).length;
 }
 
 // ---- Avvio
-let contorni: Promise<void> | undefined;
+let contorni: Promise<void> | undefined, pezziMappa: Promise<void> | undefined;
 // I pezzi dell'interfaccia si scaricano mentre si controlla chi sei, non dopo
 for (const href of [icons, citta, valigia, quest, guida, salvataggi, kippu]) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href }));
 const carica = (src: string) => new Promise<void>((ok, no) => {
@@ -634,6 +666,7 @@ async function avvia() {
   // Le copie per quando non c'è rete sono di chi è entrato per ultimo: se sei un altro, si buttano
   if (localStorage.getItem(CHI) !== mio) {
     await svuotaCopie(mio);
+    if (localStorage.getItem(CHI)) await svuotaMappa(localStorage.getItem(CHI)!);
     if (localStorage.getItem(CHI)) await spegniDaFuori();   // chi c'era prima non è uscito da qui: le notifiche erano sue
     localStorage.removeItem(ULTIMO);
     localStorage.removeItem("kippu-sessione");

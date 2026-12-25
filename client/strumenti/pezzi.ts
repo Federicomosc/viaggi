@@ -3,7 +3,7 @@
 // pezzi.json, con i soli nomi, resta per chi ha ancora aperta la versione di prima
 import type { Plugin } from "vite";
 
-const MAPPA = /\/(maplibre|atlas)[\w-]*\./, CODICE = /\.(m?js|css)$/, NON_ALL_AVVIO = /\/(calendario|notifiche)-/;
+const MAPPA = /\/(maplibre|atlas|mappa|giro)[\w-]*\./, CODICE = /\.(m?js|css)$/, NON_ALL_AVVIO = /\/(calendario|notifiche)-/;
 export const pezzi = (): Plugin => ({
   name: "pezzi",
   enforce: "post",

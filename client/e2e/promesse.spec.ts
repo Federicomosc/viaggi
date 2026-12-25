@@ -63,14 +63,16 @@ test("G016: col dito sul giorno si passa al giorno dopo, sul calendario alla set
 
 test("G022, G023, G024: il pannello si trascina; un'idea messa in programma esce dalle idee", async ({ page }) => {
   const f = await apri(page, "/trips/7/mappa");
-  const alto = () => page.locator(".drawer").evaluate((e) => e.getBoundingClientRect().height), prima = await alto();
-  const r = (await page.locator(".grab").boundingBox())!;
+  await expect(page.locator("#geo canvas")).toBeVisible();
+  const alto = () => page.locator(".mp-pannello").evaluate((e) => innerHeight - e.getBoundingClientRect().top), prima = await alto();
+  const r = (await page.locator(".mp-maniglia").boundingBox())!;
   await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await page.mouse.down();
   await page.mouse.move(r.x + r.width / 2, r.y - 300, { steps: 6 }); await page.mouse.up();
   await expect.poll(alto).toBeGreaterThan(prima + 100);
-  expect(await js(page, "drawer")).toBe(2);
-  await js(page, "mapMode='ideas';drawer=1;render()");
-  await page.locator('[data-do="planidea:0"]').filter({ visible: true }).first().click();
+  expect(await js(page, "mp.altezza")).toBe(2);
+  await js(page, "mpVista('idee')");
+  await page.locator('[data-do="mpscegli:i70"]').first().click();
+  await page.locator('[data-do="mpaggiungi:i70"]').filter({ visible: true }).first().click();
   await page.locator("dialog #edit").evaluate((e) => (e as HTMLFormElement).requestSubmit());
   await expect.poll(() => js(page, "[T.activities.some(a=>a.name==='Acquario Kaiyukan'),T.ideas.some(p=>p.name==='Acquario Kaiyukan')].join()")).toBe("true,false");
   await expect.poll(() => f.arrivate.some((a) => a.metodo === "DELETE" && /idee\/70$/.test(a.url))).toBe(true);

@@ -17,7 +17,7 @@ import { creaViaggio } from "./routes/trips";
 const ADA = "rotte-ada", BEA = "rotte-bea", FUORI = "rotte-fuori";
 const cartella = join(__dirname, "routes");
 const ROTTE = readdirSync(cartella).flatMap((f) => [...readFileSync(join(cartella, f), "utf8").matchAll(/^\w+Router\.(get|post|put|patch|delete)\("([^"]+)"/gm)].map((m) => ({ metodo: m[1].toUpperCase(), via: m[2] })));
-const SENZA_VIAGGIO = ["GET /trips", "POST /trips", "GET /me", "PUT /me", "DELETE /me", "POST /me/notifiche", "DELETE /me/notifiche", "POST /me/esci-ovunque", "GET /inviti/:codice", "POST /inviti/:codice", "GET /ristoranti"];
+const SENZA_VIAGGIO = ["GET /trips", "POST /trips", "GET /me", "PUT /me", "DELETE /me", "POST /me/notifiche", "DELETE /me/notifiche", "POST /me/esci-ovunque", "GET /inviti/:codice", "POST /inviti/:codice", "GET /ristoranti", ...["strada", "zona", "posti", "mezzi"].flatMap((v) => [`GET /mappa/${v}`, `POST /mappa/${v}`])];
 const TABELLE = ["activities", "stops", "checklist", "bookings", "spese", "rimborsi", "idee", "allegati", "members"] as const;
 
 let finto: Server, vero: Server, viaggio = 0;
@@ -58,7 +58,7 @@ test("da fuori del viaggio ogni indirizzo che ne parla risponde 404, e non cambi
   for (const t of TABELLE) assert.ok(await permesso(ADA, t as Tabella, righe[t]), t);   // la riga c'è, e chi è dentro la raggiunge
   for (const { metodo, via } of sue) assert.equal((await manda(finto, FUORI, metodo, vera(via))).status, 404, `${metodo} ${via}`);
   assert.equal(await foto(), prima);
-  for (const { via } of sue.filter((r) => r.metodo === "GET" && !/mappa|copertina/.test(r.via))) assert.equal((await manda(finto, ADA, "GET", vera(via))).status, 200, via);
+  for (const { via } of sue.filter((r) => r.metodo === "GET" && !/copertina/.test(r.via))) assert.equal((await manda(finto, ADA, "GET", vera(via))).status, 200, via);
 });
 
 test("senza accesso nessun indirizzo risponde, neanche i promemoria del mattino", async () => {

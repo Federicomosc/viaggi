@@ -1,5 +1,7 @@
+export type Coordinate = { lat: number; lng: number };
+
 // Le coordinate mandate dal client (un posto scelto dai suggerimenti): due numeri veri sulla Terra, o null
-export function coordinate(lat: unknown, lng: unknown): { lat: number; lng: number } | null {
+export function coordinate(lat: unknown, lng: unknown): Coordinate | null {
   const a = Number(lat), b = Number(lng);
   if (lat == null || lng == null || lat === "" || lng === "") return null;
   return Number.isFinite(a) && Number.isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 ? { lat: a, lng: b } : null;

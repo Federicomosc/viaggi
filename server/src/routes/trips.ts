@@ -241,7 +241,7 @@ tripsRouter.put("/trips/:id/segni", async (req, res) => {
   } else {
     await esegui(
       "INSERT INTO segni (trip_id, tipo, chiave, valore) VALUES (?, ?, ?, ?) ON CONFLICT (trip_id, tipo, chiave) DO UPDATE SET valore = EXCLUDED.valore",
-      res.locals.viaggio.id, tipo, chiave, String(valore ?? "").slice(0, 200)
+      res.locals.viaggio.id, tipo, chiave, String(valore ?? "").slice(0, chiave.startsWith("val-mp-") ? 1000 : 200)   // val-mp-: le note messe su un punto della mappa
     );
   }
   res.status(204).end();

@@ -22,7 +22,7 @@ after(pulisci);
 test("dallo schema di prima a quello nuovo, due volte di fila, senza perdere niente", async () => {
   const atteso = await colonne();
   for (const [t, c] of NUOVE) await esegui(`ALTER TABLE ${t} DROP COLUMN ${c}`);
-  await esegui("DROP TABLE richieste");
+  await esegui("DROP TABLE richieste, mappa_copie");
   assert.notDeepEqual(await colonne(), atteso);
   lancia();
   assert.deepEqual(await colonne(), atteso);

@@ -167,7 +167,7 @@ const tocchi = (dove: string) => {
     if (!suo(x, y)) { salti.coperti.push(e.dataset.do ?? e.className); continue; }
     // Dal centro si va avanti a mezzi pixel finché risponde lui: conta l'area invisibile intorno, e quella che un vicino gli toglie
     const lungo = (dx: number, dy: number) => { let k = 0; while (k < 23 && suo(x + dx * (k + 0.5), y + dy * (k + 0.5))) k += 0.5; const bordo = (dx ? r.width : r.height) / 2; return k < bordo && bordo - k <= 1 ? bordo : k; };   // arrivato al bordo del riquadro: vale il bordo vero, non l'ultimo passo
-    const eccezione = e.closest("p,small,.note") && e.tagName === "A" ? "link dentro una frase" : e.matches(".grab") ? "maniglia" : e.closest(".maplibregl-ctrl-attrib") || e.closest(".mapcredit,.crediti") ? "crediti della mappa" : innerWidth <= 320 && e.matches(".daytile") ? "calendario del mese: sette colonne in 320 px" : "";
+    const eccezione = e.closest("p,small,.note") && e.tagName === "A" ? "link dentro una frase" : e.matches(".grab,.mp-maniglia") ? "maniglia" : e.closest(".maplibregl-ctrl-attrib") || e.closest(".mapcredit,.crediti") ? "crediti della mappa" : innerWidth <= 320 && e.matches(".daytile") ? "calendario del mese: sette colonne in 320 px" : "";
     misurati.push({ chi: `${dove}: ${e.dataset.do ?? e.getAttribute("name") ?? e.className} «${(e.getAttribute("aria-label") || e.textContent || "").trim().slice(0, 24)}»`, w: lungo(1, 0) + lungo(-1, 0), h: lungo(0, 1) + lungo(0, -1), eccezione });
   }
   return { misurati, salti };
@@ -285,18 +285,22 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 664], [390, 844], [412, 915]
     await page.setViewportSize({ width: w, height: h });
     await serverFinto(page);
     await page.goto("/trips/7/mappa");
-    await expect(page.locator(".maplayout")).toBeVisible();
-    await js(page, "chooseMap('day','2027-07-17')");
-    await expect(page.locator(".daychip.chosen")).toBeVisible();
-    await page.waitForTimeout(400);
-    const [giorno, evento, barra, data, bottoni] = await Promise.all([".daychip.chosen", ".focusCard", ".tabs", ".maptop .mapchoice", ".mapcontrol"].map(async (s) => (await page.locator(s).boundingBox())!));
-    expect(giorno.height).toBeGreaterThanOrEqual(44);
-    expect(barra.y - giorno.y - giorno.height).toBeGreaterThanOrEqual(8);
-    expect(giorno.y).toBeGreaterThanOrEqual(evento.y + evento.height);
-    expect(bottoni.y).toBeGreaterThanOrEqual(data.y + data.height);
-    const altro = page.locator('.daychip:not(.chosen)').first(), dove = await altro.getAttribute("data-do");
+    await expect(page.locator("#geo canvas")).toBeVisible();
+    await js(page, "mpGiornoVai('2027-07-17')");
+    await expect(page.locator(".mp-giorno.on")).toHaveAttribute("data-do", "mpgiorno:2027-07-17");
+    await page.waitForTimeout(500);
+    for (const altezza of [0, 1]) {
+      await js(page, `mpAltezza(${altezza})`);
+      await page.waitForTimeout(450);
+      const [giorno, titolo, barra, menu, lato] = await Promise.all([".mp-giorno.on", ".mp-testa h2", ".tabs", ".mp-vista.ora", ".mp-lato"].map(async (s) => (await page.locator(s).boundingBox())!));
+      expect(giorno.height).toBeGreaterThanOrEqual(44);
+      expect(barra.y - giorno.y - giorno.height, `giorni e barra, altezza ${altezza}`).toBeGreaterThanOrEqual(0);
+      expect(barra.y - titolo.y - titolo.height, `titolo e barra, altezza ${altezza}`).toBeGreaterThanOrEqual(0);
+      expect(giorno.y).toBeGreaterThanOrEqual(Math.max(menu.y + menu.height, lato.y + lato.height));
+    }
+    const altro = page.locator(".mp-giorno:not(.on)").first(), dove = await altro.getAttribute("data-do");
     await altro.click();
-    expect(await js(page, "'mapday:'+day")).toBe(dove);
+    expect(await js(page, "'mpgiorno:'+day")).toBe(dove);
   });
 
 test("Biglietti: il primo biglietto comincia nella parte alta dello schermo, senza ricerca né elenco", async ({ page }) => {
