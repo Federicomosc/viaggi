@@ -43,15 +43,28 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm, cache-dependency-path: client/package-lock.json }
       - run: npm ci
-      - run: npm ci --prefix ../server   # le prove nel browser accendono anche il server vero
+      - run: npm ci --prefix ../server   # test:ordinaria accende anche il server vero
       - run: npm run lint
       - run: npm run lint --prefix ../server   # usa eslint del client
       - run: npm run build
         env: { VITE_FIREBASE_API_KEY: finta, VITE_FIREBASE_PROJECT_ID: finto, VITE_FIREBASE_APP_ID: finta }   # valori inventati: li vuole test:ordinaria
       - run: npm test
       - run: npx playwright install chrome
-      - run: npm run test:browser
       - run: npm run test:ordinaria   # la build ordinaria, quella che va sul sito
+  # Le prove nel browser, divise su quattro computer: su uno solo scadevano i tempi
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { parte: [1, 2, 3, 4] } }
+    defaults: { run: { working-directory: client } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: client/package-lock.json }
+      - run: npm ci
+      - run: npm ci --prefix ../server   # le prove nel browser accendono anche il server vero
+      - run: npx playwright install chrome
+      - run: npm run test:browser -- --shard=${{ matrix.parte }}/4
   # Da una versione all'altra e ritorno: serve la storia di Git, per prendere quella di prima
   versioni:
     runs-on: ubuntu-latest

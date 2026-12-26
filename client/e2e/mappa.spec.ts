@@ -273,7 +273,7 @@ test("più di mille posti: si apre, si cambia giorno in fretta e la pagina non s
   const tempi = await js<number[]>(page, "(()=>{const t=[],g=days();for(let i=0;i<20;i++){const a=performance.now();mpGiornoVai(g[i%6]);t.push(performance.now()-a)}return t})()");
   expect(await js(page, "mp.giorno")).toBe("2027-07-16");
   console.log("giorno con 200 cose, ms:", tempi.map((t) => Math.round(t)).join(" "));
-  expect(tempi.sort((a, b) => a - b)[10]).toBeLessThan(200);
+  expect(tempi.sort((a, b) => a - b)[10]).toBeLessThan(process.env.CI ? 1000 : 200);   // su GitHub il computer è molto più lento: lì si vede solo se si blocca
 });
 
 test("avanti e indietro tra le pagine: una cartina sola, nessun segno o ascolto che resta", async ({ page }) => {

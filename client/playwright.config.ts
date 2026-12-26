@@ -2,10 +2,15 @@
 import { defineConfig } from "@playwright/test";
 
 const VERI = [["vero", /\/vero\.spec/, 5194], ["mirate", /mirate\.vero/, 5197, /Q0[1-4]/], ["mirate-2", /mirate\.vero/, 5200, /^(?!.*Q0[1-4])/], ["versioni", /versioni\.vero/, 5198], ["creazione", /creazione\.vero/, 5199], ["apertura", /apertura\.vero/, 5201]] as [string, RegExp, number, RegExp?][];   // il file più lungo è diviso in due, su due server
+const LENTO = !!process.env.CI;
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
-  workers: 6,
+  // Il computer di GitHub è lento e senza scheda grafica: meno prove insieme e più tempo per ognuna (e le divide in quattro, controlli.yml)
+  workers: LENTO ? 2 : 6,
+  timeout: LENTO ? 120_000 : 30_000,
+  expect: { timeout: LENTO ? 20_000 : 5_000 },
+  retries: LENTO ? 1 : 0,   // chi passa solo alla seconda resta scritto come «flaky»
   // Nessuna prova esce da questo computer: ogni altro indirizzo non esiste
   use: { baseURL: "http://localhost:5190", channel: "chrome", launchOptions: { args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"] }, locale: "it-IT", timezoneId: "Europe/Rome" },
   projects: [{ name: "app", testIgnore: /finale|vero/ }, { name: "finale", testMatch: /finale/, use: { baseURL: "http://localhost:5192" }, fullyParallel: false },

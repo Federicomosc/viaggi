@@ -281,6 +281,7 @@ test("Q07: una risposta che non è di Kippu non tocca le copie e non diventa il 
 
 test("Q07: la revoca vera arriva dopo che la copia ha già vinto: si esce lo stesso, e non resta niente", async ({ context }) => {
   const page = await entra(context, "bea"), corea = await dueViaggi(page);
+  await page.goto("about:blank");   // se no la pagina aperta può accorgersi della revoca da sola, prima della barriera
   await sql("DELETE FROM members WHERE uid = 'bea' AND trip_id = ? RETURNING id", d.viaggio);
   await banco({ barriera: { metodo: "GET", indirizzo: `/trips/${d.viaggio}/(tutto|cambiato)$`, quando: "dopo" }, guasto: { indirizzo: "^/api/trips$", stato: 503 } });
   await page.goto(`/trips/${d.viaggio}/programma`);

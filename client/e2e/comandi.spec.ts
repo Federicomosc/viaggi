@@ -14,7 +14,7 @@ type Visto = { comando: string; via: string[] };
 
 for (const [sezione, pagina] of Object.entries(DOVE))
   test(`i comandi di ${sezione} si raggiungono, fanno qualcosa e non danno errori`, async ({ page, context }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(process.env.CI ? 600_000 : 240_000);
     const guai: string[] = [], muti: string[] = [], coperti: string[] = [], provati = new Set<string>();
     let adesso = "", rumore = 0;
     page.on("pageerror", (e) => guai.push(`${adesso}: ${e.message}`));
@@ -29,7 +29,8 @@ for (const [sezione, pagina] of Object.entries(DOVE))
     const parti = async () => {
       f.viaggio = JSON.parse(partenza);
       f.quest = null;
-      await page.goto(`/trips/7/${pagina}`);
+      // «Esci» ricarica la pagina con calma, anche mentre si apre questa: allora si riapre
+      await expect(() => page.goto(`/trips/7/${pagina}`)).toPass({ timeout: 30_000 });
       await page.locator(".tabs").waitFor();
       if (APRE[sezione]) await page.evaluate((c) => (0, eval)(c), APRE[sezione]);
       await page.waitForTimeout(120);
