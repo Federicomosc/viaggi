@@ -1,11 +1,14 @@
 /* La mappa, 1 · Che cosa c'è da mostrare: i luoghi del viaggio, ognuno una volta sola, le giornate con i loro stati, le preferenze.
    Non disegna niente: lo fanno mappa-cartina.js (la cartina), mappa-pannello.js (il pannello) e mappa-viste.js (le sei viste).
-   Questi file si caricano la prima volta che serve una mappa (K.mappa in main.ts) e usano le funzioni di kippu.js.
+   Le fotografie le mette mappa-foto.js. Questi file si caricano la prima volta che serve una mappa (K.mappa in main.ts) e usano le funzioni di kippu.js.
    Nel database non c'è niente di nuovo: stati, priorità e note stanno in T.resolved, con chiavi "val-mp-…" */
 
 // ---- Dove sei nella mappa. Resta com'è quando passi alle altre pagine
 const mp={vista:'viaggio',giorno:'',scelto:null,citta:'',altezza:1,cerca:null,versione:0,viaggio:''};
 const MP_VISTE={viaggio:['Viaggio','Route','Tutte le città e gli spostamenti'],giorno:['Giorno','CalendarDays','La giornata, in ordine'],adesso:['Adesso','Navigation','Dove andare e quando partire'],esplora:['Esplora','Compass','Che cosa c’è intorno'],idee:['Idee','Bookmark','I posti da non perdere'],mia:['La mia mappa','SlidersHorizontal','Scegli tu che cosa si vede']};
+
+// ---- Che giorno e che ora sono. «Prova una giornata» (Adesso, prima di partire) fa finta che sia un giorno del viaggio: non scrive niente
+const mpOggi=()=>mp.prova?.d||during(),mpAdessoMs=()=>mp.prova?mp.prova.ms:Date.now();
 
 // ---- Preferenze: su questo dispositivo, uguali per tutti i viaggi
 const MP_LIVELLI={
@@ -14,7 +17,8 @@ const MP_LIVELLI={
  Informazioni:{visitati:'Luoghi visitati',poi:'Punti di interesse',servizi:'Servizi utili',meteo:'Meteo'},
 };
 const MP_CARTE={standard:'Standard',chiara:'Chiara',scura:'Scura',satellite:'Satellite',semplice:'Semplificata'};
-const MP_DI_SERIE={carta:'standard',tre:false,mezzo:'Mezzi',livelli:{attivita:1,hotel:1,biglietti:1,prenotazioni:1,idee:0,note:1,aeroporti:1,stazioni:1,spostamenti:1,piedi:1,metro:0,visitati:1,poi:0,servizi:0,meteo:1}};
+const MP_SCELTE={densita:{poche:'Pochi',normale:'Automatico',tante:'Tanti'},testo:{piccolo:'Piccoli',normale:'Normali',grande:'Grandi'},linee:{leggere:'Leggere',normali:'Normali',forti:'Forti'}};
+const MP_DI_SERIE={carta:'standard',tre:false,mezzo:'Mezzi',foto:'normale',nomi:1,numeri:1,tempi:1,calmo:0,densita:'normale',testo:'normale',linee:'normali',livelli:{attivita:1,hotel:1,biglietti:1,prenotazioni:1,idee:0,note:1,aeroporti:1,stazioni:1,spostamenti:1,piedi:1,metro:0,visitati:1,poi:0,servizi:0,meteo:1}};
 let mpPref;
 function mpPreferenze(){
  if(mpPref)return mpPref;
@@ -130,7 +134,7 @@ const mpGiornata=d=>mpUnaVolta('giorno'+d,()=>{
   // Il passaporto, la eSIM, il riposo hanno la città ma non sono luoghi: restano nell'elenco e non sulla cartina
   const posto=mezzo||(r.booking?b.type==='hotel'||!l?.vago:eUnLuogo({...r,xy:postoDi(r)}));
   const v={id:r.booking?r.ref+(d===b.end&&b.end!==b.date?':fine':''):'a'+r.id,r,b,ref:r.ref,nome:mezzo||r.booking&&b.type==='hotel'?r.name:x.titolo||r.name,x,luogo:posto?l||null:null,xy:posto&&l?.xy||null,vago:!!l?.vago,
-   inizio:e.inizio,fine:e.fine,stimata:!!e.stimata,mezzo,arrivo:mezzo&&!soloArrivo?a.xy:null,da,a,soloArrivo,
+   inizio:e.inizio,fine:e.fine,stimata:!!e.stimata,mezzo,arrivo:mezzo?a.xy:null,da,a,soloArrivo,
    fissa:!!(r.booking||r.libro||r.reserve),limite:!!(e.limite||e.finestra),facoltativa:mpFacoltativa(r),annullata:mpAnnullata(r),fatta:!r.booking&&mpSegno('f-a'+r.id)==='1',icona:r.booking&&b.type==='hotel'?'BedDouble':x.icona};
   if(soloArrivo){v.inizio=v.fine=instant(b.end,b.arr,b.senzaFuso?undefined:b.toZone);v.xy=a.xy}
   voci.push(v)
@@ -138,9 +142,23 @@ const mpGiornata=d=>mpUnaVolta('giorno'+d,()=>{
  const casa=h=>{const l=h&&mpLuogoDi('libri',h.id);return l?{nome:h.name,xy:l.xy,vago:l.vago,luogo:l,b:h}:null};
  return {d,voci,partenza:d>T.start?casa(hotelAt(plus(d,-1))):null,rientro:casa(hotelAt(d))}
 });
+// Che genere di cosa è: decide la forma della riga e del segnaposto. Una pratica (dogana, valigie, documenti) non è un luogo che manca
+const mpGenere=v=>{const t=v.x?.tipo;return v.mezzo||t==='volo'||t==='treno'||t==='auto'?'mezzo':t==='hotel'?'hotel':t==='carte'||t==='foglio'?'pratica':t==='riposo'?'pausa':v.r.kind==='food'?'pasto':v.r.kind==='other'&&!v.luogo?.xy?'pratica':'visita'};
+// Errore: qualcosa si accavalla a una prenotazione o a un volo, o a una prenotazione non si arriva in tempo. Tutto il resto è un consiglio.
+// Il segno va solo sulla cosa da spostare, non su tutte quelle che le stanno intorno
+const mpSegnali=d=>mpUnaVolta('segnali'+d+mpStradeVersione,()=>{
+ const voci=new Map(mpGiornata(d).voci.map(v=>[v.id,v])),errori=[],consigli=[],dura=v=>v.fissa||v.x?.tipo==='volo';let gravi=[];
+ for(const p of mpProblemi(d)){
+  const [a,b]=p.ids.map(i=>voci.get(i)),x={...p,a,b};
+  if(p.tipo==='accavallate'?dura(a)||dura(b):p.tipo==='poco-tempo'&&b.fissa&&(p.minuti>=10||a.fissa))gravi.push({...x,sposta:!a.fissa?a:b});else consigli.push({...x,sposta:null})
+ }
+ // Una prenotazione che ne copre tre o più (un treno con la data sbagliata) è un problema solo, ed è il suo
+ for(const v of voci.values()){const sue=gravi.filter(p=>p.tipo==='accavallate'&&(p.a===v||p.b===v));if(!v.fissa||sue.length<3)continue;errori.push({...sue[0],a:v,b:v,sposta:v,altre:sue.length});gravi=gravi.filter(p=>p.a!==v&&p.b!==v)}
+ errori.push(...gravi);return {errori,consigli}
+});
 // Lo stato di ogni voce, adesso. Un conflitto resta scritto anche se la voce è la prossima
-function mpStati(d,ora=Date.now()){
- const {voci}=mpGiornata(d),guai=mpProblemi(d),conflitto=new Set(guai.filter(p=>['accavallate','poco-tempo'].includes(p.tipo)).flatMap(p=>p.ids));
+function mpStati(d,ora=mpAdessoMs()){
+ const {voci}=mpGiornata(d),guai=mpProblemi(d),conflitto=new Set(mpSegnali(d).errori.map(p=>p.sposta.id));
  return {stati:K.giro.stati(voci,ora,conflitto),conflitto,guai}
 }
 const MP_STATI={fatta:'Completata',adesso:'In corso',prossima:'Prossima',futura:'',facoltativa:'Facoltativa',conflitto:'Da controllare',annullata:'Annullata'};
@@ -158,7 +176,7 @@ const mpTratti=d=>mpUnaVolta('tratti'+d,()=>{
  for(const v of g.voci){
   if(v.annullata||!v.xy||v.vago&&!v.mezzo||v.limite&&v.r.booking&&v.b.type==='hotel'&&v.r.time===v.b.arr&&!v.soloArrivo&&d===v.b.end)continue;
   if(qui&&!v.soloArrivo&&distance(qui.xy,v.xy)>.04&&!lontano(qui.xy,v.xy))out.push({k:qui.id+'>'+v.id,da:qui,a:{nome:v.nome,xy:v.xy,id:v.id},v,mezzo:mpMezzo(qui.xy,v.xy,v.r.via),scelto:!!leggiVia(v.r.via).mezzo});
-  if(v.mezzo&&v.arrivo&&v.xy){out.push({k:v.id+'>>',da:{nome:v.da.nome,xy:v.xy,id:v.id},a:{nome:v.a.nome,xy:v.arrivo},v,libro:v.b});qui={nome:v.a.nome,xy:v.arrivo,id:v.id}}
+  if(v.mezzo&&v.arrivo&&v.xy&&!v.soloArrivo){out.push({k:v.id+'>>',da:{nome:v.da.nome,xy:v.xy,id:v.id},a:{nome:v.a.nome,xy:v.arrivo},v,libro:v.b});qui={nome:v.a.nome,xy:v.arrivo,id:v.id}}
   else qui={nome:v.nome,xy:v.xy,id:v.id}
  }
  const h=g.rientro;
@@ -184,11 +202,11 @@ const mpLiberi=d=>{
  if(T.daysOff.includes(d)||voci.length&&vaghe.size===voci.length)return [];
  // Una cosa senza orario può stare in qualunque buco accanto a lei: quel buco non si promette
  const incerto=b=>{const i=b.dopo?voci.findIndex(v=>v.id===b.dopo)+1:0,j=b.prima?voci.findIndex(v=>v.id===b.prima):voci.length;return voci.slice(i,j).some(v=>vaghe.has(v))};
- return K.giro.buchi(voci,mpMinuti,Math.max(mpGiornoDalle(d,'09:00'),d===during()?Date.now():0),mpGiornoDalle(d,'21:00'),mpPartenzaDi(d)).filter(b=>!incerto(b))
+ return K.giro.buchi(voci,mpMinuti,Math.max(mpGiornoDalle(d,'09:00'),d===mpOggi()?mpAdessoMs():0),mpGiornoDalle(d,'21:00'),mpPartenzaDi(d)).filter(b=>!incerto(b))
 };
 // L'ora si scrive nel fuso del giorno guardato: preparando Tokyo dall'Italia, le 10 restano le 10. mpOraQui è l'orologio di adesso
 const mpOraQui=ms=>K.tempo.oraIn(ms,doveSei().zona);
-const mpOra=(ms,d=mp.vista==='adesso'&&during()||mp.giorno||day)=>{const z=o=>K.tempo.fusoAlle(T,d,o,aiutiTempo(T));return K.tempo.oraIn(ms,z(K.tempo.oraIn(ms,z('12:00'))))};
+const mpOra=(ms,d=mp.vista==='adesso'&&mpOggi()||mp.giorno||day)=>{const z=o=>K.tempo.fusoAlle(T,d,o,aiutiTempo(T));return K.tempo.oraIn(ms,z(K.tempo.oraIn(ms,z('12:00'))))};
 
 // ---- Il viaggio: le città, che cosa c'è in ognuna, e come si passa dall'una all'altra
 const mpCitta=()=>mpUnaVolta('citta',()=>T.stops.map((s,n)=>{
@@ -207,8 +225,8 @@ const mpCollegamenti=()=>mpUnaVolta('collegamenti',()=>{
   const p=citta[i];if(distance(p.xy,c.xy)<1)return;
   // C'è già un biglietto che arriva qui, o un'attività che dice come ci si va?
   if(out.some(o=>o.b&&(o.b.end===c.s.start||o.b.date===c.s.start)&&(clean(o.b.b)===clean(c.s.city)||distance(o.a.xy,c.xy)<60)))return;
-  const come=T.activities.find(a=>a.date===c.s.start&&/^(treno|bus|traghetto|auto|partenza)|\bfino a|\bin auto\b/i.test(a.name)),n=come?.name||'';
-  out.push({k:'c'+c.s.id,tipo:/traghetto/i.test(n)?'traghetto':/\bauto\b|\bbus\b/i.test(n)?'auto':/treno|shinkansen|haruka/i.test(n)?'treno':'boh',da:{nome:p.s.city,xy:p.xy},a:{nome:c.s.city,xy:c.xy},manca:!come&&!T.resolved['ride'+c.s.id],s:c.s,km:distance(p.xy,c.xy)})
+  const come=T.activities.filter(a=>a.date===c.s.start&&/^(treno|bus|traghetto|auto|partenza)|\bfino a|\bin auto\b/i.test(a.name)).map(a=>a.name),tipi=[...new Set(come.map(n=>/traghetto/i.test(n)?'traghetto':/treno|shinkansen|haruka/i.test(n)?'treno':/\bauto\b|\bbus\b/i.test(n)?'auto':'').filter(Boolean))];
+  out.push({k:'c'+c.s.id,tipo:tipi.length>1?'treno':tipi[0]||'boh',come:tipi.map(t=>t==='auto'?'Auto':MP_MEZZI[t][1]).join(' e '),da:{nome:p.s.city,xy:p.xy},a:{nome:c.s.city,xy:c.xy},manca:!come.length&&!T.resolved['ride'+c.s.id],s:c.s,km:distance(p.xy,c.xy)})
  });
  return out
 });

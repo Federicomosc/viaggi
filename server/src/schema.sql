@@ -235,7 +235,7 @@ CREATE TABLE IF NOT EXISTS luoghi (
   lng   DOUBLE PRECISION
 );
 
--- Le risposte dei servizi della mappa (percorsi.ts): strade, tempi, zone e posti intorno. Comuni a tutti, senza dire chi ha chiesto;
+-- Le risposte dei servizi della mappa (percorsi.ts): strade, tempi, zone e posti intorno, e le foto dei luoghi (foto.ts; lì la chiave è un'impronta). Comuni a tutti, senza dire chi ha chiesto;
 -- la posizione dal vivo di una persona qui non entra mai. Si può svuotare quando si vuole: si richiedono da sole
 CREATE TABLE IF NOT EXISTS mappa_copie (
   chiave TEXT PRIMARY KEY,       -- es. "strada|piedi|35.658,139.7016|35.6586,139.7454"

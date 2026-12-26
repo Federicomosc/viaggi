@@ -160,7 +160,10 @@ const tendina=(el,apre)=>{
 };
 // Un pezzo di pagina si rifà: chi usa la tastiera resta sul pulsante che ha premuto
 const tieniFuoco=fn=>{const k=document.activeElement?.dataset?.do;fn();if(k&&!document.activeElement?.dataset?.do)document.querySelector('[data-do="'+CSS.escape(k)+'"]')?.focus({preventScroll:true})};
-const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+// Sul computer il menu a sinistra si può stringere: restano le icone, e la pagina ha più posto. Vale su questo dispositivo
+const menuStretto=()=>document.documentElement.hasAttribute('data-stretto'),menuStringi=su=>document.documentElement.toggleAttribute('data-stretto',su);
+try{menuStringi(localStorage.getItem('kippu-menu-stretto')==='1')}catch{}
+const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches||document.documentElement.hasAttribute('data-calmo');
 const screenIndex=key=>['home','plan','map','book','money','bag','docs','trips'].indexOf(key);
 function slide(selector,x=0,y=0,duration=210){
  $(selector)?.animate?.([{opacity:.42,transform:'translate('+x+'px,'+y+'px)'},{opacity:1,transform:'none'}],{duration,easing:'cubic-bezier(.15,.72,.24,1)'})
@@ -320,6 +323,7 @@ function disegna(){
  ${fuori?menuViaggi():`<nav aria-label="Viaggio"><div class="eyebrow">Il viaggio</div>${['home','plan','map','book'].map(k=>navbutton(k)).join('')}
  <div class="eyebrow tools">Strumenti</div>${['money','bag','docs','quest'].map(k=>navbutton(k)).join('')}</nav>`}
  <div class="sidefoot">${fuori?'':btn('planpdf','Scarica PDF','Download','navitem offline','title="Scarica PDF"')+btn('settings','Impostazioni','Settings','navitem','title="Impostazioni"')}
+ ${click('stringi',ico('PanelLeft',20)+'<span>Stringi il menu</span>','navitem stringi','aria-label="'+(menuStretto()?'Allarga il menu':'Stringi il menu')+'" aria-pressed="'+menuStretto()+'"')}
  ${click('settings:tu',faccia(io().nome,io().foto,38)+'<span><b>'+esc(io().nome)+'</b><small>'+esc(io().email)+'</small></span>'+ico('ChevronsUpDown',17),'profile')}</div>
  </aside>
  <div class="stage">
@@ -2530,8 +2534,10 @@ document.addEventListener('click',e=>{
 async function fai(el){
  const [act,id,x]=el.dataset.do.split(':'),resto=el.dataset.do.slice(act.length+1);
  if(act.startsWith('mp'))return conMappa(()=>mpFai(act,id,x,el));
+ if(nav==='map'&&typeof mp!=='undefined'&&mp.prova&&/^(activity|spostavisita|city|tasks?|expense|places|video|new\w+|edit\w*|del\w*)$/.test(act))return toast('È una prova: il viaggio vero non cambia.');
  switch(act){
  case 'scartamodifiche':{const f=dopoScarto;dopoScarto=null;close();return f?.()}
+ case 'stringi':{const su=!menuStretto();menuStringi(su);K.ricorda('kippu-menu-stretto',su?'1':'');el.setAttribute('aria-pressed',su);return el.setAttribute('aria-label',su?'Allarga il menu':'Stringi il menu')}
  case 'continua':return continua();
  case 'conflitti':return scegliVersione();
  case 'scelgo':return scelgo(id,x.replace('~',':'));

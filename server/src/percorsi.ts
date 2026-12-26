@@ -7,7 +7,7 @@
 //  La posizione dal vivo di una persona (vivo) non si scrive da nessuna parte: né copie, né log, ed esce arrotondata a una decina di metri.
 // =============================================================
 
-import { esegui, una } from "./db";
+import { esegui, tutte } from "./db";
 import type { Coordinate } from "./posto";
 
 export const MEZZI = {
@@ -38,30 +38,33 @@ export function metri(a: Coordinate, b: Coordinate) {
 // shortcut: la fila vale per una copia del server; con tante copie accese insieme servirebbe tenerla nel database
 const PASSO = 1050, CODA = 3, ATTESA = 4000;
 const libero = new Map<string, number>();
-async function turno(host: string) {
-  const ora = Date.now(), quando = Math.max(ora, libero.get(host) ?? 0);
-  if (quando - ora > CODA * PASSO) throw new Muto(503, "Troppe richieste insieme: riprova tra qualche secondo");
-  libero.set(host, quando + PASSO);
+async function turno(fila: string, passo = PASSO, pazienza = CODA * PASSO) {
+  const ora = Date.now(), quando = Math.max(ora, libero.get(fila) ?? 0);
+  if (quando - ora > pazienza) throw new Muto(503, "Troppe richieste insieme: riprova tra qualche secondo");
+  libero.set(fila, quando + passo);
   await new Promise((r) => setTimeout(r, quando - ora));
 }
 
-// Si riprova una volta sola, e solo dove non c'è un altro servizio a cui chiedere
-async function chiedi<T>(url: string, { corpo, attesa = ATTESA, riprova = false }: { corpo?: object | URLSearchParams; attesa?: number; riprova?: boolean } = {}): Promise<T> {
+// Come ci si presenta ai servizi: un nome generico, che chi pubblica l'app può cambiare (vedi .env.example)
+const NOME = process.env.NOME_PER_I_SERVIZI ?? "app-di-viaggio/1.0";
+// `fila`: i siti che contano le domande insieme si mettono nella stessa. Si riprova una volta sola, e solo dove non c'è un altro servizio a cui chiedere
+type Domanda = { corpo?: object | URLSearchParams; attesa?: number; riprova?: boolean; fila?: string; passo?: number; pazienza?: number };
+export async function chiedi<T>(url: string, { corpo, attesa = ATTESA, riprova = false, fila, passo, pazienza }: Domanda = {}): Promise<T> {
   const { host } = new URL(url);
-  await turno(host);
+  await turno(fila ?? host, passo, pazienza);
   let guaio: string | number;
   try {
     const form = corpo instanceof URLSearchParams;
     const r = await fetch(url, {
       method: corpo ? "POST" : "GET", body: form ? corpo : corpo && JSON.stringify(corpo), signal: AbortSignal.timeout(attesa),
-      headers: { "User-Agent": "Kippu/1.0 (app di viaggio)", "X-Client-Id": "kippu", ...(corpo && !form ? { "Content-Type": "application/json" } : {}) },
+      headers: { "User-Agent": NOME, "X-Client-Id": NOME, ...(corpo && !form ? { "Content-Type": "application/json" } : {}) },
     });
     if (r.ok) return (await r.json()) as T;
     // Valhalla e OSRM dicono così che tra quei punti non si passa: non è un guasto
     if (r.status === 400 && host.endsWith("openstreetmap.de")) throw new Muto(404, NIENTE_STRADA);
     guaio = r.status;
     // «Basta domande»: a quel servizio non si chiede più niente finché non dice lui
-    if (guaio === 429) libero.set(host, Date.now() + 1000 * Math.min(3600, Math.max(30, Number(r.headers.get("retry-after")) || 60)));
+    if (guaio === 429) libero.set(fila ?? host, Date.now() + 1000 * Math.min(3600, Math.max(5, Number(r.headers.get("retry-after")) || 60)));
   } catch (e) {
     if (e instanceof Muto) throw e;
     guaio = (e as Error).name;
@@ -74,28 +77,33 @@ async function chiedi<T>(url: string, { corpo, attesa = ATTESA, riprova = false 
 // ---- Le copie ----
 
 const GIORNO = 86_400_000, MASSIME_COPIE = 5000, inVolo = new Map<string, Promise<unknown>>();
+// Le copie che ci sono, con i giorni che hanno. La tabella può mancare o non rispondere: si va avanti senza
+export async function leggiCopie<T>(chiavi: string[]): Promise<Map<string, { dati: T; giorni: number }>> {
+  const righe = await tutte<{ chiave: string; dati: string; quando: Date }>("SELECT chiave, dati, quando FROM mappa_copie WHERE chiave = ANY(?)", chiavi).catch((e: Error) => { console.warn("Copie della mappa non leggibili (manca la tabella mappa_copie?):", e.message); return []; });
+  return new Map(righe.map((r) => [r.chiave, { dati: JSON.parse(r.dati) as T, giorni: (Date.now() - r.quando.getTime()) / GIORNO }]));
+}
+export const salvaCopia = (chiave: string, dati: unknown): Promise<unknown> =>
+  esegui("INSERT INTO mappa_copie (chiave, dati) VALUES (?, ?) ON CONFLICT (chiave) DO UPDATE SET dati = EXCLUDED.dati, quando = now()", chiave, JSON.stringify(dati))
+    .then(() => esegui(`DELETE FROM mappa_copie WHERE quando < now() - interval '180 days' OR chiave IN (SELECT chiave FROM mappa_copie ORDER BY quando DESC OFFSET ${MASSIME_COPIE})`)).catch(() => {});
+
 // La copia se è ancora buona, altrimenti la domanda vera; due domande uguali insieme ne fanno una.
-// Senza chiave (posizione dal vivo) si chiede e basta. La tabella può mancare o non rispondere: la mappa va lo stesso
-function conCopia<T>(chiave: string | null, giorni: (dati: T) => number, domanda: () => Promise<T>): Promise<T> {
+// Senza chiave (posizione dal vivo) si chiede e basta
+export function conCopia<T>(chiave: string | null, giorni: (dati: T) => number, domanda: () => Promise<T>): Promise<T> {
   if (!chiave) return domanda();
   const gia = inVolo.get(chiave);
   if (gia) return gia as Promise<T>;
   const p = (async () => {
-    const copia = await una<{ dati: string; quando: Date }>("SELECT dati, quando FROM mappa_copie WHERE chiave = ?", chiave).catch(() => undefined);
-    if (copia) {
-      const dati = JSON.parse(copia.dati) as T;
-      if (Date.now() - copia.quando.getTime() < giorni(dati) * GIORNO) return dati;
-    }
+    const copia = (await leggiCopie<T>([chiave])).get(chiave);
+    if (copia && copia.giorni < giorni(copia.dati)) return copia.dati;
     let dati: T;
     try {
       dati = await domanda();
     } catch (e) {
       // Il servizio non risponde: una strada di tre mesi fa è meglio di niente
-      if (copia && !(e instanceof Muto && e.stato === 404)) return JSON.parse(copia.dati) as T;
+      if (copia && !(e instanceof Muto && e.stato === 404)) return copia.dati;
       throw e;
     }
-    await esegui("INSERT INTO mappa_copie (chiave, dati) VALUES (?, ?) ON CONFLICT (chiave) DO UPDATE SET dati = EXCLUDED.dati, quando = now()", chiave, JSON.stringify(dati))
-      .then(() => esegui(`DELETE FROM mappa_copie WHERE quando < now() - interval '180 days' OR chiave IN (SELECT chiave FROM mappa_copie ORDER BY quando DESC OFFSET ${MASSIME_COPIE})`)).catch(() => {});
+    await salvaCopia(chiave, dati);
     return dati;
   })().finally(() => inVolo.delete(chiave));
   inVolo.set(chiave, p);
@@ -210,7 +218,7 @@ const TIPI: Record<string, string> = {
 
 export type Posto = {
   id: string; nome: string; nomeLocale?: string; xy: [number, number]; tipo: string; cucina?: string; orari?: string;
-  sedia?: "yes" | "limited" | "no"; sito?: string; telefono?: string; indirizzo?: string; gratis?: boolean;
+  sedia?: "yes" | "limited" | "no"; sito?: string; telefono?: string; indirizzo?: string; gratis?: boolean; q?: string; file?: string;
 };
 export type Posti = { posti: Posto[]; fonte: "overpass" | "photon"; campi: { orari: boolean; sedia: boolean } };
 type Etichette = Record<string, string | undefined>;
@@ -239,6 +247,8 @@ export function leggiOverpass(d: Overpass, filtri: Filtro[]): Posto[] {
       cucina: t.cuisine?.replaceAll("_", " ").replace(/\s*;\s*/g, ", "), orari: t.opening_hours, sedia: sedia === "yes" || sedia === "limited" || sedia === "no" ? sedia : undefined,
       sito: soloWeb(t.website ?? t["contact:website"]), telefono: (t.phone ?? t["contact:phone"])?.split(";")[0].match(/^\+?[\d ()./-]{3,30}$/)?.[0].trim(),
       indirizzo: t["addr:full"] ?? via(t["addr:street"], t["addr:housenumber"], t["addr:city"]), gratis: t.fee === "no" ? true : t.fee ? false : undefined,
+      // Chi è su Wikidata e la sua foto su Commons: per trovare la fotografia giusta (foto.ts)
+      q: t.wikidata?.match(/^Q\d{1,12}$/)?.[0], file: t.wikimedia_commons?.match(/^File:([^|#<>[\]{}]{1,240})$/)?.[1],
     }];
   });
 }

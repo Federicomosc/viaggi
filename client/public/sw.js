@@ -28,6 +28,7 @@ self.addEventListener("fetch", (e) => {
   else if (url.origin === location.origin && chi && (DA_TENERE.test(url.pathname) || FILE.test(url.pathname))) e.respondWith(primaLaRete(e, `${DATI}-${chi}`, url.pathname, FILE.test(url.pathname)));
   else if (url.origin === location.origin && url.pathname.startsWith("/assets/")) e.respondWith(pezzo(e, url.pathname));
   else if (url.href.startsWith("https://www.gstatic.com/flights/airline_logos/")) e.respondWith(logo(e));
+  else if (req.destination === "image" && ((url.origin === "https://upload.wikimedia.org" || url.origin === "https://thumb.wikimedia.org") && !/\/(1280|1920)px-/.test(url.pathname) || url.origin === location.origin && url.pathname.startsWith("/mappa/"))) e.respondWith(foto(e));
 });
 
 // ---- L'app senza rete: o la versione di prima intera, o quella nuova intera.
@@ -137,6 +138,21 @@ async function logo(e) {
   if (!copia) return fresca;
   e.waitUntil(fresca.catch(() => {}));
   return copia;
+}
+
+// Le foto dei luoghi: una volta viste restano, anche senza rete. Le ultime 500, non quelle a tutto schermo (sono pesanti): poche decine di MB; si svuota quando si esce (main.ts)
+const FOTO = "kippu-foto", MASSIME_FOTO = 500;
+async function foto(e) {
+  const c = await caches.open(FOTO), copia = await c.match(e.request.url);
+  if (copia) return copia;
+  // "cors": così si vede se è arrivata bene, e lo spazio contato è quello vero
+  const res = await fetch(e.request.url, { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer" }).catch(() => undefined);
+  if (!res) return fetch(e.request);
+  if (res.ok) {
+    const da = res.clone();
+    e.waitUntil(c.put(e.request.url, da).then(async () => { const k = await c.keys(); if (k.length > MASSIME_FOTO) await Promise.all(k.slice(0, k.length - MASSIME_FOTO * 0.9).map((r) => c.delete(r))); }).catch(() => {}));
+  }
+  return res;
 }
 
 // ---- Chi può scrivere nella scatola di una persona: le stesse regole di src/lib/copie.ts, con gli stessi nomi. Se cambi qui, cambia anche là

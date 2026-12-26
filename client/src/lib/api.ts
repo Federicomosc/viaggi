@@ -42,7 +42,7 @@ async function passNuovo() {
 export const intanto = { uid: undefined as string | undefined };
 const chi = () => auth.currentUser?.uid ?? utenteLocale?.uid ?? intanto.uid;
 
-async function richiesta(url: string, metodo: string, corpo?: object | Blob, codice?: string, nuovo?: string): Promise<Response> {
+async function richiesta(url: string, metodo: string, corpo?: object | Blob, codice?: string, nuovo?: string, ferma?: AbortSignal): Promise<Response> {
   const token = nuovo ?? await pass();
   const file = corpo instanceof Blob;
   let res: Response;
@@ -50,7 +50,7 @@ async function richiesta(url: string, metodo: string, corpo?: object | Blob, cod
     res = await fetch(url, {
       method: metodo,
       cache: "no-store",   // il browser si tiene da solo un 404 o un 410 che non lo vieta (una pagina dell'hosting), e lo ripeterebbe a guasto finito
-      signal: AbortSignal.timeout(limite(url, metodo)),
+      signal: ferma && !("any" in AbortSignal) ? ferma : ferma ? AbortSignal.any([ferma, AbortSignal.timeout(limite(url, metodo))]) : AbortSignal.timeout(limite(url, metodo)),   // iOS prima del 17.4 non ha `any`
       headers: { Authorization: `Bearer ${token}`, ...(corpo ? { "Content-Type": file ? corpo.type : "application/json" } : {}), ...(codice ? { "X-Richiesta": codice } : {}),
         ...(metodo === "GET" && chi() ? { "X-Utente": chi()! } : {}) },   // il postino mette la copia nella scatola di questa persona; al server non serve
       body: file ? corpo : corpo && JSON.stringify(corpo),
@@ -68,7 +68,7 @@ async function richiesta(url: string, metodo: string, corpo?: object | Blob, cod
   const no = await res.json().catch(() => null), messaggio = no?.error ?? "Qualcosa è andato storto. Riprova tra poco.";
   if (res.status === 401 && token) {   // senza pass (rete assente) il 401 non vuol dire che devi uscire
     const altro = nuovo ? undefined : await passNuovo();
-    if (altro) return richiesta(url, metodo, corpo, codice, altro);
+    if (altro) return richiesta(url, metodo, corpo, codice, altro, ferma);
     if (nuovo) {   // anche il pass nuovo non va: devi rientrare, ma le copie restano (main.ts le svuota se entra un altro)
       sessionStorage.setItem(PERCHE_FUORI, messaggio);
       await signOut(auth);
@@ -79,8 +79,8 @@ async function richiesta(url: string, metodo: string, corpo?: object | Blob, cod
 
 // Chiede o manda dei dati: chiedi("/api/trips"), chiedi("/api/stops/3", "PUT", {...}). Se va male lancia ErroreServer.
 // `codice` distingue una riga nuova: se il server l'ha già salvata non la crea due volte (server/src/richieste.ts)
-export async function chiedi<T = unknown>(url: string, metodo = "GET", corpo?: object | Blob, codice?: string): Promise<T> {
-  const res = await richiesta(url, metodo, corpo, codice);
+export async function chiedi<T = unknown>(url: string, metodo = "GET", corpo?: object | Blob, codice?: string, ferma?: AbortSignal): Promise<T> {
+  const res = await richiesta(url, metodo, corpo, codice, undefined, ferma);
   return res.status === 204 ? (undefined as T) : leggi(() => res.json());
 }
 

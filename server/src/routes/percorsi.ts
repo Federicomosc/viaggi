@@ -11,7 +11,7 @@
 //  negli indirizzi che il server si annota, e non si conserva (percorsi.ts).
 // =============================================================
 
-import { Router, type Request, type Response } from "express";
+import { Router, type Request, type RequestHandler, type Response } from "express";
 import { guasto } from "../guasto";
 import { CATEGORIE, MEZZI, Muto, metri, mezzi, posti, strada, zona, type Mezzo } from "../percorsi";
 import { coordinate, type Coordinate } from "../posto";
@@ -40,15 +40,18 @@ async function rispondi(res: Response, dati: Promise<object>) {
 
 // I servizi sono di volontari: una persona sola non deve poterli riempire di domande.
 // shortcut: il conto sta nella memoria di questa copia del server; con molte persone va nel database
-const MASSIMO = 120, conti = new Map<string, { fino: number; n: number }>();
-percorsiRouter.use("/mappa", (_req, res, next) => {
-  const ora = Date.now(), chi = String(res.locals.utente?.uid);
-  for (const [k, c] of conti) if (c.fino <= ora) conti.delete(k);
-  const c = conti.get(chi) ?? { fino: ora + 60_000, n: 0 };
-  conti.set(chi, c);
-  if (++c.n > MASSIMO) return void res.status(429).json({ error: "Troppe richieste alla mappa: riprova tra un minuto" });
-  next();
-});
+export function limite(massimo: number, error: string): RequestHandler {
+  const conti = new Map<string, { fino: number; n: number }>();
+  return (_req, res, next) => {
+    const ora = Date.now(), chi = String(res.locals.utente?.uid);
+    for (const [k, c] of conti) if (c.fino <= ora) conti.delete(k);
+    const c = conti.get(chi) ?? { fino: ora + 60_000, n: 0 };
+    conti.set(chi, c);
+    if (++c.n > massimo) return void res.status(429).json({ error });
+    next();
+  };
+}
+percorsiRouter.use("/mappa", limite(120, "Troppe richieste alla mappa: riprova tra un minuto"));
 
 type Rotta = (req: Request, res: Response) => Promise<void>;
 

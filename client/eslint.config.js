@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 // I nomi che ogni script mette a disposizione degli altri
-const traLoro = Object.fromEntries(['icons', 'atlas', 'citta', 'valigia', 'quest', 'guida', 'salvataggi', 'kippu', 'mappa-base', 'mappa-cartina', 'mappa-pannello', 'mappa-strada', 'mappa-viste', 'mappa-cerca', 'mappa-consigli', 'mappa-ricordi', 'mappa-offline', 'mappa-comandi'].flatMap((f) => {
+const traLoro = Object.fromEntries(['icons', 'atlas', 'citta', 'valigia', 'quest', 'guida', 'salvataggi', 'kippu', 'mappa-base', 'mappa-cartina', 'mappa-pannello', 'mappa-strada', 'mappa-foto', 'mappa-viste', 'mappa-pezzi', 'mappa-schede', 'mappa-cerca', 'mappa-consigli', 'mappa-ricordi', 'mappa-offline', 'mappa-comandi'].flatMap((f) => {
   const testo = readFileSync(new URL(`src/kippu/${f}.js`, import.meta.url), 'utf8')
   return espree.parse(testo, { ecmaVersion: 'latest' }).body.flatMap((n) => (n.declarations ?? (n.id ? [n] : [])).flatMap((d) => (d.id.type === 'Identifier' ? [d.id.name] : (d.id.properties ?? d.id.elements).map((p) => (p.value ?? p).name))))
 }).map((n) => [n, 'writable']))

@@ -1,0 +1,471 @@
+// La Mappa 2.0: fotografie, galleria, pannello del computer, tutto schermo, giornata di prova. I gesti del telefono sono in mappa.spec.ts
+import { expect, test, type Page } from "@playwright/test";
+import { serverFinto, viaggioPieno } from "./finto.ts";
+
+const errori: string[] = [];
+test.beforeEach(({ page }) => { errori.length = 0; page.on("pageerror", (e) => errori.push(e.message)); });
+test.afterEach(() => expect(errori).toEqual([]));
+
+const js = <T = unknown>(page: Page, codice: string) => page.evaluate((c) => (0, eval)(c), codice) as Promise<T>;
+type Finto = Awaited<ReturnType<typeof serverFinto>>;
+async function apri(page: Page, { cambia, ora = "2027-06-01T09:00:00+02:00", vista = "viaggio", foto = true }: { cambia?: (f: Finto) => void; ora?: string; vista?: string; foto?: boolean } = {}) {
+  const f = await serverFinto(page);
+  f.foto = foto;
+  cambia?.(f);
+  await page.clock.setFixedTime(new Date(ora));
+  await page.goto("/trips/7/mappa");
+  await expect.poll(() => js(page, "typeof mpMappa!=='undefined'&&!!mpMappa&&mpMappa.loaded()"), { timeout: 15_000 }).toBe(true);
+  await js(page, `mpVista('${vista}')`);
+  await page.waitForTimeout(700);
+  return f;
+}
+const idAttivita = (n: string) => `[...mpLuoghi().values()].find(l=>l.nome==='${n}').id`;
+const TELEFONO = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, MAC = { viewport: { width: 1440, height: 900 } };
+
+test.describe("telefono", () => {
+  test.use(TELEFONO);
+
+  test("le città e le attività si riconoscono dalla foto, e quando arriva non si sposta niente", async ({ page }) => {
+    const f = await serverFinto(page);
+    f.foto = true;
+    let lascia = () => {};
+    const aspetta = new Promise<void>((r) => (lascia = r));
+    await page.route((u) => u.pathname === "/api/foto", async (r) => { await aspetta; await r.fallback(); });
+    await page.clock.setFixedTime(new Date("2027-07-17T09:00:00+09:00"));
+    await page.goto("/trips/7/mappa");
+    await expect.poll(() => js(page, "typeof mpMappa!=='undefined'&&!!mpMappa&&mpMappa.loaded()"), { timeout: 15_000 }).toBe(true);
+    await js(page, "mpVista('giorno')"); await page.waitForTimeout(500);
+    const misure = () => js<number[]>(page, "[...document.querySelectorAll('.mp-corpo .mp-riga')].map(r=>Math.round(r.getBoundingClientRect().top))");
+    const prima = await misure();
+    expect(await page.locator(".mp-corpo .mp-f img").count()).toBe(0);
+    await expect(page.locator(".mp-corpo .mp-f svg").first()).toBeVisible();   // intanto c'è l'icona
+    lascia();
+    await expect(page.locator(".mp-corpo .mp-f img").first()).toBeVisible();
+    expect(await misure()).toEqual(prima);
+  });
+
+  test("senza una foto sicura resta l'icona", async ({ page }) => {
+    await apri(page, { foto: false });
+    await expect(page.locator(".mp-corpo .mp-f svg").first()).toBeVisible();
+    expect(await page.locator(".mp-f img").count()).toBe(0);
+  });
+
+  test("una foto rotta torna icona; con «Mai» non se ne chiede nessuna", async ({ page: g }) => {
+    const chieste: string[] = [];
+    g.on("request", (r) => { if (r.url().includes("/api/foto")) chieste.push(r.url()); });
+    await g.route(/icona-512/, (r) => r.abort());
+    await apri(g);
+    await g.waitForTimeout(500);
+    expect(await g.locator(".mp-corpo .mp-f img").count()).toBe(0);
+    await expect(g.locator(".mp-corpo .mp-f svg").first()).toBeVisible();
+    expect(chieste.length).toBeGreaterThan(0);
+    await js(g, "mpPreferisci({foto:'mai'})"); await g.reload();
+    await expect.poll(() => js(g, "typeof mpMappa!=='undefined'&&!!mpMappa&&mpMappa.loaded()"), { timeout: 15_000 }).toBe(true);
+    chieste.length = 0;
+    await js(g, "mpVista('giorno')"); await g.waitForTimeout(500);
+    expect(chieste).toEqual([]);
+  });
+
+  test("la scheda di un luogo: foto con autore e licenza, galleria che si sfoglia e si chiude con Esc", async ({ page }) => {
+    await apri(page, { vista: "giorno", ora: "2027-07-17T09:00:00+09:00" });
+    await js(page, `mpScegli(${idAttivita("Castello di Osaka")})`);
+    await expect(page.locator(".mp-cima img")).toBeVisible();
+    await expect(page.locator(".mp-credito")).toContainText(/Ada Prova.*CC BY-SA 4\.0/);
+    await page.locator(".mp-apri-foto[data-do^=mpgalleria]").click();
+    const galleria = page.locator(".mp-galleria");
+    await expect(galleria).toBeVisible();
+    await expect(galleria).toContainText(/1 di \d/);
+    await expect(page.locator(".mp-galleria [data-do=mpgalchiudi]")).toBeFocused();
+    await page.locator(".mp-gal-fila").focus(); await page.keyboard.press("End");
+    await expect(galleria).toContainText(/(\d) di \1/);
+    await expect(page.locator("[data-do=mpgalusa]")).toBeVisible();   // la prima è già quella scelta, le altre si possono scegliere
+    await page.keyboard.press("Escape");
+    await expect(galleria).toHaveCount(0);
+    await expect(page.locator(".mp-testa h2, .mp-corpo h2").first()).toHaveText("Castello di Osaka");   // la scheda è ancora lì
+    await expect(page.locator(".mp-apri-foto")).toBeFocused();
+  });
+
+  test("una foto si toglie, si rimette e si cambia: lo sanno tutti quelli del viaggio", async ({ page }) => {
+    const f = await apri(page, { vista: "giorno", ora: "2027-07-17T09:00:00+09:00" });
+    await js(page, `mpScegli(${idAttivita("Castello di Osaka")})`);
+    await expect(page.locator(".mp-cima img")).toBeVisible();
+    await page.locator(".mp-tondi [data-do^='mpaltro']").click();
+    await page.locator("dialog").getByText("Togli la foto").click();
+    await expect(page.locator(".mp-cima img")).toHaveCount(0);
+    await expect(page.locator(".mp-metti")).toBeVisible();
+    await expect.poll(() => f.arrivate.length).toBeGreaterThan(0);
+    await page.getByRole("button", { name: "Annulla" }).click();
+    await expect(page.locator(".mp-cima img")).toBeVisible();
+  });
+
+  test("Esplora: ogni proposta dice perché, una sezione si apre da sola, e se il servizio tace si può riprovare", async ({ page }) => {
+    let risponde = false;
+    await serverFinto(page);
+    await page.route((u) => u.hostname === "localhost" && u.pathname === "/api/mappa/posti", (r) => {
+      if (!risponde) return r.fulfill({ status: 503, headers: { "x-kippu": "1" }, json: { error: "Prova" } });
+      const u = new URL(r.request().url()), la = Number(u.searchParams.get("lat")), lo = Number(u.searchParams.get("lng"));
+      return r.fulfill({ headers: { "x-kippu": "1" }, json: { fonte: "overpass", campi: {}, posti: Array.from({ length: 16 }, (_, i) => ({ id: `N${i + 1}`, nome: `Tempio prova ${i + 1}`, xy: [la + i / 900, lo + i / 900], tipo: "Tempio" })) } });
+    });
+    await page.clock.setFixedTime(new Date("2027-07-17T09:00:00+09:00"));
+    await page.goto("/trips/7/mappa");
+    await expect.poll(() => js(page, "typeof mpMappa!=='undefined'&&!!mpMappa&&mpMappa.loaded()"), { timeout: 15_000 }).toBe(true);
+    await js(page, "mpVista('esplora')");
+    const ancora = page.locator("[data-do=mpsuggerisci]");
+    await expect(ancora).toBeVisible();
+    risponde = true;
+    await ancora.click();
+    await expect(page.locator(".mp-schedina[data-do]").first()).toBeVisible();
+    for (const t of await page.locator(".mp-schedina[data-do] small").allInnerTexts()) expect(t.trim()).not.toBe("");
+    const altra = page.locator("[data-do^='mpsezione:']").first();
+    await altra.click();
+    await expect(page.locator(".mp-capo.scelta")).toBeVisible();
+    expect(await page.locator(".mp-corpo .mp-riga").count()).toBeGreaterThanOrEqual(3);
+  });
+
+  test("due orari che si accavallano: dalla scheda si arriva a sistemarli", async ({ page }) => {
+    await apri(page, { vista: "giorno", ora: "2027-07-17T09:00:00+09:00", cambia: (f) => { Object.assign(f.viaggio.activities[0], { end_time: "12:00", booked: true }); f.viaggio.activities.push({ ...f.viaggio.activities[0], id: 32, title: "Mercato di prova", time: "11:00", end_time: "12:30", lat: 34.665, lng: 135.506 }); } });
+    await js(page, "mpScegli(mpGiornata(mp.giorno).voci.find(v=>mpStati(mp.giorno).conflitto.has(v.id)).luogo.id)");
+    await page.locator("[data-do=mpsegnali]").click();
+    await expect(page.locator(".mp-segnale").first()).toBeVisible();
+  });
+
+  test("«Prova una giornata» si vede che è una prova e non scrive niente", async ({ page }) => {
+    const f = await apri(page, { vista: "adesso" });
+    const prima = f.arrivate.length;
+    await page.locator("[data-do=mpprova]").click();
+    await page.waitForTimeout(500);
+    if (!(await page.locator(".mp-prova").count())) await page.locator("dialog [data-do^='mpprova']").first().click();
+    await expect(page.locator(".mp-prova")).toContainText("Prova");
+    await expect(page.locator(".mp")).toHaveAttribute("data-prova", /.*/);
+    await page.locator(".mp-provaora").fill("1020"); await page.waitForTimeout(400);
+    await page.locator("[data-do=mpprovafine]").click();
+    await expect(page.locator(".mp-prova")).toHaveCount(0);
+    expect(f.arrivate.length).toBe(prima);
+  });
+});
+
+test.describe("computer", () => {
+  test.use(MAC);
+  const largo = (page: Page, sel: string) => page.locator(sel).evaluate((e) => Math.round(e.getBoundingClientRect().width));
+
+  test("il pannello si allarga, si nasconde e torna; la misura resta anche riaprendo", async ({ page }) => {
+    await apri(page);
+    const prima = await largo(page, ".mp-pannello"), mappa = await largo(page, "#geo");
+    const b = (await page.locator(".mp-bordo").boundingBox())!;
+    await page.mouse.move(b.x + 6, b.y + 300); await page.mouse.down(); await page.mouse.move(b.x + 96, b.y + 300, { steps: 5 }); await page.mouse.up();
+    await page.waitForTimeout(400);
+    expect(Math.abs((await largo(page, ".mp-pannello")) - prima - 90)).toBeLessThan(4);
+    await page.locator(".mp-bordo").focus(); await page.keyboard.press("ArrowLeft"); await page.waitForTimeout(300);
+    const scelta = await largo(page, ".mp-pannello");
+    expect(scelta).toBeLessThan(prima + 90);
+    await page.reload(); await expect(page.locator(".mp-corpo .mp-riga").first()).toBeVisible();
+    expect(await largo(page, ".mp-pannello")).toBe(scelta);
+    await page.locator(".mp-linguetta").click(); await page.waitForTimeout(500);
+    expect(await largo(page, "#geo")).toBeGreaterThan(mappa + 250);
+    await expect(page.locator(".mp-pannello")).toBeHidden();
+    await page.locator(".mp-linguetta").click(); await page.waitForTimeout(500);
+    await expect(page.locator(".mp-pannello")).toBeVisible();
+  });
+
+  test("«Espandi la mappa» prende tutta la finestra, Esc torna com'era", async ({ page }) => {
+    await apri(page);
+    const prima = await largo(page, "#geo");
+    await page.locator(".mp-espandi").click(); await page.waitForTimeout(500);
+    expect(await largo(page, "#geo")).toBeGreaterThan(1430);
+    // Un luogo scelto si legge lo stesso: la scheda si appoggia sopra la cartina
+    await js(page, "mpScegli('s10')"); await page.waitForTimeout(500);
+    await expect(page.locator(".mp-testa h2, .mp-pannello h2").first()).toHaveAccessibleName("Il percorso: Osaka");
+    await page.keyboard.press("Escape"); await page.waitForTimeout(400);
+    await page.keyboard.press("Escape"); await page.waitForTimeout(500);
+    expect(await largo(page, "#geo")).toBe(prima);
+  });
+
+  test("il menu a sinistra si stringe, resta stretto, e i pulsanti hanno ancora un nome", async ({ page }) => {
+    await apri(page);
+    await page.locator(".stringi").click();
+    expect(await largo(page, ".sidebar")).toBeLessThan(90);
+    await page.reload();
+    await expect(page.locator(".sidebar")).toBeVisible();
+    expect(await largo(page, ".sidebar")).toBeLessThan(90);
+    for (const b of await page.locator(".sidebar button:visible").all()) expect((await b.getAttribute("aria-label")) || (await b.innerText()), await b.innerHTML()).toBeTruthy();
+    await page.getByRole("button", { name: "Allarga il menu" }).click();
+    expect(await largo(page, ".sidebar")).toBeGreaterThan(200);
+  });
+
+  test("Esplora mostra subito almeno tre posti, senza scorrere", async ({ page }) => {
+    await apri(page, { vista: "esplora" });
+    await page.locator(".mp-corpo").getByRole("button", { name: "Mangiare" }).click();
+    await page.waitForTimeout(1200);
+    const fondo = (await page.locator(".mp-pannello").boundingBox())!, righe = await page.locator(".mp-corpo [data-do^='mpscegli']").evaluateAll((l) => l.map((e) => e.getBoundingClientRect().bottom));
+    expect(righe.filter((y) => y <= fondo.y + fondo.height).length).toBeGreaterThanOrEqual(3);
+  });
+
+  test("le idee: da organizzare e nel programma, a griglia, in elenco e sulla cartina", async ({ page }) => {
+    await apri(page, { vista: "idee" });
+    await expect(page.locator(".mp-schedina.griglia")).toHaveCount(2);
+    await page.getByRole("button", { name: "Elenco" }).click();
+    await expect(page.locator(".mp-corpo .mp-riga")).toHaveCount(2);
+    await page.locator("[data-do='mpideequali:dentro']").click();
+    await expect(page.locator(".mp-corpo .mp-riga")).toHaveCount(0);
+    await page.reload(); await expect(page.locator(".mp-corpo")).toBeAttached({ timeout: 15_000 });
+    await js(page, "mpVista('idee')");
+    await expect(page.getByRole("button", { name: "Elenco" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("con più di mille luoghi le foto sulla cartina restano poche", async ({ page }) => {
+    await apri(page, { cambia: (f) => { Object.assign(f.viaggio, viaggioPieno(45, 60, 1200)); }, vista: "giorno" });
+    await page.waitForTimeout(1500);
+    const n = await page.locator(".mp-segno .mp-f img").count(), segni = await page.locator(".mp-segno").count();
+    expect(n).toBeLessThanOrEqual(12);
+    expect(segni).toBeGreaterThan(0);
+  });
+});
+
+test("i suggerimenti in ritardo non fermano la ricerca di una categoria", async ({ page }) => {
+  const f = await serverFinto(page);
+  let quante = 0;
+  await page.route((u) => u.hostname === "localhost" && u.pathname === "/api/mappa/posti", async (r) => { if (!quante++) await new Promise((ok) => setTimeout(ok, 1500)); else await new Promise((ok) => setTimeout(ok, 2500)); await r.fallback(); });
+  expect(f.rete).toBe(true);
+  await page.clock.setFixedTime(new Date("2027-07-17T09:00:00+09:00"));
+  await page.goto("/trips/7/mappa");
+  await expect.poll(() => js(page, "typeof mpMappa!=='undefined'&&!!mpMappa&&mpMappa.loaded()"), { timeout: 15_000 }).toBe(true);
+  await js(page, "mpVista('esplora');mpEsplora('natura')");
+  await expect(page.locator(".mp-corpo")).toContainText("Posto natura", { timeout: 10_000 });
+  await expect(page.locator(".mp-testa")).not.toContainText("Cerco");
+});
+
+test("toccare il pannello durante il volo non ferma la cartina a metà", async ({ page }) => {
+  await apri(page, { vista: "idee" });
+  await js(page, "mpMappa.jumpTo({zoom:5});mpScegli('i71');mpAltezza(2)");
+  await expect.poll(() => js(page, "mpMappa.getZoom()"), { timeout: 4000 }).toBeGreaterThan(13);
+});
+
+test("scegliere un posto che si vede, mentre la cartina va altrove, porta a quel posto", async ({ page }) => {
+  await apri(page, { vista: "idee" });
+  await js(page, "mpMappa.jumpTo({center:lngLat(mpLuogo('i71').xy),zoom:13});mpInquadra([[33.6,135.1],[35.7,139.8]],{ms:600});mpScegli('i71')");
+  await page.waitForTimeout(900);
+  expect(await js(page, "mpMappa.getZoom()")).toBeGreaterThan(12.9);
+});
+
+test("foto: si richiede solo chi non si sa ancora, chi non ce l'ha non si richiede più", async ({ page }) => {
+  const giri: string[][] = [];
+  const risponde = () => page.route((u) => u.pathname === "/api/foto", async (r) => {
+    const nomi = (r.request().postDataJSON() as { luoghi: { nome: string }[] }).luoghi.map((l) => l.nome);
+    giri.push(nomi);
+    await r.fulfill({ headers: { "x-kippu": "1" }, json: { luoghi: nomi.map(() => null), ...(giri.length === 1 && nomi.length > 1 && { dopo: [1] }) } });
+  });
+  await apri(page, { cambia: () => void risponde() });
+  await page.waitForTimeout(1200);
+  const conta = new Map<string, number>();
+  for (const n of giri.flat()) conta.set(n, (conta.get(n) ?? 0) + 1);
+  expect(conta.get(giri[0][1])).toBe(2);
+  expect(conta.get(giri[0][0])).toBe(1);
+});
+
+test("mille posti nell'elenco: si chiedono solo le foto di quelli che si vedono", async ({ page }) => {
+  let chieste = 0;
+  page.on("request", (r) => { if (new URL(r.url()).pathname === "/api/foto") chieste += (r.postDataJSON() as { luoghi: unknown[] }).luoghi.length; });
+  await apri(page, { vista: "idee", cambia: (f) => { f.viaggio.idee = Array.from({ length: 1000 }, (_, i) => ({ ...f.viaggio.idee[0], id: 5000 + i, nome: `Idea ${i}`, lat: 34.6 + (i % 40) / 400, lng: 135.4 + (i % 25) / 200, foto: null, wiki: null })) as never; } });
+  await page.waitForTimeout(1500);
+  expect(chieste).toBeGreaterThan(0);
+  expect(chieste).toBeLessThan(80);
+});
+
+test("una foto non arrivata si riprova quando torna la rete", async ({ page }) => {
+  let rotta = true;
+  await page.route(/icona-512/, (r) => (rotta ? r.abort() : r.fallback()));
+  await apri(page);
+  expect(await page.locator(".mp-corpo .mp-f img").count()).toBe(0);
+  rotta = false;
+  await page.evaluate(() => dispatchEvent(new Event("online")));
+  await expect(page.locator(".mp-corpo .mp-f img").first()).toBeVisible();
+});
+
+test("nella giornata di prova i moduli del viaggio vero non si aprono", async ({ page }) => {
+  const f = await apri(page);
+  await js(page, "mpProva()"); await page.waitForTimeout(500);
+  expect(await js(page, "!!mp.prova")).toBe(true);
+  for (const c of ["activity:30", "spostavisita:30", "newact"]) {
+    await js(page, `fai({dataset:{do:'${c}'},closest:()=>null})`);
+    expect(await page.locator("dialog[open]").count()).toBe(0);
+  }
+  expect(f.arrivate).toEqual([]);
+});
+
+test("Esplora: spostando la cartina i suggerimenti restano, e si cercano altrove solo toccando il pulsante", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const risponde = () => page.route((u) => u.pathname === "/api/mappa/posti", (r) => {
+    const p = new URL(r.request().url()).searchParams, lat = Number(p.get("lat")), lng = Number(p.get("lng"));
+    return r.fulfill({ headers: { "x-kippu": "1" }, json: { fonte: "overpass", campi: {}, posti: Array.from({ length: 8 }, (_, i) => ({ id: `n${i}${lat}`, nome: `Tempio ${i}`, xy: [lat + i / 900, lng + i / 900], tipo: "Tempio" })) } });
+  });
+  await apri(page, { vista: "esplora", cambia: () => void risponde() });
+  await expect(page.locator(".mp-corpo .mp-schedina").first()).toBeVisible();
+  await page.waitForTimeout(900);
+  const prima = await js<string>(page, "mp.sugg.xy.join()");
+  await js(page, "mpMappa.panBy([1500,0],{duration:0});mpAggiorna()");
+  const dove = () => js<string>(page, "mpMappa.getCenter().toArray().map(n=>n.toFixed(4)).join()");
+  const qui = await dove();
+  await page.waitForTimeout(1500);
+  expect([await js(page, "mp.sugg.xy.join()"), await dove()]).toEqual([prima, qui]);
+  await page.locator('[data-do="mpzonaqui"]').click();
+  await expect.poll(() => js(page, "mp.sugg&&mp.sugg.xy.join()")).not.toBe(prima);
+});
+
+for (const [nome, viewport] of [["telefono", { width: 375, height: 812 }], ["computer", { width: 1440, height: 900 }]] as const)
+  test(`${nome}: nelle schede si leggono titolo e azioni, e la X resta dentro`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await apri(page, { ora: "2027-07-17T09:00:00+09:00", vista: "viaggio" });
+    const tagliati = () => js<string[]>(page, "[...document.querySelectorAll('.mp-pannello :is(h2,.mp-azioni3 .mp-tasto span,.icon,.mp-tondo)')].filter(e=>e.checkVisibility()&&(()=>{const r=e.getBoundingClientRect(),p=document.querySelector('.mp-pannello').getBoundingClientRect();return r.width<20||r.right>p.right+1||!e.matches('.icon,.mp-tondo')&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'})()).map(e=>e.textContent||e.title)");
+    await js(page, "void mpFai('mptratta',mpCollegamenti()[0].k)"); await page.waitForTimeout(500);
+    await expect(page.locator(".mp-testa h2")).toBeVisible();
+    expect(await tagliati()).toEqual([]);
+    await js(page, `mpScegli(${idAttivita("Castello di Osaka")})`); await page.waitForTimeout(500);
+    expect(await tagliati()).toEqual([]);
+  });
+
+test("tornando su Viaggio da un quartiere si rivedono le città numerate", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await apri(page, { vista: "giorno" });
+  await js(page, "mpMappa.jumpTo({zoom:14});mpVista('viaggio')");
+  await page.waitForTimeout(1300);
+  expect(await page.locator(".mp-segno.t-citta").count()).toBeGreaterThan(1);
+});
+
+test("durante la prova si vede sempre che è una prova, e l'ora d'arrivo è quella finta", async ({ page }) => {
+  await apri(page, { ora: "2027-06-01T23:00:00+02:00" });
+  await js(page, "mpProva('2027-07-17')"); await page.waitForTimeout(400);
+  await js(page, `mpScegli(${idAttivita("Castello di Osaka")})`);
+  await expect(page.locator(".mp-prova")).toContainText("Prova");
+  await js(page, `void mpFai('mpverso',${idAttivita("Castello di Osaka")})`); await page.waitForTimeout(600);
+  await js(page, "mp.foglio.entro=0;mpAggiorna()");   // come da un posto senza orario
+  await expect(page.locator(".mp-prova")).toBeVisible();
+  await expect(page.locator(".mp-corpo")).toContainText(/Se parti adesso arrivi alle (09|10):/);
+});
+
+test("se la foto della scheda non arriva non si legge di chi è, ma che manca", async ({ page }) => {
+  await page.route(/icona-512/, (r) => r.abort());
+  await apri(page, { vista: "giorno" });
+  await js(page, `mpScegli(${idAttivita("Castello di Osaka")})`);
+  await expect(page.locator(".mp-credito")).toContainText("non è arrivata");
+});
+
+test("i posti difficili non fanno aspettare le foto di quelli già noti", async ({ page }) => {
+  const risponde = () => page.route((u) => u.pathname === "/api/foto", async (r) => {
+    const luoghi = (r.request().postDataJSON() as { luoghi: { nome: string }[] }).luoghi, citta = luoghi.some((l) => l.nome === "Osaka");
+    if (citta) return r.fulfill({ headers: { "x-kippu": "1" }, json: { luoghi: luoghi.map(() => null), dopo: luoghi.map((_, i) => i) } });
+    return r.fallback();
+  });
+  await apri(page, { cambia: () => void risponde() });
+  await js(page, "mpVista('idee')");
+  await expect(page.locator(".mp-corpo .mp-f img").first()).toBeVisible({ timeout: 3000 });
+});
+
+test("un treno prenotato sopra a tutta la giornata si vede, una volta sola, e i mezzi non rubano il numero alle tappe", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await apri(page, { vista: "giorno", cambia: (f) => {
+    f.viaggio.bookings.push({ id: 23, type: "treno", title: "Osaka – Himeji", date: "2027-07-17", end_date: "2027-07-18", depart_time: "09:11", arrive_time: "09:11", code: "T2", origin_city: "Osaka", destination_city: "Himeji", prenotato: true, zona_partenza: "Asia/Tokyo", zona_arrivo: "Asia/Tokyo" } as never);
+    f.viaggio.activities = [["Castello di Osaka", "10:00", "11:00"], ["Dotonbori", "12:00", "13:00"], ["Umeda", "15:00", "16:00"]].map(([title, time, end_time], i) => ({ ...f.viaggio.activities[0], id: 30 + i, title, time, end_time }));
+  } });
+  await js(page, "void mpGiornoVai('2027-07-17')"); await page.waitForTimeout(400);
+  const pillola = page.locator('.mp-corpo [data-do="mpsegnali"].mp-pillola');
+  await expect(pillola).toContainText("1 orario da sistemare");
+  expect(await page.locator(".mp-corpo .mp-voce .mp-n").allTextContents()).toEqual(["1", "2", "3"]);
+  await pillola.click();
+  await expect(page.locator(".mp-segnale").first()).toContainText(/si accavalla con altre 3 cose/);
+});
+
+test("un posto con un nome che si legge lo mostra anche se ne ha pure uno giapponese; chi non ce l'ha va in fondo", async ({ page }) => {
+  const posto = (id: string, nome: string, n: number, nomeLocale?: string) => ({ id, nome, nomeLocale, tipo: "Tempio", xy: [34.6871 + n / 5000, 135.5261] });
+  const risponde = () => page.route((u) => u.pathname === "/api/mappa/posti", (r) => r.fulfill({ headers: { "x-kippu": "1" }, json: { campi: {}, posti: [posto("N1", "友好記念碑", 0), posto("N2", "Friendship Hall", 5, "友好会館"), posto("N3", "Sala Verde", 9)] } }));
+  await apri(page, { vista: "esplora", cambia: () => void risponde() });
+  await js(page, "void mpFai('mpesplora','natura')");
+  await expect(page.locator(".mp-corpo .mp-riga")).toHaveCount(3);
+  expect(await page.locator(".mp-corpo .mp-riga b").allTextContents()).toEqual(["Friendship Hall", "Sala Verde", "Tempio"]);
+  expect(await js(page, "mpSegni('vicino').filter(s=>s.tipo==='trovato').map(s=>s.nome).sort().join()")).toBe(",Friendship Hall,Sala Verde");
+});
+
+test("cambiando vista tante volte gli elementi tolti dalla cartina non restano in memoria", async ({ page }) => {
+  await apri(page);
+  const c = await page.context().newCDPSession(page);
+  const giri = async (n: number) => {
+    await js(page, `(async()=>{for(let i=0;i<${n};i++)for(const v of Object.keys(MP_VISTE)){mpVista(v);await new Promise(r=>setTimeout(r,16))}})()`);
+    await page.waitForTimeout(400);
+    for (let i = 0; i < 3; i++) await c.send("HeapProfiler.collectGarbage");
+    return (await c.send("Memory.getDOMCounters")).nodes;
+  };
+  const prima = await giri(20);
+  expect(await giri(40) - prima).toBeLessThan(60);   // prima ne restavano tre per giro
+});
+
+test.describe("Mappa compatta", () => {
+  test.use({ ...TELEFONO, viewport: { width: 320, height: 568 } });
+  test("il menu lascia libera la ricerca e il 3D si può toccare anche con una scheda", async ({ page }) => {
+    await apri(page);
+    await page.locator(".mp-vista.ora").tap();
+    await expect(page.locator(".mp-menu")).toBeVisible();
+    expect(await js(page, "$('.mp-menu').getBoundingClientRect().top >= $('.mp-cerca').getBoundingClientRect().bottom")).toBe(true);
+    await page.keyboard.press("Escape");
+    await js(page, "mpScegli('s10')");
+    await page.waitForTimeout(1000);
+    await page.locator(".mp-tre").tap({ trial: true });
+    const pin = page.locator(".mp-segno.scelto .mp-bollo").first();
+    await expect(pin).toBeVisible();
+    expect(await pin.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return r.top >= document.querySelector(".mp-cerca")!.getBoundingClientRect().bottom &&
+        e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    })).toBe(true);
+  });
+  test("anche sul telefono piccolo, toccando una città, i giorni si vedono e si toccano senza scorrere", async ({ page }) => {
+    await apri(page);
+    await js(page, "mpScegli('s10')"); await page.waitForTimeout(600);
+    await page.locator(".mp-gg").first().tap();
+    expect(await js(page, "mp.vista==='giorno'&&mp.giorno===T.stops[0].start")).toBe(true);
+  });
+  test("un orario futuro specifica il giorno e l'ora di riferimento", async ({ page }) => {
+    await apri(page);
+    expect(await js(page, "mpOrari({orari:'Mo-Su 11:00-14:00'})")).toContain("alle 12");
+  });
+  test("un percorso cambia quando ci si sposta, si cambia meta o scade il tempo", async ({ page }) => {
+    await apri(page);
+    expect(await js(page, `(()=>{
+      const r={id:'a',da:[35,135],meta:'35,136',mezzo:'Bici',quando:Date.now(),vivo:true};
+      const valida=(lat=35,lon=136)=>mpRottaValida(r,{xy:[lat,135],vivo:true},{id:'a',xy:[35,lon]},'Bici');
+      const prove=[valida(),valida(35.002),valida(35,137)];
+      r.quando-=121000;return [...prove,valida()]
+    })()`)).toEqual([true,false,false,false]);
+  });
+  test("un segnale perso o disattivato non vale come posizione attuale", async ({ page }) => {
+    await apri(page);
+    expect(await js(page, `(()=>{
+      Object.assign(mpIo,{stato:'attiva',xy:[35,135],quando:Date.now()});
+      const ok=mpFresca();mpStatoIo('persa');const perso=mpFresca();
+      mpSpegniPosizione();return [ok,perso,mpIo.xy,mpIo.rotta]
+    })()`)).toEqual([true,false,null,null]);
+  });
+  test("la miniatura Commons usa la misura richiesta senza parametri di tracciamento", async ({ page }) => {
+    await apri(page);
+    expect(await js(page, "mpTaglia({url:'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/X.jpg/960px-X.jpg?utm_source=prova'},112)")).toBe("https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/X.jpg/120px-X.jpg");
+  });
+});
+
+test("toccando una città: la scheda piccola coi suoi giorni, si passa alla città dopo, un giorno si apre, la guida sta in «Tappa»", async ({ page }) => {
+  await apri(page);
+  await js(page, "mpScegli('s10')");
+  await expect(page.locator(".mp-fermata")).toContainText("Osaka");
+  await expect(page.locator(".mp-pannello .mp-cima, .mp-corpo .mp-testo")).toHaveCount(0);
+  const giorni = page.locator(".mp-gg");
+  expect(await giorni.evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.do!.slice(9)))).toEqual(await js(page, "days().filter(d=>d>=T.stops[0].start&&d<=T.stops[0].end)"));
+  const barra = await page.locator(".tabs").boundingBox(), primo = (await giorni.first().boundingBox())!;
+  if (barra) expect(primo.y + primo.height).toBeLessThanOrEqual(barra.y);
+  await page.getByRole("button", { name: "Città successiva" }).click();
+  await expect(page.locator(".mp-fermata")).toContainText(await js<string>(page, "T.stops[1].city"));
+  await page.getByRole("button", { name: "Città precedente" }).click();
+  await page.locator(".mp-vie").getByRole("button", { name: "Tappa" }).click();
+  await expect(page.locator("dialog [data-do^='city:']")).toContainText("Guida di");
+  await page.locator("dialog [data-do^='editstop:']").click();
+  await expect(page.locator("dialog #edit")).toBeVisible();
+  await js(page, "close()");
+  await giorni.nth(1).click();
+  expect(await js(page, "mp.vista==='giorno'&&mp.giorno===plus(T.stops[0].start,1)")).toBe(true);
+});

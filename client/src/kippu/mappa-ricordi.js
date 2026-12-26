@@ -1,4 +1,4 @@
-/* La mappa, 8 · Dopo il viaggio: i ricordi (posti visti, foto, spese, passeggiate) e il viaggio che si rivede.
+/* La mappa, 11 · Dopo il viaggio: i ricordi (posti visti, foto, spese, passeggiate) e il viaggio che si rivede.
    Le foto sono file dei Documenti; le passeggiate registrate restano solo su questo dispositivo */
 // Un luogo può cambiare chiave (un'idea che va in programma, un'attività tolta): si cerca con tutte le sue
 const mpSigle=l=>[l.id,...l.libri.map(b=>'b'+b.id),...l.attivita.map(a=>'a'+a.id),...l.idee.map(i=>i.favorite?'f'+i.favorite:'i'+i.id)];
@@ -10,17 +10,17 @@ const mpFotoMie=l=>mpDelLuogo('r',l).map(id=>get('docs',id)).filter(Boolean);
 const mpUrlFoto=new Map();
 // Le foto si caricano dopo, una alla volta, quando la scheda è già aperta
 async function mpCaricaFoto(){
- for(const i of document.querySelectorAll('.mp img[data-foto]:not([src])')){
+ for(const i of document.querySelectorAll('img[data-foto]:not([src])')){
   const id=i.dataset.foto;if(!mpUrlFoto.has(id)){const f=get('docs',id);if(!f)continue;try{mpUrlFoto.set(id,URL.createObjectURL(await mpMini(await leggiFile(f))))}catch{i.closest('button')?.classList.add('manca');continue}}
   if(i.isConnected)i.src=mpUrlFoto.get(id)
  }
 }
-// Per un quadratino da 92 non serve la foto intera; se il browser non la sa rimpicciolire si usa com'è
+// In una scheda non serve la foto intera; se il browser non la sa rimpicciolire si usa com'è
 async function mpMini(f){
- try{const b=await createImageBitmap(f,{resizeWidth:300}),c=document.createElement('canvas');c.width=b.width;c.height=b.height;c.getContext('2d').drawImage(b,0,0);b.close();return await new Promise(ok=>c.toBlob(x=>ok(x||f),'image/jpeg',.8))}catch{return f}
+ try{const b=await createImageBitmap(f,{resizeWidth:720}),c=document.createElement('canvas');c.width=b.width;c.height=b.height;c.getContext('2d').drawImage(b,0,0);b.close();return await new Promise(ok=>c.toBlob(x=>ok(x||f),'image/jpeg',.8))}catch{return f}
 }
 function mpLasciaFoto(){for(const i of mpPagina?.querySelectorAll('img[data-foto][src]')||[])i.removeAttribute('src');for(const u of mpUrlFoto.values())URL.revokeObjectURL(u);mpUrlFoto.clear()}
-const mpFotine=l=>{const f=mpFotoMie(l);return f.length?`<div class="mp-fotine">${f.map(d=>click('mpapri:'+d.id,`<img data-foto="${esc(d.id)}" alt="${esc(d.name)}">`,'mp-fotina','aria-label="Apri la foto '+esc(d.name)+'"')).join('')}</div>`:''};
+const mpFotine=l=>{const f=mpFotoMie(l);return f.length?`<div class="mp-fotine">${f.map(d=>click('mpapri:'+d.id,`<img data-foto="${esc(d.id)}" alt="">`,'mp-fotina','aria-label="Apri la vostra foto di '+esc(l.nome)+'"')).join('')}</div>`:''};
 const mpRicordoDi=l=>!mpMio(l)||l.capo?'':mpSezione('Ricordi',mpFotine(l)+mpFila(mpTasto('mpvisto:'+l.id,'Check',l.visitato?'Visitato':'Segna visitato',l.visitato?'on':''),mpTasto('mpcuore:'+l.id,'Heart',mpPreferito(l)?'Tra i preferiti':'Preferito',mpPreferito(l)?'on':''),mpTasto('mpfoto:'+l.id,'Camera','Aggiungi foto')));
 function mpAggiungiFoto(l){
  const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;
@@ -46,8 +46,8 @@ MP_FOGLI.ricordi=f=>{
  return {testa:mpTitolo('Ricordi',esc(T.name+' · '+range(T.start,T.end,true)),mpIndietro('Chiudi')),corpo:(stat.length?`<dl class="mp-stat">${stat.map(([n,t])=>`<div><dt>${t}</dt><dd>${n.toLocaleString('it-IT')}</dd></div>`).join('')}</dl>`:'')+
   mpFila(mpTasto('mpriproduci','Play','Rivedi il viaggio','ink'),mpTasto('mpcondividi','Share2','Condividi'),during()?mpTasto('mpregistra','Footprints',mp.registra?'Ferma la registrazione':'Registra la passeggiata',mp.registra?'on':''):'')+
   (mp.registra?'<small class="mp-piccolo">Registro finché la mappa resta aperta con lo schermo acceso. La traccia resta solo su questo dispositivo.</small>':f.tracce?`<small class="mp-piccolo">${mpKm(f.tracce)} di passeggiate registrate, solo su questo dispositivo. ${click('mpviatracce','Cancellale','textbtn')}</small>`:'')+
-  mpSezione('I preferiti',pref.map(l=>mpRiga('mpscegli:'+l.id,`<span class="mp-foto">${mpFotoDi(l)||mpNumero(ico('Heart',16),'grande')}</span>`,l.nome,esc(l.attivita[0]?short(l.attivita[0].date):l.dove))).join(''))+
-  (visti.length?mpGiorniFatti().map(d=>{const l=[...new Set(mpGiornata(d).voci.filter(v=>v.luogo&&!v.annullata&&(v.fatta||visti.includes(v.luogo))).map(v=>v.luogo))],note=mpNote().filter(n=>n.d===d);return l.length||note.length?mpSezione(long(d),l.map(x=>mpRiga('mpscegli:'+x.id,`<span class="mp-foto">${mpFotoDi(x)||mpNumero(ico(MP_ICONE[x.tipo]||'MapPin',16),'grande')}</span>`,x.nome,esc(x.dove),mpPreferito(x)?ico('Heart',15):'')+mpFotine(x)).join('')+note.map(n=>mpRiga('mpnota:'+n.id,mpNumero(ico('PenLine',14),'icona'),n.testo,'')).join('')):''}).join(''):'<p class="mp-vuoto">Qui si raccolgono da soli i posti visti, giorno per giorno. Puoi aggiungere foto e note dalla scheda di ogni posto.</p>')}
+  mpSezione('I preferiti',pref.map(l=>mpRiga('mpscegli:'+l.id,mpPosto(l,'attivita'),l.nome,esc(l.attivita[0]?short(l.attivita[0].date):l.dove))).join(''))+
+  (visti.length?mpGiorniFatti().map(d=>{const l=[...new Set(mpGiornata(d).voci.filter(v=>v.luogo&&!v.annullata&&(v.fatta||visti.includes(v.luogo))).map(v=>v.luogo))],note=mpNote().filter(n=>n.d===d);return l.length||note.length?mpSezione(long(d),l.map(x=>mpRiga('mpscegli:'+x.id,mpPosto(x,'attivita'),x.nome,esc(x.dove),mpPreferito(x)?ico('Heart',15):'')+mpFotine(x)).join('')+note.map(n=>mpRiga('mpnota:'+n.id,mpNumero(ico('PenLine',14),'icona'),n.testo,'')).join('')):''}).join(''):'<p class="mp-vuoto">Qui si raccolgono da soli i posti visti, giorno per giorno. Puoi aggiungere foto e note dalla scheda di ogni posto.</p>')}
 };
 const mpTracce=async(t=T.id)=>(await K.dispensa.leggi('passi-'+t).catch(()=>null))||[];
 async function mpRicordi(){
@@ -57,7 +57,7 @@ async function mpRicordi(){
  f.tracce=t.reduce((s,l)=>s+l.p.slice(1).reduce((n,p,i)=>n+distance(l.p[i],p),0),0);
  mpFonte('mp-traccia',t.map(l=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:l.p.map(lngLat)}})));mpAggiorna()
 }
-const mpFaiViaggio=()=>mpCollegamenti().map(c=>({k:c.k,tipo:c.tipo,da:c.da.xy,a:c.a.xy,linea:c.tipo==='auto'?mpStradaPronta(c.da.xy,c.a.xy,'Auto o taxi')?.linea:null,stima:c.tipo==='auto',nomi:c.da.nome+' – '+c.a.nome}));
+const mpFaiViaggio=()=>mpCollegamenti().map(c=>({k:c.k,tipo:c.tipo,da:c.da.xy,a:c.a.xy,linea:c.tipo==='auto'?mpStradaPronta(c.da.xy,c.a.xy,'Auto o taxi')?.linea:null,stima:c.tipo!=='volo'&&!(c.tipo==='auto'&&mpStradaPronta(c.da.xy,c.a.xy,'Auto o taxi')),nomi:c.da.nome+' – '+c.a.nome}));
 // La passeggiata si registra solo se lo chiedi
 async function mpRegistraCambia(){
  if(mp.registra){await mpRegistraFine();return mpRicordi()}

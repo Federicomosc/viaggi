@@ -17,7 +17,7 @@ import { creaViaggio } from "./routes/trips";
 const ADA = "rotte-ada", BEA = "rotte-bea", FUORI = "rotte-fuori";
 const cartella = join(__dirname, "routes");
 const ROTTE = readdirSync(cartella).flatMap((f) => [...readFileSync(join(cartella, f), "utf8").matchAll(/^\w+Router\.(get|post|put|patch|delete)\("([^"]+)"/gm)].map((m) => ({ metodo: m[1].toUpperCase(), via: m[2] })));
-const SENZA_VIAGGIO = ["GET /trips", "POST /trips", "GET /me", "PUT /me", "DELETE /me", "POST /me/notifiche", "DELETE /me/notifiche", "POST /me/esci-ovunque", "GET /inviti/:codice", "POST /inviti/:codice", "GET /ristoranti", ...["strada", "zona", "posti", "mezzi"].flatMap((v) => [`GET /mappa/${v}`, `POST /mappa/${v}`])];
+const SENZA_VIAGGIO = ["GET /trips", "POST /trips", "GET /me", "PUT /me", "DELETE /me", "POST /me/notifiche", "DELETE /me/notifiche", "POST /me/esci-ovunque", "GET /inviti/:codice", "POST /inviti/:codice", "GET /ristoranti", ...["strada", "zona", "posti", "mezzi"].flatMap((v) => [`GET /mappa/${v}`, `POST /mappa/${v}`]), "POST /foto", "POST /foto/galleria", "POST /foto/cerca"];
 const TABELLE = ["activities", "stops", "checklist", "bookings", "spese", "rimborsi", "idee", "allegati", "members"] as const;
 
 let finto: Server, vero: Server, viaggio = 0;

@@ -1,4 +1,4 @@
-/* La mappa, 7 · I consigli: l'ordine migliore, il Piano B, il ritmo della giornata, fin dove arrivo. Propone, non cambia niente da solo */
+/* La mappa, 10 · I consigli: l'ordine migliore, il Piano B, il ritmo della giornata, fin dove arrivo. Propone, non cambia niente da solo */
 const mpIntensita=d=>{
  const c=mpConti(d),salita=mpTratti(d).filter(t=>!t.libro&&t.mezzo==='A piedi').reduce((n,t)=>n+(mpStradaPronta(t.da.xy,t.a.xy,t.mezzo)?.salita||0),0);
  return {...K.giro.intensita({kmPiedi:c.piedi,attivita:c.n,oreFuori:c.ore,cambi:c.cambi,pause:c.pause,salita}),salita}

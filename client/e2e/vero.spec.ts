@@ -221,7 +221,7 @@ test("riavvio a freddo senza rete: due titoli si aprono davvero, il terzo dice c
 // ---- Creare viaggi
 test("un'operazione un viaggio, due operazioni due viaggi: doppio tocco, risposta persa, nome corretto, stesso nome voluto", async ({ context }) => {
   const page = await entra(context), nomi = async () => (await sql("SELECT name FROM trips WHERE name <> 'Giappone vero' ORDER BY id")).map((r) => r.name);
-  const compila = async (nome: string) => { await js(page, "tripForm(true)"); await page.locator("dialog [name=name]").fill(nome); };
+  const compila = async (nome: string) => { await js(page, "tripForm(true)"); await page.locator("dialog [name=name]").fill(nome); await page.waitForTimeout(400); };   // un tocco nello stesso punto entro 0,4 s da una schermata cambiata si ignora apposta
   const crea = page.locator("dialog .redbtn").last(), errore = page.locator('dialog [role="alert"], dialog .errore').first();
   await compila("Parigi");
   await crea.dblclick();

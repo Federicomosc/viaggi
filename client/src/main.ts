@@ -33,7 +33,10 @@ import mappaBase from "./kippu/mappa-base.js?url";
 import mappaCartina from "./kippu/mappa-cartina.js?url";
 import mappaPannello from "./kippu/mappa-pannello.js?url";
 import mappaStrada from "./kippu/mappa-strada.js?url";
+import mappaFoto from "./kippu/mappa-foto.js?url";
 import mappaViste from "./kippu/mappa-viste.js?url";
+import mappaPezzi from "./kippu/mappa-pezzi.js?url";
+import mappaSchede from "./kippu/mappa-schede.js?url";
 import mappaCerca from "./kippu/mappa-cerca.js?url";
 import mappaConsigli from "./kippu/mappa-consigli.js?url";
 import mappaRicordi from "./kippu/mappa-ricordi.js?url";
@@ -469,11 +472,13 @@ const K: any = {
     const vestita = new Promise<void>((ok) => { stile.onload = stile.onerror = () => ok(); });
     document.head.append(stile);
     K.giro = await import("./lib/giro");
-    for (const p of [mappaBase, mappaCartina, mappaPannello, mappaStrada, mappaViste, mappaCerca, mappaConsigli, mappaRicordi, mappaOffline, mappaComandi]) await carica(p);
+    for (const p of [mappaBase, mappaCartina, mappaPannello, mappaStrada, mappaFoto, mappaViste, mappaPezzi, mappaSchede, mappaCerca, mappaConsigli, mappaRicordi, mappaOffline, mappaComandi]) await carica(p);
     await vestita;
   })().catch((e) => { pezziMappa = undefined; throw e; })),
   // `vivo` = si parte da dove ti trovi adesso: il punto va nel corpo, perché gli indirizzi delle richieste il server se li annota
   mappaApi: (via: string, vivo = false) => { const [che, dati] = via.split("?"); return vivo ? chiedi(`/api/mappa/${che}`, "POST", Object.fromEntries(new URLSearchParams(dati))) : chiediFresco(`/api/mappa/${via}`); },
+  // Le foto dei luoghi (server/src/foto.ts). `che`: niente = le schede, "galleria", "cerca"
+  foto: (dati: object, segnale?: AbortSignal, che = "") => chiedi(`/api/foto${che && "/" + che}`, "POST", dati, undefined, segnale),
   // Hot Pepper, solo Giappone. raggio: 1 = 300 m … 5 = 3 km
   ristoranti: ([lat, lng]: [number, number], raggio: number, caffe: boolean) => chiediFresco(`/api/ristoranti?lat=${lat.toFixed(3)}&lng=${lng.toFixed(3)}&raggio=${raggio}${caffe ? "&genere=G014" : ""}`),
   // Quello che la mappa tiene su questo dispositivo: strade già viste, cartine scaricate, passeggiate. È di questa persona e si cancella uscendo
@@ -605,7 +610,7 @@ async function creaEApri(codice: string): Promise<Viaggio> {
 
 async function svuotaMappa(uid: string) {
   await delMany((await keys<string>()).filter((k) => String(k).startsWith(`kippu-mappa|${uid}|`))).catch(() => {});
-  await globalThis.caches?.delete("kippu-cartine");
+  for (const k of ["kippu-cartine", "kippu-foto"]) await globalThis.caches?.delete(k);
 }
 const DA_PULIRE = "kippu-da-pulire";   // di chi è rimasto qualcosa dopo un'uscita
 async function svuotaTutto(uid: string) {
@@ -805,10 +810,11 @@ async function archivia() {
 
 // I file dei biglietti si scaricano prima che servano: in stazione la rete può non esserci. Uno alla volta, e non col risparmio dati.
 // I documenti no: quelli li scegli tu
-let scaricando = false;
+let scaricando = false, ancora = false;   // ancora: mentre scaricava l'elenco è cambiato, si rifà un giro
 async function scaricaBiglietti() {
   const T = stato.trips.find((t) => t.id === stato.selected);
-  if (scaricando || !T?.books || !navigator.serviceWorker?.controller || (navigator as any).connection?.saveData) return;
+  if (scaricando) { ancora = true; return; }
+  if (!T?.books || !navigator.serviceWorker?.controller || (navigator as any).connection?.saveData) return;
   scaricando = true;
   try {
     for (const f of T.books.flatMap((b: any) => b.files ?? [])) {
@@ -818,6 +824,7 @@ async function scaricaBiglietti() {
   } finally {
     scaricando = false;
   }
+  if (ancora) { ancora = false; await scaricaBiglietti(); }
 }
 
 avvia().catch((e) => {

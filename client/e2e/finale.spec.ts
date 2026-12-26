@@ -213,3 +213,20 @@ test("stesso telefono, un'altra persona: niente copie né modifiche in attesa di
   await page.goto("/trips/7/programma");
   await expect.poll(async () => (await server(page)).arrivate.at(-1)?.corpo.title).toBe("Segreto di Ada");
 });
+
+test("le foto dei luoghi già viste restano senza rete, e uscendo spariscono", async ({ page }) => {
+  await primaVisita(page);
+  const vede = (u: string) => page.evaluate((s) => new Promise<number>((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth); i.onerror = () => ok(0); i.src = s; }), u);
+  const tenute = () => page.evaluate(async () => ((await caches.has("kippu-foto")) ? (await (await caches.open("kippu-foto")).keys()).map((r) => r.url) : []));
+  expect(await vede("/mappa/standard.webp")).toBeGreaterThan(0);
+  await expect.poll(async () => (await tenute()).join()).toContain("/mappa/standard.webp");
+  // Wikimedia da qui non si raggiunge: se la foto si vede, viene dalla copia. Quella mai vista non c'è
+  const una = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Prova.jpg/250px-Prova.jpg";
+  await page.evaluate(async (u) => (await caches.open("kippu-foto")).put(u, await fetch("/mappa/standard.webp")), una);
+  await server(page, { modo: "giu" });
+  expect(await vede(una)).toBeGreaterThan(0);
+  expect(await vede(una.replaceAll("Prova", "Altra"))).toBe(0);
+  await server(page, { modo: "su" });
+  await page.evaluate(() => void (window as unknown as { KIPPU: { esci(): void } }).KIPPU.esci()).catch(() => {});
+  await expect.poll(() => tenute().catch(() => ["?"]), { timeout: 15_000 }).toEqual([]);
+});

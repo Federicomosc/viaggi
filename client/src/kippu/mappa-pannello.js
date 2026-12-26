@@ -5,15 +5,25 @@ let mpTirata=null,mpMisure={h:0,livelli:[96,300,600]},mpGesto=false,mpDito=-1e4;
 const mpEl=()=>$('.mp-pannello');
 function mpMisura(){
  const p=mpEl(),h=$('.mp')?.clientHeight||0;if(!p||!h)return mpMisure;
- const testa=$('.mp-testa'),basso=Math.round(Math.min(h*.34,Math.max(h*.12,testa.offsetTop+testa.offsetHeight))),alto=Math.round(Math.min(h*.9,h-66));
+ const testa=$('.mp-testa'),intera=testa.offsetTop+testa.offsetHeight,cima=[...testa.querySelectorAll('.mp-cima,.mp-credito,.mp-copertina.bassa')].reduce((n,e)=>n+(e.closest('.mp-cima')&&!e.matches('.mp-cima')?0:e.offsetHeight),0),basso=Math.round(Math.min(h*.34,Math.max(h*.12,intera-cima))),alto=Math.round(Math.min(h*.9,h-66));   // tutto giù la copertina non c'è
+ // Scelta una città, a metà si devono vedere i suoi giorni
+ const gg=p.querySelector('.mp-fermata+.mp-fila'),giorni=gg?Math.min(h*.66,gg.getBoundingClientRect().bottom-p.getBoundingClientRect().top+$('.mp-corpo').scrollTop+10):0;
  // Schermi bassi o caratteri grandi: a metà ci deve stare almeno qualcosa in più del titolo
- return mpMisure={h,livelli:[basso,Math.round(Math.min(alto-40,Math.max(h*.46,basso+(h<500?96:150)))),alto]}
+ return mpMisure={h,livelli:[basso,Math.round(Math.min(alto-40,Math.max(h*.46,basso+(h<500?96:150),cima?Math.min(h*.62,intera+122):0,giorni))),alto]}
 }
-const mpAltoPannello=()=>mpLargo()?0:mpMisure.livelli[mp.altezza];
+const mpAltoPannello=()=>mpLargo()||mpFianco()?0:mpMisure.livelli[mp.altezza];
 const mpAltoVero=()=>{const m=getComputedStyle(mpEl()).transform;return mpMisure.livelli[2]-(m==='none'?0:new DOMMatrixReadOnly(m).m42)};
+// Lascia libera la ricerca anche con la bussola, l'hotel e il pannello aperto.
+function mpDisponiTasti(alto){
+ const s=$('.mp-sopra'),libero=mpMisure.h-alto;
+ s.toggleAttribute('data-stretto',libero<286);
+ if(mp.scelta)s.style.setProperty('--menu-h',Math.max(52,libero-130)+'px')
+}
 function mpPosa(alto,ms=0){
  const p=mpEl(),s=$('.mp-sopra'),y=mpMisure.livelli[2]-alto,curva=ms?`transform ${ms}ms cubic-bezier(.22,.9,.32,1)`:'none';
  p.style.transition=curva;p.style.transform=`translate3d(0,${y}px,0)`;
+ if(!mpTirata)mpDisponiTasti(mpFianco()?0:alto);
+ if(mpFianco()){s.style.transform=s.style.transition='';s.classList.remove('via');return}
  // I pulsanti stanno appoggiati sopra al pannello; quando sale oltre la metà escono di scena
  const fuori=alto>mpMisure.livelli[1]+50;
  s.style.transition=ms?curva+',opacity 160ms':'opacity 160ms';s.style.transform=`translate3d(0,${-Math.min(alto,mpMisure.livelli[1]+50)}px,0)`;
@@ -24,7 +34,7 @@ function mpAltezza(n,{v=0,anima=true,insegui=true}={}){
  mp.altezza=Math.max(0,Math.min(2,n));
  const page=$('.mp');page.dataset.altezza=mp.altezza;
  const g=$('.mp-maniglia');g?.setAttribute('aria-label',['Apri il pannello','Allarga il pannello','Abbassa il pannello'][mp.altezza]);
- if(mpLargo()){p.style.transform=p.style.transition='';return}
+ if(mpLargo()){p.style.transform=p.style.transition=$('.mp-sopra').style.transform='';$('.mp-sopra').classList.remove('via');return}
  const da=mpMisura().h&&mpAltoVero(),a=mpMisure.livelli[mp.altezza];
  // Il tempo dipende dalla strada che resta e da quanto forte l'hai lanciato: sempre fra 220 e 350 ms
  const ms=anima&&!reduced()?Math.round(Math.max(220,Math.min(350,Math.abs(a-da)/Math.max(.9,Math.abs(v))))):0;
@@ -34,7 +44,9 @@ function mpAltezza(n,{v=0,anima=true,insegui=true}={}){
 }
 // ---- Il dito sul pannello. Prima si capisce dove va: di lato cambia luogo, su e giù muove il pannello, dentro l'elenco aperto scorre
 function mpGesti(){
- const p=mpEl();let passi=[],fermaClick=0;
+ const p=mpEl();
+ p.addEventListener('transitionend',e=>{if(e.target===p&&e.propertyName==='transform'&&nav==='map'&&mpMappa&&!mpTirata)mpDisegnaSegni()});
+ let passi=[],fermaClick=0;
  const inizio=(x,y,bersaglio,t)=>{
   if(bersaglio.closest('input,textarea,select'))return;
   const corpo=bersaglio.closest('.mp-corpo');
@@ -78,6 +90,8 @@ function mpGesti(){
   const v=annullato?0:(y1-y2)/dt,a=mpAltoVero(),poi=a+v*190,l=mpMisure.livelli;
   let n=[0,1,2].sort((i,j)=>Math.abs(l[i]-poi)-Math.abs(l[j]-poi))[0];
   if(Math.abs(v)>.55&&n===mp.altezza)n=v>0?mp.altezza+1:mp.altezza-1;   // un colpo secco basta, anche corto
+ // Tirata giù da tutto basso: la scheda si chiude
+  if(!annullato&&!mp.altezza&&!n&&poi<l[0]-34&&(mp.scelto||mp.foglio)){mpVibra(6);mp.prima&&=({...mp.prima,altezza:0});mpAltezza(0,{insegui:false});return void mpTorna()}
   if(n!==mp.altezza)mpVibra(6);
   mpAltezza(n,{v:v*1.6})
  };
@@ -103,3 +117,44 @@ function mpScrivi(sel,html){
  const el=typeof sel==='string'?$(sel):sel;if(!el||mpScritto.get(el)===html)return false;
  mpScritto.set(el,html);tieniFuoco(()=>{el.innerHTML=html});return true
 }
+
+// ---- Sul computer: il pannello si allarga, si nasconde, e la cartina può prendersi tutto lo schermo
+const MP_PAN=[340,560,400];   // il più stretto, il più largo, quello di partenza
+let mpTuttoSchermo=false;
+const mpPanLargo=()=>Math.round(Math.max(MP_PAN[0],Math.min(mpPreferenze().pan||MP_PAN[2],MP_PAN[1],innerWidth*.5)));
+const mpSenzaPannello=()=>mpLargo()&&(!!mpPreferenze().nascosto||mpTuttoSchermo);
+// Nascosto, il pannello torna da solo sopra alla cartina quando scegli un luogo
+const mpPannelloSopra=()=>mpSenzaPannello()&&!!(mp.scelto||mp.foglio);
+function mpDisponi(){
+ const p=mpPagina;if(!p)return;const via=mpSenzaPannello(),l=mpPanLargo(),b=p.querySelector('.mp-linguetta'),e=p.querySelector('.mp-espandi');
+ p.style.setProperty('--pan',l+'px');p.toggleAttribute('data-nascosto',via);p.toggleAttribute('data-sopra',mpPannelloSopra());p.toggleAttribute('data-piena',mpTuttoSchermo);
+ p.querySelector('.mp-pannello').inert=via&&!mpPannelloSopra();
+ const n=via?'Mostra il pannello':'Nascondi il pannello';if(b.title!==n){b.title=n;b.setAttribute('aria-label',n)}
+ const m=mpTuttoSchermo?'Torna come prima':'Espandi la mappa';if(e.title!==m){e.title=m;e.setAttribute('aria-label',m);e.innerHTML=ico(mpTuttoSchermo?'X':'Maximize2',19)}
+ p.querySelector('.mp-bordo').setAttribute('aria-valuenow',l)
+}
+const mpPannelloCambia=()=>{if(mpTuttoSchermo)return mpPiena(false);mpPreferisci({nascosto:+!mpPreferenze().nascosto});mpDisponi()};
+function mpPiena(su){if(mpTuttoSchermo===su)return;mpTuttoSchermo=su;document.documentElement.toggleAttribute('data-mappa-piena',su);mpDisponi()}
+// La maniglia tra il pannello e la cartina: si trascina, oppure frecce, Home, Fine e Invio. Due clic e torna com'era
+function mpBordo(){
+ const b=mpPagina.querySelector('.mp-bordo'),metti=n=>{mpPreferisci({pan:Math.round(Math.max(MP_PAN[0],Math.min(MP_PAN[1],n)))});mpDisponi()};
+ b.addEventListener('pointerdown',e=>{
+  if(e.button)return;e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('preso');
+  const x0=e.clientX,l0=mpPanLargo();let n=l0,attesa=0;
+  const m=x=>{n=Math.max(MP_PAN[0],Math.min(MP_PAN[1],innerWidth*.5,l0+x.clientX-x0));attesa||=requestAnimationFrame(()=>{attesa=0;mpPagina.style.setProperty('--pan',n+'px')})};
+  const f=()=>{cancelAnimationFrame(attesa);b.classList.remove('preso');b.removeEventListener('pointermove',m);b.removeEventListener('pointerup',f);b.removeEventListener('pointercancel',f);if(n!==l0)metti(n)};
+  b.addEventListener('pointermove',m);b.addEventListener('pointerup',f);b.addEventListener('pointercancel',f)
+ });
+ b.addEventListener('dblclick',()=>metti(MP_PAN[2]));
+ b.addEventListener('keydown',e=>{
+  const l=mpPanLargo(),q=e.shiftKey?64:16,n={ArrowLeft:l-q,ArrowRight:l+q,Home:MP_PAN[0],End:MP_PAN[1]}[e.key];
+  if(n){e.preventDefault();metti(n)}else if(e.key==='Enter'){e.preventDefault();mpPannelloCambia()}
+ })
+}
+// Esc chiude una cosa alla volta: il menu, la scheda, lo schermo intero
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||e.defaultPrevented||nav!=='map'||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea,select'))return;
+ if(mp.scelta){mp.scelta=false;mpAggiorna(false);$('.mp-vista.ora')?.focus()}
+ else if(mp.scelto||mp.foglio)mpTorna();else if(mp.cerca)void mpFai('mpindietro');else if(mpTuttoSchermo)mpPiena(false);else return;
+ e.preventDefault()
+})

@@ -1,7 +1,7 @@
 /* La mappa, 2 · La cartina (MapLibre): una sola, che passa da una pagina all'altra. Colori, camera, segnaposti e linee.
    MapLibre vuole [lng, lat]; i nostri punti sono [lat, lng] */
 const lngLat=p=>[p[1],p[0]];
-const mpLargo=()=>innerWidth>860;
+const mpLargo=()=>innerWidth>860,mpFianco=()=>!mpLargo()&&innerWidth>=640&&innerHeight>=500;   // tablet in piedi: il pannello sta a sinistra e lascia libera la cartina
 let mpMappa=null,mpCarta=null,mpGiro=0,mpNodi=new Map(),mpFigli=[],mpTocchi=[],mpFermo=0;
 
 // ---- I colori. Lo stile è quello a colori di OpenFreeMap (gratis e senza chiave): qui si smorza, e se ne fa una versione disegnata per il buio
@@ -17,6 +17,8 @@ const MP_ATLANTE=t=>({version:8,sources:{terra:{type:'geojson',data:EARTH},giapp
  {id:'mare',type:'background',paint:{'background-color':t.acqua}},
  ...['terra','giappone'].flatMap(source=>[{id:source,type:'fill',source,paint:{'fill-color':t.terra}},{id:source+'-bordo',type:'line',source,paint:{'line-color':t.confine,'line-width':.7,'line-opacity':.6}}])
 ]});
+// I nomi delle vie piccole e dei rioni arrivano solo da vicino: prima vengono i luoghi del viaggio
+const MP_NOMI_DA=[[/^label_other/,15.5],[/highway-name-major/,14],[/highway-name-(minor|path)/,16.5]];
 let mpStileBase;
 const mpStileOnline=()=>navigator.onLine===false?null:mpStileBase??=fetch('https://tiles.openfreemap.org/styles/liberty',{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error();return r.json()}).catch(()=>{setTimeout(()=>{mpStileBase=null},15000);return null});   // senza rete non si richiede a ogni ridisegno
 window.addEventListener('online',()=>{mpStileBase=null;if(mpCarta?.atlante&&mpMappa)void mpCambiaStile()});
@@ -38,7 +40,8 @@ async function mpStile(){
   if(l.type==='symbol'){
    l.paint['text-color']=/water/.test(s.id)?t.mare:/label_(city|country|town)|major/.test(s.id)?t.nome:t.tenue;l.paint['text-halo-color']=t.alone;l.paint['text-halo-width']=1.3;delete l.paint['text-halo-blur'];
    // In italiano se c'è, se no in lettere latine: "Osaka" invece di "Osaka 大阪"
-   if(JSON.stringify(s.layout?.['text-field']??'').includes('name'))l.layout={...s.layout,'text-field':['coalesce',['get','name:it'],['get','name:latin'],'']}
+   const z=MP_NOMI_DA.find(([re])=>re.test(s.id))?.[1];if(z)l.minzoom=Math.max(s.minzoom||0,z);if(/highway-name|label_other/.test(s.id))l.paint['text-opacity']=.7;
+   if(JSON.stringify(s.layout?.['text-field']??'').includes('name'))l.layout={...s.layout,'text-field':['coalesce',['get','name:it'],['get','name:latin'],''],...(s.id==='label_other'?{'text-transform':'none'}:{})}
   }
   layers.push(l)
  }
@@ -51,7 +54,7 @@ async function mpStile(){
  const pronto={...base,sources,layers};
  return (await mpLeggiPacchi()).length?mpStileOffline(pronto):pronto
 }
-const mpNomeStile=()=>{const p=mpPreferenze(),l=p.livelli;return [p.carta,mpBuio(),p.tre,l.poi,l.metro,l.servizi].join()};
+const mpNomeStile=()=>{const p=mpPreferenze(),l=p.livelli;return [p.carta,mpBuio(),p.tre,l.poi,l.metro,l.servizi,p.linee,p.tempi].join()};
 const MP_CREDITI={strade:'<a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>',satellite:'<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> di EOX IT Services GmbH (contiene dati Copernicus Sentinel 2016 modificati, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) · '};
 const MP_OSM='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">segnala un errore</a>';
 
@@ -60,21 +63,23 @@ const mpVuoto={type:'FeatureCollection',features:[]};
 const MP_FONTI=['mp-zone','mp-preciso','mp-traccia','mp-tratte','mp-steli'];
 function mpStrati(){
  const buio=mpBuio(),orlo=buio?'#0e141b':'#ffffff',di=(...t)=>['in',['get','tipo'],['literal',t]],pieno=['!',['get','stima']];
- const largo=['case',['get','scelta'],5.6,3.4],velo=['case',['get','fatta'],.38,['get','spenta'],.45,1],giro={'line-cap':'round','line-join':'round'};
+ const forza={leggere:.7,normali:1,forti:1.35}[mpPreferenze().linee],velata={leggere:.55,normali:1,forti:1}[mpPreferenze().linee],scelta=['get','scelta'];
+ const largo=['case',scelta,6*forza,4*forza],giro={'line-cap':'round','line-join':'round'},velo=['case',scelta,1,['get','fatta'],.38*velata,['get','spenta'],.3*velata,velata];
  const linea=(id,filter,paint,layout=giro)=>({id,type:'line',source:'mp-tratte',filter,layout,paint:{'line-color':['get','colore'],'line-width':largo,'line-opacity':velo,...paint}});
+ // Tre modi di disegnare, uno per ogni cosa che sappiamo: piena = la strada vera, sottile a trattini e curva = una stima, a puntini = ancora da organizzare
  return [
   {id:'mp-zone',type:'fill',source:'mp-zone',paint:{'fill-color':buio?'#5f9ee6':'#1160a4','fill-opacity':.1}},
   {id:'mp-zone-bordo',type:'line',source:'mp-zone',paint:{'line-color':buio?'#8fbdf0':'#1160a4','line-width':1.4,'line-opacity':.75}},
   ...(mpCarta?.atlante?[]:[{id:'mp-zone-nome',type:'symbol',source:'mp-zone',layout:{'symbol-placement':'line','symbol-spacing':260,'text-field':['concat',['to-string',['get','min']],' min'],'text-font':['Noto Sans Bold'],'text-size':12},paint:{'text-color':buio?'#cfe3fa':'#0d4a80','text-halo-color':orlo,'text-halo-width':1.8}}]),
   {id:'mp-preciso',type:'fill',source:'mp-preciso',paint:{'fill-color':'#1f7ae0','fill-opacity':.14}},
   {id:'mp-traccia',type:'line',source:'mp-traccia',layout:giro,paint:{'line-color':'#8a5bd0','line-width':3,'line-opacity':.8}},
-  linea('mp-orlo',di('treno','auto','mezzi','volo'),{'line-color':orlo,'line-width':['+',largo,2.6],'line-opacity':['*',velo,.85]}),
-  linea('mp-piena',['any',di('volo'),['all',di('treno','auto','mezzi'),pieno]],{}),
-  linea('mp-stima',['all',di('treno','auto','mezzi'),['get','stima']],{'line-dasharray':[2.4,1.8]}),
-  linea('mp-mare',di('traghetto'),{'line-dasharray':[3,2.4]}),
-  linea('mp-piedi',di('piedi'),{'line-dasharray':[.1,1.9],'line-width':['case',['get','scelta'],6,4.4]}),
-  linea('mp-boh',di('boh'),{'line-dasharray':[1.4,2.6],'line-width':2.6}),
-  {id:'mp-steli',type:'line',source:'mp-steli',paint:{'line-color':buio?'#dfe4ea':'#202427','line-width':1.5}},
+  linea('mp-orlo',['all',pieno,di('treno','auto','mezzi','volo')],{'line-color':orlo,'line-width':['+',largo,2.6],'line-opacity':['*',velo,.85]}),
+  linea('mp-piena',['all',pieno,di('treno','auto','mezzi','volo','traghetto')],{}),
+  linea('mp-piedi',['all',pieno,di('piedi')],{'line-dasharray':[.1,1.8],'line-width':['case',scelta,6.4*forza,4.6*forza]}),
+  linea('mp-stima',['all',['get','stima'],['!',di('boh')]],{'line-dasharray':[2.6,2.4],'line-width':['case',scelta,3.4*forza,2*forza],'line-opacity':['*',velo,['case',scelta,1,.7]]},{'line-cap':'butt','line-join':'round'}),
+  linea('mp-boh',di('boh'),{'line-dasharray':[.1,2.6],'line-width':['case',scelta,4*forza,3*forza]}),
+  ...(mpCarta?.atlante||!mpPreferenze().tempi?[]:[{id:'mp-tempi',type:'symbol',source:'mp-tratte',minzoom:11,filter:['!=',['get','dice'],''],layout:{'symbol-placement':'line-center','text-field':['get','dice'],'text-font':['Noto Sans Bold'],'text-size':12,'text-rotation-alignment':'viewport','text-offset':[0,-.9]},paint:{'text-color':['get','colore'],'text-halo-color':orlo,'text-halo-width':2,'text-opacity':velo}}]),
+  {id:'mp-steli',type:'line',source:'mp-steli',paint:{'line-color':buio?'#dfe4ea':'#202427','line-width':1.5,'line-opacity':.7}},
  ]
 }
 const mpDati={};
@@ -107,7 +112,7 @@ async function mpPrendi(div){
  const [stile]=await Promise.all([mpCarta?null:Promise.race([mpStile(),new Promise(ok=>setTimeout(ok,1500)).then(mpStileAtlante)]),mpLibreria()]);
  if(mpCarta)return mpCarta.pronta;
  const nodo=document.createElement('div');nodo.className='cartina';div.prepend(nodo);
- const map=new maplibregl.Map({container:nodo,style:mpVestiStile(stile),center:[14,35],zoom:1,minZoom:.6,maxZoom:18.5,maxPitch:65,attributionControl:false,trackResize:false,fadeDuration:180,dragRotate:true});
+ const map=new maplibregl.Map({container:nodo,style:mpVestiStile(stile),center:[14,35],zoom:1,minZoom:.6,maxZoom:18.5,maxPitch:65,attributionControl:false,locale:{'Map.Title':'Cartina del viaggio'},trackResize:false,fadeDuration:180,dragRotate:true});
  const c=mpCarta={map,nodo,stile:mpNomeStile(),atlante:!!stile.sources.terra};
  return c.pronta=new Promise(ok=>map.once('style.load',ok)).then(()=>c)
 }
@@ -127,7 +132,7 @@ async function mpMonta(div,piccola=false){
  let largo=div.clientWidth,alto=div.clientHeight,attesa;
  const occhio=new ResizeObserver(()=>{clearTimeout(attesa);attesa=setTimeout(()=>{
   if(turno!==mpGiro||!div.clientWidth||largo===div.clientWidth&&alto===div.clientHeight)return;
-  largo=div.clientWidth;alto=div.clientHeight;map.resize();mpEtichette()
+  largo=div.clientWidth;alto=div.clientHeight;map.resize();if(!piccola)mpTieniInVista(0);mpDisegnaSegni()
  },90)});
  occhio.observe(div);mpTocchi.push(()=>{clearTimeout(attesa);occhio.disconnect()});
  mpCrediti();void mpCambiaStile();mpDisegna(true);mpInquadraVista(false);
@@ -136,13 +141,13 @@ async function mpMonta(div,piccola=false){
 }
 // Fuori dalla pagina la cartina si ferma: niente ascolti, niente segnaposti, niente animazioni
 function mpSmonta(){
- mpGiro++;for(const via of mpTocchi.splice(0))via();
+ mpGiro++;for(const via of mpTocchi.splice(0))via();for(const n of mpIcone.values())n.m.remove();mpIcone.clear();
  if(!mpMappa)return;
  mpMappa.stop();for(const n of mpNodi.values())n.m.remove();mpNodi=new Map();mpFigli.forEach(m=>m.remove());mpFigli=[];
  mpCarta.nodo.remove();mpMappa=null
 }
 function mpCrediti(){
- const div=mpCarta?.nodo.parentNode;if(!div)return;
+ const div=mpCarta&&(!mpCarta.piccola&&$('.mp-crediti')||mpCarta.nodo.parentNode);if(!div)return;
  let c=div.querySelector('.credits');if(!c){c=document.createElement('div');c.className='credits';div.append(c)}
  c.innerHTML=mpCarta.atlante?'Natural Earth':(mpPreferenze().carta==='satellite'?MP_CREDITI.satellite:'')+MP_CREDITI.strade
 }
@@ -151,14 +156,14 @@ const mpGradino=()=>Math.round(mpMappa.getZoom()*2)/2;   // i gruppi si rifanno 
 function mpAscolta(map,piccola){
  const su=(ev,fn)=>{map.on(ev,fn);mpTocchi.push(()=>map.off(ev,fn))};
  let attesa=0,lungo=0,giu=null,preso=false;
- su('zoom',()=>{if(mpGradino()!==mpPasso&&!attesa)attesa=requestAnimationFrame(()=>{attesa=0;if(mpMappa)mpDisegnaSegni()})});
+ su('zoom',()=>{if(mpGradino()!==mpPasso&&!attesa)attesa=requestAnimationFrame(()=>{attesa=0;if(mpMappa)mpDisegnaSegni(true)})});
  su('moveend',()=>{if(!mpMappa)return;mpDisegnaSegni();if(!piccola)mpGuardaZona()});
  su('rotate',()=>mpBussola());su('pitch',()=>mpBussola());
  mpTocchi.push(()=>{cancelAnimationFrame(attesa);clearTimeout(lungo)});
  if(piccola){su('click',()=>mpApri('giorno',day));return}
  // Chi muove la mappa con le dita la comanda: «Seguimi» si mette in pausa
  su('dragstart',()=>mpSospendi());su('zoomstart',e=>{if(e.originalEvent)mpSospendi()});
- su('click',e=>{if(preso){preso=false;return}mpToccoVuoto(e)});
+ su('click',e=>{if(preso){preso=false;return}const apri=mpLineaSotto(e.point);if(apri)return void mpFai(...apri.split(':'));mpToccoVuoto(e)});
  const premi=e=>{
   clearTimeout(lungo);preso=false;
   if(e.originalEvent?.touches?.length!==1){giu=null;return}
@@ -168,6 +173,11 @@ function mpAscolta(map,piccola){
  su('touchmove',e=>{if(giu&&Math.hypot(e.point.x-giu.x,e.point.y-giu.y)>9){giu=null;clearTimeout(lungo)}});
  for(const ev of ['touchend','touchcancel','movestart'])su(ev,()=>{giu=null;clearTimeout(lungo)});
  su('contextmenu',e=>{if(!preso)mpPuntoLibero([e.lngLat.lat,e.lngLat.wrap().lng])})
+}
+// Si può toccare una linea: dice da dove a dove, con che cosa, quanto dura e se è vera
+function mpLineaSotto({x,y}){
+ const strati=['mp-piena','mp-piedi','mp-stima','mp-boh'].filter(k=>mpMappa.getLayer(k));if(!strati.length)return '';
+ return mpMappa.queryRenderedFeatures([[x-9,y-9],[x+9,y+9]],{layers:strati}).find(f=>f.properties.apri)?.properties.apri||''
 }
 const mpVibra=ms=>{if(!reduced())navigator.vibrate?.(ms)};
 
@@ -227,18 +237,25 @@ function globo(div){
 
 // ---- La camera. Il posto libero è quello che il pannello non copre
 function mpSpazio(){
- const h=mpMappa.getContainer().clientHeight;
+ const h=mpMappa.getContainer().clientHeight,foto=mpRisparmio()==='mai'?0:36;   // un segnaposto con la foto sta sopra al suo punto
  if(mpCarta.piccola)return {top:44,right:36,bottom:34,left:36};
- if(mpLargo())return {top:64,right:78,bottom:44,left:56};
- return {top:92,right:62,bottom:Math.min(mpAltoPannello(),h*.62)+(h>560?72:58),left:44}   // sopra al pannello c'è anche il bottone della vista
+ if(mpLargo())return {top:96+foto,right:78,bottom:66,left:56+(mpPannelloSopra()?mpPanLargo()+12:0)};
+ if(mpFianco())return {top:96+foto,right:70,bottom:56,left:(mp.altezza?mpEl()?.offsetWidth||0:0)+44};
+ const pannello=Math.min(mpAltoPannello(),h*.62),libero=h-pannello;
+ const top=Math.min(96+foto,Math.max(58,libero-72)),bottom=Math.min(76,Math.max(24,libero-top-12));
+ return {top,right:libero<286?104:84,bottom:pannello+bottom,left:46}   // sopra al pannello c'è anche il bottone della vista
 }
 const mpAnima=ms=>reduced()?0:ms;
+let mpVolo=null;   // dove si sta andando: chi tocca il pannello intanto non deve fermare la cartina a metà strada
+const mpVola=()=>!!mpVolo&&performance.now()<mpVolo.fino;
 function mpVai(xy,zoom,ms=450){
  if(!mpMappa||!validXY(xy))return;
+ mpVolo={xy,zoom,fino:performance.now()+ms};
  const s=mpSpazio(),tre=mpPreferenze().tre&&!mpCarta.piccola;
  mpMappa.easeTo({center:lngLat(xy),zoom:Math.max(zoom??mpMappa.getZoom(),0),offset:[(s.left-s.right)/2,(s.top-s.bottom)/2],pitch:tre?55:mpMappa.getPitch(),duration:mpAnima(ms),essential:true,easing:t=>1-(1-t)**3})
 }
 function mpInquadra(punti,{ms=450,max=15}={}){
+ mpVolo={fino:performance.now()+ms};
  const p=punti.map(q=>q&&[q[0],q[1]-360*Math.round(q[1]/360)]).filter(validXY);if(!mpMappa||!p.length)return false;
  if(p.length===1){mpVai(p[0],Math.min(max,14),ms);return true}
  const b=new maplibregl.LngLatBounds();let prima=p[0][1];
@@ -249,13 +266,14 @@ function mpInquadra(punti,{ms=450,max=15}={}){
 // Il punto scelto non resta mai sotto il pannello. Se si vede già, la mappa non si muove
 function mpTieniInVista(ms=260){
  const l=mp.scelto&&mpLuogo(mp.scelto);if(!mpMappa||!l?.xy)return;
+ if(mpVola()&&mpVolo.xy+''===l.xy+'')return mpVai(l.xy,mpVolo.zoom,Math.max(ms,mpVolo.fino-performance.now()));
  const p=mpMappa.project(lngLat(l.xy)),s=mpSpazio(),c=mpMappa.getContainer(),w=c.clientWidth,h=c.clientHeight;
  const dx=p.x<s.left?p.x-s.left:p.x>w-s.right?p.x-w+s.right:0,dy=p.y<s.top?p.y-s.top:p.y>h-s.bottom?p.y-h+s.bottom:0;
  if(dx||dy)mpMappa.panBy([dx,dy],{duration:mpAnima(ms),essential:true})
 }
 // Mentre il dito tira su il pannello, la mappa sale con lui solo quanto serve
 function mpAccompagna(alto){
- const l=mp.scelto&&mpLuogo(mp.scelto);if(!mpMappa||!l?.xy||mpLargo())return;
+ const l=mp.scelto&&mpLuogo(mp.scelto);if(!mpMappa||!l?.xy||mpLargo()||mpFianco())return;
  const h=mpMappa.getContainer().clientHeight,y=mpMappa.project(lngLat(l.xy)).y,limite=h-Math.min(alto,h*.62)-30;
  if(y>limite&&y<h+60)mpMappa.panBy([0,y-limite],{duration:0})
 }
@@ -285,34 +303,109 @@ function mpRaggruppa(segni,passo){
  if(!mpGruppi.m.has(chiave))mpGruppi.m.set(chiave,K.giro.raggruppa(segni.map(s=>({id:s.id,xy:s.xy,peso:s.peso||0,solo:!!s.solo||s.id===mp.scelto})),passo,mpCarta.piccola?34:42));
  return mpGruppi.m.get(chiave)
 }
-let mpUltimiSegni={};
+let mpUltimiSegni={},mpFasciaOra='',mpDaVicino=false;
+const mpFasciaDi=z=>z<9.5?'lontano':z<13?'citta':'vicino';
+// Al confine fra due livelli si resta in quello di prima finché non lo si passa di un po': così non sfarfalla
+function mpFascia(z){if(![z-.3,z+.3].some(q=>mpFasciaDi(q)===mpFasciaOra))mpFasciaOra=mpFasciaDi(z);if(Math.abs(z-14)>.3)mpDaVicino=z>14;return mpFasciaOra}
 function mpSegniAdesso(){
- const z=mpMappa.getZoom(),fascia=z<9.5?'lontano':z<13?'citta':'vicino',k=[mp.versione,mpCarta.piccola?'giorno':mp.vista,mpCarta.piccola?day:mp.giorno,mp.citta,fascia,mp.scelto,mp.foglio?.tipo,mp.foglio?.scelta,mp.punto?.nome,mp.punto?.xy,mp.cerca?.n,JSON.stringify(mp.cerca?.filtri),JSON.stringify(mp.idee),mpGiroRicerca,mpPref&&JSON.stringify(mpPref.livelli),mpOraVersione].join('|');
+ const fascia=mpFascia(mpMappa.getZoom()),k=[mp.versione,mpCarta.piccola?'giorno':mp.vista,mpCarta.piccola?day:mp.giorno,mp.citta,fascia,mp.scelto,mp.foglio?.tipo,mp.foglio?.scelta,mp.punto?.nome,mp.punto?.xy,mp.cerca?.n,mp.sezione,mp.sugg?.k,JSON.stringify(mp.cerca?.filtri),JSON.stringify(mp.idee),mpGiroRicerca,mpPref&&JSON.stringify(mpPref.livelli),mpOraVersione].join('|');
  if(mpUltimiSegni.k!==k)mpUltimiSegni={k,l:mpSegni(fascia)};
  return mpUltimiSegni.l
 }
-function mpDisegnaSegni(){
+// ---- Quali posti si vedono con la foto. Pochi, scelti per importanza e solo dove c'è spazio: la cartina non deve diventare un mosaico
+let mpConFoto=new Map(),mpLibera=[0,0];
+const MP_SENZA_FOTO=new Set(['nota','aeroporto','stazione']);
+function mpContaFoto(s){return (s.id===mp.scelto?1e6:0)+(s.stato==='prossima'||s.stato==='adesso'?1e5:0)+(s.biglietto?3e3:0)+(s.imperdibile?2e3:0)+(s.stato==='fatta'?0:200)+(s.peso||0)+(mpConFoto.has(s.id)?60:0)}
+function mpScegliFoto(segni){
+ const z=mpMappa.getZoom(),lontano=mpFasciaOra==='lontano',lato=mpDaVicino?44:40,p=mpPreferenze(),out=new Map();
+ if(mpCarta.piccola||mpRisparmio()==='mai')return mpConFoto=out;
+ const c=mpMappa.getContainer(),s=mpSpazio(),area=Math.max(0,c.clientWidth-s.left-s.right+80)*Math.max(0,c.clientHeight-s.top-s.bottom+80);
+ let quante=Math.max(3,Math.min(12,Math.round(area/22000)));if(!mpDaVicino)quante=Math.ceil(quante/2);if(mpRisparmio()==='risparmio')quante=Math.ceil(quante/2);
+ const panoramica=lontano&&['viaggio','mia'].includes(mp.vista)&&p.densita!=='poche'&&mpRisparmio()==='normale';
+ quante=lontano?(panoramica?Math.min(quante,4):1):Math.round(quante*{poche:.5,normale:1,tante:1.6}[p.densita]);
+ const messe=[],cand=segni.filter(x=>!x.n&&!x.spento&&!x.vago&&!MP_SENZA_FOTO.has(x.tipo)&&(x.id===mp.scelto||panoramica&&x.tipo==='citta'||!lontano&&x.tipo!=='citta'&&x.tipo!=='hotel')).map(x=>({x,p:mpMappa.project(lngLat(x.xy))})).filter(({p})=>p.x>-20&&p.y>-20&&p.x<c.clientWidth+20&&p.y<c.clientHeight+20).sort((a,b)=>mpContaFoto(b.x)-mpContaFoto(a.x));
+ let chieste=0;
+ for(const {x,p} of cand){
+  if(messe.length>=quante)break;
+  const l=mpLuogo(x.id),f=l&&mpFotoDi(l),mio=x.id===mp.scelto?56:x.stato==='prossima'||x.stato==='adesso'?lato+4:lato;
+  {
+   // La punta resta sulle coordinate. Se la foto coprirebbe un altro punto si conserva il numero.
+   const r=mio/2+8,y=p.y-mio/2-8;
+   if(p.x<r||p.x+r>c.clientWidth||y<r||y+r>c.clientHeight||mpCoperto(p.x,y,r))continue;
+   if(x.id!==mp.scelto&&x.tipo==='citta'&&segni.some(t=>{
+    if(t.id===x.id||t.tipo==='citta'&&!t.n)return false;
+    const q=mpMappa.project(lngLat(t.xy));return Math.abs(q.x-p.x)<r+22&&Math.abs(q.y-y)<r+14
+   }))continue
+  }
+  if(!f){if(f===undefined&&chieste++<quante*2)mpChiediFoto(l,()=>!!mpNodi.get(x.id));continue}
+  if(mio<56&&messe.some(q=>Math.abs(q.x-p.x)<(q.l+mio)/2+8&&Math.abs(q.y-p.y)<(q.l+mio)/2+8))continue;
+  messe.push({x:p.x,y:p.y,l:mio});out.set(x.id,mio)
+ }
+ return mpConFoto=out
+}
+// Le città vicine e gli hotel non finiscono nei gruppi: si scostano quel tanto che basta, e un filo li lega al loro punto
+function mpScosta(segni){
+ const out=new Map(),l=segni.map(s=>{
+  const q=mpMappa.project(lngLat(s.xy)),foto=mpConFoto.get(s.id);
+  return {s,q,x:q.x,y:q.y-(foto?foto/2+8:0),libero:!foto&&!s.n&&(s.tipo==='citta'||s.tipo==='hotel'),r:foto?foto/2+5:s.n?20:16}
+ }),liberi=l.filter(o=>o.libero);if(!liberi.length)return out;
+ for(let giro=0;giro<24;giro++){
+  let mosso=false;
+  for(const a of liberi)for(const b of l){
+   if(a===b||b.libero&&l.indexOf(b)<l.indexOf(a))continue;
+   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const vuole=a.r+b.r+6;if(d>=vuole)continue;
+   if(d<.5){const i=l.indexOf(b);dx=Math.cos(i*2.4);dy=Math.sin(i*2.4);d=1}
+   const m=(vuole+.5-Math.min(d,vuole))/(b.libero?2:1);a.x-=dx/d*m;a.y-=dy/d*m;if(b.libero){b.x+=dx/d*m;b.y+=dy/d*m}mosso=true
+  }
+  // Per un punto vicino a un comando cerca il bordo libero più vicino.
+  for(const a of liberi){
+   if(a.x<0||a.y<0||a.x>mpLibera[0]||a.y>mpLibera[1]||!mpCoperto(a.x,a.y,20))continue;
+   const posti=[];
+   for(const [x,y,w,h] of mpOccupati){
+    if(a.x+20<=x||a.x-20>=x+w||a.y+20<=y||a.y-20>=y+h)continue;
+    posti.push([x-21,a.y],[x+w+21,a.y],[a.x,y-21],[a.x,y+h+21])
+   }
+   const distanza=([x,y])=>Math.hypot(x-a.q.x,y-a.q.y);
+   const p=posti.filter(([x,y])=>x>=21&&y>=21&&x<=mpLibera[0]-21&&y<=mpLibera[1]-21&&!mpCoperto(x,y,20))
+    .sort((u,v)=>distanza(u)-distanza(v))[0];
+   if(p&&distanza(p)<68){[a.x,a.y]=p;mosso=true}
+  }
+  if(!mosso)break
+ }
+ for(const {s,q,x,y} of liberi)if(Math.hypot(x-q.x,y-q.y)>5)out.set(s.id,[Math.round(x-q.x),Math.round(y-q.y)]);
+ return out
+}
+let mpSteliCitta=[];
+function mpDisegnaSegni(muove=false){
  if(!mpMappa)return;
  const segni=mpSegniAdesso(),perId=new Map(segni.map(s=>[s.id,s])),passo=mpPasso=mpGradino(),z=mpMappa.getZoom();
  const b=mpMappa.getBounds(),mx=(b.getEast()-b.getWest())*.25,my=(b.getNorth()-b.getSouth())*.25;
  const visto=([la,lo])=>z<4||la>b.getSouth()-my&&la<b.getNorth()+my&&[lo,lo+360,lo-360].some(x=>x>b.getWest()-mx&&x<b.getEast()+mx);
  // shortcut: al massimo 140 segnaposti insieme sullo schermo; gli altri compaiono avvicinandosi
- const gruppi=mpRaggruppa(segni,passo).filter(g=>visto(g.xy)).slice(0,140),vivi=new Set();
- for(const g of gruppi){
-  const s=perId.get(g.ids[0]);if(!s)continue;
-  const molti=g.ids.length>1,k=s.id;vivi.add(k);
-  mpNodo(k,molti?{...s,n:g.ids.length,ids:g.ids,numeri:mpNumeriDi(g.ids.map(i=>perId.get(i)?.testo))}:s)
+ const vivi=new Set(),l=[];
+ for(const g of mpRaggruppa(segni,passo).filter(g=>visto(g.xy)).slice(0,140)){
+  const s=perId.get(g.ids[0]);if(!s)continue;vivi.add(s.id);
+  l.push(g.ids.length>1?{...s,n:g.ids.length,ids:g.ids,numeri:mpNumeriDi(g.ids.map(i=>perId.get(i)?.testo)),nome:mpNomeGruppo(s,g.ids.length)}:s)
  }
+ if(!muove){mpGuardaOccupati();mpScegliFoto(l)}const scosta=mpScosta(l);   // mentre la cartina si muove le foto restano quelle di prima
+ for(const s of l)mpNodo(s.id,s,s.n?0:mpConFoto.get(s.id)||0,scosta.get(s.id));
  for(const [k,n] of mpNodi)if(!vivi.has(k)){mpNodi.delete(k);n.el.classList.add('via');setTimeout(()=>n.m.remove(),reduced()?0:140)}
- mpVentaglioDisegna();mpIconeTratte(segni);mpEtichette()
+ mpSteliCitta=l.filter(s=>scosta.has(s.id)).map(s=>{const p=mpMappa.project(lngLat(s.xy)),[dx,dy]=scosta.get(s.id);return {type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[lngLat(s.xy),mpMappa.unproject([p.x+dx,p.y+dy]).toArray()]}}});
+ mpVentaglioDisegna();if(!muove&&(mp.vista==='viaggio'||mp.vista==='mia'))mpDisegnaLinee();mpIconeTratte();mpEtichette()
 }
-// Un gruppo di posti numerati dice i suoi numeri (2·3, 4–7), se no «2» sembrerebbe la seconda tappa
-const mpNumeriDi=l=>{const n=l.filter(x=>x!=null).map(Number).sort((a,b)=>a-b);return n.length<2?'':n.length===2?n[0]+'·'+n[1]:n[0]+'–'+n.at(-1)};
-const mpBollo=s=>s.n?`<b>${s.numeri||'+'+s.n}</b>`:s.testo!=null?`<b>${esc(s.testo)}</b>`:ico(s.icona||'MapPin',16);
+// Un gruppo di tappe dice quali sono: «2, 3», «4–7» se sono di fila, se no quante sono
+const mpNumeriDi=l=>{const n=[...new Set(l.filter(x=>x!=null).map(Number))].sort((a,b)=>a-b);return n.length<2?'':n.length===2?n.join(', '):n.at(-1)-n[0]===n.length-1?n[0]+'–'+n.at(-1):n.length+' tappe'};
+const MP_TANTI={idea:'idee',trovato:'posti'};
+const mpNomeGruppo=(s,n)=>MP_TANTI[s.tipo]&&mpFasciaOra!=='vicino'&&mpLuogo(s.id)&&mpTappaDi(mpLuogo(s.id))?.city||s.nome&&s.nome+' +'+(n-1)||n+' '+(MP_TANTI[s.tipo]||'luoghi');
+const mpMuto=s=>s.n&&s.tipo==='trovato';   // dodici posti trovati: il numero dice già tutto
+const mpBollo=s=>s.n?`<b>${s.numeri||s.n}</b>`:s.testo!=null&&mpPreferenze().numeri?`<b>${esc(s.testo)}</b>`:ico(s.icona||'MapPin',16);
 const MP_SIGLE={ristorante:'Utensils',biglietto:'Ticket',prenotazione:'CalendarCheck2'};
-function mpNodo(k,s){
- const html=`<span class="mp-bollo">${mpBollo(s)}${s.stato==='fatta'&&!s.n?'<i>'+ico('Check',10)+'</i>':s.stato==='conflitto'&&!s.n?'<i class="guaio">!</i>':s.testo!=null&&!s.n&&MP_SIGLE[s.tipo]?'<i class="che">'+ico(MP_SIGLE[s.tipo],10)+'</i>':''}</span>${s.nome?'<span class="mp-nome">'+esc(s.nome)+(s.n?' <small>+'+(s.n-1)+'</small>':'')+'</span>':''}`;
- const classe=['mp-segno','t-'+s.tipo,s.stato?'s-'+s.stato:'',s.n?'gruppo':'',s.id===mp.scelto?'scelto':'',s.vago?'vago':'',s.spento?'spento':''].filter(Boolean).join(' ');
+// Un segno solo, in basso a destra: prima quello che non va, poi se è fatta, poi il biglietto, poi che cos'è
+const mpSegnetto=(s,foto)=>s.n?'':s.stato==='conflitto'?'<i class="guaio">!</i>':s.stato==='fatta'?'<i>'+ico('Check',10)+'</i>':s.biglietto&&(foto||s.testo!=null)?'<i class="che">'+ico('Ticket',10)+'</i>':(foto||s.testo!=null&&mpPreferenze().numeri)&&(MP_SIGLE[s.tipo]||foto&&s.icona)?'<i class="che">'+ico(MP_SIGLE[s.tipo]||s.icona,10)+'</i>':'';
+function mpNodo(k,s,lato=0,scosta=null){
+ const l=lato&&mpLuogo(s.id),n1=l&&s.testo!=null&&mpPreferenze().numeri?`<u class="mp-n">${esc(s.testo)}</u>`:'';
+ const html=`<span class="mp-bollo">${l?mpPosto(l,'segno',s.icona):mpBollo(s)}${n1}${mpSegnetto(s,!!l)}</span>${s.nome?'<span class="mp-nome">'+esc(s.nome)+'</span>':''}`;
+ const classe=['mp-segno','t-'+s.tipo,s.stato?'s-'+s.stato:'',l?'foto':'',s.n?'gruppo':'',s.id===mp.scelto?'scelto':'',s.vago?'vago':'',s.spento?'spento':''].filter(Boolean).join(' ');
  let n=mpNodi.get(k);
  if(!n){
   const el=document.createElement('div');el.tabIndex=0;el.setAttribute('role','button');
@@ -321,15 +414,17 @@ function mpNodo(k,s){
   el.onclick=tocca;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tocca(e)}};
   n.m.setLngLat(lngLat(s.xy)).addTo(mpMappa);mpNodi.set(k,n);el.classList.add('entra')
  }else if(n.s.xy+''!==s.xy+'')n.m.setLngLat(lngLat(s.xy));
- n.s=s;
- const el=n.el;
- if(n.html!==html){el.innerHTML=n.html=html}
- const lato=el.dataset.lato;
+ n.s=s;n.lato=l?lato:0;
+ const el=n.el,posto=l?[0,-(lato/2+8)]:scosta||[0,0];
+ if(n.posto!==posto+''){n.posto=posto+'';n.m.setOffset(posto);n.dx=posto}
+ if(n.lati!==n.lato){n.lati=n.lato;n.lato?el.style.setProperty('--lato',n.lato+'px'):el.style.removeProperty('--lato')}
+ if(n.html!==html){el.innerHTML=n.html=html;if(l)mpRiempi(el.querySelector('.mp-f'))}
+ const verso=el.dataset.lato;
  if(n.classe!==classe){const nuovo=n.classe===undefined;for(const c of (n.classe||'').split(' '))c&&el.classList.remove(c);el.classList.add(...classe.split(' '));n.classe=classe;if(nuovo)setTimeout(()=>el.classList.remove('entra'),200)}
- if(lato)el.dataset.lato=lato;
+ if(verso)el.dataset.lato=verso;
  const colore=s.colore||'';if(n.colore!==colore){el.style.setProperty('--tinta',colore||'initial');if(!colore)el.style.removeProperty('--tinta');n.colore=colore}
- const z=s.id===mp.scelto?'6':s.stato==='prossima'||s.stato==='adesso'?'4':s.n?'2':s.peso>5?'3':'1';if(el.style.zIndex!==z)el.style.zIndex=z;
- const nome=s.n?s.n+' luoghi vicini a '+s.nome:[s.nome,MP_STATI[s.stato]||'',s.vago?'posizione indicativa':''].filter(Boolean).join(' · ');
+ const z=s.id===mp.scelto?'6':s.stato==='prossima'||s.stato==='adesso'?'4':l?'3':s.n?'2':s.peso>5?'3':'1';if(el.style.zIndex!==z)el.style.zIndex=z;
+ const nome=s.n?s.n+' luoghi vicini: '+s.nome:[s.nome||s.detto,s.testo!=null?'tappa '+s.testo:'',MP_STATI[s.stato]||'',s.vago?'posizione indicativa':''].filter(Boolean).join(' · ');
  if(n.nome!==nome){el.setAttribute('aria-label',n.nome=nome)}
 }
 function mpTocco(s){
@@ -343,50 +438,67 @@ function mpTocco(s){
 }
 function mpVentaglioDisegna(){
  mpFigli.forEach(m=>m.remove());mpFigli=[];const v=mp.ventaglio;
- if(!v||mpMappa.getZoom()<14){mp.ventaglio=null;return mpFonte('mp-steli',[])}
- const c=mpMappa.project(lngLat(v.xy)),steli=[],n=v.ids.length,raggio=n>8?92:62;
+ if(!v||mpMappa.getZoom()<14){mp.ventaglio=null;return mpFonte('mp-steli',mpSteliCitta)}
+ const c=mpMappa.project(lngLat(v.xy)),steli=[...mpSteliCitta],n=v.ids.length,raggio=n>8?92:62;
  v.ids.slice(0,14).forEach((id,i)=>{
   const s=mpSegniAdesso().find(x=>x.id===id);if(!s)return;
   const a=-Math.PI/2+i/Math.min(n,14)*2*Math.PI,ll=mpMappa.unproject([c.x+Math.cos(a)*raggio,c.y+Math.sin(a)*raggio]),el=document.createElement('div');
   el.className='mp-segno petalo t-'+s.tipo+(id===mp.scelto?' scelto':'')+(s.stato?' s-'+s.stato:'');el.innerHTML='<span class="mp-bollo">'+mpBollo(s)+'</span>';el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',s.nome);
-  el.onclick=e=>{e.stopPropagation();mpTocco(s)};
+  const tocca=e=>{e.stopPropagation();mpTocco(s)};el.onclick=tocca;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tocca(e)}};
   mpFigli.push(new maplibregl.Marker({element:el}).setLngLat(ll).addTo(mpMappa));
   steli.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[lngLat(v.xy),ll.toArray()]}})
  });
  mpFonte('mp-steli',steli)
 }
 // I nomi: prima quelli che contano, e solo dove c'è posto. Il lato resta quello di prima finché ci sta
+const mpPenna=document.createElement('canvas').getContext('2d'),mpLarghezze=new Map();
+function mpLargoNome(t,px){const k=px+t;let w=mpLarghezze.get(k);if(w===undefined){if(mpLarghezze.size>800)mpLarghezze.clear();mpPenna.font=`600 ${px}px DM, sans-serif`;mpLarghezze.set(k,w=mpPenna.measureText(t).width)}return w}
+let mpOccupati=[];
+// Quello che sta sopra alla cartina: i nomi non ci vanno sotto
+function mpGuardaOccupati(){
+ const c=mpMappa.getContainer().getBoundingClientRect();
+ mpLibera=[c.width,c.height];
+ mpOccupati=mpCarta.piccola?[]:['.mp-cerca','.mp-avviso>*','.mp-espandi','.mp-vista.ora','.mp-menu','.mp-lato .icon','.mp-crediti',mpLargo()&&!mpPannelloSopra()?'':'.mp-pannello'].filter(Boolean).flatMap(q=>[...mpPagina.querySelectorAll(q)]).map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height).map(b=>[b.left-c.left-4,b.top-c.top-4,b.width+8,b.height+8])
+}
+const mpCoperto=(x,y,r)=>mpOccupati.some(([a,b,w,h])=>x+r>a&&x-r<a+w&&y+r>b&&y-r<b+h);
 function mpEtichette(){
  if(!mpMappa)return;
- const z=mpMappa.getZoom(),w=mpMappa.getContainer().clientWidth,h=mpMappa.getContainer().clientHeight,presi=[],bolli=[];
- const l=[...mpNodi.values()].map(n=>({n,p:mpMappa.project(n.m.getLngLat())})).filter(({p})=>p.x>-40&&p.x<w+40&&p.y>-20&&p.y<h+20);
- for(const {p} of l)bolli.push(p);
- const conta=({n:{s}})=>(s.id===mp.scelto?1e6:0)+(s.stato==='prossima'||s.stato==='adesso'?1e4:0)+(s.peso||0)*10;
- l.sort((a,b)=>conta(b)-conta(a));
- for(const {n,p} of l){
-  const s=n.s,t=n.el.querySelector('.mp-nome');if(!t)continue;
-  const deve=s.id===mp.scelto,puo=deve||s.tipo==='citta'||s.stato==='prossima'||s.stato==='adesso'||(mpCarta.piccola?false:s.tipo==='hotel'?z>=12.5:z>=(s.n?12:13.2));
+ const z=mpMappa.getZoom(),w=mpMappa.getContainer().clientWidth,h=mpMappa.getContainer().clientHeight,presi=[...mpOccupati],bolli=[],p0=mpPreferenze();
+ const scala=(parseFloat(getComputedStyle(document.documentElement).fontSize)||16)/16*{piccolo:.88,normale:1,grande:1.2}[p0.testo],px=12.5*scala,alto=Math.round(px*1.3+10),max=Math.round(148*scala),quanti=mpCarta.piccola?6:mpLargo()?16:8;
+ const l=[...mpNodi.values()].map(n=>{const q=mpMappa.project(n.m.getLngLat()),[dx,dy]=n.dx||[0,0];return {n,p:{x:q.x+dx,y:q.y+dy},r:(n.lato||32)/2+(n.s.id===mp.scelto&&!n.lato?4:0)}}).filter(({p})=>p.x>-40&&p.x<w+40&&p.y>-20&&p.y<h+20);
+ for(const {p,r,n} of l)if(!n.s.spento)bolli.push([p,r]);
+ const conta=({n:{s,lato}})=>(s.id===mp.scelto?1e6:0)+(s.stato==='prossima'||s.stato==='adesso'?1e4:0)+(lato?2e3:0)+(s.peso||0)*10;
+ l.sort((a,b)=>conta(b)-conta(a));let messi=0;
+ for(const {n,p,r} of l){
+  const s=n.s,t=mpMuto(s)?'':s.nome;if(!t)continue;
+  const deve=s.id===mp.scelto,puo=deve||p0.nomi&&messi<quanti&&p.x>0&&p.x<w&&p.y>0&&p.y<h&&(!s.spento||s.mostra)&&(n.lato||s.tipo==='citta'||s.sempre||s.stato==='prossima'||s.stato==='adesso'||(mpCarta.piccola?false:s.tipo==='hotel'?z>=12.5:s.n?s.nome&&z>=6:s.capo||z>=13.2));
   let lato='';
   if(puo){
-   const largo=Math.min(148,(s.nome.length+(s.n?4:0))*7.1+18),lati={destra:[p.x+20,p.y-12],sinistra:[p.x-20-largo,p.y-12],sotto:[p.x-largo/2,p.y+19],sopra:[p.x-largo/2,p.y-45]};
-   const entra=([x,y])=>x>2&&x+largo<w-2&&!presi.some(q=>x<q[0]+q[2]+4&&x+largo+4>q[0]&&y<q[1]+27&&y+27>q[1])&&!bolli.some(q=>q!==p&&q.x+15>x&&q.x-15<x+largo&&q.y+15>y&&q.y-15<y+25);
-   const prima=n.el.dataset.lato,ordine=[prima,'destra','sinistra','sotto','sopra'].filter((v,i,a)=>v&&a.indexOf(v)===i);
-   lato=ordine.find(k=>entra(lati[k]))||(deve?'sopra':'');
-   if(lato)presi.push([...lati[lato],largo])
+   const largo=Math.min(max,mpLargoNome(t,px)+18),sotto=n.lato?r+9:r+3,lati={destra:[p.x+r+4,p.y-alto/2],sinistra:[p.x-r-4-largo,p.y-alto/2],sotto:[p.x-largo/2,p.y+sotto],sopra:[p.x-largo/2,p.y-r-3-alto]};
+   const entra=([x,y])=>x>2&&x+largo<w-2&&y>2&&y+alto<h-2&&!presi.some(q=>x<q[0]+q[2]+3&&x+largo+3>q[0]&&y<q[1]+q[3]+2&&y+alto+2>q[1])&&!bolli.some(([q,rr])=>q!==p&&q.x+rr>x&&q.x-rr<x+largo&&q.y+rr>y&&q.y-rr<y+alto);
+   const prima=n.el.dataset.lato,ordine=[prima,...(n.lato?['sotto','destra','sinistra','sopra']:['destra','sinistra','sotto','sopra'])].filter((v,i,a)=>v&&a.indexOf(v)===i);
+   lato=ordine.find(k=>entra(lati[k]))||'';
+   if(lato){presi.push([...lati[lato],largo,alto]);messi++}
   }
-  if(lato){if(n.el.dataset.lato!==lato)n.el.dataset.lato=lato}else delete n.el.dataset.lato
+  if(lato){if(n.el.dataset.lato!==lato)n.el.dataset.lato=lato}else if(n.el.dataset.lato)delete n.el.dataset.lato
  }
 }
 
 // ---- Le linee tra i posti
 const MP_COLORI={volo:['#c3452c','#ff9c85'],treno:['#1160a4','#7db8f2'],auto:['#126c57','#74cdb2'],mezzi:['#5a56b8','#a9a6f5'],piedi:['#39414c','#d5dae2'],traghetto:['#0f7a94','#74c9de'],boh:['#7d7a74','#9aa3ae']};
+// Una stima non è una strada: è un arco leggero, che nessuno scambia per il percorso vero
+function mpCurva(a,b,n=22){
+ const k=Math.cos((a[0]+b[0])/2*Math.PI/180)||1,dx=(b[1]-a[1])*k,dy=b[0]-a[0],giro=dx>=0?.13:-.13,cx=[(a[0]+b[0])/2+dx*giro,(a[1]+b[1])/2-dy*giro/k];
+ return Array.from({length:n+1},(_,i)=>{const t=i/n,u=1-t;return [0,1].map(j=>u*u*a[j]+2*u*t*cx[j]+t*t*b[j])})
+}
+const mpTracciato=t=>t.linea||(t.tipo==='volo'?K.giro.arco(t.da,t.a):t.stima||t.tipo==='boh'?mpCurva(t.da,t.a):[t.da,t.a]);
 const mpColore=t=>(MP_COLORI[t]||MP_COLORI.boh)[+mpBuio()];
 function mpDisegnaLinee(){
  if(!mpMappa)return;
  const tratte=mpLinee(),buio=mpBuio();
  if(tratte===mpDisegnaLinee.l&&buio===mpDisegnaLinee.b&&mp.zona===mpDisegnaLinee.z&&mpMappa===mpDisegnaLinee.m)return;
  Object.assign(mpDisegnaLinee,{l:tratte,b:buio,z:mp.zona,m:mpMappa});
- mpFonte('mp-tratte',tratte.map(t=>({type:'Feature',properties:{tipo:t.tipo,colore:mpColore(t.tipo),stima:!!t.stima,fatta:!!t.fatta,scelta:!!t.scelta,spenta:!!t.spenta},geometry:{type:'LineString',coordinates:(t.linea||(t.tipo==='volo'?K.giro.arco(t.da,t.a):[t.da,t.a])).map(lngLat)}})));
+ mpFonte('mp-tratte',tratte.map(t=>({type:'Feature',properties:{tipo:t.tipo,colore:mpColore(t.tipo),stima:!!t.stima,fatta:!!t.fatta,scelta:!!t.scelta,spenta:!!t.spenta,dice:t.dice||'',apri:t.apri||(t.nomi?'mptratta:'+t.k:'')},geometry:{type:'LineString',coordinates:mpTracciato(t).map(lngLat)}})));
  mpFonte('mp-zone',(mp.zona?.zone||[]).map(z=>({type:'Feature',properties:{min:z.min},geometry:z.geometria})))
 }
 // L'icona del mezzo a metà strada, solo se la linea sullo schermo è abbastanza lunga
@@ -396,10 +508,12 @@ function mpIconeTratte(){
  if(mpMappa&&(mp.vista==='viaggio'||mp.vista==='mia')&&!mpCarta.piccola&&mpMappa.getZoom()<11)for(const t of mpLinee()){
   if(t.tipo==='piedi'||!t.k)continue;
   const a=mpMappa.project(lngLat(t.da)),b=mpMappa.project(lngLat(t.a));if(Math.hypot(a.x-b.x,a.y-b.y)<86)continue;
-  const linea=t.linea||(t.tipo==='volo'?K.giro.arco(t.da,t.a):[t.da,[(t.da[0]+t.a[0])/2,(t.da[1]+t.a[1])/2],t.a]),m=linea[Math.floor(linea.length/2)];
+  const linea=mpTracciato(t),m=linea.length<3?t.da.map((x,i)=>(x+t.a[i])/2):linea[Math.floor(linea.length/2)];
   vive.add(t.k);let n=mpIcone.get(t.k);
-  if(!n){const el=document.createElement('button');el.type='button';el.className='mp-mezzo';el.dataset.do='mptratta:'+t.k;n={el,m:new maplibregl.Marker({element:el,opacityWhenCovered:'0'}).setLngLat(lngLat(m)).addTo(mpMappa)};mpIcone.set(t.k,n);mpTocchi.push(()=>{n.m.remove();mpIcone.delete(t.k)})}
-  const [i,nome]=MP_MEZZI[t.tipo]||MP_MEZZI.boh;if(n.i!==i){n.i=i;n.el.innerHTML=ico(i,14)}n.el.style.color=mpColore(t.tipo);n.el.setAttribute('aria-label',nome+' · '+t.nomi)
+  if(!n){const el=document.createElement('button');el.type='button';el.className='mp-mezzo';el.dataset.do='mptratta:'+t.k;n={el,m:new maplibregl.Marker({element:el,opacityWhenCovered:'0'}).setLngLat(lngLat(m)).addTo(mpMappa)};mpIcone.set(t.k,n)}
+  const [i,nome]=MP_MEZZI[t.tipo]||MP_MEZZI.boh;const segno=t.manca?'<b>?</b>':ico(i,14);if(n.i!==segno){n.i=segno;n.el.innerHTML=segno}if(n.f!==m+''){n.f=m+'';n.m.setLngLat(lngLat(m))}n.el.style.color=mpColore(t.tipo);n.el.setAttribute('aria-label',nome+' · '+t.nomi)
  }
  for(const [k,n] of mpIcone)if(!vive.has(k)){n.m.remove();mpIcone.delete(k)}
 }
+// Le miniature degli stili: la stessa zona di Kyoto disegnata davvero in ogni modo (strumenti/anteprime.ts le rifà)
+const MP_ANTEPRIME=Object.fromEntries(['standard','standard-scura','chiara','scura','satellite','semplice','semplice-scura','tre','tre-scura'].map(k=>[k,'/mappa/'+k+'.webp']));

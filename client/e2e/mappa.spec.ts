@@ -30,6 +30,8 @@ async function dito(page: Page) {
       for (let i = 1; i <= passi; i++) { await t("touchMove", [[da[0] + ((a[0] - da[0]) * i) / passi, da[1] + ((a[1] - da[1]) * i) / passi]]); await page.waitForTimeout(pausa); }
       if (lascia) await t("touchEnd", []);
     },
+    // Un colpo secco: i tocchi partono tutti insieme, senza aspettarsi, così è veloce anche se il computer va a batteria e disegna piano
+    colpo: (da: [number, number], a: [number, number]) => Promise.all([t("touchStart", [da]), ...[1, 2, 3].map((i) => t("touchMove", [[da[0] + ((a[0] - da[0]) * i) / 3, da[1] + ((a[1] - da[1]) * i) / 3]])), t("touchEnd", [])]),
     async tocca(x: number, y: number) { await t("touchStart", [[x, y]]); await t("touchEnd", []); },
   };
 }
@@ -58,7 +60,7 @@ test("il pannello segue il dito, si ferma alle tre altezze giuste e si riprende 
   // Un colpo secco verso il basso basta anche se è corto
   await js(page, "mpAltezza(1)"); await fermo(page);
   const q = await centro(page, ".mp-maniglia");
-  await d.tira(q, [q[0], q[1] + 60], { passi: 3, pausa: 8 }); await fermo(page);
+  await d.colpo(q, [q[0], q[1] + 60]); await fermo(page);
   expect(await js(page, "mp.altezza")).toBe(0);
   const basso = await alto(page);
   expect(basso).toBeGreaterThan(0.11); expect(basso).toBeLessThan(0.35);

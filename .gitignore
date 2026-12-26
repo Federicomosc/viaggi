@@ -12,3 +12,6 @@ server/copia-*.json
 server/copie/
 server/.db-prova/
 server/*.mjs
+
+# Schermate della mappa sul viaggio vero: restano solo sul Mac
+confronto-mappa/

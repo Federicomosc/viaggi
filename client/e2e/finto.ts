@@ -59,8 +59,16 @@ export function mappaFinta(u: URL, corpo?: Record<string, string> | null) {
   }
 }
 
+// Le foto dei luoghi: un'immagine dell'app al posto di quelle di Wikimedia, che qui non esistono
+function fotoFinte(url: string, corpo: { luoghi?: { nome: string; xy?: number[] }[] }, ci: boolean) {
+  const foto = (n: string) => ({ file: `${n}.jpg`, url: `/icona-512.png?${encodeURIComponent(n)}`, w: 512, h: 512, autore: "Ada Prova", licenza: "CC BY-SA 4.0", licenzaUrl: "https://creativecommons.org/licenses/by-sa/4.0", pagina: "https://commons.wikimedia.org/wiki/File:Prova.jpg" });
+  if (url !== "/api/foto") return { foto: ci ? ["Uno", "Due", "Tre"].map(foto) : [] };
+  return { luoghi: (corpo.luoghi ?? []).map((l) => (ci && l.xy ? { q: "Q1", nome: l.nome, tipo: "Luogo di prova", testo: "Un posto inventato.", wiki: "https://it.wikipedia.org/wiki/Prova", foto: foto(l.nome), come: "luogo" } : null)) };
+}
+
 export async function serverFinto(page: Page, opzioni: { fuori?: boolean; tema?: string } = {}) {
   const finto = {
+    foto: false,                                                             // true = ogni luogo che ha una posizione ha anche una foto
     rete: true,                                                              // false = le modifiche non partono
     arrivate: [] as { metodo: string; url: string; corpo: Record<string, unknown>; codice?: string }[],
     viaggio: viaggioFinto(),
@@ -84,6 +92,7 @@ export async function serverFinto(page: Page, opzioni: { fuori?: boolean; tema?:
     const r = { request: () => vera.request(), abort: () => vera.abort(), fulfill: (f: object) => vera.fulfill({ headers: { "x-kippu": "1" }, ...f }) };   // firmate come quelle del server vero
     const q = r.request(), url = new URL(q.url()).pathname, metodo = q.method();
     if (url.startsWith("/api/mappa/")) return finto.rete ? r.fulfill({ json: mappaFinta(new URL(q.url()), q.postDataJSON()) }) : r.abort();
+    if (url.startsWith("/api/foto")) return finto.rete ? r.fulfill({ json: fotoFinte(url, q.postDataJSON(), finto.foto) }) : r.abort();
     if (metodo !== "GET") {
       if (!finto.rete) return r.abort();
       const corpo = q.postDataJSON() ?? {};
