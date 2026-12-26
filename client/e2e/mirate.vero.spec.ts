@@ -377,7 +377,7 @@ for (const [cosa, guasta, voce] of [
     page = await riapri(context, "panoramica");
     expect(await js(page, "T.name")).toBe("Giappone vero");
     for (const [i, f] of d.file.entries()) expect(await js(page, `KIPPU.file({id:'${f}'}).then(b=>b.text())`)).toBe(`%PDF-1.4 titolo ${i + 1}`);
-    await js(page, "KIPPU.mappa()");   // l'atlante e la libreria ci sono davvero
+    await js(page, "KIPPU.mappa().then(()=>KIPPU.atlante())");   // l’atlante e la libreria ci sono davvero
   });
 
 test("Q03: la risposta arriva ma la scrittura no: non si dice pronto prima, e se non riesce resta la copia di prima con la sua data", async ({ context }) => {

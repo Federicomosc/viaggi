@@ -33,7 +33,7 @@ function mpScheda(l){
   (tratto?mpSezione('Come ci arrivi','<div class="mp-elenco">'+mpRigaTratto(tratto).replace('<span>','<span>Da '+esc(tratto.da.nome)+' · ')+'</div>'):parte?mpSezione('Come ci arrivi',click('mpverso:'+l.id,ico(MP_VIE_ICONE[mpMezzo(parte.xy,l.xy)],16)+`<span>Da ${esc(parte.nome)} · circa ${inOre(mpMinuti(parte.xy,l.xy))} · ${mpKm(distance(parte.xy,l.xy)*1.3).replace(' ','\u00a0')}</span>`,'mp-tra')):'')+
   (ciSta?mpSezione('Quando andarci',ciSta):'')+(idea&&!idea.favorite?mpIdeaScheda(l,idea):'')+
   mpSezione('Nel programma',visite)+mpSezione(l.tipo==='hotel'?'La prenotazione':'Biglietti e documenti',libri)+
-  (dopo?mpSezione('Dopo',mpRigaVoce(dopo,'futura',0)):'')+
+  (dopo?mpSezione('Dopo',mpRigaVoce(dopo,'futura')):'')+
   (vicini.length?mpSezione('Vicino, nel vostro viaggio',mpNastro(vicini.map(x=>mpCarta1(x.l,esc((x.km<1.3?inOre(minutiDi('A piedi',l.xy,x.l.xy))+' a piedi':mpKm(x.km))))).join(''))):'')+
   mpNoteDi(l)+mpSpeseDi(l)+(mio?mpRicordoDi(l):'')+
   mpFonti(l,wiki,sa)}

@@ -175,8 +175,8 @@ function mpGiornoVai(d,{ms=400}={}){
 function mpGiorniHTML(){
  const oggi=mpOggi();
  return days().map(d=>{
-  const g=mpGiornata(d),n=Math.min(3,Math.ceil(g.voci.filter(v=>!v.annullata).length/3)),guai=mpSegnali(d).errori.length>0;
-  return click('mpgiorno:'+d,`<small>${fmt(d,{weekday:'short'})}</small><b>${Number(d.slice(-2))}</b><i>${guai?'<u class="guaio"></u>':''}${'<u></u>'.repeat(guai?Math.max(0,n-1):n)}</i>`,'mp-giorno '+(d===mp.giorno?'on':'')+(d===oggi?' oggi':''),'aria-label="'+esc(long(d)+(d===oggi?', oggi':'')+', '+mpPlurale(g.voci.length,'cosa in programma','cose in programma')+(guai?', da controllare':''))+'"'+(d===mp.giorno?' aria-current="date"':''))
+  const g=mpGiornata(d),guai=mpSegnali(d).errori.length>0;
+  return click('mpgiorno:'+d,`<small>${fmt(d,{weekday:'short'})}</small><b>${Number(d.slice(-2))}</b><i>${guai?'<u class="guaio"></u>':''}</i>`,'mp-giorno '+(d===mp.giorno?'on':'')+(d===oggi?' oggi':''),'aria-label="'+esc(long(d)+(d===oggi?', oggi':'')+', '+mpPlurale(g.voci.length,'cosa in programma','cose in programma')+(guai?', da controllare':''))+'"'+(d===mp.giorno?' aria-current="date"':''))
  }).join('')
 }
 function mpCentraGiorno(){
@@ -192,17 +192,21 @@ const mpSegnoDi=(l,altro={})=>{
 };
 const mpPrecedenza=['adesso','prossima','conflitto','futura','facoltativa','fatta'];
 function mpSegniGiorno(d,spenti=false){
- const g=mpGiornata(d),{stati,conflitto}=mpStati(d),out=new Map(),numeri=mpNumeriProposti();let n=0;
+ const g=mpGiornata(d),{stati,conflitto}=mpStati(d),out=new Map(),numeri=mpNumeriProposti(),strade=[];let n=0;
  for(const v of g.voci){
   if(!v.luogo?.xy||v.annullata||v.vago&&!v.mezzo&&v.b?.type!=='hotel')continue;
   let s=stati.get(v.id);if(conflitto.has(v.id)&&s!=='fatta')s='conflitto';
   const casa=v.b?.type==='hotel'&&v.r.booking,id=v.luogo.id;
+  if(mpVia(v)){strade.push([v,s]);continue}
+  if(!spenti&&!casa&&mpInCasa(g,v))continue;
   if(!casa&&!v.mezzo)n++;
   const gia=out.get(id);
   if(gia){if(mpPrecedenza.indexOf(s)<mpPrecedenza.indexOf(gia.stato))gia.stato=s;continue}
   out.set(id,mpSegnoDi(v.luogo,{stato:s,testo:casa||v.mezzo?null:numeri?.get(v.id)||n,icona:casa?'BedDouble':v.mezzo?types[v.b.type][0]:undefined,peso:casa?6:50-n,solo:casa&&!v.vago,spento:spenti&&s==='fatta'}));
   if(v.mezzo&&v.arrivo&&!v.soloArrivo){const l=mpLuoghi().get('g-'+slugV(v.a.sigla||v.b.type+'-'+v.a.nome));if(l?.xy&&!out.has(l.id))out.set(l.id,mpSegnoDi(l,{stato:s,icona:types[v.b.type][0],peso:3}))}
  }
+ // Dove porta una strada c'è già il posto dove si va: il suo segno, senza numero, serve solo se lì non c'è altro
+ for(const [v,s] of strade)if(![...out.values(),g.partenza,g.rientro].some(o=>o?.xy&&distance(o.xy,v.xy)<.1))out.set(v.luogo.id,mpSegnoDi(v.luogo,{stato:s,icona:v.x.icona,peso:3}));
  for(const c of [g.partenza,g.rientro])if(c?.xy&&c.luogo&&!out.has(c.luogo.id))out.set(c.luogo.id,mpSegnoDi(c.luogo,{peso:6,solo:!c.vago&&!numeri,stato:''}));
  // Davanti quello che conta adesso: una cosa finita non deve coprire la prossima
  for(const s of out.values())if(s.stato==='prossima'||s.stato==='adesso')s.peso=95;else if(s.stato==='fatta'&&s.tipo!=='hotel')s.peso=1;
@@ -213,8 +217,11 @@ function mpSegni(fascia){
  if(mpCarta.piccola)return mpSegniGiorno(day);
  if(mp.vista==='adesso'&&!mpOggi()){const l=T.start>oggiLi()&&mpPrimaCitta();return l?[{id:l.id,xy:l.xy,nome:l.nome,tipo:'citta',testo:1,peso:200,solo:true,colore:stopInk(l.s),sempre:true}]:mpCitta().filter(c=>c.xy).map(c=>({id:'s'+c.s.id,xy:c.xy,nome:c.s.city,tipo:'citta',testo:c.n+1,peso:100,solo:true,colore:stopInk(c.s),stato:'fatta'}))}
  const v=mp.vista,luoghi=[...mpLuoghi().values()].filter(l=>l.xy&&!(l.vago&&['biglietto','prenotazione'].includes(l.tipo))),scelto=mp.scelto&&mpLuogo(mp.scelto),out=[];
- if(v==='giorno')out.push(...mpSegniGiorno(mp.giorno),...mpSegniNote().filter(n=>fascia==='vicino'));
- else if(v==='adesso'){
+ if(v==='giorno'){
+  // Oltre le dodici tappe non c'è posto per scostarle tutte: lì tornano i gruppi
+  const l=mpSegniGiorno(mp.giorno),pochi=l.filter(s=>s.testo!=null).length<=12;
+  out.push(...l.map(s=>({...s,sparso:pochi&&s.testo!=null})),...mpSegniNote().filter(n=>fascia==='vicino'))
+ }else if(v==='adesso'){
   const a=mpAdesso();out.push(...(mpOggi()?mpSegniGiorno(mpOggi(),true):[]).map(s=>s.id===a?.v?.luogo?.id?{...s,stato:'prossima',peso:90,solo:true}:s))
  }else if(v==='esplora'){
   out.push(...(mp.cerca?mpTrovatiVisti():mpSuggeritiVisti()).map((l,i)=>({id:l.id,xy:l.xy,nome:l.muto?'':l.nome,detto:l.nome,tipo:'trovato',icona:l.icona,peso:40-i-(l.muto?30:0),stato:l.visitato?'fatta':''})));
@@ -273,7 +280,7 @@ function mpFaiLinee(){
   const s=mpStradaPronta(t.da.xy,t.a.xy,t.mezzo);
   // Scelto un posto, si accende la strada che ci arriva
   const sua=mp.scelto&&t.v?.luogo?.id===mp.scelto;
-  return {k:t.k,tipo:MP_DISEGNO[t.mezzo]||'auto',da:t.da.xy,a:t.a.xy,linea:s?.linea,stima:!s?.linea,dice:inOre(s?s.min:mpStima(t.mezzo,t.da.xy,t.a.xy)),fatta:t.v&&stati.get(t.v.id)==='fatta',apri:'mptratto:'+t.k,scelta:sua,spenta:!!mp.scelto&&!mpCarta.piccola&&!sua}
+  return {k:t.k,tipo:MP_DISEGNO[t.mezzo]||'auto',da:t.da.xy,a:t.a.xy,linea:s?.linea,stima:!s?.linea,dice:mpCarta.piccola||sua?inOre(s?s.min:mpStima(t.mezzo,t.da.xy,t.a.xy)):'',fatta:t.v&&stati.get(t.v.id)==='fatta',apri:'mptratto:'+t.k,scelta:sua,spenta:!mpCarta.piccola&&!sua&&(!!mpLuogo(mp.scelto)?.xy||t.rientro||t.da.id==='casa'),giro:!mpCarta.piccola&&!sua}
  })
 }
 

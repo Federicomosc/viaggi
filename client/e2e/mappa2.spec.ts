@@ -38,7 +38,7 @@ test.describe("telefono", () => {
     const misure = () => js<number[]>(page, "[...document.querySelectorAll('.mp-corpo .mp-riga')].map(r=>Math.round(r.getBoundingClientRect().top))");
     const prima = await misure();
     expect(await page.locator(".mp-corpo .mp-f img").count()).toBe(0);
-    await expect(page.locator(".mp-corpo .mp-f svg").first()).toBeVisible();   // intanto c'è l'icona
+    await expect(page.locator(".mp-corpo .mp-nodo").first()).toBeVisible();   // intanto la riga c'è già
     lascia();
     await expect(page.locator(".mp-corpo .mp-f img").first()).toBeVisible();
     expect(await misure()).toEqual(prima);
@@ -369,7 +369,7 @@ test("un treno prenotato sopra a tutta la giornata si vede, una volta sola, e i 
   await js(page, "void mpGiornoVai('2027-07-17')"); await page.waitForTimeout(400);
   const pillola = page.locator('.mp-corpo [data-do="mpsegnali"].mp-pillola');
   await expect(pillola).toContainText("1 orario da sistemare");
-  expect(await page.locator(".mp-corpo .mp-voce .mp-n").allTextContents()).toEqual(["1", "2", "3"]);
+  expect(await js(page, "mpSegniGiorno('2027-07-17').map(s=>s.testo).filter(Boolean)")).toEqual([1, 2, 3]);
   await pillola.click();
   await expect(page.locator(".mp-segnale").first()).toContainText(/si accavalla con altre 3 cose/);
 });
@@ -390,8 +390,9 @@ test("cambiando vista tante volte gli elementi tolti dalla cartina non restano i
   const giri = async (n: number) => {
     await js(page, `(async()=>{for(let i=0;i<${n};i++)for(const v of Object.keys(MP_VISTE)){mpVista(v);await new Promise(r=>setTimeout(r,16))}})()`);
     await page.waitForTimeout(400);
-    for (let i = 0; i < 3; i++) await c.send("HeapProfiler.collectGarbage");
-    return (await c.send("Memory.getDOMCounters")).nodes;
+    let nodi = Infinity;   // col computer carico la pulizia arriva più tardi: vale il conto più basso
+    for (let i = 0; i < 6; i++) { await c.send("HeapProfiler.collectGarbage"); nodi = Math.min(nodi, (await c.send("Memory.getDOMCounters")).nodes); await page.waitForTimeout(200); }
+    return nodi;
   };
   const prima = await giri(20);
   expect(await giri(40) - prima).toBeLessThan(60);   // prima ne restavano tre per giro
@@ -468,4 +469,66 @@ test("toccando una città: la scheda piccola coi suoi giorni, si passa alla citt
   await js(page, "close()");
   await giorni.nth(1).click();
   expect(await js(page, "mp.vista==='giorno'&&mp.giorno===plus(T.stops[0].start,1)")).toBe(true);
+});
+
+test("nel giorno ogni tappa ha il suo numero sulla cartina, nell'ordine dell'elenco, anche se i posti si toccano", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await apri(page, { vista: "giorno", cambia: (f) => {
+    f.viaggio.bookings = [];
+    // Quattro posti in 200 metri e uno lontano: la cartina resta larga e i primi quattro si coprirebbero
+    f.viaggio.activities = [[34.6687, 135.5013], [34.6692, 135.5018], [34.6697, 135.5009], [34.6683, 135.5022], [34.8394, 134.6939]].map(([lat, lng], i) => ({ ...f.viaggio.activities[0], id: 30 + i, title: `Posto ${i + 1}`, place: "", time: `${10 + i * 2}:00`, end_time: `${11 + i * 2}:00`, lat, lng }));
+  } });
+  await js(page, "void mpGiornoVai('2027-07-17')");
+  const numeri = ["1", "2", "3", "4", "5"];
+  await expect.poll(async () => (await page.locator(".mp-segno:not(.via) .mp-bollo>b").allTextContents()).sort()).toEqual(numeri);
+  expect(await page.locator(".mp-corpo .g-visita .rowtext>b").allTextContents()).toEqual(numeri.map((n) => "Posto " + n));
+  await expect(page.locator(".mp-segno.gruppo")).toHaveCount(0);
+  await page.waitForTimeout(700);
+  // Nessun numero sotto un altro
+  const coperti = await page.evaluate(() => { const c = [...document.querySelectorAll(".mp-segno:not(.via) .mp-bollo")].map((e) => e.getBoundingClientRect()).map((r) => [r.x + r.width / 2, r.y + r.height / 2]); return c.flatMap((a, i) => c.slice(i + 1).filter((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 28)).length; });
+  expect(coperti).toBe(0);
+  // I minuti si leggono nell'elenco; sulla cartina solo per la tappa che tocchi
+  expect(await js(page, "mpLinee().filter(l=>l.dice).length")).toBe(0);
+  await page.locator(".mp-corpo .mp-voce").nth(4).click();
+  await expect.poll(() => js(page, "mpLinee().filter(l=>l.dice).length")).toBe(1);
+});
+
+test("i pezzi della mappa si chiedono tutti insieme, non uno dopo l'altro", async ({ page }) => {
+  const chiesti = new Set<string>(); let quandoArriva = -1;
+  await page.route(/kippu\/mappa-\w+\.js/, async (r) => {
+    chiesti.add(r.request().url().match(/mappa-\w+/)![0]);
+    if (r.request().url().includes("mappa-base")) { await new Promise((ok) => setTimeout(ok, 900)); if (quandoArriva < 0) quandoArriva = chiesti.size; }
+    await r.continue();
+  });
+  await apri(page);
+  expect(quandoArriva).toBe(13);
+});
+
+test("la giornata dice ogni cosa una volta sola: la strada è una riga tra due posti, il check-out sta al risveglio e la notte è un riquadro", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await apri(page, { vista: "giorno", cambia: (f) => {
+    const [hotel] = f.viaggio.bookings.filter((b) => b.type === "hotel"), a = f.viaggio.activities[0];
+    f.viaggio.bookings = [
+      { ...hotel, id: 40, title: "Tempio", date: "2027-07-17", end_date: "2027-07-18", depart_time: "15:00", arrive_time: "09:30", prenotato: false, lat: 34.9671, lng: 135.7727 },
+      { ...hotel, id: 41, title: "Locanda", date: "2027-07-18", end_date: "2027-07-19", depart_time: "17:00", arrive_time: "10:00", prenotato: false, lat: 34.4550, lng: 136.7252 },
+    ] as never;
+    f.viaggio.activities = ([["Visita del mattino", "06:30", "08:15", 34.9671, 135.7727], ["In auto a Nara: quasi un’ora", "08:15", "12:30", 34.6851, 135.8048], ["Nara: il parco", "12:30", "15:00", 34.6851, 135.8048], ["In auto a Ise", "15:00", "17:00", 34.4550, 136.7252], ["Cena", "19:00", "21:00", 34.46, 136.73]] as const)
+      .map(([title, time, end_time, lat, lng], i) => ({ ...a, id: 30 + i, title, place: "", transfer: null, date: "2027-07-18", time, end_time, lat, lng }));
+  } });
+  await js(page, "void mpGiornoVai('2027-07-18')");
+  const elenco = page.locator(".mp-elenco.giorno");
+  await expect(elenco.locator(".mp-strada")).toHaveCount(2);
+  await expect(elenco.locator(".mp-strada").first()).toContainText(/In auto a Nara · .*km/);
+  await expect(elenco.locator(".mp-voce").first()).toContainText("Tempio · check-out entro le 09:30");
+  await expect(elenco.locator(".mp-notte")).toHaveCount(1);
+  await expect(elenco.locator(".mp-notte")).toContainText("Locanda");
+  await expect(elenco.locator(".mp-notte")).toContainText("Da prenotare");
+  expect((await elenco.innerText()).match(/check-out/gi)).toHaveLength(1);
+  // Visita, strada, Nara, strada, notte, cena
+  await expect(elenco.locator(".mp-voce")).toHaveCount(6);
+  await expect(page.locator(".mp-testa")).toContainText(/in auto/);
+  // La strada non è un posto: sulla cartina i numeri vanno alla visita, a Nara e alla cena
+  expect(await js(page, "mpSegniGiorno('2027-07-18').map(s=>s.testo).filter(Boolean)")).toEqual([1, 2, 3]);
+  await elenco.locator(".mp-strada").first().click();
+  expect(await js(page, "mp.foglio.tipo")).toBe("percorso");
 });

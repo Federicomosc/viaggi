@@ -144,6 +144,11 @@ const mpGiornata=d=>mpUnaVolta('giorno'+d,()=>{
 });
 // Che genere di cosa è: decide la forma della riga e del segnaposto. Una pratica (dogana, valigie, documenti) non è un luogo che manca
 const mpGenere=v=>{const t=v.x?.tipo;return v.mezzo||t==='volo'||t==='treno'||t==='auto'?'mezzo':t==='hotel'?'hotel':t==='carte'||t==='foglio'?'pratica':t==='riposo'?'pausa':v.r.kind==='food'?'pasto':v.r.kind==='other'&&!v.luogo?.xy?'pratica':'visita'};
+// La strada da un posto all'altro scritta come attività («In auto a Nara», «Treno per Himeji»): non è un posto, è il tratto che ci arriva
+const mpVia=v=>!v.r.booking&&!!(v.x?.strada||v.x?.tipo==='treno');
+const mpInCasa=(g,v)=>mpGenere(v)==='hotel'&&!!v.xy&&[g.partenza,g.rientro].some(c=>c?.xy&&distance(c.xy,v.xy)<.1);
+// Che cosa non prende un numero sulla cartina: i mezzi, la strada e quello che si fa nel proprio hotel, che ha già il suo segno
+const mpSenzaNumero=(g,v)=>!!v.mezzo||mpVia(v)||mpInCasa(g,v)||v.b?.type==='hotel'&&!!v.r.booking;
 // Errore: qualcosa si accavalla a una prenotazione o a un volo, o a una prenotazione non si arriva in tempo. Tutto il resto è un consiglio.
 // Il segno va solo sulla cosa da spostare, non su tutte quelle che le stanno intorno
 const mpSegnali=d=>mpUnaVolta('segnali'+d+mpStradeVersione,()=>{
@@ -172,10 +177,12 @@ const mpProblemi=d=>mpUnaVolta('guai'+d+mpStradeVersione,()=>K.giro.problemi(mpG
 // I tratti di una giornata: dall'hotel, luogo per luogo, fino all'hotel. Quelli dei biglietti hanno il loro disegno
 const MP_DISEGNO={flight:'volo',train:'treno',bus:'auto',car:'auto','A piedi':'piedi','Mezzi':'mezzi','Auto o taxi':'auto','Bici':'auto'};
 const mpTratti=d=>mpUnaVolta('tratti'+d,()=>{
- const g=mpGiornata(d),out=[];let qui=g.partenza?.xy?{nome:g.partenza.nome,xy:g.partenza.xy,id:'casa'}:null;
+ const g=mpGiornata(d),out=[],come=v=>v&&(leggiVia(v.r.via).mezzo||(mpVia(v)?v.x.icona==='Car'?'Auto o taxi':'Mezzi':''));let via=null,qui=g.partenza?.xy?{nome:g.partenza.nome,xy:g.partenza.xy,id:'casa'}:null;
  for(const v of g.voci){
+  if(!v.annullata&&mpVia(v))via=v;
   if(v.annullata||!v.xy||v.vago&&!v.mezzo||v.limite&&v.r.booking&&v.b.type==='hotel'&&v.r.time===v.b.arr&&!v.soloArrivo&&d===v.b.end)continue;
-  if(qui&&!v.soloArrivo&&distance(qui.xy,v.xy)>.04&&!lontano(qui.xy,v.xy))out.push({k:qui.id+'>'+v.id,da:qui,a:{nome:v.nome,xy:v.xy,id:v.id},v,mezzo:mpMezzo(qui.xy,v.xy,v.r.via),scelto:!!leggiVia(v.r.via).mezzo});
+  if(qui&&!v.soloArrivo&&distance(qui.xy,v.xy)>.04&&!lontano(qui.xy,v.xy))out.push({k:qui.id+'>'+v.id,da:qui,a:{nome:v.nome,xy:v.xy,id:v.id},v,via,mezzo:come(v)||come(via)||mpMezzo(qui.xy,v.xy),scelto:!!(come(v)||come(via))});
+  via=null;
   if(v.mezzo&&v.arrivo&&v.xy&&!v.soloArrivo){out.push({k:v.id+'>>',da:{nome:v.da.nome,xy:v.xy,id:v.id},a:{nome:v.a.nome,xy:v.arrivo},v,libro:v.b});qui={nome:v.a.nome,xy:v.arrivo,id:v.id}}
   else qui={nome:v.nome,xy:v.xy,id:v.id}
  }

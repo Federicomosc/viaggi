@@ -51,6 +51,7 @@ const testi = (dove: string) => {
     const nodi = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent!.trim());
     if (!nodi.length || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true } as object) || (!modale && e.closest("dialog"))) continue;
     if (e.closest("svg,.maplibregl-map,option") || (e.closest("#geo") && document.querySelector("#geo .globo"))) { conto.disegni++; continue; }   // figure, la mappa che dispone da sola i nomi, e i suoi crediti quando al suo posto c'è il globo
+    if (getComputedStyle(e).clipPath === "inset(50%)") continue;   // scritto solo per chi usa la voce: a schermo non c'è
     conto.testi++;
     const riquadri = nodi.flatMap((n) => { const r = document.createRange(); r.selectNodeContents(n); const riga = parseFloat(getComputedStyle(e).lineHeight); return [...r.getClientRects()].map((q) => { const t = Math.max(0, (q.height - riga) / 2 || 0); return new DOMRect(q.x, q.y + t, q.width, q.height - 2 * t); }); }).filter((r) => r.width > 1 && r.height > 1);
     if (!riquadri.length) continue;

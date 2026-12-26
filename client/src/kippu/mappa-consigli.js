@@ -42,7 +42,7 @@ function mpOttimizza(d=mp.giorno){
  mpInquadraVista()
 }
 // I numeri sui segnaposti seguono la proposta che stai guardando
-const mpNumeriProposti=()=>{const f=mp.foglio;if(f?.tipo!=='ottimizza'||f.scelta==='prima')return null;const o=mpOrdine(f.d);if(!o)return null;let n=0;const g=mpGiornata(f.d);return new Map(o.ordine.filter(i=>{const v=g.voci.find(v=>v.id===i);return v&&!v.annullata&&v.luogo?.xy&&!(v.vago&&!v.mezzo)&&!(v.b?.type==='hotel'&&v.r.booking)}).map(i=>[i,++n]))};
+const mpNumeriProposti=()=>{const f=mp.foglio;if(f?.tipo!=='ottimizza'||f.scelta==='prima')return null;const o=mpOrdine(f.d);if(!o)return null;let n=0;const g=mpGiornata(f.d);return new Map(o.ordine.filter(i=>{const v=g.voci.find(v=>v.id===i);return v&&!v.annullata&&v.luogo?.xy&&!v.vago&&!mpSenzaNumero(g,v)}).map(i=>[i,++n]))};
 function mpApplica(){
  const f=mp.foglio,o=f&&mpOrdine(f.d);if(!o)return;
  const g=mpGiornata(f.d),cambi=[...o.orari].flatMap(([id,t])=>{const v=g.voci.find(v=>v.id===id);return v&&!v.r.booking&&v.inizio?[[get('activities',v.r.id),{time:mpOra(t.inizio),until:v.r.until?mpOra(t.fine):v.r.until}]]:[]}).filter(([a])=>a);

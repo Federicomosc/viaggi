@@ -1169,7 +1169,7 @@ function leggiAuto(a){
  if(a.booking)return a.type!=='car'?null:{titolo:/^(Arrivo|Fine)/.test(n)?'Riconsegna auto':'Ritiro auto',altro:[n.replace(/^(Arrivo|Fine) · /,''),a.place]};
  const m=n.match(/^(ritir|riconsegn)\S* (?:dell['’])?auto\s*(?:all['’]|(?:allo|alla|al|a|in)\s)?(.*)$/i);
  if(m)return {titolo:/^ritir/i.test(m[1])?'Ritiro auto':'Riconsegna auto',altro:pezzi(m[2])};
- const v=n.match(/^(?:in auto|partenza)\s*(?:da (.+?) )?(?:verso|per|fino a) (.+)$/i);
+ const v=n.match(/^(?:in auto|partenza)\s*(?:da (.+?) )?(?:verso|per|fino a) (.+)$/i)||n.match(/^in auto\s+(?:da (.+?) )?(?:(?:a|al|alla|ai|in)\s+|all['’])(.+)$/i);
  if(!v||!/\bin auto\b/i.test(n)&&!noleggio)return null;
  const [meta,...altro]=pezzi(v[2]);return {titolo:meta,strada:true,altro:[v[1]?'Da '+v[1]:'',...altro]}
 }
@@ -1204,9 +1204,9 @@ function aspetto(a){
  if(daPrenotare(a))return {tipo:'foglio',tono:'red',icona:'ListChecks',titolo:n,dettaglio:''};
  const auto=leggiAuto(a);
  if(auto)return {tipo:'auto',tono:'green',icona:'Car',titolo:auto.titolo,strada:auto.strada,dettaglio:auto.altro.filter(Boolean).join(' · ')};
- if(isTransport(a)||a.kind==='ride'||!a.booking&&!a.xy&&/^(treno|metro|bus|traghetto|partenza)|\bfino a/i.test(n)){
+ if(isTransport(a)||a.kind==='ride'||!a.booking&&(!a.xy&&/^(treno|metro|bus|traghetto|partenza)|\bfino a/i.test(n)||/^(treno|metro|bus|traghetto)\b.* (per|fino a|verso) /i.test(n))){
   const t=leggiTragitto(a);
-  return {tipo:'treno',tono:'blue',icona:a.booking?a.icon:/\bbus\b/i.test(n)?'Bus':/traghetto/i.test(n)?'Ship':'TrainFront',titolo:t?.a||titolo,mezzo:t?.mezzo,da:t?.da,dettaglio:(t?t.altro:[resto]).filter(Boolean).join(' · ')}
+  return {tipo:'treno',tono:'blue',icona:a.booking?a.icon:/\bbus\b/i.test(n)?'Bus':/^in auto\b/i.test(n)?'Car':/traghetto/i.test(n)?'Ship':'TrainFront',titolo:t?.a||titolo,mezzo:t?.mezzo,da:t?.da,dettaglio:(t?t.altro:[resto]).filter(Boolean).join(' · ')}
  }
  const elenco=['food','shop'].includes(a.kind)?resto.split(/,\s*| e (?=[^,]*$)/).join(' · '):resto;
  return {tipo:'posto',tono:a.kind==='food'?'red':a.kind==='visit'?'green':a.kind==='shop'?'lilac':a.tone,icona:a.icon,titolo,dettaglio:a.booking?a.place:elenco||dove,posto:a.booking?null:postoFoto(a)}

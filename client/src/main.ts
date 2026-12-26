@@ -10,7 +10,7 @@ import { aggiornaCopia, chiediApp, prontezza, viaggioBuono } from "./lib/pronto"
 import { ErroreServer } from "./lib/errore";
 import type { Impegno } from "./lib/calendario";
 import { daServer, prenotazione, type Viaggio } from "./lib/dati";
-import { mappa } from "./lib/mappa";
+import { chiediPrima, mappa, scalda } from "./lib/mappa";
 import { completa, confermata, creazioni, finita, incerte, segna } from "./lib/creazione";
 import { ricorda } from "./lib/ricorda";
 import { riporta, Sincro, temporaneo, type Ripresa } from "./lib/sincro";
@@ -465,14 +465,16 @@ const K: any = {
   quest: (T: Viaggio) => chiediFresco(`/api/trips/${T.id}/quest`),
   questFai: (T: Viaggio, mossa: object) => chiedi(`/api/trips/${T.id}/quest`, "POST", mossa),
   questScrivi: (T: Viaggio, citta: string) => chiedi(`/api/trips/${T.id}/quest/prepara`, "POST", { citta }),
-  mappa: async () => (await Promise.all([mappa(), K.atlante()]))[0],
+  // L'atlante serve solo senza rete: si mette da parte con calma, a cartina già aperta
+  mappa: async () => { const m = await mappa(); setTimeout(() => void fetch(atlas).catch(() => {}), 6000); return m; },
   // I file della mappa (kippu/mappa-*.js): in ordine, perché ognuno usa quelli prima. La libreria che disegna arriva dopo, e senza di lei l'elenco funziona lo stesso
   mappaPezzi: () => (pezziMappa ??= (async () => {
+    anticipaMappa();
     const stile = Object.assign(document.createElement("link"), { rel: "stylesheet", href: mappaCss });
     const vestita = new Promise<void>((ok) => { stile.onload = stile.onerror = () => ok(); });
     document.head.append(stile);
     K.giro = await import("./lib/giro");
-    for (const p of [mappaBase, mappaCartina, mappaPannello, mappaStrada, mappaFoto, mappaViste, mappaPezzi, mappaSchede, mappaCerca, mappaConsigli, mappaRicordi, mappaOffline, mappaComandi]) await carica(p);
+    for (const p of FILE_MAPPA) await carica(p);   // già chiesti tutti insieme: qui si accendono in ordine
     await vestita;
   })().catch((e) => { pezziMappa = undefined; throw e; })),
   // `vivo` = si parte da dove ti trovi adesso: il punto va nel corpo, perché gli indirizzi delle richieste il server se li annota
@@ -624,6 +626,17 @@ async function svuotaTutto(uid: string) {
 let contorni: Promise<void> | undefined, pezziMappa: Promise<void> | undefined;
 // I pezzi dell'interfaccia si scaricano mentre si controlla chi sei, non dopo
 for (const href of [icons, citta, valigia, quest, guida, salvataggi, kippu]) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href }));
+const FILE_MAPPA = [mappaBase, mappaCartina, mappaPannello, mappaStrada, mappaFoto, mappaViste, mappaPezzi, mappaSchede, mappaCerca, mappaConsigli, mappaRicordi, mappaOffline, mappaComandi];
+let anticipata = false;
+function anticipaMappa() {
+  if (anticipata) return;
+  anticipata = true;
+  for (const f of FILE_MAPPA) chiediPrima(f, { rel: "preload", as: "script" });
+  chiediPrima(mappaCss, { rel: "preload", as: "style" });
+  scalda();
+}
+// Chi apre l'app direttamente sulla mappa (o sul Programma, che ne ha una piccola) non aspetta i dati del viaggio per cominciare
+if (/^\/trips\/\d+\/(mappa|programma)/.test(location.pathname)) anticipaMappa();
 const carica = (src: string) => new Promise<void>((ok, no) => {
   const s = document.createElement("script");
   s.src = src;

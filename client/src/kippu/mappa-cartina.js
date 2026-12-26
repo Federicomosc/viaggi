@@ -109,7 +109,8 @@ function mpLibreria(){
 }
 async function mpPrendi(div){
  // Con la rete lenta si parte dall'atlante, e la cartina vera entra quando arriva
- const [stile]=await Promise.all([mpCarta?null:Promise.race([mpStile(),new Promise(ok=>setTimeout(ok,1500)).then(mpStileAtlante)]),mpLibreria()]);
+ let lento;const presto=mpCarta?null:mpStile();presto?.finally(()=>clearTimeout(lento)).catch(()=>{});
+ const [stile]=await Promise.all([presto&&Promise.race([presto,new Promise(ok=>{lento=setTimeout(ok,1500)}).then(mpStileAtlante)]),mpLibreria()]);
  if(mpCarta)return mpCarta.pronta;
  const nodo=document.createElement('div');nodo.className='cartina';div.prepend(nodo);
  const map=new maplibregl.Map({container:nodo,style:mpVestiStile(stile),center:[14,35],zoom:1,minZoom:.6,maxZoom:18.5,maxPitch:65,attributionControl:false,locale:{'Map.Title':'Cartina del viaggio'},trackResize:false,fadeDuration:180,dragRotate:true});
@@ -296,11 +297,13 @@ function mpDisegna(tutto=false){
  if(tutto)mpGruppi={};
  mpDisegnaLinee();mpDisegnaSegni()
 }
+// `sparso`: nel giorno ogni tappa ha il suo numero, lo stesso dell'elenco. Niente gruppi «4, 5»: chi si tocca si scosta
+const mpSoloGiorno=()=>!mpCarta.piccola&&mp.vista==='giorno';
 function mpRaggruppa(segni,passo){
  // Con pochi punti in una giornata si vedono tutti: raggruppare serve quando si toccherebbero
  const chiave=passo+'|'+mp.vista+'|'+(mp.scelto||'');
  if(mpGruppi.di!==segni)mpGruppi={di:segni,m:new Map()};
- if(!mpGruppi.m.has(chiave))mpGruppi.m.set(chiave,K.giro.raggruppa(segni.map(s=>({id:s.id,xy:s.xy,peso:s.peso||0,solo:!!s.solo||s.id===mp.scelto})),passo,mpCarta.piccola?34:42));
+ if(!mpGruppi.m.has(chiave))mpGruppi.m.set(chiave,K.giro.raggruppa(segni.map(s=>({id:s.id,xy:s.xy,peso:s.peso||0,solo:!!s.solo||s.id===mp.scelto||s.sparso})),passo,mpCarta.piccola?34:42));
  return mpGruppi.m.get(chiave)
 }
 let mpUltimiSegni={},mpFasciaOra='',mpDaVicino=false;
@@ -318,7 +321,7 @@ const MP_SENZA_FOTO=new Set(['nota','aeroporto','stazione']);
 function mpContaFoto(s){return (s.id===mp.scelto?1e6:0)+(s.stato==='prossima'||s.stato==='adesso'?1e5:0)+(s.biglietto?3e3:0)+(s.imperdibile?2e3:0)+(s.stato==='fatta'?0:200)+(s.peso||0)+(mpConFoto.has(s.id)?60:0)}
 function mpScegliFoto(segni){
  const z=mpMappa.getZoom(),lontano=mpFasciaOra==='lontano',lato=mpDaVicino?44:40,p=mpPreferenze(),out=new Map();
- if(mpCarta.piccola||mpRisparmio()==='mai')return mpConFoto=out;
+ if(mpCarta.piccola||mpRisparmio()==='mai'||mpSoloGiorno())return mpConFoto=out;   // nel giorno le foto stanno nell'elenco, sulla cartina i numeri
  const c=mpMappa.getContainer(),s=mpSpazio(),area=Math.max(0,c.clientWidth-s.left-s.right+80)*Math.max(0,c.clientHeight-s.top-s.bottom+80);
  let quante=Math.max(3,Math.min(12,Math.round(area/22000)));if(!mpDaVicino)quante=Math.ceil(quante/2);if(mpRisparmio()==='risparmio')quante=Math.ceil(quante/2);
  const panoramica=lontano&&['viaggio','mia'].includes(mp.vista)&&p.densita!=='poche'&&mpRisparmio()==='normale';
@@ -347,7 +350,7 @@ function mpScegliFoto(segni){
 function mpScosta(segni){
  const out=new Map(),l=segni.map(s=>{
   const q=mpMappa.project(lngLat(s.xy)),foto=mpConFoto.get(s.id);
-  return {s,q,x:q.x,y:q.y-(foto?foto/2+8:0),libero:!foto&&!s.n&&(s.tipo==='citta'||s.tipo==='hotel'),r:foto?foto/2+5:s.n?20:16}
+  return {s,q,x:q.x,y:q.y-(foto?foto/2+8:0),libero:!foto&&!s.n&&(s.tipo==='citta'||s.tipo==='hotel'||s.sparso),r:foto?foto/2+5:s.n?20:16}
  }),liberi=l.filter(o=>o.libero);if(!liberi.length)return out;
  for(let giro=0;giro<24;giro++){
   let mosso=false;
@@ -464,14 +467,14 @@ const mpCoperto=(x,y,r)=>mpOccupati.some(([a,b,w,h])=>x+r>a&&x-r<a+w&&y+r>b&&y-r
 function mpEtichette(){
  if(!mpMappa)return;
  const z=mpMappa.getZoom(),w=mpMappa.getContainer().clientWidth,h=mpMappa.getContainer().clientHeight,presi=[...mpOccupati],bolli=[],p0=mpPreferenze();
- const scala=(parseFloat(getComputedStyle(document.documentElement).fontSize)||16)/16*{piccolo:.88,normale:1,grande:1.2}[p0.testo],px=12.5*scala,alto=Math.round(px*1.3+10),max=Math.round(148*scala),quanti=mpCarta.piccola?6:mpLargo()?16:8;
+ const scala=(parseFloat(getComputedStyle(document.documentElement).fontSize)||16)/16*{piccolo:.88,normale:1,grande:1.2}[p0.testo],px=12.5*scala,alto=Math.round(px*1.3+10),max=Math.round(148*scala),quanti=mpCarta.piccola?6:mpLargo()?16:mpSoloGiorno()?5:8;
  const l=[...mpNodi.values()].map(n=>{const q=mpMappa.project(n.m.getLngLat()),[dx,dy]=n.dx||[0,0];return {n,p:{x:q.x+dx,y:q.y+dy},r:(n.lato||32)/2+(n.s.id===mp.scelto&&!n.lato?4:0)}}).filter(({p})=>p.x>-40&&p.x<w+40&&p.y>-20&&p.y<h+20);
  for(const {p,r,n} of l)if(!n.s.spento)bolli.push([p,r]);
  const conta=({n:{s,lato}})=>(s.id===mp.scelto?1e6:0)+(s.stato==='prossima'||s.stato==='adesso'?1e4:0)+(lato?2e3:0)+(s.peso||0)*10;
  l.sort((a,b)=>conta(b)-conta(a));let messi=0;
  for(const {n,p,r} of l){
   const s=n.s,t=mpMuto(s)?'':s.nome;if(!t)continue;
-  const deve=s.id===mp.scelto,puo=deve||p0.nomi&&messi<quanti&&p.x>0&&p.x<w&&p.y>0&&p.y<h&&(!s.spento||s.mostra)&&(n.lato||s.tipo==='citta'||s.sempre||s.stato==='prossima'||s.stato==='adesso'||(mpCarta.piccola?false:s.tipo==='hotel'?z>=12.5:s.n?s.nome&&z>=6:s.capo||z>=13.2));
+  const deve=s.id===mp.scelto,puo=deve||p0.nomi&&messi<quanti&&p.x>0&&p.x<w&&p.y>0&&p.y<h&&(!s.spento||s.mostra)&&(n.lato||s.tipo==='citta'||s.sempre||s.sparso||s.stato==='prossima'||s.stato==='adesso'||(mpCarta.piccola?false:s.tipo==='hotel'?z>=12.5:s.n?s.nome&&z>=6:s.capo||z>=13.2));
   let lato='';
   if(puo){
    const largo=Math.min(max,mpLargoNome(t,px)+18),sotto=n.lato?r+9:r+3,lati={destra:[p.x+r+4,p.y-alto/2],sinistra:[p.x-r-4-largo,p.y-alto/2],sotto:[p.x-largo/2,p.y+sotto],sopra:[p.x-largo/2,p.y-r-3-alto]};
@@ -498,7 +501,7 @@ function mpDisegnaLinee(){
  const tratte=mpLinee(),buio=mpBuio();
  if(tratte===mpDisegnaLinee.l&&buio===mpDisegnaLinee.b&&mp.zona===mpDisegnaLinee.z&&mpMappa===mpDisegnaLinee.m)return;
  Object.assign(mpDisegnaLinee,{l:tratte,b:buio,z:mp.zona,m:mpMappa});
- mpFonte('mp-tratte',tratte.map(t=>({type:'Feature',properties:{tipo:t.tipo,colore:mpColore(t.tipo),stima:!!t.stima,fatta:!!t.fatta,scelta:!!t.scelta,spenta:!!t.spenta,dice:t.dice||'',apri:t.apri||(t.nomi?'mptratta:'+t.k:'')},geometry:{type:'LineString',coordinates:mpTracciato(t).map(lngLat)}})));
+ mpFonte('mp-tratte',tratte.map(t=>({type:'Feature',properties:{tipo:t.tipo,colore:mpColore(t.giro?'piedi':t.tipo),stima:!!t.stima,fatta:!!t.fatta,scelta:!!t.scelta,spenta:!!t.spenta,dice:t.dice||'',apri:t.apri||(t.nomi?'mptratta:'+t.k:'')},geometry:{type:'LineString',coordinates:mpTracciato(t).map(lngLat)}})));
  mpFonte('mp-zone',(mp.zona?.zone||[]).map(z=>({type:'Feature',properties:{min:z.min},geometry:z.geometria})))
 }
 // L'icona del mezzo a metà strada, solo se la linea sullo schermo è abbastanza lunga
