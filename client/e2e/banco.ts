@@ -31,10 +31,16 @@ export async function entra(context: BrowserContext, chi = "ada", pagina = "prog
   await expect.poll(() => copie(page, chi), { timeout: 15_000 }).toEqual(expect.arrayContaining([`/api/trips/${d.viaggio}/tutto`, ...d.file.map((f) => `/api/allegati/${f}`)]));
   return page;
 }
-export const riapri = async (context: BrowserContext, pagina = "programma") => {
-  const page = await context.newPage(), dove = `/trips/${d.viaggio}/${pagina}`;
-  // Se proprio adesso entra una versione nuova la pagina si ricarica da sola e Chrome dà per interrotta la prima apertura: si riapre, come farebbe chiunque
-  await page.goto(dove).catch((e: Error) => { if (!/ERR_ABORTED/.test(e.message)) throw e; return page.goto(dove); });
+// Una pagina appena aperta chiama la versione nuova che aspettava. Se la si riapre proprio mentre entra, il Chrome guidato da Playwright può perdere quell'apertura e restare appeso
+// (quello normale no: doc/qualita/registro.md, R13). Allora si chiude la scheda e se ne apre un'altra, una volta sola: se si blocca anche quella, la prova fallisce
+export const riapri = async (context: BrowserContext, pagina = "programma", ultima = false): Promise<Page> => {
+  const page = await context.newPage();
+  const errore = await page.goto(`/trips/${d.viaggio}/${pagina}`, ultima ? {} : { timeout: 8_000 }).then(() => null, (e: Error) => e);
+  if (errore) {
+    if (ultima || !/ERR_ABORTED|Timeout/.test(errore.message)) throw errore;
+    await page.close();
+    return riapri(context, pagina, true);
+  }
   await expect(page.locator(".stage")).toBeVisible();
   return page;
 };

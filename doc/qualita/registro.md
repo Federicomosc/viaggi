@@ -73,6 +73,8 @@ Dove non c'è cartella: `kippu.js`, `valigia.js`, `salvataggi.js`, `guida.js`, `
 | E-02 | Biglietti quasi bianchi nel tema scuro | Carta meno abbagliante, contrasto conservato | `kippu.css:9` | contrasti in tema scuro, foto | DC: manca la lettura al buio |
 | E-03 | Raggio definito tre volte (19, 16, 15) e rossi ripetuti | Un valore solo per carte e colori | `kippu.css:5` | foto prima e dopo | CV per le carte. Restano raggi scritti a mano nei componenti speciali |
 
+**R13, prova instabile (27-12-2026).** «Q13: esce la B ma…» ogni tanto restava appesa su `page.goto`, con o senza rete. Causa: la pagina appena aperta chiama la versione nuova (`"subito"` → `skipWaiting`) e la prova la riapre proprio mentre il postino cambia; il Chrome guidato da Playwright perde quell'apertura (la richiesta non arriva a nessuno dei due postini). Non riguarda l'app: con la stessa build e lo stesso gesto, 30–100 ms dopo il messaggio, il Chrome normale non si è mai bloccato (0 su 122), quello guidato 9 volte su 65; senza il messaggio, 0 su 96. Provato solo con Chrome su Mac, non sui telefoni. Rimedio in `e2e/banco.ts`, `riapri`: se l'apertura si perde si chiude la scheda e se ne apre un'altra, una volta sola.
+
 **Totale**: 39 corretti e verificati, 2 già risolti e verificati, 6 da collaudare su dispositivi o servizi veri. Nessuno bloccato, nessuno non riprodotto.
 
 ### I sei da collaudare

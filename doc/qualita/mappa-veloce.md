@@ -83,4 +83,4 @@ Memoria dopo 5, 25 e 45 aperture: 12,9, 13,4 e 13,6 MB (prima 12,2, 12,8 e 13,1)
 
 `kippu.spec.ts`: «la mappa si prepara da sola…» sostituisce «la mappa si avvia solo quando serve»; nuove «chi risparmia dati non scarica la mappa…» e «con mille posti il telefono mostra gruppi più larghi…». `grafica.spec.ts` ora aspetta la mappa: prima guardava spesso «Apro la mappa…».
 
-Giro intero: unità 76 su 76, browser 609 su 611. Le due che mancano sono intermittenti e c'erano già: Q13 (`versioni.vero.spec.ts`) e «cambiando vista tante volte gli elementi tolti…» (`mappa2.spec.ts`), che ripetuta sei volte fallisce 4 volte su 093e6b7 e 1 su questa versione. La causa non è trovata.
+Giro intero: unità 76 su 76, browser 609 su 611. Le due che mancano sono intermittenti e c'erano già: Q13 (`versioni.vero.spec.ts`) e «cambiando vista tante volte gli elementi tolti…» (`mappa2.spec.ts`), che ripetuta sei volte fallisce 4 volte su 093e6b7 e 1 su questa versione. La causa di Q13 è stata trovata dopo: è la prova, non l'app (`registro.md`, R13). Quella dell'altra non ancora.
