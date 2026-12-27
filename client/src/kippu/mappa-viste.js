@@ -70,11 +70,12 @@ function mpAggiorna(segni=true){
  p.dataset.vista=mp.vista;p.dataset.foglio=mp.foglio?.tipo||'';p.toggleAttribute('data-scelto',!!mp.scelto);p.dataset.testo=mpPreferenze().testo;p.toggleAttribute('data-prova',!!mp.prova);
  p.toggleAttribute('data-nomi',!!mpPreferenze().nomi);p.toggleAttribute('data-numeri',!!mpPreferenze().numeri);
  mpDisponi();mpScrivi('.mp-viste',mpVisteHTML());
- const giorni=mp.vista==='giorno'&&!mp.foglio?mpGiorniHTML():'';if(mpScrivi('.mp-giorni',giorni)&&giorni)mpCentraGiorno();
+ const centra=mpAggiornaGiorni();
  const foglio=mp.foglio&&MP_FOGLI[mp.foglio.tipo],chi=foglio?foglio(mp.foglio):mp.scelto?mpScheda(mpLuogo(mp.scelto)):mpVoceDi()();
  mpScrivi('.mp-testa',mpBandaProva()+chi.testa);mpScrivi('.mp-corpo',chi.corpo);
  $('.mp-tre').setAttribute('aria-pressed',!!mpPreferenze().tre);
  $('.mp-casa').hidden=!mpCasa();
+ if(centra)mpCentraGiorno();
  const prima=mpMisure.livelli[mp.altezza];
  if(!mpLargo()){
   const alto=mpMisura().livelli[mp.altezza];
@@ -170,13 +171,27 @@ function mpGiornoVai(d,{ms=400}={}){
  mp.giorno=day=d;month=d.slice(0,7);rememberedDates.set(vistaMia(),d);
  if(mp.vista!=='giorno')return mpVista('giorno');
  mpPulisci();Object.assign(mp,{scelto:null,ventaglio:null});if(cambia)mp.centro=null;
+ if(cambia)$('.mp-corpo').scrollTop=0;
  mpAggiorna();if(cambia)mpInquadraVista(true,ms)
 }
-function mpGiorniHTML(){
- const oggi=mpOggi();
+// Se cambia solo il giorno scelto, i pulsanti restano al loro posto anche sotto il dito.
+function mpAggiornaGiorni(){
+ const barra=$('.mp-giorni');
+ if(mp.vista!=='giorno'||mp.foglio){mpScrivi(barra,'');return false}
+ const oggi=mpOggi(),cache=mpUnaVolta('barraGiorni',()=>({}));
+ if(cache.oggi!==oggi||cache.strade!==mpStradeVersione||!cache.html){
+  cache.oggi=oggi;cache.strade=mpStradeVersione;cache.html=mpGiorniHTML(oggi)
+ }
+ const nuova=mpScrivi(barra,cache.html),prima=barra.querySelector('.on'),ora=barra.querySelector('[data-do="mpgiorno:'+mp.giorno+'"]');
+ if(!nuova&&prima===ora)return;
+ prima?.classList.remove('on');prima?.removeAttribute('aria-current');
+ ora?.classList.add('on');ora?.setAttribute('aria-current','date');
+ return true
+}
+function mpGiorniHTML(oggi){
  return days().map(d=>{
   const g=mpGiornata(d),guai=mpSegnali(d).errori.length>0;
-  return click('mpgiorno:'+d,`<small>${fmt(d,{weekday:'short'})}</small><b>${Number(d.slice(-2))}</b><i>${guai?'<u class="guaio"></u>':''}</i>`,'mp-giorno '+(d===mp.giorno?'on':'')+(d===oggi?' oggi':''),'aria-label="'+esc(long(d)+(d===oggi?', oggi':'')+', '+mpPlurale(g.voci.length,'cosa in programma','cose in programma')+(guai?', da controllare':''))+'"'+(d===mp.giorno?' aria-current="date"':''))
+  return click('mpgiorno:'+d,`<small>${fmt(d,{weekday:'short'})}</small><b>${Number(d.slice(-2))}</b><i>${guai?'<u class="guaio"></u>':''}</i>`,'mp-giorno'+(d===oggi?' oggi':''),'aria-label="'+esc(long(d)+(d===oggi?', oggi':'')+', '+mpPlurale(g.voci.length,'cosa in programma','cose in programma')+(guai?', da controllare':''))+'"')
  }).join('')
 }
 function mpCentraGiorno(){

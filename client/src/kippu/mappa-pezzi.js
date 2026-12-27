@@ -45,10 +45,15 @@ const MP_PEZZI={
   const chiude=b=>{const v=vere.find(v=>v.id===b.prima);return !v||ripetuta(v)?vere.slice(vere.findIndex(v=>v.id===b.dopo)+1).find(v=>!ripetuta(v))?.id||'':v.id};
   const liberi=new Map(c.liberi.filter(b=>b.netto>=45).map(b=>[chiude(b),b]));
   const libero=k=>{const b=liberi.get(k);if(b)righe.push(click('mplibero:'+Math.round(b.da/60000)+':'+Math.round(b.netto),ico('Coffee',16)+`<span><b>${inOre(Math.floor(b.netto/5)*5)} liberi</b> · Che cosa c’è vicino?</span>`,'mp-libero'))};
+  const perVia=new Map(),perArrivo=new Map();
+  for(const t of tratti){
+   if(t.via&&!perVia.has(t.via))perVia.set(t.via,t);
+   if(!t.via&&!t.libro&&!perArrivo.has(t.v))perArrivo.set(t.v,t)
+  }
   for(const v of vere){
    if(ripetuta(v))continue;libero(v.id);
-   if(mpVia(v)){righe.push(mpRigaStrada(v,tratti.find(t=>t.via===v),stato(v)));continue}
-   const t=tratti.find(t=>!t.libro&&t.v===v&&!t.via);if(t)righe.push(mpRigaTratto(t));
+   if(mpVia(v)){righe.push(mpRigaStrada(v,perVia.get(v),stato(v)));continue}
+   const t=perArrivo.get(v);if(t)righe.push(mpRigaTratto(t));
    righe.push(v===arrivo?mpRigaNotte(g.rientro,v,stato(v)):mpRigaFilo(v,stato(v),v===sveglia?[g.partenza.nome,esce].filter(Boolean).join(' · '):'',ritiri.get(v)?.b))
   }
   libero('');

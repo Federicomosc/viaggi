@@ -121,7 +121,9 @@ export function raggruppa(punti: { id: string; xy: Punto; peso?: number; solo?: 
     const c = Math.floor(x / cella), r = Math.floor(y / cella);
     let capo: string[] | undefined, minima = raggio ** 2;
     if (!p.solo) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
-      for (const h of griglia.get((r + i) * colonne + (c + j + colonne) % colonne) ?? []) {
+      const vicini = griglia.get((r + i) * colonne + (c + j + colonne) % colonne);
+      if (!vicini) continue;
+      for (const h of vicini) {
         const dx = Math.abs(x - h.x), d = Math.min(dx, lato - dx) ** 2 + (y - h.y) ** 2;
         if (d < minima) { minima = d; capo = h.ids; }
       }
@@ -129,7 +131,11 @@ export function raggruppa(punti: { id: string; xy: Punto; peso?: number; solo?: 
     if (capo) { capo.push(p.id); continue; }
     const ids = [p.id], k = r * colonne + c % colonne;
     gruppi.push({ ids, xy: p.xy });
-    if (!p.solo) griglia.set(k, [...(griglia.get(k) ?? []), { x, y, ids }]);
+    if (!p.solo) {
+      const gruppo = { x, y, ids }, presenti = griglia.get(k);
+      if (presenti) presenti.push(gruppo);
+      else griglia.set(k, [gruppo]);
+    }
   }
   return gruppi;
 }

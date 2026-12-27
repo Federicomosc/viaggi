@@ -19,6 +19,8 @@ const misura = () => {
     let sfondo: number[] | null = null;
     for (let p: Element | null = e; p; p = p.parentElement) {
       const ps = getComputedStyle(p), b = num(ps.backgroundColor);
+      const dietro = getComputedStyle(p, "::after"), d = num(dietro.backgroundColor);   // la scelta a forma di biglietto è uno strato dietro la scritta
+      if (dietro.content !== "none" && dietro.zIndex === "-1" && dietro.inset === "0px" && (d.length === 3 || d[3] === 1)) { sfondo = d; break; }
       if (ps.backgroundImage !== "none" || Number(ps.opacity) < 1) break;   // sopra una foto o una sfumatura si guarda a occhio
       if (b.length === 3 || b[3] === 1) { sfondo = b; break; }
       if (b[3] > 0) break;

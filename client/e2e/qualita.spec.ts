@@ -367,11 +367,14 @@ test("250 biglietti: entrando si vedono subito i primi, poi tutti; un filtro toc
     (document.querySelector('.tabs [data-do="go:book"]') as HTMLElement).click();
     const quanti = (s: string) => document.querySelectorAll("#bookresults .coupon" + s).length, prima = [quanti(""), quanti(":empty"), document.documentElement.scrollHeight];
     (document.querySelector('[data-do="bookfilter:hotel"]') as HTMLElement).click();
-    return [...prima, quanti(":empty")];
+    const hotel = [...document.querySelectorAll('.passGroup[data-kind="hotel"] .coupon:not([hidden])')];
+    return [...prima, quanti(":empty"), hotel.slice(0, 8).filter(e => e.querySelector(".bookstate")).length];
   });
   expect(subito[0]).toBe(250);
   expect(subito[1]).toBeGreaterThan(200);
-  expect(subito[3]).toBe(0);
+  expect(subito[3]).toBeGreaterThan(200);
+  expect(subito[4]).toBe(8);
+  await expect(page.locator("#bookresults .coupon:empty")).toHaveCount(0);
   // Senza toccare niente si riempiono da soli, e la pagina non cambia altezza
   await page.evaluate(() => (0, eval)("bookFilter='all';go('home');go('book')"));
   const alta = await page.evaluate(() => document.documentElement.scrollHeight);

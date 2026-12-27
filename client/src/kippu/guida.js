@@ -333,9 +333,10 @@ function azioneIdee(act,id){
 }
 
 // ---- "Lo legge Kippu": la mail si incolla direttamente sulla Panoramica
-const leggeUI=grande=>`<section class="legge ${grande?'grande':''}"><div class="lg-testo"><b>${ico('Sparkles',19)}${grande?'Hai già prenotato qualcosa?':'Aggiungi senza scrivere'}</b><p>${grande?'Incolla la mail di conferma di un volo, un treno o un hotel: Kippu legge date, orari e codice e ti prepara il biglietto.':'Incolla una mail di conferma e Kippu ti prepara il biglietto.'}</p></div>
- <div class="lg-campo"><textarea id="incolla" rows="1" aria-label="Testo della mail di conferma" placeholder="Incolla qui la mail…"></textarea>${btn('leggimail','Leggi','','btn redbtn')}</div>
- <div class="lg-altri">${btn('import','PDF o foto del biglietto','ScanText','textbtn')}${btn('video','Posti da un video','Video','textbtn')}<small>Lo legge Gemini (Google), controlli tu prima di salvare.</small></div></section>`;
+const leggeUI=grande=>`<section class="legge ${grande?'grande':''}" aria-labelledby="titolo-importa">
+ <div class="lg-testo"><h2 id="titolo-importa">${grande?'Hai già prenotato qualcosa?':'Importa nel viaggio'}</h2><p>${grande?'Incolla la conferma di un volo, un treno o un hotel per recuperare date, orari e codice di prenotazione.':'Crea un biglietto dalla mail di conferma.'}</p></div>
+ <div class="lg-campo"><textarea id="incolla" rows="1" aria-label="Testo della mail di conferma" aria-describedby="nota-importa" placeholder="Incolla la mail…"></textarea>${btn('leggimail','Leggi','','btn redbtn')}</div>
+ <div class="lg-altri">${btn('import','PDF o foto','FileText','textbtn')}${btn('video','Posti da un video','Video','textbtn')}<small id="nota-importa">Verifica i dati estratti da Gemini (Google).</small></div></section>`;
 // Incollare fuori da un campo, ovunque nell'app: se sembra una mail o è un file, apre la lettura
 document.addEventListener('paste',e=>{
  if(modal.open||nav==='trips'||e.target.closest?.('input,textarea,[contenteditable]'))return;

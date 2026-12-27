@@ -158,7 +158,13 @@ function mpAscolta(map,piccola){
  const su=(ev,fn)=>{map.on(ev,fn);mpTocchi.push(()=>map.off(ev,fn))};
  let attesa=0,lungo=0,giu=null,preso=false;
  su('zoom',()=>{if(mpGradino()!==mpPasso&&!attesa)attesa=requestAnimationFrame(()=>{attesa=0;if(mpMappa)mpDisegnaSegni(true)})});
- su('moveend',()=>{if(!mpMappa)return;mpDisegnaSegni();if(!piccola)mpGuardaZona()});
+ // panBy durante la tirata emette moveend a ogni fotogramma. I segni seguono già la cartina.
+ su('moveend',()=>{
+  if(!mpMappa)return;
+  cancelAnimationFrame(attesa);attesa=0;
+  if(mpGesto&&mpTirata){mpTirata.spostata=true;return}
+  mpDisegnaSegni();if(!piccola)mpGuardaZona()
+ });
  su('rotate',()=>mpBussola());su('pitch',()=>mpBussola());
  mpTocchi.push(()=>{cancelAnimationFrame(attesa);clearTimeout(lungo)});
  if(piccola){su('click',()=>mpApri('giorno',day));return}
@@ -348,16 +354,19 @@ function mpScegliFoto(segni){
 }
 // Le città vicine e gli hotel non finiscono nei gruppi: si scostano quel tanto che basta, e un filo li lega al loro punto
 function mpScosta(segni){
- const out=new Map(),l=segni.map(s=>{
+ const out=new Map(),l=segni.map((s,indice)=>{
   const q=mpMappa.project(lngLat(s.xy)),foto=mpConFoto.get(s.id);
-  return {s,q,x:q.x,y:q.y-(foto?foto/2+8:0),libero:!foto&&!s.n&&(s.tipo==='citta'||s.tipo==='hotel'||s.sparso),r:foto?foto/2+5:s.n?20:16}
+  return {s,indice,q,x:q.x,y:q.y-(foto?foto/2+8:0),libero:!foto&&!s.n&&(s.tipo==='citta'||s.tipo==='hotel'||s.sparso),r:foto?foto/2+5:s.n?20:16}
  }),liberi=l.filter(o=>o.libero);if(!liberi.length)return out;
  for(let giro=0;giro<24;giro++){
   let mosso=false;
   for(const a of liberi)for(const b of l){
-   if(a===b||b.libero&&l.indexOf(b)<l.indexOf(a))continue;
-   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const vuole=a.r+b.r+6;if(d>=vuole)continue;
-   if(d<.5){const i=l.indexOf(b);dx=Math.cos(i*2.4);dy=Math.sin(i*2.4);d=1}
+   if(a===b||b.libero&&b.indice<a.indice)continue;
+   const vuole=a.r+b.r+6;
+   let dx=b.x-a.x,dy=b.y-a.y;
+   if(dx*dx+dy*dy>=vuole*vuole)continue;
+   let d=Math.hypot(dx,dy);
+   if(d<.5){const i=b.indice;dx=Math.cos(i*2.4);dy=Math.sin(i*2.4);d=1}
    const m=(vuole+.5-Math.min(d,vuole))/(b.libero?2:1);a.x-=dx/d*m;a.y-=dy/d*m;if(b.libero){b.x+=dx/d*m;b.y+=dy/d*m}mosso=true
   }
   // Per un punto vicino a un comando cerca il bordo libero più vicino.
@@ -391,10 +400,13 @@ function mpDisegnaSegni(muove=false){
   l.push(g.ids.length>1?{...s,n:g.ids.length,ids:g.ids,numeri:mpNumeriDi(g.ids.map(i=>perId.get(i)?.testo)),nome:mpNomeGruppo(s,g.ids.length)}:s)
  }
  if(!muove){mpGuardaOccupati();mpScegliFoto(l)}const scosta=mpScosta(l);   // mentre la cartina si muove le foto restano quelle di prima
+ // Leggi le misure prima di inserire i segni, altrimenti il browser deve impaginare due volte.
+ const contenitore=mpMappa.getContainer(),w=contenitore.clientWidth,h=contenitore.clientHeight;
+ const carattere=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
  for(const s of l)mpNodo(s.id,s,s.n?0:mpConFoto.get(s.id)||0,scosta.get(s.id));
  for(const [k,n] of mpNodi)if(!vivi.has(k)){mpNodi.delete(k);n.el.classList.add('via');setTimeout(()=>n.m.remove(),reduced()?0:140)}
  mpSteliCitta=l.filter(s=>scosta.has(s.id)).map(s=>{const p=mpMappa.project(lngLat(s.xy)),[dx,dy]=scosta.get(s.id);return {type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[lngLat(s.xy),mpMappa.unproject([p.x+dx,p.y+dy]).toArray()]}}});
- mpVentaglioDisegna();if(!muove&&(mp.vista==='viaggio'||mp.vista==='mia'))mpDisegnaLinee();mpIconeTratte();mpEtichette()
+ mpVentaglioDisegna();if(!muove&&(mp.vista==='viaggio'||mp.vista==='mia'))mpDisegnaLinee();mpIconeTratte();mpEtichette(w,h,carattere)
 }
 // Un gruppo di tappe dice quali sono: «2, 3», «4–7» se sono di fila, se no quante sono
 const mpNumeriDi=l=>{const n=[...new Set(l.filter(x=>x!=null).map(Number))].sort((a,b)=>a-b);return n.length<2?'':n.length===2?n.join(', '):n.at(-1)-n[0]===n.length-1?n[0]+'–'+n.at(-1):n.length+' tappe'};
@@ -464,10 +476,10 @@ function mpGuardaOccupati(){
  mpOccupati=mpCarta.piccola?[]:['.mp-cerca','.mp-avviso>*','.mp-espandi','.mp-vista.ora','.mp-menu','.mp-lato .icon','.mp-crediti',mpLargo()&&!mpPannelloSopra()?'':'.mp-pannello'].filter(Boolean).flatMap(q=>[...mpPagina.querySelectorAll(q)]).map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height).map(b=>[b.left-c.left-4,b.top-c.top-4,b.width+8,b.height+8])
 }
 const mpCoperto=(x,y,r)=>mpOccupati.some(([a,b,w,h])=>x+r>a&&x-r<a+w&&y+r>b&&y-r<b+h);
-function mpEtichette(){
+function mpEtichette(w,h,carattere){
  if(!mpMappa)return;
- const z=mpMappa.getZoom(),w=mpMappa.getContainer().clientWidth,h=mpMappa.getContainer().clientHeight,presi=[...mpOccupati],bolli=[],p0=mpPreferenze();
- const scala=(parseFloat(getComputedStyle(document.documentElement).fontSize)||16)/16*{piccolo:.88,normale:1,grande:1.2}[p0.testo],px=12.5*scala,alto=Math.round(px*1.3+10),max=Math.round(148*scala),quanti=mpCarta.piccola?6:mpLargo()?16:mpSoloGiorno()?5:8;
+ const z=mpMappa.getZoom(),presi=[...mpOccupati],bolli=[],p0=mpPreferenze();
+ const scala=carattere/16*{piccolo:.88,normale:1,grande:1.2}[p0.testo],px=12.5*scala,alto=Math.round(px*1.3+10),max=Math.round(148*scala),quanti=mpCarta.piccola?6:mpLargo()?16:mpSoloGiorno()?5:8;
  const l=[...mpNodi.values()].map(n=>{const q=mpMappa.project(n.m.getLngLat()),[dx,dy]=n.dx||[0,0];return {n,p:{x:q.x+dx,y:q.y+dy},r:(n.lato||32)/2+(n.s.id===mp.scelto&&!n.lato?4:0)}}).filter(({p})=>p.x>-40&&p.x<w+40&&p.y>-20&&p.y<h+20);
  for(const {p,r,n} of l)if(!n.s.spento)bolli.push([p,r]);
  const conta=({n:{s,lato}})=>(s.id===mp.scelto?1e6:0)+(s.stato==='prossima'||s.stato==='adesso'?1e4:0)+(lato?2e3:0)+(s.peso||0)*10;

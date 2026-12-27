@@ -76,18 +76,20 @@ function mpGesti(){
   });
   return true
  };
- const fine=annullato=>{
-  const g=mpTirata;mpTirata=null;p.classList.remove('tirato');mpGesto=false;if(!g||!g.via)return;
+ const fine=(annullato,tempo)=>{
+  const g=mpTirata;mpTirata=null;p.classList.remove('tirato');mpGesto=false;if(!g||!g.via||!p.isConnected)return;
   cancelAnimationFrame(g.attesa);fermaClick=performance.now()+60;
-  const [y1,t1,x1]=passi[0],[y2,t2,x2]=passi.at(-1),dt=Math.max(1,t2-t1);
+  const [y1,t1,x1]=passi[0],[y2,t2,x2]=passi.at(-1),dt=Math.max(1,t2-t1),fermo=tempo-t2>100;
   if(g.via==='lato'){
-   const v=(x2-x1)/dt,dx=x2-g.x,s=$('.mp-testa'),va=!annullato&&(Math.abs(dx)>70||Math.abs(v)>.45&&Math.abs(dx)>24);
+   const v=fermo?0:(x2-x1)/dt,dx=x2-g.x,s=$('.mp-testa'),va=!annullato&&(Math.abs(dx)>70||Math.abs(v)>.45&&Math.abs(dx)>24);
    if(va){s.style.transition=s.style.transform=s.style.opacity='';mpCambiaScheda(-Math.sign(dx))}
-   else{s.style.transition='transform 200ms cubic-bezier(.22,.9,.32,1),opacity 200ms';s.style.transform='';s.style.opacity=''}
+   else{s.style.transition=reduced()?'none':'transform 200ms cubic-bezier(.22,.9,.32,1),opacity 200ms';s.style.transform='';s.style.opacity=''}
    return
   }
   if(g.via!=='alto')return;
-  const v=annullato?0:(y1-y2)/dt,a=mpAltoVero(),poi=a+v*190,l=mpMisure.livelli;
+  if(g.spostata&&mpMappa){mpDisegnaSegni();mpGuardaZona()}
+  if(annullato)return mpAltezza(mp.altezza,{insegui:false});
+  const v=fermo?0:(y1-y2)/dt,a=mpAltoVero(),poi=a+v*190,l=mpMisure.livelli;
   let n=[0,1,2].sort((i,j)=>Math.abs(l[i]-poi)-Math.abs(l[j]-poi))[0];
   if(Math.abs(v)>.55&&n===mp.altezza)n=v>0?mp.altezza+1:mp.altezza-1;   // un colpo secco basta, anche corto
  // Tirata giù da tutto basso: la scheda si chiude
@@ -97,13 +99,13 @@ function mpGesti(){
  };
  p.addEventListener('touchstart',e=>{mpDito=performance.now();if(e.touches.length>1){if(mpTirata?.via)fine(true);mpTirata=null;return}inizio(e.touches[0].clientX,e.touches[0].clientY,e.target,e.timeStamp)},{passive:true});
  p.addEventListener('touchmove',e=>{mpDito=performance.now();if(muovi(e.touches[0].clientX,e.touches[0].clientY,e.timeStamp)&&e.cancelable)e.preventDefault()},{passive:false});
- p.addEventListener('touchend',()=>{mpDito=-1e4;fine(false)},{passive:true});p.addEventListener('touchcancel',()=>{mpDito=-1e4;fine(true)},{passive:true});
+ p.addEventListener('touchend',e=>{mpDito=-1e4;fine(false,e.timeStamp)},{passive:true});p.addEventListener('touchcancel',()=>{mpDito=-1e4;fine(true)},{passive:true});
  // Col mouse, in una finestra stretta
  p.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='mouse'||e.button||mpLargo())return;
+  if(e.pointerType!=='mouse'||e.button||mpLargo()||e.target.closest('.mp-giorni,.mp-fila'))return;
   inizio(e.clientX,e.clientY,e.target,e.timeStamp);
-  const m=x=>{if(muovi(x.clientX,x.clientY,x.timeStamp))x.preventDefault()},f=()=>{removeEventListener('pointermove',m);removeEventListener('pointerup',f);removeEventListener('pointercancel',f);fine(false)};
-  addEventListener('pointermove',m);addEventListener('pointerup',f);addEventListener('pointercancel',f)
+  const m=x=>{if(muovi(x.clientX,x.clientY,x.timeStamp))x.preventDefault()},f=ev=>{removeEventListener('blur',f);removeEventListener('pointermove',m);removeEventListener('pointerup',f);removeEventListener('pointercancel',f);fine(ev.type!=='pointerup',ev.timeStamp)};
+  addEventListener('blur',f);addEventListener('pointermove',m);addEventListener('pointerup',f);addEventListener('pointercancel',f)
  });
  // Il tocco che chiude una tirata non deve premere quello che c'è sotto
  p.addEventListener('click',e=>{if(performance.now()<fermaClick&&e.isTrusted&&e.detail){e.stopPropagation();e.preventDefault()}},true);
