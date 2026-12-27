@@ -1,7 +1,10 @@
 /* La mappa, 2 · La cartina (MapLibre): una sola, che passa da una pagina all'altra. Colori, camera, segnaposti e linee.
    MapLibre vuole [lng, lat]; i nostri punti sono [lat, lng] */
 const lngLat=p=>[p[1],p[0]];
-const mpLargo=()=>innerWidth>860,mpFianco=()=>!mpLargo()&&innerWidth>=640&&innerHeight>=500;   // tablet in piedi: il pannello sta a sinistra e lascia libera la cartina
+// Le misure della finestra si tengono qui: chiederle al browser dopo aver scritto nella pagina lo obbliga a impaginare tutto da capo, e queste si chiedono decine di volte per tocco
+let mpFinestra=[window.innerWidth,window.innerHeight];
+window.addEventListener('resize',()=>{mpFinestra=[window.innerWidth,window.innerHeight]},true);   // prima di chi ridisegna
+const mpLargo=()=>mpFinestra[0]>860,mpFianco=()=>!mpLargo()&&mpFinestra[0]>=640&&mpFinestra[1]>=500;   // tablet in piedi: il pannello sta a sinistra e lascia libera la cartina
 let mpMappa=null,mpCarta=null,mpGiro=0,mpNodi=new Map(),mpFigli=[],mpTocchi=[],mpFermo=0;
 
 // ---- I colori. Lo stile è quello a colori di OpenFreeMap (gratis e senza chiave): qui si smorza, e se ne fa una versione disegnata per il buio
@@ -84,6 +87,7 @@ function mpStrati(){
 }
 const mpDati={};
 function mpFonte(id,features){
+ if(!features.length&&!mpDati[id]?.features.length)return;   // da vuoto a vuoto: ogni invio farebbe rifare le piastrelle
  mpDati[id]={type:'FeatureCollection',features};mpMappa?.getSource(id)?.setData(mpDati[id])
 }
 // Lo stile cambia (tema, satellite, 3D) e le nostre linee restano al loro posto
@@ -108,14 +112,33 @@ function mpLibreria(){
  return K.mappa().then(m=>{window.maplibregl=m;mpProtocollo()})
 }
 async function mpPrendi(div){
+ if(mpCarta)return mpCarta.pronta;   // c'è già: rifare la prova di WebGL a ogni ritorno creava un contesto grafico in più ogni volta
  // Con la rete lenta si parte dall'atlante, e la cartina vera entra quando arriva
- let lento;const presto=mpCarta?null:mpStile();presto?.finally(()=>clearTimeout(lento)).catch(()=>{});
- const [stile]=await Promise.all([presto&&Promise.race([presto,new Promise(ok=>{lento=setTimeout(ok,1500)}).then(mpStileAtlante)]),mpLibreria()]);
+ let lento;const presto=mpStile();presto.finally(()=>clearTimeout(lento)).catch(()=>{});
+ const [stile]=await Promise.all([Promise.race([presto,new Promise(ok=>{lento=setTimeout(ok,1500)}).then(mpStileAtlante)]),mpLibreria()]);
  if(mpCarta)return mpCarta.pronta;
  const nodo=document.createElement('div');nodo.className='cartina';div.prepend(nodo);
  const map=new maplibregl.Map({container:nodo,style:mpVestiStile(stile),center:[14,35],zoom:1,minZoom:.6,maxZoom:18.5,maxPitch:65,attributionControl:false,locale:{'Map.Title':'Cartina del viaggio'},trackResize:false,fadeDuration:180,dragRotate:true});
- const c=mpCarta={map,nodo,stile:mpNomeStile(),atlante:!!stile.sources.terra};
+ const c=mpCarta={map,nodo,w:0,h:0,stile:mpNomeStile(),atlante:!!stile.sources.terra};
  return c.pronta=new Promise(ok=>map.once('style.load',ok)).then(()=>c)
+}
+// Prima che la si apra, mentre l'app non fa altro: libreria, cartina e piastrelle del viaggio, in un angolo che non si vede. Se arriva prima un tocco su «Mappa», vince quello.
+// Chi risparmia dati, o ha un telefono con poca memoria, non la prepara: si accende al tocco, come sempre
+async function mpPrepara(){
+ if(mpCarta||mpMappa||!T.id||navigator.connection?.saveData||navigator.deviceMemory<4)return;
+ if(!await mpStileOnline()){mpStileBase=null;return}   // il servizio non risponde: al tocco ci si riprova, senza aspettare
+ if(mpCarta||mpMappa)return;
+ // Grande come sarà nella pagina: con altre misure l'inquadratura cambia, e si scaricherebbero piastrelle che poi non servono
+ const w=mpLargo()?($('main')?.clientWidth||mpFinestra[0])-2-mpPanLargo():mpFinestra[0],h=mpFinestra[1]-($('.topbar')?.offsetHeight||0)-(mpLargo()?27:$('.tabs')?.offsetHeight||0);
+ const div=document.createElement('div');div.className='mp-riposo';div.inert=true;div.style.cssText=`position:fixed;left:0;top:0;width:${w}px;height:${h}px;visibility:hidden;pointer-events:none;z-index:-1`;document.body.append(div);
+ try{
+  const c=await mpPrendi(div);if(mpMappa||c.nodo.parentNode!==div)return;
+  mp.giorno||=boundDay(day);if(!mp.viaggio)mp.vista=mpOggi()?'adesso':'viaggio';
+  if(!mpMisure.h)mpMisure.livelli=[96,Math.round(h*.46),h-70];
+  mpMappa=c.map;c.w=w;c.h=h;mpInquadraVista(false);mpMappa=null;
+  await Promise.race([c.map.once('idle'),new Promise(ok=>setTimeout(ok,20000))]);
+  if(c.nodo.parentNode===div)c.nodo.remove()
+ }catch{}finally{div.remove()}
 }
 // Mette la cartina in una pagina. `piccola`: quella del Programma, che si guarda e basta
 async function mpMonta(div,piccola=false){
@@ -127,16 +150,17 @@ async function mpMonta(div,piccola=false){
  try{c=await mpPrendi(div);div.querySelector('.nomap')?.remove()}catch(e){if(div.isConnected&&!togliGlobo&&!div.querySelector('.nomap'))div.insertAdjacentHTML('beforeend','<p class="nomap">'+(e.message==='WebGL'?'La mappa non si apre su questo browser.':'La mappa non si è caricata: riprova quando c’è rete.')+' I luoghi sono nell’elenco.</p>');return}
  if(turno!==mpGiro||!div.isConnected)return;
  const map=mpMappa=c.map;if(c.nodo.parentNode!==div)div.prepend(c.nodo);
- mpCarta.piccola=piccola;map.resize();
- for(const [k,su] of [['scrollZoom',!piccola],['dragRotate',!piccola],['touchPitch',!piccola]])su?map[k].enable():map[k].disable();
- mpAscolta(map,piccola);
  let largo=div.clientWidth,alto=div.clientHeight,attesa;
+ c.piccola=piccola;if(c.w!==largo||c.h!==alto){c.w=largo;c.h=alto;map.resize()}   // ridimensionare svuota la tela anche a misure uguali
+ for(const [k,su] of [['scrollZoom',!piccola],['dragRotate',!piccola],['touchPitch',!piccola]])su?map[k].enable():map[k].disable();
+ mpInquadraVista(false);mpAscolta(map,piccola);if(!c.aperta){c.aperta=true;K.atlanteDaParte()}
  const occhio=new ResizeObserver(()=>{clearTimeout(attesa);attesa=setTimeout(()=>{
   if(turno!==mpGiro||!div.clientWidth||largo===div.clientWidth&&alto===div.clientHeight)return;
-  largo=div.clientWidth;alto=div.clientHeight;map.resize();if(!piccola)mpTieniInVista(0);mpDisegnaSegni()
+  c.w=largo=div.clientWidth;c.h=alto=div.clientHeight;map.resize();if(!piccola)mpTieniInVista(0);mpDisegnaSegni()
  },90)});
  occhio.observe(div);mpTocchi.push(()=>{clearTimeout(attesa);occhio.disconnect()});
- mpCrediti();void mpCambiaStile();mpDisegna(true);mpInquadraVista(false);
+ mpGruppi={};mpCrediti();void mpCambiaStile();
+ if(piccola)mpDisegna();   // nella pagina Mappa disegna mpMostra, quando il pannello ha la sua altezza
  if(togliGlobo){const via=()=>{togliGlobo();map.off('movestart',via)};map.on('movestart',via);mpTocchi.push(()=>map.off('movestart',via))}
  return map
 }
@@ -244,10 +268,10 @@ function globo(div){
 
 // ---- La camera. Il posto libero è quello che il pannello non copre
 function mpSpazio(){
- const h=mpMappa.getContainer().clientHeight,foto=mpRisparmio()==='mai'?0:36;   // un segnaposto con la foto sta sopra al suo punto
+ const {h}=mpCarta,foto=mpRisparmio()==='mai'?0:36;   // un segnaposto con la foto sta sopra al suo punto
  if(mpCarta.piccola)return {top:44,right:36,bottom:34,left:36};
  if(mpLargo())return {top:96+foto,right:78,bottom:66,left:56+(mpPannelloSopra()?mpPanLargo()+12:0)};
- if(mpFianco())return {top:96+foto,right:70,bottom:56,left:(mp.altezza?mpEl()?.offsetWidth||0:0)+44};
+ if(mpFianco())return {top:96+foto,right:70,bottom:56,left:(mp.altezza?mpEl()?.offsetWidth||Math.min(440,mpCarta.w*.56):0)+44};
  const pannello=Math.min(mpAltoPannello(),h*.62),libero=h-pannello;
  const top=Math.min(96+foto,Math.max(58,libero-72)),bottom=Math.min(76,Math.max(24,libero-top-12));
  return {top,right:libero<286?104:84,bottom:pannello+bottom,left:46}   // sopra al pannello c'è anche il bottone della vista
@@ -274,14 +298,14 @@ function mpInquadra(punti,{ms=450,max=15}={}){
 function mpTieniInVista(ms=260){
  const l=mp.scelto&&mpLuogo(mp.scelto);if(!mpMappa||!l?.xy)return;
  if(mpVola()&&mpVolo.xy+''===l.xy+'')return mpVai(l.xy,mpVolo.zoom,Math.max(ms,mpVolo.fino-performance.now()));
- const p=mpMappa.project(lngLat(l.xy)),s=mpSpazio(),c=mpMappa.getContainer(),w=c.clientWidth,h=c.clientHeight;
+ const p=mpMappa.project(lngLat(l.xy)),s=mpSpazio(),{w,h}=mpCarta;
  const dx=p.x<s.left?p.x-s.left:p.x>w-s.right?p.x-w+s.right:0,dy=p.y<s.top?p.y-s.top:p.y>h-s.bottom?p.y-h+s.bottom:0;
  if(dx||dy)mpMappa.panBy([dx,dy],{duration:mpAnima(ms),essential:true})
 }
 // Mentre il dito tira su il pannello, la mappa sale con lui solo quanto serve
 function mpAccompagna(alto){
  const l=mp.scelto&&mpLuogo(mp.scelto);if(!mpMappa||!l?.xy||mpLargo()||mpFianco())return;
- const h=mpMappa.getContainer().clientHeight,y=mpMappa.project(lngLat(l.xy)).y,limite=h-Math.min(alto,h*.62)-30;
+ const {h}=mpCarta,y=mpMappa.project(lngLat(l.xy)).y,limite=h-Math.min(alto,h*.62)-30;
  if(y>limite&&y<h+60)mpMappa.panBy([0,y-limite],{duration:0})
 }
 function mpInclina(anima=true){
@@ -305,11 +329,11 @@ function mpDisegna(tutto=false){
 }
 // `sparso`: nel giorno ogni tappa ha il suo numero, lo stesso dell'elenco. Niente gruppi «4, 5»: chi si tocca si scosta
 const mpSoloGiorno=()=>!mpCarta.piccola&&mp.vista==='giorno';
-function mpRaggruppa(segni,passo){
+function mpRaggruppa(segni,passo,raggio){
  // Con pochi punti in una giornata si vedono tutti: raggruppare serve quando si toccherebbero
- const chiave=passo+'|'+mp.vista+'|'+(mp.scelto||'');
+ const chiave=passo+'|'+raggio+'|'+mp.vista+'|'+(mp.scelto||'');
  if(mpGruppi.di!==segni)mpGruppi={di:segni,m:new Map()};
- if(!mpGruppi.m.has(chiave))mpGruppi.m.set(chiave,K.giro.raggruppa(segni.map(s=>({id:s.id,xy:s.xy,peso:s.peso||0,solo:!!s.solo||s.id===mp.scelto||s.sparso})),passo,mpCarta.piccola?34:42));
+ if(!mpGruppi.m.has(chiave))mpGruppi.m.set(chiave,K.giro.raggruppa(segni.map(s=>({id:s.id,xy:s.xy,peso:s.peso||0,solo:!!s.solo||s.id===mp.scelto||s.sparso})),passo,raggio));
  return mpGruppi.m.get(chiave)
 }
 let mpUltimiSegni={},mpFasciaOra='',mpDaVicino=false;
@@ -328,11 +352,11 @@ function mpContaFoto(s){return (s.id===mp.scelto?1e6:0)+(s.stato==='prossima'||s
 function mpScegliFoto(segni){
  const z=mpMappa.getZoom(),lontano=mpFasciaOra==='lontano',lato=mpDaVicino?44:40,p=mpPreferenze(),out=new Map();
  if(mpCarta.piccola||mpRisparmio()==='mai'||mpSoloGiorno())return mpConFoto=out;   // nel giorno le foto stanno nell'elenco, sulla cartina i numeri
- const c=mpMappa.getContainer(),s=mpSpazio(),area=Math.max(0,c.clientWidth-s.left-s.right+80)*Math.max(0,c.clientHeight-s.top-s.bottom+80);
+ const {w,h}=mpCarta,s=mpSpazio(),area=Math.max(0,w-s.left-s.right+80)*Math.max(0,h-s.top-s.bottom+80);
  let quante=Math.max(3,Math.min(12,Math.round(area/22000)));if(!mpDaVicino)quante=Math.ceil(quante/2);if(mpRisparmio()==='risparmio')quante=Math.ceil(quante/2);
  const panoramica=lontano&&['viaggio','mia'].includes(mp.vista)&&p.densita!=='poche'&&mpRisparmio()==='normale';
  quante=lontano?(panoramica?Math.min(quante,4):1):Math.round(quante*{poche:.5,normale:1,tante:1.6}[p.densita]);
- const messe=[],cand=segni.filter(x=>!x.n&&!x.spento&&!x.vago&&!MP_SENZA_FOTO.has(x.tipo)&&(x.id===mp.scelto||panoramica&&x.tipo==='citta'||!lontano&&x.tipo!=='citta'&&x.tipo!=='hotel')).map(x=>({x,p:mpMappa.project(lngLat(x.xy))})).filter(({p})=>p.x>-20&&p.y>-20&&p.x<c.clientWidth+20&&p.y<c.clientHeight+20).sort((a,b)=>mpContaFoto(b.x)-mpContaFoto(a.x));
+ const messe=[],cand=segni.filter(x=>!x.n&&!x.spento&&!x.vago&&!MP_SENZA_FOTO.has(x.tipo)&&(x.id===mp.scelto||panoramica&&x.tipo==='citta'||!lontano&&x.tipo!=='citta'&&x.tipo!=='hotel')).map(x=>({x,p:mpMappa.project(lngLat(x.xy))})).filter(({p})=>p.x>-20&&p.y>-20&&p.x<w+20&&p.y<h+20).sort((a,b)=>mpContaFoto(b.x)-mpContaFoto(a.x));
  let chieste=0;
  for(const {x,p} of cand){
   if(messe.length>=quante)break;
@@ -340,7 +364,7 @@ function mpScegliFoto(segni){
   {
    // La punta resta sulle coordinate. Se la foto coprirebbe un altro punto si conserva il numero.
    const r=mio/2+8,y=p.y-mio/2-8;
-   if(p.x<r||p.x+r>c.clientWidth||y<r||y+r>c.clientHeight||mpCoperto(p.x,y,r))continue;
+   if(p.x<r||p.x+r>w||y<r||y+r>h||mpCoperto(p.x,y,r))continue;
    if(x.id!==mp.scelto&&x.tipo==='citta'&&segni.some(t=>{
     if(t.id===x.id||t.tipo==='citta'&&!t.n)return false;
     const q=mpMappa.project(lngLat(t.xy));return Math.abs(q.x-p.x)<r+22&&Math.abs(q.y-y)<r+14
@@ -395,13 +419,14 @@ function mpDisegnaSegni(muove=false){
  const visto=([la,lo])=>z<4||la>b.getSouth()-my&&la<b.getNorth()+my&&[lo,lo+360,lo-360].some(x=>x>b.getWest()-mx&&x<b.getEast()+mx);
  // shortcut: al massimo 140 segnaposti insieme sullo schermo; gli altri compaiono avvicinandosi
  const vivi=new Set(),l=[];
- for(const g of mpRaggruppa(segni,passo).filter(g=>visto(g.xy)).slice(0,140)){
+ // Sul telefono oltre 70 non si leggono, e ognuno pesa a ogni fotogramma: con centinaia di posti nella stessa zona i gruppi si allargano
+ let gruppi;for(const raggio of mpCarta.piccola?[34]:[42,60,84]){gruppi=mpRaggruppa(segni,passo,raggio).filter(g=>visto(g.xy));if(gruppi.length<=(mpLargo()?140:70))break}
+ for(const g of gruppi.slice(0,140)){
   const s=perId.get(g.ids[0]);if(!s)continue;vivi.add(s.id);
   l.push(g.ids.length>1?{...s,n:g.ids.length,ids:g.ids,numeri:mpNumeriDi(g.ids.map(i=>perId.get(i)?.testo)),nome:mpNomeGruppo(s,g.ids.length)}:s)
  }
  if(!muove){mpGuardaOccupati();mpScegliFoto(l)}const scosta=mpScosta(l);   // mentre la cartina si muove le foto restano quelle di prima
- // Leggi le misure prima di inserire i segni, altrimenti il browser deve impaginare due volte.
- const contenitore=mpMappa.getContainer(),w=contenitore.clientWidth,h=contenitore.clientHeight;
+ const {w,h}=mpCarta;   // le misure della cartina si ricordano: chiederle dopo aver scritto farebbe impaginare un’altra volta
  const carattere=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
  for(const s of l)mpNodo(s.id,s,s.n?0:mpConFoto.get(s.id)||0,scosta.get(s.id));
  for(const [k,n] of mpNodi)if(!vivi.has(k)){mpNodi.delete(k);n.el.classList.add('via');setTimeout(()=>n.m.remove(),reduced()?0:140)}
@@ -446,7 +471,7 @@ function mpTocco(s){
  mpVibra(8);
  if(s.solo==='fai')return s.fai();
  if(!s.n)return mpScegli(s.id);
- const punti=s.ids.map(i=>mpSegniAdesso().find(x=>x.id===i)).filter(Boolean),stretto=punti.every(p=>distance(p.xy,s.xy)<.035);
+ const tutti=new Map(mpSegniAdesso().map(x=>[x.id,x])),punti=s.ids.map(i=>tutti.get(i)).filter(Boolean),stretto=punti.every(p=>distance(p.xy,s.xy)<.035);
  // Stesso palazzo: avvicinarsi non li separa. Si aprono a ventaglio, e il pannello li elenca
  if(stretto||mpMappa.getZoom()>=17){mp.ventaglio={xy:s.xy,ids:s.ids};mp.scelto=null;mpDisegnaSegni();return mpElencoVicini(punti)}
  mpInquadra(punti.map(p=>p.xy),{ms:450,max:17.5})

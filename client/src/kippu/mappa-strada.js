@@ -7,7 +7,7 @@ const mpChiaveStrada=(p,q,m)=>MP_VIE[m]+'|'+[...p,...q].map(n=>n.toFixed(4)).joi
 const mpStradaPronta=(p,q,m)=>validXY(p)&&validXY(q)?mpStrade.get(mpChiaveStrada(p,q,m)):undefined;
 // Le strade già chieste restano su questo telefono: servono anche senza rete
 let mpDispensa;
-const mpApriDispensa=()=>mpDispensa??=K.dispensa.leggi('strade').then(l=>{for(const [k,v] of l||[])if(!mpStrade.has(k))mpStrade.set(k,v);if(l?.length)mpStradeVersione++}).catch(()=>{});
+const mpApriDispensa=()=>mpDispensa??=K.dispensa.leggi('strade').then(l=>{for(const [k,v] of l||[])if(!mpStrade.has(k))mpStrade.set(k,v);if(l?.length){mpStradeVersione++;mp.versione++;mpFraPoco()}}).catch(()=>{});   // valgono per tutti i giorni: si rifanno i conti, e si ridisegna senza aspettare l'orologio
 let mpDaSalvare=0;
 const mpTieniStrade=()=>{clearTimeout(mpDaSalvare);mpDaSalvare=setTimeout(()=>K.dispensa.scrivi('strade',[...mpStrade].filter(([,s])=>!s.vivo&&!s.soluzioni).slice(-600).map(([k,{altre,...s}])=>[k,s])).catch(()=>{}),1500)};
 const mpStima=(m,p,q)=>m==='Bici'?Math.max(1,Math.round(distance(p,q)*1.3/14*60)):minutiDi(m,p,q);

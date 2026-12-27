@@ -1504,6 +1504,7 @@ const eUnLuogo=a=>validXY(a.xy)&&!a.approx||(a.booking?a.type!=='other':!a.appro
 // ---- La mappa: i suoi file (mappa-*.js) si caricano la prima volta che serve, e la pagina resta viva da una volta all'altra
 let mappaPronta=false,cercati=[],vuoleMappa=null;
 const conMappa=fai=>mappaPronta?fai():K.mappaPezzi().then(()=>{mappaPronta=true;return fai()},()=>toast('La mappa non si è caricata: controlla la connessione e riprova.'));
+K.anticipaMappa=()=>K.mappaPezzi().then(()=>{mappaPronta=true;return mpPrepara()}).catch(()=>{});   // la chiama main.ts, a riposo
 const mapPage=()=>'<div id="mp-posto" class="mp-posto"><span>Apro la mappa…</span></div>';
 function initMap(){
  if(nav==='map')return mappaPronta&&!$('#mp-posto')?undefined:conMappa(()=>nav==='map'&&mpMostra());

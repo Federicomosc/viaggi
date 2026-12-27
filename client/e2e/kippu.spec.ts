@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { serverFinto } from "./finto.ts";
+import { cartinaFinta, serverFinto, viaggioPieno } from "./finto.ts";
 
 const PROGRAMMA = "/trips/7/programma";
 const errori: string[] = [];
@@ -17,13 +17,55 @@ test("il Programma: calendario, giornata e mappa", async ({ page }) => {
   await expect(page.locator("#geo .maplibregl-marker").first()).toBeVisible();
 });
 
-test("la mappa si avvia solo quando serve", async ({ page }) => {
+// Fino al dicembre 2026 non partiva finché non si toccava «Mappa». Ora si prepara a riposo: al tocco era sempre lei a farsi aspettare
+const mappaChiesta = (page: Page) => {
   const chieste: string[] = [];
-  page.on("request", (r) => { if (/maplibre/.test(r.url()) && !r.url().endsWith("?url")) chieste.push(r.url()); });
+  page.on("request", (r) => { if (/maplibre|openfreemap/.test(r.url()) && !r.url().endsWith("?url")) chieste.push(r.url()); });
+  return chieste;
+};
+const pronta = (page: Page) => page.evaluate(() => (0, eval)("typeof mpCarta!=='undefined'&&!!mpCarta&&!mpMappa&&!mpCarta.nodo.parentNode")) as Promise<boolean>;
+
+test("la mappa si prepara da sola, senza farsi vedere, e al tocco è quella", async ({ page }) => {
+  await serverFinto(page);
+  await cartinaFinta(page);
+  await page.goto("/trips/7/panoramica");
+  await expect.poll(() => pronta(page), { timeout: 15_000 }).toBe(true);
+  await expect(page.locator(".mp-riposo, .maplibregl-canvas")).toHaveCount(0);
+  const camera = "(()=>{const m=mpCarta.map,c=m.getCenter();return [c.lng.toFixed(2),c.lat.toFixed(2),m.getZoom().toFixed(2)].join()})()", js = (c: string) => page.evaluate((x) => (0, eval)(x), c);
+  const prima = await js("window.mia=mpCarta.map," + camera);
+  await page.locator('.tabs [data-do="go:map"], .sidebar [data-do="go:map"]').locator("visible=true").first().click();
+  await expect(page.locator("#geo .maplibregl-canvas")).toHaveCount(1);
+  await expect(page.locator("#geo .maplibregl-marker").first()).toBeVisible();
+  expect(await js("mpCarta.map===mia")).toBe(true);
+  expect(await js(camera)).toBe(prima);   // inquadrata già giusta: se no le piastrelle preparate non servirebbero
+  // Andando e tornando resta la stessa: né una cartina nuova né un salto
+  for (let i = 0; i < 3; i++) for (const dove of ["home", "map"]) await page.locator(`.tabs [data-do="go:${dove}"], .sidebar [data-do="go:${dove}"]`).locator("visible=true").first().click();
+  await expect(page.locator("#geo .maplibregl-marker").first()).toBeVisible();
+  await expect(page.locator(".maplibregl-canvas")).toHaveCount(1);
+  expect(await js("mpCarta.map===mia")).toBe(true);
+  expect(await js(camera)).toBe(prima);
+});
+
+test("con mille posti il telefono mostra gruppi più larghi, e non ne perde nessuno", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  (await serverFinto(page)).viaggio = viaggioPieno(30, 100, 1000) as never;
+  await page.goto("/trips/7/mappa");
+  const js = (c: string) => page.evaluate((x) => (0, eval)(x), c);
+  await expect.poll(() => js("typeof mpMappa!=='undefined'&&!!mpMappa&&mpMappa.loaded()"), { timeout: 15_000 }).toBe(true);
+  await js("mpVista('mia');mpMappa.jumpTo({center:[135.5,34.69],zoom:10})");
+  await expect.poll(() => js("mpNodi.size")).toBeGreaterThan(0);
+  const [segni, dentro, attesi] = await js("(()=>{const l=[...mpNodi.values()].map(n=>n.s),b=mpMappa.getBounds();return [l.length,new Set(l.flatMap(s=>s.ids||[s.id])).size,mpSegniAdesso().filter(s=>b.contains([s.xy[1],s.xy[0]])).length]})()");
+  expect(segni).toBeLessThanOrEqual(140);
+  expect(dentro).toBeGreaterThanOrEqual(attesi);
+});
+
+test("chi risparmia dati non scarica la mappa finché non la apre", async ({ page }) => {
+  const chieste = mappaChiesta(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true, effectiveType: "4g", addEventListener() {} } }));
   await serverFinto(page);
   await page.goto("/trips/7/panoramica");
   await page.waitForTimeout(4000);
-  expect(chieste).toEqual([]);   // nemmeno scaricata: pesa più di tutto il resto insieme
+  expect(chieste).toEqual([]);
   await page.locator('.tabs [data-do="go:map"], .sidebar [data-do="go:map"]').locator("visible=true").first().click();
   await expect(page.locator("#geo .maplibregl-canvas")).toBeVisible();
 });

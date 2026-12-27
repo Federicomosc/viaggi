@@ -409,6 +409,7 @@
  .mp-menu:not([hidden]){width:min(324px,calc(44vw - 24px))}
 }
 @media(max-width:860px) and (max-height:460px){
+ .mp-sopra{bottom:4px}   /* se no la ricerca copre quattro punti del bottone della vista */
  .mp-alto{right:auto;width:46%}
  .mp-sopra[data-stretto] .mp-lato{grid-template-rows:44px}
 }

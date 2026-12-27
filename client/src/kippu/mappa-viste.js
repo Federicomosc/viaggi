@@ -3,7 +3,8 @@
 let mpPagina=null,mpAtteso=0,mpOrologio=0;
 const mpFraPoco=()=>{if(!mpAtteso)mpAtteso=setTimeout(()=>{mpAtteso=0;if(mpMappa&&nav==='map')mpAggiorna()},70)};
 const mpPlurale=(n,uno,tanti)=>n+' '+(n===1?uno:tanti);
-const mpKm=n=>n<1?Math.max(10,Math.round(n*100)*10)+' m':n.toLocaleString('it-IT',{maximumFractionDigits:n<20?1:0})+' km';
+const mpCifre0=new Intl.NumberFormat('it-IT',{maximumFractionDigits:0}),mpCifre1=new Intl.NumberFormat('it-IT',{maximumFractionDigits:1});
+const mpKm=n=>n<1?Math.max(10,Math.round(n*100)*10)+' m':(n<20?mpCifre1:mpCifre0).format(n)+' km';
 const mpTitolo=(titolo,sotto,azioni='',prima='')=>`<div class="mp-titolo">${prima}<div class="mp-parole"><h2>${esc(titolo)}</h2><small>${sotto}</small></div>${azioni?'<div class="mp-azioni">'+azioni+'</div>':''}</div>`;
 const mpTasto=(a,i,t,cls='')=>click(a,ico(i,18)+'<span>'+esc(t)+'</span>','mp-tasto '+cls);
 const mpFila=(...b)=>'<div class="mp-fila">'+b.filter(Boolean).join('')+'</div>';
@@ -63,7 +64,9 @@ function mpLascia(){
 const mpVoceDi=()=>MP_PEZZI[mp.vista];
 // Un foglio che si chiude, comunque succeda, si porta via le sue cose: il viaggio che si rivede, le zone, il punto scelto
 function mpPulisci(){mp.foglio?.chiudi?.();Object.assign(mp,{foglio:null,zona:null,punto:null})}
-function mpAggiorna(segni=true){
+// Dentro `disegnando` i conti che valgono per tutta la pagina (dove sei, i fusi) si fanno una volta, non una per riga
+const mpAggiorna=(segni=true)=>disegnando(()=>mpRiscrivi(segni));
+function mpRiscrivi(segni){
  const p=$('.mp');if(!p)return;
  if(mpGesto||performance.now()-mpDito<1500)return mpFraPoco();   // col dito sul pannello non si riscrive niente: il tocco andrebbe perso
  if(mp.scelto&&!mpLuogo(mp.scelto))mp.scelto=null;
@@ -178,9 +181,10 @@ function mpGiornoVai(d,{ms=400}={}){
 function mpAggiornaGiorni(){
  const barra=$('.mp-giorni');
  if(mp.vista!=='giorno'||mp.foglio){mpScrivi(barra,'');return false}
- const oggi=mpOggi(),cache=mpUnaVolta('barraGiorni',()=>({}));
- if(cache.oggi!==oggi||cache.strade!==mpStradeVersione||!cache.html){
-  cache.oggi=oggi;cache.strade=mpStradeVersione;cache.html=mpGiorniHTML(oggi)
+ // Le strade che arrivano sono del giorno che guardi: si ricontano i suoi guai, non quelli di tutto il viaggio
+ const oggi=mpOggi(),cache=mpUnaVolta('barraGiorni',()=>({guai:new Map()})),guaio=mpSegnali(mp.giorno).errori.length>0;
+ if(cache.oggi!==oggi||cache.guai.get(mp.giorno)!==guaio){
+  cache.guai.set(mp.giorno,guaio);cache.oggi=oggi;cache.html=mpGiorniHTML(oggi,cache.guai)
  }
  const nuova=mpScrivi(barra,cache.html),prima=barra.querySelector('.on'),ora=barra.querySelector('[data-do="mpgiorno:'+mp.giorno+'"]');
  if(!nuova&&prima===ora)return;
@@ -188,9 +192,10 @@ function mpAggiornaGiorni(){
  ora?.classList.add('on');ora?.setAttribute('aria-current','date');
  return true
 }
-function mpGiorniHTML(oggi){
+function mpGiorniHTML(oggi,conto){
  return days().map(d=>{
-  const g=mpGiornata(d),guai=mpSegnali(d).errori.length>0;
+  if(!conto.has(d))conto.set(d,mpSegnali(d).errori.length>0);
+  const g=mpGiornata(d),guai=conto.get(d);
   return click('mpgiorno:'+d,`<small>${fmt(d,{weekday:'short'})}</small><b>${Number(d.slice(-2))}</b><i>${guai?'<u class="guaio"></u>':''}</i>`,'mp-giorno'+(d===oggi?' oggi':''),'aria-label="'+esc(long(d)+(d===oggi?', oggi':'')+', '+mpPlurale(g.voci.length,'cosa in programma','cose in programma')+(guai?', da controllare':''))+'"')
  }).join('')
 }

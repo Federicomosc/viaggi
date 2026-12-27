@@ -465,8 +465,9 @@ const K: any = {
   quest: (T: Viaggio) => chiediFresco(`/api/trips/${T.id}/quest`),
   questFai: (T: Viaggio, mossa: object) => chiedi(`/api/trips/${T.id}/quest`, "POST", mossa),
   questScrivi: (T: Viaggio, citta: string) => chiedi(`/api/trips/${T.id}/quest/prepara`, "POST", { citta }),
-  // L'atlante serve solo senza rete: si mette da parte con calma, a cartina già aperta
-  mappa: async () => { const m = await mappa(); setTimeout(() => void fetch(atlas).catch(() => {}), 6000); return m; },
+  mappa,
+  // L'atlante serve solo senza rete: si mette da parte con calma, una volta, dopo che la mappa si è aperta davvero
+  atlanteDaParte: () => { setTimeout(() => void fetch(atlas).catch(() => {}), 6000); },
   // I file della mappa (kippu/mappa-*.js): in ordine, perché ognuno usa quelli prima. La libreria che disegna arriva dopo, e senza di lei l'elenco funziona lo stesso
   mappaPezzi: () => (pezziMappa ??= (async () => {
     anticipaMappa();
@@ -810,10 +811,26 @@ async function accendiPostino() {
   if (postino.active && !navigator.serviceWorker.controller) await entro(cambia, undefined);
   return !!navigator.serviceWorker.controller;
 }
+// La mappa si prepara mentre l'app non fa altro: così al tocco c'è già. Non a chi risparmia dati o ha una rete minima
+function preparaMappa() {
+  const rete = (navigator as any).connection;
+  if (!stato.selected || rete?.saveData || /2g/.test(rete?.effectiveType ?? "")) return;
+  // Accenderla blocca un decimo di secondo su un telefono lento: si aspetta che nessuno stia toccando o scorrendo
+  let toccato = 0;
+  const tocca = () => { toccato = performance.now(); }, gesti = ["pointerdown", "scroll", "keydown", "wheel"], opzioni = { passive: true, capture: true };
+  for (const g of gesti) window.addEventListener(g, tocca, opzioni);
+  const prova = () => {
+    if (document.hidden || toccato && performance.now() - toccato < 1200) return void setTimeout(prova, 400);
+    for (const g of gesti) window.removeEventListener(g, tocca, opzioni);
+    (window.requestIdleCallback ?? setTimeout)(() => K.anticipaMappa());
+  };
+  prova();
+}
 async function archivia() {
-  if (!(await accendiPostino())) return;
+  if (!(await accendiPostino())) return preparaMappa();
   const usati = performance.getEntriesByType("resource").map((r) => new URL(r.name)).filter((u) => u.origin === location.origin && u.pathname.startsWith("/assets/")).map((u) => u.pathname);
   await chiediApp("riordina", [...new Set(usati)]).catch(() => {});
+  preparaMappa();   // adesso i suoi pezzi sono già qui: prima si scaricherebbero due volte, e con la rete lenta si sente
   // Anche i dati: alla prima visita sono arrivati prima del postino. Richiesti di nuovo, li mette da parte lui
   await navigator.storage?.persist?.().catch(() => false);   // chiede al browser di non buttare le copie quando manca spazio
   const id = stato.selected;

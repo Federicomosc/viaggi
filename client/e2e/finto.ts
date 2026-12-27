@@ -142,3 +142,16 @@ export function riempi(v: ReturnType<typeof viaggioFinto>) {
   v.spese.spese = [{ id: 1, titolo: "Cena", categoria: "cibo", data: "2027-07-16", importo: 160000, valuta: "JPY", divisione: "uguale", cambio_del: "2027-07-16", creata_da: "io", pagata: true, pagatori: [{ uid: "io", importo: 160000 }], quote: [{ uid: "io", valore: 1, importo: 80000 }, { uid: "bea", valore: 1, importo: 80000 }] }] as never;
   v.segni = [segno("piano", "a", "Primo"), segno("piano", "b", "Con pioggia"), segno("piano", "activities31", "b")];
 }
+
+// OpenFreeMap finto: uno stile minuscolo e piastrelle vuote
+export async function cartinaFinta(page: Page, lenta = 0) {
+  const chieste: string[] = [];
+  await page.route((u) => u.hostname === "tiles.openfreemap.org", async (r) => {
+    const u = new URL(r.request().url()).pathname; chieste.push(u);
+    if (u === "/styles/liberty") return r.fulfill({ json: { version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf", sources: { openmaptiles: { type: "vector", url: "https://tiles.openfreemap.org/planet" } }, layers: [{ id: "background", type: "background", paint: { "background-color": "#fff" } }, { id: "water", type: "fill", source: "openmaptiles", "source-layer": "water", paint: { "fill-color": "#00f" } }] } });
+    if (u === "/planet") return r.fulfill({ json: { tilejson: "3.0.0", tiles: ["https://tiles.openfreemap.org/planet/20270101/{z}/{x}/{y}.pbf"], minzoom: 0, maxzoom: 14 } });
+    if (lenta) await new Promise((ok) => setTimeout(ok, lenta));
+    return r.fulfill(u.endsWith(".json") ? { json: {} } : { body: Buffer.alloc(0), contentType: "application/x-protobuf" }).catch(() => {});
+  });
+  return chieste;
+}

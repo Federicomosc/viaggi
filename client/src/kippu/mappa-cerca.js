@@ -16,7 +16,7 @@ function mpCentro(){
  return mpCasa()?.l.xy||stopXY(cityAt(mp.giorno))||stopXY(T.stops[0])||(mpMappa?mpQui():null)
 }
 // Il centro della parte di mappa che si vede, non di quella coperta dal pannello
-const mpQui=()=>{const c=mpMappa.getContainer(),s=mpSpazio(),p=mpMappa.unproject([(s.left+c.clientWidth-s.right)/2,(s.top+c.clientHeight-s.bottom)/2]).wrap();return [p.lat,p.lng]};
+const mpQui=()=>{const {w,h}=mpCarta,s=mpSpazio(),p=mpMappa.unproject([(s.left+w-s.right)/2,(s.top+h-s.bottom)/2]).wrap();return [p.lat,p.lng]};
 const mpNomeCentro=()=>mp.centro?.nome||(mpFresca()&&mp.giorno===mpOggi()?'dove sei':mpMappa&&mpMappa.getZoom()>11.5&&mp.cerca?'questa zona':mpCasa()?.b.name||cityAt(mp.giorno)?.city||'questa zona');
 
 // Un nome scritto solo in giapponese (o cinese, arabo…) non si legge: davanti va che cos'è, e il nome vero resta sotto, da mostrare a chi è lì
@@ -126,7 +126,7 @@ async function mpEsplora(cat,altro={}){
 }
 // La categoria scelta non resta fuori dalla riga
 const mpMostraCategoria=()=>{const e=$('.mp-corpo .mp-fila [data-do^="mpesplora:"].ink'),f=e?.parentElement;if(f&&(e.offsetLeft+e.offsetWidth>f.offsetLeft+f.scrollLeft+f.clientWidth||e.offsetLeft<f.offsetLeft+f.scrollLeft))f.scrollLeft=e.offsetLeft-f.offsetLeft-16};
-const mpRaggioVisibile=xy=>{const b=mpMappa.getBounds(),s=mpSpazio(),h=mpMappa.getContainer().clientHeight;return Math.max(400,Math.min(5000,distance(xy,[b.getNorth(),xy[1]])*1000*(1-(s.bottom/h)*.4)))};
+const mpRaggioVisibile=xy=>{const b=mpMappa.getBounds(),s=mpSpazio(),{h}=mpCarta;return Math.max(400,Math.min(5000,distance(xy,[b.getNorth(),xy[1]])*1000*(1-(s.bottom/h)*.4)))};
 // La cosa a cui devi arrivare dopo: serve a dire se ce la fai
 function mpProssimaCosa(){
  const d=mp.giorno,{voci,rientro}=mpGiornata(d),{stati}=mpStati(d),v=voci.find(v=>v.xy&&!v.vago&&v.inizio&&['prossima','futura','conflitto'].includes(stati.get(v.id))&&v.inizio>(d===mpOggi()?mpAdessoMs():0));
@@ -252,7 +252,7 @@ function mpPuntoLibero(xy){
  // Che via è: lo dice Photon, se c'è rete. Parte solo la posizione che hai toccato
  fetch('https://photon.komoot.io/reverse?limit=1&lang=en&lat='+xy[0].toFixed(5)+'&lon='+xy[1].toFixed(5),{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000)}).then(r=>r.json()).then(r=>{const p=r.features?.[0]?.properties;if(!p||mp.foglio?.xy!==xy)return;const si=t=>t&&mpSiLegge(t)?t:'';mp.punto.nome=mp.foglio.nome=si(p.name)||[si(p.street),si(p.street)&&p.housenumber].filter(Boolean).join(' ')||si(p.district);mp.foglio.dove=[p.street!==p.name&&p.street,p.district,p.city].filter(si).join(' · ');mpAggiorna()}).catch(()=>{})
 }
-const mpTieniPunto=xy=>{const p=mpMappa.project(lngLat(xy)),s=mpSpazio(),h=mpMappa.getContainer().clientHeight;if(p.y>h-s.bottom)mpMappa.panBy([0,p.y-h+s.bottom+20],{duration:mpAnima(280),essential:true})};
+const mpTieniPunto=xy=>{const p=mpMappa.project(lngLat(xy)),s=mpSpazio(),{h}=mpCarta;if(p.y>h-s.bottom)mpMappa.panBy([0,p.y-h+s.bottom+20],{duration:mpAnima(280),essential:true})};
 MP_FOGLI.punto=f=>({testa:mpTitolo(f.nome||'Punto sulla mappa',esc(f.dove||mpCoordinate(f.xy)),mpIndietro('Chiudi')),corpo:
  mpFila(mpTasto('mppunto:idea','Bookmark','Salva tra le idee','ink'),mpTasto('mppunto:attivita','CalendarPlus','Crea attività'),mpTasto('mppunto:nota','PenLine','Nota'))+'<div class="mp-elenco">'+
  [['vicino','Compass','Cerca qui vicino'],['da','Navigation','Parti da qui'],['a','Flag','Arriva qui'],['copia','Copy','Copia le coordinate',mpCoordinate(f.xy)],['manda','Share2','Condividi']].map(([k,i,n,s])=>mpRiga('mppunto:'+k,mpNumero(ico(i,15),'icona'),n,esc(s||''))).join('')+'</div>'});

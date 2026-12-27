@@ -31,7 +31,8 @@ async function apri(page: Page, tema = "chiaro") {
   return f;
 }
 const ferma = (page: Page) => page.clock.runFor(600);
-const vai = async (page: Page, p: string) => { await js(page, `modal.open&&close();go('${p}',true);scrollTo(0,0)`); if (p === "quest") await page.locator(".qs-tavolo").waitFor(); await ferma(page); };
+const vai = async (page: Page, p: string) => { await js(page, `modal.open&&close();go('${p}',true);scrollTo(0,0)`); if (p === "quest") await page.locator(".qs-tavolo").waitFor(); if (p === "map") await page.locator(".mp-testa h2").waitFor();   // la mappa vera, non «Apro la mappa…»
+  await ferma(page); };
 
 // Da eseguire nella pagina: il testo tagliato da un contenitore che non scorre, quello coperto da altro, e quello che esce dallo schermo
 const testi = (dove: string) => {
@@ -61,12 +62,12 @@ const testi = (dove: string) => {
     for (let p: HTMLElement | null = e; p && p !== document.body; p = p.parentElement) {
       const c = getComputedStyle(p), b = p.getBoundingClientRect(), x = c.overflowX, y = c.overflowY;
       if (c.textOverflow === "ellipsis" || c.webkitLineClamp !== "none") puntini = true;
-      const sagoma = (c.maskImage || "none") !== "none", nascondeX = sagoma || ["hidden", "clip"].includes(x), nascondeY = sagoma || ["hidden", "clip"].includes(y);   // una sagoma taglia come un bordo
+      const sagoma = (c.maskImage || "none") !== "none", nascondeX = sagoma || ["hidden", "clip"].includes(x), nascondeY = !p.matches(".mp-corpo") && (sagoma || ["hidden", "clip"].includes(y));   // una sagoma taglia come un bordo; il pannello della mappa a metà si tira su, e allora scorre
       if (!scorre && !puntini) {
         if (nascondeX && (s[2] > b.right + 2 || s[0] < b.left - 2)) guai.push(`${dove}: tagliato di lato ${chi(e)} da ${chi(p).split(" «")[0]} (${Math.round(Math.max(s[2] - b.right, b.left - s[0]))} px)`);
         if (nascondeY && (s[3] > b.bottom + 3 || s[1] < b.top - 3)) guai.push(`${dove}: tagliato in altezza ${chi(e)} da ${chi(p).split(" «")[0]} (${Math.round(Math.max(s[3] - b.bottom, b.top - s[1]))} px)`);
       }
-      if (["auto", "scroll"].includes(x) || (["auto", "scroll"].includes(y) && p !== modale)) scorre = true;
+      if (p.matches(".mp-pannello,.mp-corpo") || ["auto", "scroll"].includes(x) || (["auto", "scroll"].includes(y) && p !== modale)) scorre = true;
       if (p === modale) break;
     }
     if (puntini) conto.coi_puntini++;   // scelto: finisce con «…» e il testo intero sta nella scheda che si apre

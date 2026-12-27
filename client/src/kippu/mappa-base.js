@@ -69,10 +69,10 @@ const mpLuoghi=()=>mpUnaVolta('luoghi',()=>{
   return null
  };
  const metti=(id,tipo,nome,xy,altro={})=>{
-  let l=gia(nome,xy,altro.vago);const inGriglia=()=>{const k=casella(l.xy).join();griglia.set(k,[...(griglia.get(k)||[]),l])};
+  let l=gia(nome,xy,altro.vago);const metti1=(m,k)=>{const q=m.get(k);q?q.push(l):m.set(k,[l])},inGriglia=()=>metti1(griglia,casella(l.xy).join());
   if(!l){
    l={id,tipo,nome,xy:validXY(xy)?xy:null,attivita:[],libri:[],idee:[],vago:false,dove:'',...altro};tutti.set(id,l);
-   const n=clean(nome);perNome.set(n,[...(perNome.get(n)||[]),l]);
+   metti1(perNome,clean(nome));
    if(l.xy)inGriglia()
   }else if(!altro.vago&&validXY(xy)&&(l.vago||!l.xy)){l.xy=xy;l.vago=false;inGriglia()}
   return l
@@ -98,8 +98,9 @@ const mpLuoghi=()=>mpUnaVolta('luoghi',()=>{
   const xy=x.xy||geo(x.name)||geo(x.place),l=metti(x.favorite?'f'+x.favorite:'i'+x.id,'idea',x.name,xy,{dove:x.place||'',vago:!x.xy&&!geo(x.name)});
   l.idee.push({...x,i})
  });
+ const oggi=oggiLi();
  for(const l of tutti.values()){
-  l.visitato=mpVisitato(l);
+  l.visitato=mpVisitato(l,oggi);
   const n=l.idee[0]||l.attivita.find(a=>a.thumb);if(n?.thumb)l.thumb=n.thumb;if(n?.wiki)l.wiki=n.wiki
  }
  return tutti
@@ -112,9 +113,9 @@ const mpLuogo=id=>{
 };
 const mpLuogoDi=(c,id)=>mpUnaVolta('di-'+c,()=>new Map([...mpLuoghi().values()].flatMap(l=>l[c].map(x=>[x.id,l])))).get(id);
 // Visitato: l'ha detto qualcuno, oppure l'attività è segnata come fatta o il suo giorno è passato
-function mpVisitato(l){
+function mpVisitato(l,oggi=oggiLi()){
  const s=mpSegno('v-'+l.id);if(s)return s!=='0';
- return l.attivita.some(a=>mpSegno('f-a'+a.id)==='1'||a.date<oggiLi()&&!mpSegno('x-a'+a.id)&&!!l.xy)
+ return l.attivita.some(a=>mpSegno('f-a'+a.id)==='1'||a.date<oggi&&!mpSegno('x-a'+a.id)&&!!l.xy)
 }
 // Priorità, categoria, durata, costo e voto scelti dal gruppo. Arrivano anche dai telefoni degli altri: passa solo quello che ha senso
 const mpIdea=x=>{
@@ -219,7 +220,7 @@ const mpOra=(ms,d=mp.vista==='adesso'&&mpOggi()||mp.giorno||day)=>{const z=o=>K.
 const mpCitta=()=>mpUnaVolta('citta',()=>T.stops.map((s,n)=>{
  const xy=stopXY(s),dentro=d=>d>=s.start&&(d<s.end||d===s.end&&!T.stops[n+1]),att=T.activities.filter(a=>dentro(a.date)&&!mpAnnullata(a));
  const libri=T.books.filter(b=>b.date<=s.end&&(b.end||b.date)>=s.start),hotel=libri.filter(b=>b.type==='hotel'&&clean(b.b)===clean(s.city)||b.type==='hotel'&&b.xy&&xy&&distance(b.xy,xy)<30);
- return {s,n,xy:validXY(xy)?xy:null,attivita:att.length,prenotazioni:libri.filter(b=>isBooked(b)&&b.type!=='hotel'&&b.date>=s.start).length,hotel,idee:allIdeas().filter(i=>nearStop(i,s)).length,spostamenti:libri.filter(b=>isTransport(b)&&(b.date>=s.start&&b.date<=s.end||b.end===s.start)).length,scoperte:nottiScoperte(s)}
+ return {s,n,xy:validXY(xy)?xy:null,attivita:att.length,prenotazioni:libri.filter(b=>isBooked(b)&&b.type!=='hotel'&&b.date>=s.start).length,hotel,get idee(){return allIdeas().filter(i=>nearStop(i,s)).length},spostamenti:libri.filter(b=>isTransport(b)&&(b.date>=s.start&&b.date<=s.end||b.end===s.start)).length,scoperte:nottiScoperte(s)}
 }));
 const mpCollegamenti=()=>mpUnaVolta('collegamenti',()=>{
  const usati=new Set(),out=[];

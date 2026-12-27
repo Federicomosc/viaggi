@@ -123,7 +123,7 @@ function mpScrivi(sel,html){
 // ---- Sul computer: il pannello si allarga, si nasconde, e la cartina può prendersi tutto lo schermo
 const MP_PAN=[340,560,400];   // il più stretto, il più largo, quello di partenza
 let mpTuttoSchermo=false;
-const mpPanLargo=()=>Math.round(Math.max(MP_PAN[0],Math.min(mpPreferenze().pan||MP_PAN[2],MP_PAN[1],innerWidth*.5)));
+const mpPanLargo=()=>Math.round(Math.max(MP_PAN[0],Math.min(mpPreferenze().pan||MP_PAN[2],MP_PAN[1],mpFinestra[0]*.5)));
 const mpSenzaPannello=()=>mpLargo()&&(!!mpPreferenze().nascosto||mpTuttoSchermo);
 // Nascosto, il pannello torna da solo sopra alla cartina quando scegli un luogo
 const mpPannelloSopra=()=>mpSenzaPannello()&&!!(mp.scelto||mp.foglio);
@@ -143,7 +143,7 @@ function mpBordo(){
  b.addEventListener('pointerdown',e=>{
   if(e.button)return;e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('preso');
   const x0=e.clientX,l0=mpPanLargo();let n=l0,attesa=0;
-  const m=x=>{n=Math.max(MP_PAN[0],Math.min(MP_PAN[1],innerWidth*.5,l0+x.clientX-x0));attesa||=requestAnimationFrame(()=>{attesa=0;mpPagina.style.setProperty('--pan',n+'px')})};
+  const m=x=>{n=Math.max(MP_PAN[0],Math.min(MP_PAN[1],mpFinestra[0]*.5,l0+x.clientX-x0));attesa||=requestAnimationFrame(()=>{attesa=0;mpPagina.style.setProperty('--pan',n+'px')})};
   const f=()=>{cancelAnimationFrame(attesa);b.classList.remove('preso');b.removeEventListener('pointermove',m);b.removeEventListener('pointerup',f);b.removeEventListener('pointercancel',f);if(n!==l0)metti(n)};
   b.addEventListener('pointermove',m);b.addEventListener('pointerup',f);b.addEventListener('pointercancel',f)
  });
