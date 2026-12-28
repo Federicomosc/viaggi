@@ -257,8 +257,13 @@ export class Sincro {
         break;
       }
     } while (this.ancora);
-    const ora = this.adesso();   // chi è tornato con "Annulla" non aspetta più niente
-    for (const k of this.trattenute.keys()) if (ora.has(k)) this.trattenute.delete(k);
+    // Non riarmare un timer già scaduto per una riga solo locale o in attesa di una scelta.
+    // Se il tempo è scaduto DURANTE il giro e la DELETE deve ancora partire, serve un ultimo risveglio.
+    const ora = this.adesso();
+    for (const [k, t] of this.trattenute) {
+      const finita = this.conflitti.has(k) || (!this.noto.has(k) && !this.incerta(k));
+      if (ora.has(k) || (finita && t.fino <= Date.now())) this.trattenute.delete(k);
+    }
     this.fermo = ferme ? perche : null;
     if (ferme) {
       // sempre più di rado, e non tutti i telefoni nello stesso istante
@@ -291,12 +296,20 @@ export class Sincro {
   // Un no che riguarda una riga sola
   private async rifiutata(k: string, r: Riga, e: ErroreServer) {
     if (e.stato === 403) throw e;
+    if (r.tabella === "allegati" && e.stato === 412) {
+      // Collegamento o visibilità cambiati nel frattempo. Rileggi senza ripetere una conferma superata.
+      this.noto.set(k, JSON.stringify(r.corpo));
+      this.daRicaricare = true;
+      return;
+    }
     if (e.stato === 404) {
       await this.chiedi(`/api/trips/${this.T.id}/cambiato`).catch((f: ErroreServer) => {
         throw f.stato === 404 ? new ErroreServer(f.message, 403) : f;   // non c'è più il viaggio, non solo la riga
       });
       if (this.noto.has(k) && r.tabella in COLLEZIONI) return this.conflitto(k, { tipo: "eliminata", riga: r, adesso: {} });
-      this.noto.delete(k);   // un file o un promemoria tolto da un altro: non c'è niente da scegliere
+      if (r.tabella === "allegati") this.noto.set(k, JSON.stringify(r.corpo));   // eliminato o diventato privato: non rimandare la modifica
+      else this.noto.delete(k);
+      this.forse.delete(k);
       this.daRicaricare = true;
       return;
     }
@@ -352,9 +365,13 @@ export class Sincro {
     else if (r.tabella === "segni") await this.chiedi(`${viaggio}/segni`, "PUT", r.corpo);
     else if (r.tabella === "copertina") await this.chiedi(`${viaggio}/copertina`, "PUT", new Blob([r.corpo.dati], { type: "text/plain" }));
     else if (r.tabella === "allegati") {   // i file nuovi li manda main.ts
-      if (r.corpo.biglietto) await this.chiedi(`/api/allegati/${r.id}`, "PATCH", { biglietto: Number(this.idServer("bookings", r.corpo.biglietto)) });
-      else if ("nome" in JSON.parse(this.noto.get(k) ?? "{}")) await this.modifica(`/api/allegati/${r.id}`, k, r, "PATCH");
-      else await this.chiedi(`/api/allegati/${r.id}`, "PATCH", r.corpo);
+      const noto = JSON.parse(this.noto.get(k) ?? "{}");
+      const dalBiglietto = noto.biglietto ? Number(this.idServer("bookings", noto.biglietto)) : null;
+      if (r.corpo.biglietto) await this.chiedi(`/api/allegati/${r.id}`, "PATCH", {
+        biglietto: Number(this.idServer("bookings", r.corpo.biglietto)), dalBiglietto, eraPrivato: !!noto.privato,
+      });
+      else if ("nome" in noto) await this.modifica(`/api/allegati/${r.id}`, k, r, "PATCH");
+      else await this.chiedi(`/api/allegati/${r.id}`, "PATCH", { ...r.corpo, dalBiglietto: dalBiglietto ?? undefined });
     } else if (this.noto.has(k)) await this.modifica(`/api/${r.tabella}/${this.idServer(r.tabella, r.id)}`, k, r);
     else await this.crea(k, r);
     this.noto.set(k, corpo);
@@ -428,6 +445,7 @@ export class Sincro {
       });
     }
     this.trattenute.delete(k);
+    this.forse.delete(k);   // una vecchia PUT senza risposta non è una creazione da recuperare
     this.noto.delete(k);
   }
 }
@@ -491,8 +509,27 @@ export function riporta(nuovo: Viaggio, r: Ripresa): Ripresa {
     }
   };
 
+  const spostati = new Set<string>();
   const ordine = (q: Riga) => (q.tabella === "segni" ? 2 : q.tabella === "allegati" ? 1 : 0);   // prima i biglietti, poi i loro file, poi i segni
   for (const [k, q] of cambiate.sort(([, a], [, b]) => ordine(a) - ordine(b))) {
+    // Se è sparito il biglietto di destinazione, lascia intatti il documento e la sua visibilità
+    // sul server. Staccarlo qui lo farebbe sparire dallo schermo, e al prossimo giro partirebbe DELETE.
+    const destinazione = q.tabella === "allegati" && q.corpo.biglietto
+      ? nuovo.books.find((b: Cosa) => b.id === idServer("bookings", q.corpo.biglietto)) : null;
+    if (q.tabella === "allegati" && q.corpo.biglietto && !destinazione) continue;
+    if (q.tabella === "allegati") {
+      const origine = JSON.parse(noto.get(k) ?? "{}"), attuale = JSON.parse(notoOra.get(k) ?? "{}");
+      const prima = origine.biglietto && idServer("bookings", origine.biglietto);
+      // Il consenso a collegare riguarda il documento com'era su questo dispositivo.
+      const cambiato = destinazione && (!notoOra.has(k) || prima !== attuale.biglietto || !!origine.privato !== !!attuale.privato);
+      if (cambiato || (prima && prima !== attuale.biglietto)) {
+        // È già stato staccato, spostato o reso privato altrove. Anche «Annulla» deve rispettarlo.
+        spostati.add(q.id);
+        continue;
+      }
+      // Dopo la ripresa non c'è più la mappa degli id temporanei.
+      if (prima) noto.set(k, JSON.stringify({ biglietto: prima }));
+    }
     tieni(k);
     if (q.tabella === "trips") Object.assign(nuovo, { name: vecchio.name, start: vecchio.start, end: vecchio.end, code: vecchio.code, design: vecchio.design, target: vecchio.target });
     else if (q.tabella === "copertina") nuovo.picture = vecchio.picture;
@@ -500,7 +537,7 @@ export function riporta(nuovo: Viaggio, r: Ripresa): Ripresa {
     else if (q.tabella === "allegati") {
       staccaFile(q.id);
       const f = porta([...vecchio.docs, ...tutte(vecchio, "books").flatMap((b) => b.files ?? [])].find((x) => x.id === q.id), "allegati");
-      if (q.corpo.biglietto) nuovo.books.find((b: Cosa) => b.id === idServer("bookings", q.corpo.biglietto))?.files.push(f);
+      if (destinazione) destinazione.files.push(f);
       else nuovo.docs.push(f);
     } else {
       const c = COLLEZIONI[q.tabella], x = porta(tutte(vecchio, c).find((y) => y.id === q.id), q.tabella);
@@ -508,16 +545,44 @@ export function riporta(nuovo: Viaggio, r: Ripresa): Ripresa {
       metti(c, x);
     }
   }
+  const arrivati = new Map<string, Cosa[]>(), cancellate = new Set(tolte);
   for (const k of tolte) {
     const n = kNuova(k), t = n.indexOf(":"), tabella = n.slice(0, t), id = n.slice(t + 1);
     if (!notoOra.has(n)) continue;   // non c'è già più
     tieni(k);
     if (tabella === "segni") segno(id.slice(0, id.indexOf("/")), id.slice(id.indexOf("/") + 1), null);
     else if (tabella === "allegati") staccaFile(id);
-    else if (tabella in COLLEZIONI) nuovo[COLLEZIONI[tabella]] = nuovo[COLLEZIONI[tabella]].filter((x: Cosa) => x.id !== id);
+    else if (tabella in COLLEZIONI) {
+      // I file caricati da altri dopo l'ultima lettura non erano presenti quando si è
+      // eliminato il biglietto. Come sul server, restano nei Documenti, salvo rimozione esplicita.
+      if (tabella === "bookings") {
+        const b = nuovo.books.find((x: Cosa) => x.id === id);
+        const file = (b?.files ?? []).filter((f: Cosa) => !cancellate.has(`allegati:${f.id}`));
+        if (file.length) {
+          nuovo.docs.push(...file);
+          arrivati.set(n, file);
+        }
+      }
+      nuovo[COLLEZIONI[tabella]] = nuovo[COLLEZIONI[tabella]].filter((x: Cosa) => x.id !== id);
+    }
   }
   const sposta = <V>(l: [string, V][] = []) => l.map(([k, v]): [string, V] => [kNuova(k), v]);
   const portaCosa = <V extends { cosa: Cosa }>([k, v]: [string, V]): [string, V] => [k, { ...v, cosa: v.cosa && k.slice(0, k.indexOf(":")) in COLLEZIONI ? porta(v.cosa, k.slice(0, k.indexOf(":"))) : v.cosa }];
+  const trattenute = sposta((r.trattenute ?? []).map(portaCosa));
+  for (const [k, t] of trattenute) {
+    if (k.startsWith("bookings:") && t.cosa?.files && spostati.size) t.cosa.files = t.cosa.files.filter((f: Cosa) => !spostati.has(f.id));
+    const extra = arrivati.get(k);
+    if (extra && t.cosa && t.fino > Date.now()) {
+      t.cosa.files = [...(t.cosa.files ?? []), ...extra];
+      arrivati.delete(k);   // finché c'è Annulla il collegamento è ancora valido
+    }
+  }
+  // La DELETE della prenotazione scollega già questi file. Evita un PATCH separato,
+  // che potrebbe sovrascrivere una modifica del proprietario o precedere un conflitto.
+  if (arrivati.size) {
+    const file = new Set([...arrivati.values()].flat().map((f) => f.id));
+    for (const q of righe(nuovo, (_, id) => id)) if (q.tabella === "allegati" && file.has(q.id)) notoOra.set(chiave(q), JSON.stringify(q.corpo));
+  }
   // Chi è già nato si chiama ormai con l'id del server: restano solo i codici di chi deve ancora partire
-  return { T: nuovo, noto: [...notoOra], ids: [], trattenute: sposta((r.trattenute ?? []).map(portaCosa)), forse: sposta(r.forse), conflitti: sposta(r.conflitti), bozze: sposta((r.bozze ?? []).map(portaCosa)), codici: sposta(r.codici) };
+  return { T: nuovo, noto: [...notoOra], ids: [], trattenute, forse: sposta(r.forse), conflitti: sposta(r.conflitti), bozze: sposta((r.bozze ?? []).map(portaCosa)), codici: sposta(r.codici) };
 }

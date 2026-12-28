@@ -1,0 +1,113 @@
+{
+ "guai": [],
+ "conti": {
+  "panoramica": {
+   "testi": 69,
+   "coi_puntini": 1,
+   "dietro_la_barra": 0,
+   "disegni": 6
+  },
+  "programma": {
+   "testi": 64,
+   "coi_puntini": 1,
+   "dietro_la_barra": 0,
+   "disegni": 0
+  },
+  "mappa": {
+   "testi": 28,
+   "coi_puntini": 2,
+   "dietro_la_barra": 4,
+   "disegni": 0
+  },
+  "biglietti": {
+   "testi": 55,
+   "coi_puntini": 3,
+   "dietro_la_barra": 0,
+   "disegni": 1
+  },
+  "spese": {
+   "testi": 37,
+   "coi_puntini": 1,
+   "dietro_la_barra": 0,
+   "disegni": 0
+  },
+  "valigia": {
+   "testi": 90,
+   "coi_puntini": 1,
+   "dietro_la_barra": 0,
+   "disegni": 0
+  },
+  "documenti": {
+   "testi": 19,
+   "coi_puntini": 1,
+   "dietro_la_barra": 0,
+   "disegni": 0
+  },
+  "sidequest": {
+   "testi": 44,
+   "coi_puntini": 1,
+   "dietro_la_barra": 0,
+   "disegni": 0
+  },
+  "finestra impostazioni": {
+   "testi": 33,
+   "coi_puntini": 0,
+   "dietro_la_barra": 1,
+   "disegni": 0
+  },
+  "finestra pronto senza rete": {
+   "testi": 21,
+   "coi_puntini": 0,
+   "dietro_la_barra": 2,
+   "disegni": 0
+  },
+  "finestra uscire ovunque": {
+   "testi": 5,
+   "coi_puntini": 0,
+   "dietro_la_barra": 0,
+   "disegni": 0
+  },
+  "finestra dove vanno i dati": {
+   "testi": 21,
+   "coi_puntini": 0,
+   "dietro_la_barra": 2,
+   "disegni": 0
+  },
+  "finestra attività": {
+   "testi": 17,
+   "coi_puntini": 0,
+   "dietro_la_barra": 0,
+   "disegni": 0
+  },
+  "finestra prenotazione": {
+   "testi": 16,
+   "coi_puntini": 0,
+   "dietro_la_barra": 2,
+   "disegni": 0
+  },
+  "finestra biglietto": {
+   "testi": 22,
+   "coi_puntini": 1,
+   "dietro_la_barra": 3,
+   "disegni": 0
+  },
+  "finestra spesa": {
+   "testi": 16,
+   "coi_puntini": 0,
+   "dietro_la_barra": 0,
+   "disegni": 0
+  },
+  "finestra altro": {
+   "testi": 11,
+   "coi_puntini": 0,
+   "dietro_la_barra": 2,
+   "disegni": 0
+  },
+  "programma senza rete": {
+   "testi": 69,
+   "coi_puntini": 1,
+   "dietro_la_barra": 3,
+   "disegni": 0
+  }
+ }
+}

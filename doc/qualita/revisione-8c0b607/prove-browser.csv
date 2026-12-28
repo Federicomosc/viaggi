@@ -1,0 +1,630 @@
+﻿File;Scenario;Ultimo esito osservato
+apertura.vero.spec.ts;anche quello che non sposta la data del viaggio arriva: il nome nuovo di Bea, e la copia è quella di adesso;Superato
+apertura.vero.spec.ts;con modifiche ancora da inviare si riapre com'era lo schermo, e arrivano una volta sola;Superato
+apertura.vero.spec.ts;"il viaggio si apre prima che il server risponda; dopo 4 secondi si dice che sono i dati salvati; quando risponde arriva quello che ha cambiato Bea";Superato
+apertura.vero.spec.ts;l'indirizzo di un viaggio che il telefono non conosce apre quello, non un altro;Superato
+apertura.vero.spec.ts;nell'elenco arriva il viaggio nuovo e sparisce quello da cui ti hanno tolto, con le sue copie;Superato
+apertura.vero.spec.ts;ti hanno tolto dal viaggio che si apre: appena il server risponde si esce, e non ne resta niente;Superato
+apertura.vero.spec.ts;una modifica fatta prima che il server risponda parte, e quella di Bea resta;Superato
+apertura.vero.spec.ts;uscita: riaprendo non si vede niente, neanche se il server non risponde;Superato
+comandi.spec.ts;comando in situazione: aggiungi un biglietto dal suo gruppo;Superato
+comandi.spec.ts;comando in situazione: allega un documento privato: prima lo dice;Superato
+comandi.spec.ts;comando in situazione: chi non ha creato il viaggio può uscirne;Superato
+comandi.spec.ts;comando in situazione: comprato in un piano: vale per tutti;Superato
+comandi.spec.ts;comando in situazione: condividi un documento privato;Superato
+comandi.spec.ts;comando in situazione: da sistemare: già organizzato, e si riapre;Superato
+comandi.spec.ts;comando in situazione: da sistemare: manca la notte, si aggiunge l'hotel;Superato
+comandi.spec.ts;comando in situazione: da una mail escono due prenotazioni: una si scarta, l'altra si apre;Superato
+comandi.spec.ts;comando in situazione: documenti: nessun risultato, poi azzera;Superato
+comandi.spec.ts;comando in situazione: filtri dei biglietti, poi azzera;Superato
+comandi.spec.ts;comando in situazione: filtro dei biglietti per tipo;Superato
+comandi.spec.ts;comando in situazione: il server rifiuta una modifica: si corregge, con quello che avevi scritto;Superato
+comandi.spec.ts;comando in situazione: il server rifiuta una modifica: si scarta;Superato
+comandi.spec.ts;comando in situazione: in dogana, le cose da avere in mano si spuntano;Superato
+comandi.spec.ts;comando in situazione: indirizzo per il tassista, e copia;Superato
+comandi.spec.ts;comando in situazione: salda un debito;Superato
+comandi.spec.ts;comando in situazione: spese di una categoria;Superato
+comandi.spec.ts;comando in situazione: spese in un'altra valuta;Superato
+comandi.spec.ts;comando in situazione: tieni un piano solo;Superato
+comandi.spec.ts;comando in situazione: valigia vuota: la prepara Kippu;Superato
+comandi.spec.ts;i comandi di bag si raggiungono, fanno qualcosa e non danno errori;Superato
+comandi.spec.ts;i comandi di book si raggiungono, fanno qualcosa e non danno errori;Superato
+comandi.spec.ts;i comandi di docs si raggiungono, fanno qualcosa e non danno errori;Superato
+comandi.spec.ts;i comandi di home si raggiungono, fanno qualcosa e non danno errori;Superato
+comandi.spec.ts;i comandi di impostazioni si raggiungono, fanno qualcosa e non danno errori;Superato
+comandi.spec.ts;i comandi di map si raggiungono, fanno qualcosa e non danno errori;Superato
+comandi.spec.ts;i comandi di money si raggiungono, fanno qualcosa e non danno errori;Superato
+comandi.spec.ts;i comandi di plan si raggiungono, fanno qualcosa e non danno errori;Superato
+comandi.spec.ts;i comandi di quest si raggiungono, fanno qualcosa e non danno errori;Superato
+comandi.spec.ts;i comandi di tappa si raggiungono, fanno qualcosa e non danno errori;Superato
+creazione.vero.spec.ts;"Q14: due schede riprendono insieme la stessa richiesta: un viaggio; due viaggi uguali voluti restano due";Superato
+creazione.vero.spec.ts;Q14: il viaggio si apre ma il telefono non può segnare altro: nessun errore finto;Superato
+creazione.vero.spec.ts;"Q14: la conferma arriva ma non si può segnare, e l'apertura fallisce: si riprova solo ad aprire; anche dopo la chiusura ne resta uno";Superato
+creazione.vero.spec.ts;Q14: la memoria non lascia segnare la richiesta: non parte niente, il modulo resta, e liberato lo spazio nasce un viaggio solo;Superato
+creazione.vero.spec.ts;Q14: la richiesta di Ada non si vede entrando come Bea, neanche se non si era potuta cancellare;Superato
+creazione.vero.spec.ts;Q14: la richiesta è sparita dal telefono: non se ne inventa una nuova, si guarda l'elenco vero;Superato
+creazione.vero.spec.ts;Q14: memoria piena o negata già all'avvio: Kippu si apre lo stesso, e la creazione lo dice;Superato
+cura.spec.ts;anche spese e documenti si riprendono, uguali a prima, e al server non arriva niente;Superato
+cura.spec.ts;con la tastiera aperta un tocco solo su Salva basta: il campo non perde il cursore prima;Superato
+cura.spec.ts;due tocchi di fila nello stesso punto valgono per uno;Superato
+cura.spec.ts;il cestino chiede sopra il modulo: con «Annulla» quello che hai scritto è ancora lì;Superato
+cura.spec.ts;in tanti, «Nessuno» toglie tutte le spunte e «Tutti» le rimette;Superato
+cura.spec.ts;in viaggio il treno di oggi sta in «Oggi» e non si ripete sotto;Superato
+cura.spec.ts;in viaggio la mappa si apre su quello che deve ancora succedere, e dà la strada;Superato
+cura.spec.ts;la X di «Modifica» riporta al biglietto, e dalla ricerca si torna alla ricerca;Superato
+cura.spec.ts;"nel Programma di oggi il fatto è spento e una sola cosa è la prossima; gli altri giorni no";Superato
+cura.spec.ts;"tornando in una pagina ritrovi il punto e il filtro; toccando la sua scheda si va in cima";Superato
+cura.spec.ts;un volo si salva con città, giorno e ore: compagnia e sigle si possono lasciare vuote;Superato
+cura.spec.ts;"un'attività eliminata torna dov'era con «Annulla»; se non la riprendi, dopo gli otto secondi parte";Superato
+cura.spec.ts;un'attività nuova parte da quando finisce l'ultima del giorno;Superato
+cura.spec.ts;"una ricarica a metà non butta quello che stavi scrivendo; chiudendo il modulo non ne resta traccia";Superato
+cura.spec.ts;una tappa ripresa ritrova i suoi biglietti, una cosa della valigia la sua spunta;Superato
+cura.spec.ts;«Prenotato» resta sullo schermo dopo averlo cambiato;Superato
+esiti.spec.ts;esito 100: programma, expand:30;Superato
+esiti.spec.ts;esito 101: programma, daymap;Superato
+esiti.spec.ts;esito 102: prenotazioni, bookfilter:train;Superato
+esiti.spec.ts;esito 103: prenotazioni, cercabiglietti;Superato
+esiti.spec.ts;esito 104: prenotazioni, cercabiglietti → … → cercabiglietti;Superato
+esiti.spec.ts;esito 105: spese, person:p0;Superato
+esiti.spec.ts;esito 106: spese, person:p0 → person:all;Superato
+esiti.spec.ts;esito 107: spese, expfilter:planned;Superato
+esiti.spec.ts;esito 108: spese, spval:JPY;Superato
+esiti.spec.ts;esito 109: spese, spday:2027-07-15;Superato
+esiti.spec.ts;esito 10: panoramica, invite;Superato
+esiti.spec.ts;esito 110: spese, spcat:;Superato
+esiti.spec.ts;esito 111: spese, spday:2027-07-15 → spazzera;Superato
+esiti.spec.ts;esito 112: valigia, vlista:prima;Superato
+esiti.spec.ts;esito 113: valigia, vchi:0;Superato
+esiti.spec.ts;esito 114: documenti, doccat:medical;Superato
+esiti.spec.ts;esito 115: documenti, soloGruppo;Superato
+esiti.spec.ts;esito 116: programma, newact → … → locate;Superato
+esiti.spec.ts;esito 117: prenotazioni, ticket:20 → getfile:20:80;Superato
+esiti.spec.ts;esito 118: documenti, doc:81 → aprifile:81;Superato
+esiti.spec.ts;esito 119: panoramica, custom → pronto → apricopia:80;Superato
+esiti.spec.ts;esito 11: panoramica, ideameta;Superato
+esiti.spec.ts;esito 120: prenotazioni, ticket:20 → downloadticket:20;Superato
+esiti.spec.ts;esito 121: panoramica, planpdf;Superato
+esiti.spec.ts;esito 122: panoramica, planpdf → planpdf:codici;Superato
+esiti.spec.ts;esito 123: panoramica, more → calendario;Superato
+esiti.spec.ts;esito 124: prenotazioni, copy:20;Superato
+esiti.spec.ts;esito 125: panoramica, … → condividi;Superato
+esiti.spec.ts;esito 126: panoramica, … → leggimail;Superato
+esiti.spec.ts;esito 127: panoramica, idea:p0;Superato
+esiti.spec.ts;esito 128: panoramica, ideascheda:mangiare → idea:p1;Superato
+esiti.spec.ts;esito 129: panoramica, ideascheda:dormire → idea:p2;Superato
+esiti.spec.ts;esito 12: panoramica, video;Superato
+esiti.spec.ts;esito 130: panoramica, idea:c0;Superato
+esiti.spec.ts;esito 131: panoramica, ideatappa:11 → ideascheda:mangiare → ideamia;Superato
+esiti.spec.ts;esito 132: valigia, next;Superato
+esiti.spec.ts;esito 133: valigia, next → … → prev;Superato
+esiti.spec.ts;esito 134: panoramica, … → notifiche → notifichesi:poco;Superato
+esiti.spec.ts;esito 135: mappa, mpviste;Superato
+esiti.spec.ts;esito 136: mappa, mpviste → mpvista:viaggio;Superato
+esiti.spec.ts;esito 137: mappa, mpaltezza;Superato
+esiti.spec.ts;esito 138: mappa, … → mpdiserie;Superato
+esiti.spec.ts;esito 139: panoramica, mpmappa:adesso;Superato
+esiti.spec.ts;esito 13: panoramica, newstop;Superato
+esiti.spec.ts;esito 140: mappa, … → mpgiorno:2027-07-18;Superato
+esiti.spec.ts;esito 141: mappa, … → mpscegli:a30 → mpgiornodi:30;Superato
+esiti.spec.ts;esito 142: mappa, … → mpscegli:s10;Superato
+esiti.spec.ts;esito 143: mappa, … → mpscegli:s10 → mpindietro;Superato
+esiti.spec.ts;esito 144: mappa, … → mpguai;Superato
+esiti.spec.ts;esito 145: mappa, … → … → mptratta:b20;Superato
+esiti.spec.ts;esito 146: mappa, … → mpscegli:s10 → mpcitta:10;Superato
+esiti.spec.ts;esito 147: mappa, … → mpscegli:s11 → mpideedi:11;Superato
+esiti.spec.ts;esito 148: mappa, … → mpscegli:s11 → mpaltro:s11 → mpnuova:11;Superato
+esiti.spec.ts;esito 149: mappa, … → mpnord;Superato
+esiti.spec.ts;esito 14: panoramica, trips → newtrip;Superato
+esiti.spec.ts;esito 150: mappa, … → mptre;Superato
+esiti.spec.ts;esito 151: mappa, mpcasa;Superato
+esiti.spec.ts;esito 152: mappa, … → mptratto:;Superato
+esiti.spec.ts;esito 153: mappa, … → mptratto: → mpcome:A piedi;Superato
+esiti.spec.ts;esito 154: mappa, … → mptratto: → mpcome:A piedi → mpstrada:1;Superato
+esiti.spec.ts;esito 155: mappa, … → mpscegli:a30 → mpverso:a30;Superato
+esiti.spec.ts;esito 156: mappa, mpvai;Superato
+esiti.spec.ts;esito 157: mappa, mpvicino;Superato
+esiti.spec.ts;esito 158: mappa, … → mpalternative;Superato
+esiti.spec.ts;esito 159: mappa, … → mptieni;Superato
+esiti.spec.ts;esito 15: panoramica, more → emergenze;Superato
+esiti.spec.ts;esito 160: mappa, … → mplibero:;Superato
+esiti.spec.ts;esito 161: mappa, … → mpfoglio:categorie → mpesplora:cultura;Superato
+esiti.spec.ts;esito 162: mappa, … → mpesplora:natura → mpfoglio:filtri → mpfiltro:aperto:1;Superato
+esiti.spec.ts;esito 163: mappa, … → mpesplora:natura → mpfoglio:filtri → mpfiltro:aperto:1 → … → mpsenzafiltri;Superato
+esiti.spec.ts;esito 164: mappa, … → mpfoglio:filtri → mptempo:60;Superato
+esiti.spec.ts;esito 165: mappa, … → mpfoglio:filtri → mplungo:cena;Superato
+esiti.spec.ts;esito 166: mappa, … → mpesplora:natura → … → mppiulargo;Superato
+esiti.spec.ts;esito 167: mappa, … → mpesplora:natura → … → … → mpzonaqui;Superato
+esiti.spec.ts;esito 168: mappa, … → … → mpesplora:natura → mpricerca;Superato
+esiti.spec.ts;esito 169: mappa, … → mpesplora:natura → mpscegli:tN1 → mpaggiungi:tN1;Superato
+esiti.spec.ts;esito 16: panoramica, custom → pronto;Superato
+esiti.spec.ts;esito 170: mappa, … → mpesplora:natura → mpscegli:tN1 → mpsalva:tN1;Superato
+esiti.spec.ts;esito 171: mappa, … → mpesplora:natura → mpscegli:tN1 → mpintorno:tN1;Superato
+esiti.spec.ts;esito 172: mappa, … → mpscegli:a30 → mpfatta:30;Superato
+esiti.spec.ts;esito 173: mappa, … → mpscegli:a30 → mpfatta:30 → mpnonfatta:30;Superato
+esiti.spec.ts;esito 174: mappa, … → mpscegli:a30 → mpaltro:a30 → mpfacoltativa:30;Superato
+esiti.spec.ts;esito 175: mappa, … → mpscegli:a30 → mpaltro:a30 → mpsalta:30;Superato
+esiti.spec.ts;esito 176: mappa, … → mpscegli:a30 → mpaltro:a30 → mpsalta:30 → mpaltro:a30 → mpripristina:30;Superato
+esiti.spec.ts;esito 177: programma, expand:30 → sullamappa:activities:30;Superato
+esiti.spec.ts;esito 178: prenotazioni, ticket:20 → sullamappa:books:20;Superato
+esiti.spec.ts;esito 179: mappa, … → mpfoglio:cittaidee → mpideecitta:10;Superato
+esiti.spec.ts;esito 17: panoramica, trips → piani;Superato
+esiti.spec.ts;esito 180: mappa, … → mpfoglio:filtriidee → mpideafiltro:ci;Superato
+esiti.spec.ts;esito 181: mappa, … → mpfoglio:filtriidee → mpordina:vicine;Superato
+esiti.spec.ts;esito 182: mappa, … → mpscegli:i70 → mpidea:70:p:imperdibile;Superato
+esiti.spec.ts;esito 183: mappa, … → mpscegli:i70 → mpideadettagli:70;Superato
+esiti.spec.ts;esito 184: mappa, … → mpscegli:i70 → mpmetti:;Superato
+esiti.spec.ts;esito 185: mappa, … → mpscegli:i70 → mptogli:i70;Superato
+esiti.spec.ts;esito 186: mappa, … → mppunto:copia;Superato
+esiti.spec.ts;esito 187: mappa, … → mppunto:da → … → mppunto:a;Superato
+esiti.spec.ts;esito 188: mappa, … → mppunto:nota → …;Superato
+esiti.spec.ts;esito 189: mappa, … → mpscegli:a30 → mpnuovanota:a30;Superato
+esiti.spec.ts;esito 18: panoramica, trips → piani → nuovopiano;Superato
+esiti.spec.ts;esito 190: mappa, … → … → mpscegli:a30 → mpnota:n-n1;Superato
+esiti.spec.ts;esito 191: mappa, … → … → mpscegli:a30 → mpnota:n-n1 → mpnotavia:n-n1;Superato
+esiti.spec.ts;esito 192: mappa, … → mpottimizza;Superato
+esiti.spec.ts;esito 193: mappa, … → mpottimizza → mpconfronta:prima;Superato
+esiti.spec.ts;esito 194: mappa, … → mpottimizza → mpapplica;Superato
+esiti.spec.ts;esito 195: mappa, … → mpottimizza → mpporta:v1:2027-07-17;Superato
+esiti.spec.ts;esito 196: mappa, … → mppianob;Superato
+esiti.spec.ts;esito 197: mappa, … → mppianob → mpimprevisto:stanchi;Superato
+esiti.spec.ts;esito 198: mappa, … → mppianob → mpimprevisto:ritardo → mpritardo:60;Superato
+esiti.spec.ts;esito 199: mappa, … → mppianob → mpimprevisto:ritardo → mpsposta:30;Superato
+esiti.spec.ts;esito 19: panoramica, trips → piani → tienipiano;Superato
+esiti.spec.ts;esito 1: panoramica, add;Superato
+esiti.spec.ts;esito 200: mappa, … → mppianob → mpimprevisto:chiuso → mpchiuso:30;Superato
+esiti.spec.ts;esito 201: mappa, … → mppianob → mpimprevisto:pioggia → mpesploraqui:cultura;Superato
+esiti.spec.ts;esito 202: mappa, … → mpzona;Superato
+esiti.spec.ts;esito 203: mappa, … → mpzona → mpzonacome:Bici;Superato
+esiti.spec.ts;esito 204: mappa, … → mpcarta:chiara;Superato
+esiti.spec.ts;esito 205: mappa, … → mplivello:idee;Superato
+esiti.spec.ts;esito 206: mappa, … → … → mpmezzo:A piedi;Superato
+esiti.spec.ts;esito 207: mappa, … → … → mpposizione;Superato
+esiti.spec.ts;esito 208: mappa, mpdove;Superato
+esiti.spec.ts;esito 209: mappa, … → mpricordi;Superato
+esiti.spec.ts;esito 20: panoramica, city:0;Superato
+esiti.spec.ts;esito 210: mappa, … → mpricordi → mpcondividi;Superato
+esiti.spec.ts;esito 211: mappa, … → mpricordi → mpregistra;Superato
+esiti.spec.ts;esito 212: mappa, … → … → mpricordi → mpviatracce;Superato
+esiti.spec.ts;esito 213: mappa, … → mpscegli:a30 → mpvisto:a30;Superato
+esiti.spec.ts;esito 214: mappa, … → mpscegli:a30 → mpcuore:a30;Superato
+esiti.spec.ts;esito 215: mappa, … → … → mpscegli:a30 → mpapri:81;Superato
+esiti.spec.ts;esito 216: mappa, … → mpscegli:a30 → mpspesa:a30;Superato
+esiti.spec.ts;esito 217: mappa, … → mpscegli:a30 → mpspesa:a30 → mpspesasi:1:a30;Superato
+esiti.spec.ts;esito 218: mappa, … → mpriproduci;Superato
+esiti.spec.ts;esito 219: mappa, … → mpriproduci → mpgiro:1;Superato
+esiti.spec.ts;esito 21: panoramica, city:0 → editstop:10;Superato
+esiti.spec.ts;esito 220: mappa, … → mpriproduci → mpgiroveloce;Superato
+esiti.spec.ts;esito 221: mappa, … → mpscarica;Superato
+esiti.spec.ts;esito 222: mappa, … → mpscarica → mpscaricacitta:10;Superato
+esiti.spec.ts;esito 223: mappa, … → mpscegli:a30 → mpaltro:a30;Superato
+esiti.spec.ts;esito 224: mappa, … → mpscegli:a30 → mpaltro:a30 → mpmanda:a30;Superato
+esiti.spec.ts;esito 225: mappa, … → mpscegli:a30 → mpaltro:a30 → mpfotocambia:a30;Superato
+esiti.spec.ts;esito 226: mappa, … → mpscegli:a30 → mpaltro:a30 → mpfotocambia:a30 → mpfotocerca:a30;Superato
+esiti.spec.ts;esito 227: mappa, … → mpscegli:a30 → mpaltro:a30 → mpfotocambia:a30 → mpfotousa:a30:0;Superato
+esiti.spec.ts;esito 228: mappa, mpespandi;Superato
+esiti.spec.ts;esito 229: mappa, mppannello;Superato
+esiti.spec.ts;esito 22: panoramica, task:verify22;Superato
+esiti.spec.ts;esito 230: programma, stringi;Superato
+esiti.spec.ts;esito 231: mappa, … → mpfoglio:dove;Superato
+esiti.spec.ts;esito 232: mappa, … → mpfoglio:dove → mpzonada:casa;Superato
+esiti.spec.ts;esito 233: mappa, … → mpideequali:dentro;Superato
+esiti.spec.ts;esito 234: mappa, … → mpideevista:elenco;Superato
+esiti.spec.ts;esito 235: mappa, … → mppref:foto:mai;Superato
+esiti.spec.ts;esito 236: mappa, … → mpprefsi:nomi;Superato
+esiti.spec.ts;esito 237: mappa, … → mpprova;Superato
+esiti.spec.ts;esito 238: mappa, … → mpprova → mpprovafine;Superato
+esiti.spec.ts;esito 23: panoramica, task:empty;Superato
+esiti.spec.ts;esito 24: panoramica, … → profilo;Superato
+esiti.spec.ts;esito 25: panoramica, … → notifiche;Superato
+esiti.spec.ts;esito 26: panoramica, … → dati;Superato
+esiti.spec.ts;esito 27: programma, newact;Superato
+esiti.spec.ts;esito 28: programma, jumpdates;Superato
+esiti.spec.ts;esito 29: programma, pickday;Superato
+esiti.spec.ts;esito 2: panoramica, tasks;Superato
+esiti.spec.ts;esito 30: programma, spostagiorno;Superato
+esiti.spec.ts;esito 31: programma, expand:30 → spostavisita:30;Superato
+esiti.spec.ts;esito 32: programma, expand:30 → activity:30;Superato
+esiti.spec.ts;esito 33: prenotazioni, ticket:20;Superato
+esiti.spec.ts;esito 34: prenotazioni, ticket:20 → editbook:20;Superato
+esiti.spec.ts;esito 35: prenotazioni, ticket:20 → allega:20;Superato
+esiti.spec.ts;esito 36: prenotazioni, newbook;Superato
+esiti.spec.ts;esito 37: prenotazioni, import;Superato
+esiti.spec.ts;esito 38: prenotazioni, cercabiglietti → refine;Superato
+esiti.spec.ts;esito 39: prenotazioni, addkind:hotel;Superato
+esiti.spec.ts;esito 3: panoramica, search;Superato
+esiti.spec.ts;esito 40: spese, newmoney;Superato
+esiti.spec.ts;esito 41: spese, expense:1;Superato
+esiti.spec.ts;esito 42: spese, budget;Superato
+esiti.spec.ts;esito 43: valigia, newpack:mano;Superato
+esiti.spec.ts;esito 44: valigia, pack:1;Superato
+esiti.spec.ts;esito 45: documenti, newdoc;Superato
+esiti.spec.ts;esito 46: documenti, doc:81;Superato
+esiti.spec.ts;esito 47: documenti, doc:81 → editdoc:81;Superato
+esiti.spec.ts;esito 48: mappa, places;Superato
+esiti.spec.ts;esito 49: mappa, places → found:0;Superato
+esiti.spec.ts;esito 4: panoramica, trips;Superato
+esiti.spec.ts;esito 50: mappa, places → … → globalSearch;Superato
+esiti.spec.ts;esito 51: sidequest, quest:pesca;Superato
+esiti.spec.ts;esito 52: sidequest, quest:crea;Superato
+esiti.spec.ts;esito 53: panoramica, more → go:quest;Superato
+esiti.spec.ts;esito 54: panoramica, … → eliminaaccount;Superato
+esiti.spec.ts;esito 55: panoramica, … → eliminaaccount → eliminaaccountsi;Superato
+esiti.spec.ts;esito 56: panoramica, … → esciovunque;Superato
+esiti.spec.ts;esito 57: panoramica, … → esciovunque → uscitasi:1:0;Superato
+esiti.spec.ts;esito 58: panoramica, … → esci;Superato
+esiti.spec.ts;esito 59: panoramica, … → eliminaviaggio;Superato
+esiti.spec.ts;esito 5: panoramica, more;Superato
+esiti.spec.ts;esito 60: panoramica, … → eliminaviaggio → eliminaviaggiosi;Superato
+esiti.spec.ts;esito 61: panoramica, invite → nuovolink;Superato
+esiti.spec.ts;esito 62: panoramica, invite → nuovolink → nuovolinksi;Superato
+esiti.spec.ts;esito 63: panoramica, … → togli:2;Superato
+esiti.spec.ts;esito 64: panoramica, … → togli:2 → toglisi:2;Superato
+esiti.spec.ts;esito 65: spese, expense:1 → delete:money:1;Superato
+esiti.spec.ts;esito 66: spese, expense:1 → delete:money:1 → remove:money:1;Superato
+esiti.spec.ts;esito 67: panoramica, passport → stamp:10;Superato
+esiti.spec.ts;esito 68: panoramica, city:0 → salvatappa:0;Superato
+esiti.spec.ts;esito 69: panoramica, task:empty → assign:empty;Superato
+esiti.spec.ts;esito 6: panoramica, more → settings;Superato
+esiti.spec.ts;esito 70: panoramica, … → theme:dark;Superato
+esiti.spec.ts;esito 71: panoramica, trips → piano:b;Superato
+esiti.spec.ts;esito 72: programma, period:1 → free;Superato
+esiti.spec.ts;esito 73: programma, expand:30 → spostavisita:30 → spostain:30:2027-07-15;Superato
+esiti.spec.ts;esito 74: prenotazioni, ticket:20 → detach:20:80;Superato
+esiti.spec.ts;esito 75: prenotazioni, ticket:20 → detach:20:80 → detachsi:20:80;Superato
+esiti.spec.ts;esito 76: prenotazioni, ticket:20 → allega:20 → collega:20:81;Superato
+esiti.spec.ts;esito 77: prenotazioni, ticket:20 → bookstate:20;Superato
+esiti.spec.ts;esito 78: documenti, doc:81 → privacy:81;Superato
+esiti.spec.ts;esito 79: valigia, toggle:1;Superato
+esiti.spec.ts;esito 7: panoramica, custom;Superato
+esiti.spec.ts;esito 80: valigia, vsi:contanti;Superato
+esiti.spec.ts;esito 81: valigia, vno:contanti;Superato
+esiti.spec.ts;esito 82: valigia, vtutti;Superato
+esiti.spec.ts;esito 83: valigia, vkit:Mare;Superato
+esiti.spec.ts;esito 84: valigia, vlista:ritorno → vritorno:;Superato
+esiti.spec.ts;esito 85: panoramica, go:money;Superato
+esiti.spec.ts;esito 86: panoramica, day:2027-07-17;Superato
+esiti.spec.ts;esito 87: panoramica, mostra:30:2027-07-17;Superato
+esiti.spec.ts;esito 88: panoramica, trips → selecttrip:7;Superato
+esiti.spec.ts;esito 89: panoramica, city:0 → citymap:0;Superato
+esiti.spec.ts;esito 8: panoramica, passport;Superato
+esiti.spec.ts;esito 90: panoramica, … → close;Superato
+esiti.spec.ts;esito 91: panoramica, deck:1;Superato
+esiti.spec.ts;esito 92: panoramica, ideascheda:mangiare;Superato
+esiti.spec.ts;esito 93: panoramica, ideatappa:11;Superato
+esiti.spec.ts;esito 94: panoramica, idearipeti;Superato
+esiti.spec.ts;esito 95: programma, calendar:week;Superato
+esiti.spec.ts;esito 96: programma, calendar:week → calendar:month;Superato
+esiti.spec.ts;esito 97: programma, calendar:week → period:1;Superato
+esiti.spec.ts;esito 98: programma, tomorrow;Superato
+esiti.spec.ts;esito 99: programma, yesterday;Superato
+esiti.spec.ts;esito 9: panoramica, fuso;Superato
+esiti.spec.ts;ogni comando del codice ha un risultato atteso;Superato
+finale.spec.ts;A: dal link d'invito al viaggio, con un account nuovo, in sei azioni;Superato
+finale.spec.ts;Il cambio tra accesso, recupero e registrazione conserva solo l’email;Superato
+finale.spec.ts;Senza lettore PDF si può scaricare la copia offline con il nome e i byte originali;Superato
+finale.spec.ts;dopo una sola visita si apre senza rete, coi biglietti mai aperti;Superato
+finale.spec.ts;due file su tre: si vede quale manca, e poi si completa;Superato
+finale.spec.ts;esce una versione nuova mentre scrivi: aspetta, e la prende solo alla riapertura;Superato
+finale.spec.ts;il file arriva ma il telefono non ha spazio: niente segno verde;Superato
+finale.spec.ts;il logo della compagnia, visto una volta, c'è anche senza rete;Superato
+finale.spec.ts;le foto dei luoghi già viste restano senza rete, e uscendo spariscono;Superato
+finale.spec.ts;le intestazioni di sicurezza non bloccano niente: mappa, foto e PDF;Superato
+finale.spec.ts;senza rete la striscia conta le modifiche, e sparisce quando partono;Superato
+finale.spec.ts;sessione chiusa da un altro telefono: si esce e le copie spariscono;Superato
+finale.spec.ts;stesso telefono, un'altra persona: niente copie né modifiche in attesa di chi c'era prima;Superato
+finale.spec.ts;"un pass rifiutato si rinnova da solo; se non basta si esce, ma le copie restano";Superato
+finale.spec.ts;una pagina d'errore al posto del server non cancella le copie né ti butta fuori;Superato
+finale.spec.ts;una richiesta bloccata si interrompe e la modifica riparte;Superato
+fluidita.spec.ts;Filtro, ricerca immediata e ritorno mostrano risultati completi;Superato
+fluidita.spec.ts;Il calendario resta al suo posto e aggiorna la selezione con le frecce;Superato
+fluidita.spec.ts;Le frecce della Home conservano la pagina e il focus;Superato
+fluidita.spec.ts;Mappa, il trascinamento col mouse scorre i giorni senza selezionarli;Superato
+giappone.spec.ts;anche sul computer, dove non c'è Altro, si arriva alle emergenze;Superato
+giappone.spec.ts;due persone, lo stesso campo: si sceglie quale tenere;Superato
+giappone.spec.ts;i numeri d'emergenza si chiamano con un tocco;Superato
+giappone.spec.ts;"il volo ha il logo della compagnia e il suo numero; se il logo non arriva, il nome";Superato
+giappone.spec.ts;l'indirizzo in giapponese si scrive nell'hotel e si mostra al tassista;Superato
+giappone.spec.ts;le note su più righe restano su più righe;Superato
+giappone.spec.ts;nel PDF i codici ci sono solo se li chiedi;Superato
+giappone.spec.ts;una giornata si scambia con un'altra, e si torna indietro;Superato
+grafica.spec.ts;1440×940: niente testo tagliato, coperto o fuori dallo schermo, neanche nelle finestre;Superato
+grafica.spec.ts;320×256, 1280 con zoom 400%: niente testo tagliato, coperto o fuori dallo schermo, neanche nelle finestre;Superato
+grafica.spec.ts;320×640, testo al 200%: niente testo tagliato, coperto o fuori dallo schermo, neanche nelle finestre;Superato
+grafica.spec.ts;320×640: niente testo tagliato, coperto o fuori dallo schermo, neanche nelle finestre;Superato
+grafica.spec.ts;320×640: ogni comando risponde su almeno 44×44 px, le eccezioni su 24×24;Superato
+grafica.spec.ts;360×800: niente testo tagliato, coperto o fuori dallo schermo, neanche nelle finestre;Superato
+grafica.spec.ts;390×844, testo al 200%: niente testo tagliato, coperto o fuori dallo schermo, neanche nelle finestre;Superato
+grafica.spec.ts;390×844: niente testo tagliato, coperto o fuori dallo schermo, neanche nelle finestre;Superato
+grafica.spec.ts;390×844: ogni comando risponde su almeno 44×44 px, le eccezioni su 24×24;Superato
+grafica.spec.ts;720×470, 1440 con zoom 200%: niente testo tagliato, coperto o fuori dallo schermo, neanche nelle finestre;Superato
+grafica.spec.ts;768×1024: niente testo tagliato, coperto o fuori dallo schermo, neanche nelle finestre;Superato
+grafica.spec.ts;844×390, di lato: niente testo tagliato, coperto o fuori dallo schermo, neanche nelle finestre;Superato
+grafica.spec.ts;844×390: ogni comando risponde su almeno 44×44 px, le eccezioni su 24×24;Superato
+grafica.spec.ts;Biglietti: il primo biglietto comincia nella parte alta dello schermo, senza ricerca né elenco;Superato
+grafica.spec.ts;con la tastiera aperta il campo in cui scrivi e «Salva» si raggiungono;Superato
+grafica.spec.ts;con meno movimento le frecce scorrono subito, e si vede che hanno scorso;Superato
+grafica.spec.ts;mappa di un giorno a 320×568: i giorni si toccano tutti interi, staccati dalla barra, e i bottoni non coprono la data;Superato
+grafica.spec.ts;mappa di un giorno a 360×640: i giorni si toccano tutti interi, staccati dalla barra, e i bottoni non coprono la data;Superato
+grafica.spec.ts;mappa di un giorno a 390×664: i giorni si toccano tutti interi, staccati dalla barra, e i bottoni non coprono la data;Superato
+grafica.spec.ts;mappa di un giorno a 390×844: i giorni si toccano tutti interi, staccati dalla barra, e i bottoni non coprono la data;Superato
+grafica.spec.ts;mappa di un giorno a 412×915: i giorni si toccano tutti interi, staccati dalla barra, e i bottoni non coprono la data;Superato
+grafica.spec.ts;solo tastiera: si attraversa ogni pagina, il contorno si vede sempre e non finisce sotto una barra;Superato
+grafica.spec.ts;togliere un compagno: la × sta al bordo destro della riga (1440 px);Superato
+grafica.spec.ts;togliere un compagno: la × sta al bordo destro della riga (390 px);Superato
+grafica.spec.ts;viaggio breve, 1440×900: ogni pagina si legge e non dà errori;Superato
+grafica.spec.ts;viaggio breve, 320×640: ogni pagina si legge e non dà errori;Superato
+grafica.spec.ts;viaggio breve, 390×844: ogni pagina si legge e non dà errori;Superato
+grafica.spec.ts;viaggio di 366 giorni, 1440×900: ogni pagina si legge e non dà errori;Superato
+grafica.spec.ts;viaggio di 366 giorni, 320×640: ogni pagina si legge e non dà errori;Superato
+grafica.spec.ts;viaggio di 366 giorni, 390×844: ogni pagina si legge e non dà errori;Superato
+grafica.spec.ts;viaggio vuoto, 1440×900: ogni pagina si legge e non dà errori;Superato
+grafica.spec.ts;viaggio vuoto, 320×640: ogni pagina si legge e non dà errori;Superato
+grafica.spec.ts;viaggio vuoto, 390×844: ogni pagina si legge e non dà errori;Superato
+idee.spec.ts;1440×900: si sceglie la città dalla foto, e il riquadro sotto è il suo;Superato
+idee.spec.ts;320×640: si sceglie la città dalla foto, e il riquadro sotto è il suo;Superato
+idee.spec.ts;390×844: si sceglie la città dalla foto, e il riquadro sotto è il suo;Superato
+idee.spec.ts;con la tastiera: scelta una categoria, il bottone resta quello scelto;Superato
+idee.spec.ts;"l'idea dice vicino a che cosa sta e propone quel giorno; aggiunta, arriva al server e non si ripropone";Superato
+idee.spec.ts;"mentre Wikipedia tarda si vede che altre idee stanno arrivando; dove la guida non ha niente si aggiunge un posto tuo";Superato
+idee.spec.ts;"senza tappe le idee sono delle città consigliate, senza un giorno; a viaggio finito la foto apre la guida";Superato
+kippu.spec.ts;chi risparmia dati non scarica la mappa finché non la apre;Superato
+kippu.spec.ts;con mille posti il telefono mostra gruppi più larghi, e non ne perde nessuno;Superato
+kippu.spec.ts;dalla sigla dell'aeroporto arrivano città e fuso;Superato
+kippu.spec.ts;il Programma: calendario, giornata e mappa;Superato
+kippu.spec.ts;il viaggio si scarica per il calendario;Superato
+kippu.spec.ts;la mappa si prepara da sola, senza farsi vedere, e al tocco è quella;Superato
+kippu.spec.ts;senza rete la modifica resta sul telefono, e alla riapertura parte una volta sola;Superato
+mappa-ripresa.spec.ts;Allo scoccare del minuto il mazzo mantiene il focus e risponde ancora allo swipe;Superato
+mappa-ripresa.spec.ts;Caricamento interrotto. Riprova prosegue senza dichiarare due volte gli script della mappa;Superato
+mappa-ripresa.spec.ts;Dopo una modifica la miniatura mostra il nome nuovo. Aprire la mappa stacca i gesti della miniatura;Superato
+mappa-ripresa.spec.ts;Senza WebGL il pannello funziona e il tasto Indietro ripristina la navigazione;Superato
+mappa.spec.ts;avanti e indietro tra le pagine: una cartina sola, nessun segno o ascolto che resta;Superato
+mappa.spec.ts;chi parte da dove si trova: il punto va nel corpo della domanda, arrotondato, mai nell'indirizzo;Superato
+mappa.spec.ts;chi preferisce meno movimento non vede animazioni;Superato
+mappa.spec.ts;con la rete lenta si parte dall'atlante, e la cartina vera entra quando arriva;Superato
+mappa.spec.ts;da un altro fuso: l'ora che si propone è quella del posto;Superato
+mappa.spec.ts;"dentro il pannello aperto si scorre l'elenco; tornati in cima, lo stesso gesto lo abbassa";Superato
+mappa.spec.ts;"di lato sulla scheda si passa al posto dopo; di lato sul giorno, al giorno dopo";Superato
+mappa.spec.ts;"due dita allargano e girano la cartina; la bussola rimette il nord";Superato
+mappa.spec.ts;i segni arrivati storti da un altro telefono non rompono la pagina e non ci scrivono dentro;Superato
+mappa.spec.ts;i tempi: apertura, tocco e cambio di giorno;Superato
+mappa.spec.ts;il menù delle viste si legge e si tocca tutto a 320×568;Superato
+mappa.spec.ts;il menù delle viste si legge e si tocca tutto a 390×844;Superato
+mappa.spec.ts;il pannello segue il dito, si ferma alle tre altezze giuste e si riprende al volo;Superato
+mappa.spec.ts;il viaggio che si rivede si ferma toccando la cartina a vuoto, e il cursore non salta;Superato
+mappa.spec.ts;la posizione: mi trova, mi segue, smette se muovo la cartina, dice quando partire e quando sono arrivato;Superato
+mappa.spec.ts;la rete cade a metà di una ricerca e intanto cambi vista: niente errori, e quando torna si cerca;Superato
+mappa.spec.ts;più di mille posti: si apre, si cambia giorno in fretta e la pagina non si blocca;Superato
+mappa.spec.ts;siamo in ritardo: lo dice, propone che cosa fare e non cambia niente da solo;Superato
+mappa.spec.ts;sulla cartina: un tocco sceglie, uno a vuoto lascia, tenere premuto apre il punto, due tocchi avvicinano;Superato
+mappa.spec.ts;una città si scarica, si può fermare e togliere, e senza rete la sua cartina c'è;Superato
+mappa.spec.ts;una foto mia resta sul luogo, privata;Superato
+mappa.spec.ts;venti cose nello stesso palazzo: un segno solo, e si sceglie da un elenco;Superato
+mappa.spec.ts;viaggio difficile: 45 giorni e 60 prenotazioni;Superato
+mappa.spec.ts;viaggio difficile: caratteri grandi;Superato
+mappa.spec.ts;viaggio difficile: hotel senza posizione precisa;Superato
+mappa.spec.ts;viaggio difficile: senza niente;Superato
+mappa.spec.ts;viaggio difficile: solo voli;Superato
+mappa.spec.ts;viaggio difficile: un giorno solo;Superato
+mappa2.spec.ts;Esplora: spostando la cartina i suggerimenti restano, e si cercano altrove solo toccando il pulsante;Superato
+mappa2.spec.ts;Mappa compatta › anche sul telefono piccolo, toccando una città, i giorni si vedono e si toccano senza scorrere;Superato
+mappa2.spec.ts;Mappa compatta › il menu lascia libera la ricerca e il 3D si può toccare anche con una scheda;Superato
+mappa2.spec.ts;Mappa compatta › la miniatura Commons usa la misura richiesta senza parametri di tracciamento;Superato
+mappa2.spec.ts;Mappa compatta › un orario futuro specifica il giorno e l'ora di riferimento;Superato
+mappa2.spec.ts;Mappa compatta › un percorso cambia quando ci si sposta, si cambia meta o scade il tempo;Superato
+mappa2.spec.ts;Mappa compatta › un segnale perso o disattivato non vale come posizione attuale;Superato
+mappa2.spec.ts;cambiando vista tante volte gli elementi tolti dalla cartina non restano in memoria;Superato
+mappa2.spec.ts;computer › Esplora mostra subito almeno tre posti, senza scorrere;Superato
+mappa2.spec.ts;computer › con più di mille luoghi le foto sulla cartina restano poche;Superato
+mappa2.spec.ts;computer › il menu a sinistra si stringe, resta stretto, e i pulsanti hanno ancora un nome;Superato
+mappa2.spec.ts;"computer › il pannello si allarga, si nasconde e torna; la misura resta anche riaprendo";Superato
+mappa2.spec.ts;computer › le idee: da organizzare e nel programma, a griglia, in elenco e sulla cartina;Superato
+mappa2.spec.ts;computer › «Espandi la mappa» prende tutta la finestra, Esc torna com'era;Superato
+mappa2.spec.ts;computer: nelle schede si leggono titolo e azioni, e la X resta dentro;Superato
+mappa2.spec.ts;durante la prova si vede sempre che è una prova, e l'ora d'arrivo è quella finta;Superato
+mappa2.spec.ts;foto: si richiede solo chi non si sa ancora, chi non ce l'ha non si richiede più;Superato
+mappa2.spec.ts;i pezzi della mappa si chiedono tutti insieme, non uno dopo l'altro;Superato
+mappa2.spec.ts;i posti difficili non fanno aspettare le foto di quelli già noti;Superato
+mappa2.spec.ts;i suggerimenti in ritardo non fermano la ricerca di una categoria;Superato
+mappa2.spec.ts;la giornata dice ogni cosa una volta sola: la strada è una riga tra due posti, il check-out sta al risveglio e la notte è un riquadro;Superato
+mappa2.spec.ts;mille posti nell'elenco: si chiedono solo le foto di quelli che si vedono;Superato
+mappa2.spec.ts;nel giorno ogni tappa ha il suo numero sulla cartina, nell'ordine dell'elenco, anche se i posti si toccano;Superato
+mappa2.spec.ts;nella giornata di prova i moduli del viaggio vero non si aprono;Superato
+mappa2.spec.ts;scegliere un posto che si vede, mentre la cartina va altrove, porta a quel posto;Superato
+mappa2.spec.ts;se la foto della scheda non arriva non si legge di chi è, ma che manca;Superato
+mappa2.spec.ts;telefono › Esplora: ogni proposta dice perché, una sezione si apre da sola, e se il servizio tace si può riprovare;Superato
+mappa2.spec.ts;telefono › due orari che si accavallano: dalla scheda si arriva a sistemarli;Superato
+mappa2.spec.ts;telefono › la scheda di un luogo: foto con autore e licenza, galleria che si sfoglia e si chiude con Esc;Superato
+mappa2.spec.ts;telefono › le città e le attività si riconoscono dalla foto, e quando arriva non si sposta niente;Superato
+mappa2.spec.ts;telefono › senza una foto sicura resta l'icona;Superato
+mappa2.spec.ts;"telefono › una foto rotta torna icona; con «Mai» non se ne chiede nessuna";Superato
+mappa2.spec.ts;telefono › una foto si toglie, si rimette e si cambia: lo sanno tutti quelli del viaggio;Superato
+mappa2.spec.ts;telefono › «Prova una giornata» si vede che è una prova e non scrive niente;Superato
+mappa2.spec.ts;telefono: nelle schede si leggono titolo e azioni, e la X resta dentro;Superato
+mappa2.spec.ts;toccando una città: la scheda piccola coi suoi giorni, si passa alla città dopo, un giorno si apre, la guida sta in «Tappa»;Superato
+mappa2.spec.ts;toccare il pannello durante il volo non ferma la cartina a metà;Superato
+mappa2.spec.ts;tornando su Viaggio da un quartiere si rivedono le città numerate;Superato
+mappa2.spec.ts;"un posto con un nome che si legge lo mostra anche se ne ha pure uno giapponese; chi non ce l'ha va in fondo";Superato
+mappa2.spec.ts;un treno prenotato sopra a tutta la giornata si vede, una volta sola, e i mezzi non rubano il numero alle tappe;Superato
+mappa2.spec.ts;una foto non arrivata si riprova quando torna la rete;Superato
+mirate.vero.spec.ts;Q01: Ada toglie l'ora, Bea la cambia: si chiede, si rimanda, resta dopo la riapertura, e alla fine vedono tutti lo stesso;Superato
+mirate.vero.spec.ts;"Q02: chiusa l'app prima di aprirlo, il viaggio è nell'elenco e non se ne crea un altro; quello che ha cambiato un altro resta";Superato
+mirate.vero.spec.ts;Q02: creato ma non aperto (il server risponde 503): si ritenta solo l'apertura;Superato
+mirate.vero.spec.ts;Q02: creato ma non aperto (la rete cade): si ritenta solo l'apertura;Superato
+mirate.vero.spec.ts;Q02: risposta persa e app chiusa: alla riapertura si riprende la stessa operazione, o se ne vuole un'altra uguale;Superato
+mirate.vero.spec.ts;"Q03: col risparmio dati i titoli non si scaricano da soli e si dice; senza titoli si parla solo del viaggio; una modifica solo qui si conta";Superato
+mirate.vero.spec.ts;Q03: con il profilo assente non è pronto. Dopo «Prepara» lo è, e si riapre davvero senza rete;Superato
+mirate.vero.spec.ts;Q03: con l'elenco senza questo viaggio non è pronto. Dopo «Prepara» lo è, e si riapre davvero senza rete;Superato
+mirate.vero.spec.ts;Q03: con un pezzo dell'app mancante non è pronto. Dopo «Prepara» lo è, e si riapre davvero senza rete;Superato
+mirate.vero.spec.ts;Q03: con una pagina al posto di un pezzo non è pronto. Dopo «Prepara» lo è, e si riapre davvero senza rete;Superato
+mirate.vero.spec.ts;Q03: la risposta arriva ma la scrittura no: non si dice pronto prima, e se non riesce resta la copia di prima con la sua data;Superato
+mirate.vero.spec.ts;Q03: telefono pieno per il profilo e per l'elenco: si dice, non solo per il viaggio;Superato
+mirate.vero.spec.ts;Q04: esce da una scheda mentre l'altra scarica, e rientra subito: il vecchio lavoro non entra nella sessione nuova, né in quella di un altro;Superato
+mirate.vero.spec.ts;Q04: esce dal viaggio mentre arriva il dettaglio: la risposta in ritardo non riporta niente;Superato
+mirate.vero.spec.ts;Q04: esce dal viaggio mentre arriva un titolo: la risposta in ritardo non riporta niente;Superato
+mirate.vero.spec.ts;Q04: lo elimina mentre arriva il dettaglio: la risposta in ritardo non riporta niente;Superato
+mirate.vero.spec.ts;Q04: lo elimina mentre arriva un titolo: la risposta in ritardo non riporta niente;Superato
+mirate.vero.spec.ts;Q04: tolta ad app chiusa, con bozze vecchie di altre schede: vanno via tutte. Con un guasto o un elenco vecchio invece restano;Superato
+mirate.vero.spec.ts;Q04: viene tolta mentre arriva il dettaglio: la risposta in ritardo non riporta niente;Superato
+mirate.vero.spec.ts;Q04: viene tolta mentre arriva un titolo: la risposta in ritardo non riporta niente;Superato
+mirate.vero.spec.ts;Q05: conta le modifiche non partite, la bozza rifiutata e quelle di una scheda sospesa, senza doppioni. Annullando il lavoro resta;Superato
+mirate.vero.spec.ts;Q05: se la revoca non riesce qui non si tocca niente. Quella urgente non aspetta l'invio, e poi non resta niente;Superato
+mirate.vero.spec.ts;Q05: «Sincronizza prima» manda tutto tranne il conflitto rimandato, e quello resta da scegliere;Superato
+mirate.vero.spec.ts;Q07: la revoca vera arriva dopo che la copia ha già vinto: si esce lo stesso, e non resta niente;Superato
+mirate.vero.spec.ts;Q07: una risposta che non è di Kippu non tocca le copie e non diventa il viaggio, che arrivi subito o dopo i 4 secondi;Superato
+mirate.vero.spec.ts;Q08: salvato e chiuso subito, con l'app in secondo piano: in aereo c'è l'ultima versione, e non si rimanda niente;Superato
+mirate.vero.spec.ts;Q08: salvato e chiuso subito, passando all'altro viaggio: in aereo c'è l'ultima versione, e non si rimanda niente;Superato
+mirate.vero.spec.ts;Q08: salvato e chiuso subito, restando lì: in aereo c'è l'ultima versione, e non si rimanda niente;Superato
+mirate.vero.spec.ts;Q08: salvato online ma telefono pieno: lo dice, e quando c'è spazio l'avviso va via;Superato
+mirate.vero.spec.ts;"Q09: ogni combinazione di server e telefono; se falliscono tutti e due non dice «disattivate» e lascia riprovare";Superato
+mirate.vero.spec.ts;Q09: si esce anche se il server non risponde. Quello che resta incerto si dice, senza dire di chi era, e chi entra dopo parte pulito;Superato
+misure.spec.ts;altro, chiaro;Superato
+misure.spec.ts;altro, scuro;Superato
+misure.spec.ts;biglietti, chiaro;Superato
+misure.spec.ts;biglietti, scuro;Superato
+misure.spec.ts;carta di sidequest, chiaro;Superato
+misure.spec.ts;carta di sidequest, scuro;Superato
+misure.spec.ts;documenti, chiaro;Superato
+misure.spec.ts;documenti, scuro;Superato
+misure.spec.ts;home, chiaro;Superato
+misure.spec.ts;home, scuro;Superato
+misure.spec.ts;impostazioni, chiaro;Superato
+misure.spec.ts;impostazioni, scuro;Superato
+misure.spec.ts;mappa, chiaro;Superato
+misure.spec.ts;mappa, scuro;Superato
+misure.spec.ts;nuova attività, chiaro;Superato
+misure.spec.ts;nuova attività, scuro;Superato
+misure.spec.ts;nuova prenotazione, chiaro;Superato
+misure.spec.ts;nuova prenotazione, scuro;Superato
+misure.spec.ts;programma, chiaro;Superato
+misure.spec.ts;programma, scuro;Superato
+misure.spec.ts;sidequest, chiaro;Superato
+misure.spec.ts;sidequest, scuro;Superato
+misure.spec.ts;spese, chiaro;Superato
+misure.spec.ts;spese, scuro;Superato
+misure.spec.ts;valigia, chiaro;Superato
+misure.spec.ts;valigia, scuro;Superato
+ordine.spec.ts;Date intere ai bordi della Mappa a 320 px;Superato
+ordine.spec.ts;Date intere ai bordi della Mappa a 390 px;Superato
+ordine.spec.ts;Date intere ai bordi della Mappa a 768 px;Superato
+ordine.spec.ts;Il dettaglio del grafico resta sulla colonna e sparisce uscendo;Superato
+ordine.spec.ts;Telefono › La ricerca nei documenti conserva filtri, posizione e focus;Superato
+percorsi.spec.ts;Anche la sola scelta della categoria è una modifica · newact;Superato
+percorsi.spec.ts;Anche la sola scelta della categoria è una modifica · newpack;Superato
+percorsi.spec.ts;Cerca, apri, modifica e torna alla stessa riga senza perdere la posizione;Superato
+percorsi.spec.ts;Chiudere un caricamento non chiude il modulo aperto nel frattempo;Superato
+percorsi.spec.ts;Il cambio di tipo protegge il codice e ripristina la bozza anche dopo due ricariche;Superato
+percorsi.spec.ts;Invii concorrenti del modulo producono una sola richiesta;Superato
+percorsi.spec.ts;Invio apre il primo risultato e con zero risultati lascia attiva la ricerca;Superato
+percorsi.spec.ts;Una foto arrivata in ritardo non sostituisce quella di un altro documento;Superato
+programma-rapido.spec.ts;Aprire una visita conserva le righe e il focus anche durante una riapertura rapida;Superato
+programma-rapido.spec.ts;La data locale cambia senza lasciare due evidenziazioni di Oggi;Superato
+programma-rapido.spec.ts;La mappa inizia dall’alto quando si cambia data a elenco aperto;Superato
+programma-rapido.spec.ts;L’ultima visita di una giornata molto fitta è accessibile anche da tastiera;Superato
+programma-rapido.spec.ts;Oggi aggiorna il programma e conserva il calendario nella stessa settimana;Superato
+programma-rapido.spec.ts;Un salto in fondo dà precedenza all’ultimo biglietto rispetto alle schede lontane;Superato
+promesse.spec.ts;G007, G008: I miei viaggi dice quando si parte, e una meta diventa un viaggio col nome già scritto;Superato
+promesse.spec.ts;G011, G053: ⌘K cerca in tutto il viaggio, Esc chiude, le frecce cambiano giorno;Superato
+promesse.spec.ts;"G014, G054: con «Riduci movimento» il salvataggio non aspetta; i colori e il tema scuro sono quelli";Superato
+promesse.spec.ts;G016: col dito sul giorno si passa al giorno dopo, sul calendario alla settimana dopo;Superato
+promesse.spec.ts;"G022, G023, G024: il pannello si trascina; un'idea messa in programma esce dalle idee";Superato
+promesse.spec.ts;"G030: si incolla ovunque; una mail apre la lettura, una parola no, e non parte niente";Superato
+promesse.spec.ts;G034: importi precisi, percentuali e quote si vedono e si contano;Superato
+promesse.spec.ts;G045: il PDF ha copertina, giro, un foglio per giorno, prenotazioni e spazio per gli appunti;Superato
+qualita.spec.ts;"250 biglietti: entrando si vedono subito i primi, poi tutti; un filtro toccato presto li mostra pieni";Superato
+qualita.spec.ts;Documenti: i filtri contano anche i file dei biglietti;Superato
+qualita.spec.ts;a viaggio finito la Home non cerca più il prossimo biglietto;Superato
+qualita.spec.ts;al ritorno una spunta cambia un solo oggetto, anche con lo stesso nome o in giapponese;Superato
+qualita.spec.ts;alle 07:50 di Tokyo la Home dice «Colazione»;Superato
+qualita.spec.ts;alle 08:05 di Tokyo la Home dice «Treno Osaka – Kyoto»;Superato
+qualita.spec.ts;alle 08:20 di Tokyo la Home dice «Treno Osaka – Kyoto»;Superato
+qualita.spec.ts;alle 08:40 di Tokyo la Home dice «Museo»;Superato
+qualita.spec.ts;allo scoccare del minuto la Home cambia da sola, e il fuso si può correggere;Superato
+qualita.spec.ts;chi non ha un invito lo sa prima di compilare;Superato
+qualita.spec.ts;comprato in un piano: di base vale per tutti, e la copia da prenotare sparisce;Superato
+qualita.spec.ts;due biglietti eliminati: ognuno ha il suo Annulla, e parte una sola eliminazione;Superato
+qualita.spec.ts;due tocchi su Salva fanno una cosa sola, senza aspettare il timbro;Superato
+qualita.spec.ts;eliminato e poi riaperta l'app: si può ancora annullare, e al server non arriva niente;Superato
+qualita.spec.ts;filtri, viste e tema: lo stato attivo è detto, non solo colorato;Superato
+qualita.spec.ts;gli errori dicono quale campo, e il primo prende il cursore;Superato
+qualita.spec.ts;i conti tornano al centesimo: 1600 yen in tre, un rimborso, e 10 euro in tre;Superato
+qualita.spec.ts;incollare una mail non manda niente finché non tocchi Leggi;Superato
+qualita.spec.ts;la striscia senza rete occupa il suo posto, a 1440 px;Superato
+qualita.spec.ts;la striscia senza rete occupa il suo posto, a 320 px;Superato
+qualita.spec.ts;la striscia senza rete occupa il suo posto, a 390 px;Superato
+qualita.spec.ts;le date impossibili restano testo, e si dice;Superato
+qualita.spec.ts;nomi scritti per fare danni restano testo in ogni pagina e finestra;Superato
+qualita.spec.ts;previsioni e anno scorso restano separati;Superato
+qualita.spec.ts;senza cambio una spesa resta fuori dai totali, e si dice;Superato
+qualita.spec.ts;un invito scaduto lo dice, e non lascia bloccati;Superato
+qualita.spec.ts;un modulo toccato non si chiude da solo;Superato
+qualita.spec.ts;un posto preciso apre un percorso, una città sola si cerca;Superato
+qualita.spec.ts;una tappa si sposta con la sua durata, e le visite solo se lo dici;Superato
+qualita.spec.ts;una visita cambia giorno senza perdere ora e luogo, e quel giorno non è più libero;Superato
+quest.spec.ts;1440×900, chiaro: niente esce dallo schermo e tutto si tocca;Superato
+quest.spec.ts;1440×900, scuro: niente esce dallo schermo e tutto si tocca;Superato
+quest.spec.ts;320×640, chiaro: niente esce dallo schermo e tutto si tocca;Superato
+quest.spec.ts;320×640, scuro: niente esce dallo schermo e tutto si tocca;Superato
+quest.spec.ts;390×844, chiaro: niente esce dallo schermo e tutto si tocca;Superato
+quest.spec.ts;390×844, scuro: niente esce dallo schermo e tutto si tocca;Superato
+quest.spec.ts;la missione di un'altra persona non arriva a questo telefono finché non è compiuta, e la tua resta com'è;Superato
+quest.spec.ts;le abilità: doppio, in due, cambia, e salta la lascia senza togliere punti;Superato
+quest.spec.ts;le missioni coperte non arrivano al telefono: solo quante sono;Superato
+quest.spec.ts;"passata di nascosto: chi la riceve la trova da parte, col nome di chi l'ha passata; quella in due la vedono in due";Superato
+quest.spec.ts;se la missione è già stata chiusa da un altro tuo dispositivo lo dice, e mostra la partita com'è adesso;Superato
+quest.spec.ts;"senza rete lo dice e si riprova; una mossa che non parte non cambia niente";Superato
+quest.spec.ts;si apre da «Altro», ben visibile, e non sta nella Home;Superato
+quest.spec.ts;"si mette da parte, si riprende dopo; chi rinuncia perde 5 punti";Superato
+quest.spec.ts;"si pesca, si tocca «Fatta!» e i punti arrivano, senza chiedere chi l'ha vista; e se ne pesca subito un'altra";Superato
+quest.spec.ts;si sceglie il mazzo della città, e si pesca da quello;Superato
+quest.spec.ts;una città fuori dal Giappone: prima si gioca lo stesso, poi Gemini scrive solo se tocchi;Superato
+quest.spec.ts;una missione inventata finisce coperta nel mazzo, e una sfida è per una persona sola;Superato
+rifiniture.spec.ts;Biglietti, testo e interruttore sono coerenti anche nel dettaglio;Superato
+rifiniture.spec.ts;Documenti, si può tornare alla lista senza perdere il campo di ricerca;Superato
+rifiniture.spec.ts;Spese, Pagate e Da pagare cambiano solo i movimenti;Superato
+rifiniture.spec.ts;Spese, filtrare per giorno mantiene la posizione del grafico lungo;Superato
+scenari.spec.ts;B, E: una visita passa a un altro giorno, dalla Home;Superato
+scenari.spec.ts;B: Nara in giornata, poi un giorno dopo;Superato
+scenari.spec.ts;C: in stazione alle 07:50, a 360 px;Superato
+scenari.spec.ts;C: in stazione alle 07:50, a 390 px;Superato
+scenari.spec.ts;"E: treno saltato, due visite insieme a un altro giorno; gli acquisti restano fermi";Superato
+scenari.spec.ts;quanti giorni mancano è lo stesso numero in Home, in Valigia e nell'elenco, anche la sera tardi e senza un volo d'andata;Superato
+vero.spec.ts;404 dell'hosting: le copie restano. Tolto dal viaggio davvero: spariscono, anche se l'app era chiusa;Superato
+vero.spec.ts;SideQuest in due: ognuno vede solo la sua missione finché non è compiuta, e una risposta persa non regala punti;Superato
+vero.spec.ts;due persone sulla stessa visita: ora e luogo insieme, due orari si scelgono, si rimanda, si elimina;Superato
+vero.spec.ts;esci con una risposta ancora in viaggio: arriva tardi e non lascia niente;Superato
+vero.spec.ts;"finché la A aspetta una risposta la B non le toglie il lavoro; data la risposta, entra";Superato
+vero.spec.ts;modulo aperto: B aspetta, il testo resta, e chiuso il modulo si salva;Superato
+vero.spec.ts;"riavvio a freddo senza rete: due titoli si aprono davvero, il terzo dice che manca; poi un file sostituito e un'eliminazione annullata";Superato
+vero.spec.ts;risposta buona ma telefono pieno: si vede il dato fresco, e si dice che la copia non c'è;Superato
+vero.spec.ts;tolto dal viaggio con l'app aperta: si esce dal viaggio e le copie spariscono;Superato
+vero.spec.ts;un viaggio appena creato, modificato senza rete e riaperto senza rete, non perde la modifica;Superato
+vero.spec.ts;un'operazione un viaggio, due operazioni due viaggi: doppio tocco, risposta persa, nome corretto, stesso nome voluto;Superato
+vero.spec.ts;versione nuova con un salvataggio in volo (già scritto, risposta persa), chiusa l'app, riaperta con rete;Superato
+vero.spec.ts;versione nuova con un salvataggio in volo (già scritto, risposta persa), chiusa l'app, riaperta senza rete;Superato
+vero.spec.ts;versione nuova con un salvataggio in volo (non ancora arrivato), chiusa l'app, riaperta con rete;Superato
+vero.spec.ts;versione nuova con un salvataggio in volo (non ancora arrivato), chiusa l'app, riaperta senza rete;Superato
+vero.spec.ts;versione nuova pronta e pagina ricaricata nell'istante del salvataggio: B entra, e c'è un effetto solo;Superato
+versioni.vero.spec.ts;Q13: due schede, una con una bozza e i moduli della A: la B arriva, la pulizia non le toglie niente, e dopo restano solo due versioni;Superato
+versioni.vero.spec.ts;Q13: esce la B ma al posto di un modulo arriva una pagina con 200: aprendola con la rete non si perde la A, e quando il guasto finisce passa alla B;Superato
+versioni.vero.spec.ts;Q13: esce la B ma il codice dà 503: aprendola con la rete non si perde la A, e quando il guasto finisce passa alla B;Superato
+versioni.vero.spec.ts;Q13: esce la B ma un modulo arriva tagliato: aprendola con la rete non si perde la A, e quando il guasto finisce passa alla B;Superato
+versioni.vero.spec.ts;Q13: esce la B ma un modulo arriva vuoto: aprendola con la rete non si perde la A, e quando il guasto finisce passa alla B;Superato
+versioni.vero.spec.ts;Q13: esce la B ma un modulo caricato dal codice dà 503: aprendola con la rete non si perde la A, e quando il guasto finisce passa alla B;Superato
+versioni.vero.spec.ts;Q13: il postino nuovo non si installa con una B incompleta, e la A resta;Superato
+versioni.vero.spec.ts;Q13: il telefono butta un pezzo della B: si apre la A. Se manca anche quello, una pagina lo spiega invece di restare bianca;Superato
+versioni.vero.spec.ts;Q13: il telefono spegne il postino al primo pezzo: si riapre una versione intera;Superato
+versioni.vero.spec.ts;Q13: il telefono spegne il postino all'ultimo pezzo: si riapre una versione intera;Superato
+versioni.vero.spec.ts;Q13: il telefono spegne il postino cambiando pagina: si riapre una versione intera;Superato
+versioni.vero.spec.ts;Q13: il telefono spegne il postino mettendo da parte la A: si riapre una versione intera;Superato
+versioni.vero.spec.ts;Q13: il telefono spegne il postino prima della pulizia: si riapre una versione intera;Superato
+versioni.vero.spec.ts;Q13: l'inventario scritto nella pagina dice i byte veri di ogni pezzo;Superato
+versioni.vero.spec.ts;Q13: la B arriva senza la mappa: Home e titolo si aprono, la mappa dice che manca;Superato
+versioni.vero.spec.ts;Q13: la prima installazione si interrompe: lo dice, e con la rete «Prepara» la completa davvero;Superato
+versioni.vero.spec.ts;Q13: telefono pieno a ognuna delle scritture della B: si apre sempre una versione intera, e titoli e modifiche in attesa restano;Superato
+versioni.vero.spec.ts;"Q13: «Prepara» mentre la B è incompleta: resta la A e lo dice; riprovando si passa alla B";Superato
+viaggio.spec.ts;Salva, nella guida di una città, salva il posto;Superato
+viaggio.spec.ts;il treno partito resta in cima fino all'arrivo, poi se ne va;Superato
+viaggio.spec.ts;la riga Oggi conta anche le prenotazioni e sta sopra la copertina;Superato
+viaggio.spec.ts;nel Programma la prima cosa di oggi si vede senza scorrere;Superato
+viaggio.spec.ts;prima di partire le indicazioni portano alla stazione di partenza;Superato

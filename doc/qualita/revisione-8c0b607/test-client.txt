@@ -1,0 +1,87 @@
+✓ l'interfaccia col viaggio di esempio
+✓ il volo va all'ora giusta ovunque, l'hotel dura tutto il giorno
+✓ incerta, creata, aperta: una per persona e per codice, e alla fine non resta niente
+✓ il nome corretto dopo l'invio si applica, quello cambiato da un altro resta
+✓ la memoria dice di no: chi scrive lo sa, e la pagina aperta ricorda lo stesso, ognuno il suo
+✓ memoria negata, record a metà, vecchio o di un orologio sbagliato: si tiene solo quello che si può usare
+✓ distanze: Roma–Tokyo, e i due lati dell'antimeridiano sono vicini
+✓ linea codificata: l'esempio di Google, e un testo tagliato non inventa punti
+✓ lontano dalla linea: di fianco, oltre la fine, a cavallo dell'antimeridiano, linea vuota
+✓ gruppi: il più pesante fa da capo, i «solo» restano soli, l'ordine non conta
+✓ tremila segnaposti in meno di 60 ms, e nessuno si perde
+✓ stati: chi vince su chi durante la giornata
+✓ stati: la prossima di un giorno futuro c'è solo nelle 24 ore prima
+✓ buchi: la strada si toglie, sotto il quarto d'ora non contano, giornata vuota
+✓ problemi di orario: accavallate solo con fini vere, poco tempo per arrivare
+✓ problemi del giro: giornata troppo piena, tratto lungo, avanti e indietro
+✓ ordine migliore: meno strada, quello che è fisso non si muove, niente si perde
+✓ ottimizza: oggi non propone un'ora già passata
+✓ ordine migliore: la fascia del pranzo, il treno che non si scavalca, quello già fatto
+✓ ordine migliore: niente da spostare o poco da guadagnare
+✓ ordine migliore con 15 voci: veloce, e sempre dentro le regole
+✓ quando visitare: prima il giorno che ci passa vicino
+✓ vicine in giorni diversi: non quelle fisse, non se ci passi già due giornate
+✓ intensità: dalla passeggiata alla maratona
+✓ orari di apertura
+✓ il viaggio che si rivede: comincia, finisce, e un tratto lungo non dura più del triplo
+✓ l'arco di un volo non salta all'antimeridiano
+✓ un fotogramma al secondo, mai fuori dal video, al massimo 60
+✓ piuDiversi tiene il primo e i cambi di scena, in ordine
+✓ i cambi restano nel loro piano, anche dopo aver ricaricato
+✓ una prenotazione già fatta si modifica nei due piani insieme, una da fare no
+✓ tolta e rimessa con Annulla: torna in comune
+✓ scelto un piano, l'altro sparisce ma i suoi file restano
+✓ il terzo piano parte da quello che guardi e non tocca gli altri
+✓ se il salvataggio si ferma a metà, l'altro piano non perde e non cambia niente
+✓ appena caricato non c'è niente da mandare
+✓ quello che la nuova interfaccia non mostra non si perde
+✓ arrivo prima della partenza senza giorno: è il giorno dopo
+✓ manda solo la riga cambiata
+✓ una riga nuova usa poi l'id del server, anche nei promemoria
+✓ i segni della mappa su cose create senza rete seguono l'id del server, nella chiave e nel valore
+✓ un biglietto eliminato aspetta l'Annulla, coi suoi file
+✓ un documento entra in un biglietto appena creato e poi torna nei Documenti, senza ricaricarlo
+✓ ripresa: un vecchio collegamento non condivide il documento reso privato nel frattempo
+✓ il collegamento di un documento privato confermato indica lo stato precedente, un 412 forza la rilettura
+✓ ripresa: se il biglietto è sparito non si elimina né si condivide il documento privato
+✓ ripresa: neanche Annulla ricondivide un file reso privato nel frattempo
+✓ uno scollegamento superato rilegge la situazione senza ritentare la condivisione
+✓ ripresa: si scollega anche da un biglietto nato con id provvisorio
+✓ ripresa: un file caricato nel frattempo segue il biglietto nei Documenti senza essere cancellato
+✓ ripresa: annullando la cancellazione si ritrovano anche i file arrivati dopo
+✓ ripresa: una cancellazione esplicita di un file resta valida
+✓ Annulla scaduto non riattiva in continuazione salvataggi locali, rifiutati o in conflitto
+✓ una modifica senza risposta seguita da eliminazione non ricrea la riga
+✓ senza rete la modifica resta in attesa; se il server rifiuta, avvisa
+✓ chiusa l'app senza rete, alla riapertura parte solo quello che mancava, con lo stesso codice
+✓ un no del server non ferma le altre modifiche; un server occupato le tiene in attesa
+✓ l'eco di una modifica tua ha la stessa impronta
+✓ un guasto su una riga (500) non ferma le altre, e poi si riprova da solo
+✓ chiusa l'app durante l'Annulla: niente parte prima del tempo, e si può ancora annullare
+✓ un conflitto aspetta la scelta, le altre modifiche partono
+✓ scelta la versione del gruppo, non si manda niente e si ricarica
+✓ la mia modifica su una cosa eliminata da un altro: non rinasce da sola
+✓ il viaggio non c'è più: non si prova altro
+✓ eliminare porta con sé com'era: se un altro l'ha cambiata si chiede
+✓ risposta persa e poi modificata: una riga sola, con l'ultima versione
+✓ risposta persa e poi eliminata: si toglie anche là
+✓ cambiata una data, vanno insieme anche i campi che ne dipendono
+✓ il viaggio si allarga prima e si accorcia dopo
+✓ una modifica rifiutata resta da parte con quello che avevi scritto, anche riaprendo
+✓ le modifiche in attesa si riportano sul viaggio cambiato da un altro
+✓ risposta persa: una cancellazione fatta da un altro non passa per mia, neanche contro uno 0 o un falso
+✓ a Kyoto senza voli è già il 7 aprile, anche se il telefono è su Roma
+✓ un volo in sospeso non sposta la città; uno confermato sì, ma solo all'arrivo
+✓ Milano 11:15 → Osaka 08:10 del giorno dopo: 13 ore e 55 minuti
+✓ gennaio e luglio non hanno lo stesso scarto
+✓ il cambio dell'ora: l'ora che non c'è scivola avanti, quella doppia vale la prima volta
+✓ un viaggio solo in treno cambia fuso, e uno scalo non fa saltare tappe
+✓ la scelta a mano vince, finché non arrivi in un altro posto
+✓ il noleggio di un'auto non è un viaggio lungo tre giorni
+✓ 07:50, 08:05, 08:20, 08:40 e 10:00: quello che succede e quello che viene dopo
+✓ il treno in corso viene prima del check-in ancora aperto, e gli accavallati si vedono
+✓ Kyoto dal 6 al 9: ogni notte per sé
+✓ i giorni che non esistono
+✓ la mattina della partenza sei ancora a Milano, anche se la tappa comincia quel giorno
+✓ un volo di notte: il giorno della partenza sei ancora a Milano, anche se la tappa comincia quel giorno
+✓ prima di partire vale il posto da cui si parte; se il primo mezzo è già laggiù, vale il telefono

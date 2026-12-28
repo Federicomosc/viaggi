@@ -230,3 +230,31 @@ test("le foto dei luoghi già viste restano senza rete, e uscendo spariscono", a
   await page.evaluate(() => void (window as unknown as { KIPPU: { esci(): void } }).KIPPU.esci()).catch(() => {});
   await expect.poll(() => tenute().catch(() => ["?"]), { timeout: 15_000 }).toEqual([]);
 });
+
+test("Senza lettore PDF si può scaricare la copia offline con il nome e i byte originali", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "pdfViewerEnabled", { value: false }));
+  await primaVisita(page);
+  await server(page, { modo: "giu" });
+  const [scheda] = await Promise.all([page.waitForEvent("popup"), page.locator('.deck [data-do="getfile:20:80"]').click()]);
+  const [file] = await Promise.all([scheda.waitForEvent("download"), scheda.getByRole("link", { name: "Scarica PDF" }).click()]);
+  expect(file.suggestedFilename()).toBe("carta-imbarco.pdf");
+  const dati = await file.createReadStream();
+  let testo = "";
+  for await (const parte of dati) testo += parte.toString();
+  expect(testo).toBe("%PDF-1.4 biglietto");
+});
+
+test("Il cambio tra accesso, recupero e registrazione conserva solo l’email", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("prova-uscito", "1"));
+  await page.goto("/");
+  const email = page.locator(".accesso [name=email]");
+  await email.fill("test@example.org");
+  await page.locator(".accesso [name=password]").fill("prova-finta");
+  await page.getByText("Password dimenticata?").click();
+  await expect(email).toHaveValue("test@example.org");
+  await page.getByText("Torna all’accesso").click();
+  await expect(page.locator(".accesso [name=password]")).toHaveValue("");
+  await page.getByText(/Creane uno/).click();
+  await expect(page.locator(".accesso [name=nome]")).toBeFocused();
+  await expect(email).toHaveValue("test@example.org");
+});

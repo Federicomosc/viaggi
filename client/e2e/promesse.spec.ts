@@ -84,7 +84,7 @@ test("G030: si incolla ovunque; una mail apre la lettura, una parola no, e non p
   await incolla("Tokyo");
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await incolla("Conferma di prenotazione inventata. ".repeat(5));
-  await expect(page.locator("dialog h2")).toHaveText("Compila da una mail o un biglietto");
+  await expect(page.locator("dialog h2")).toHaveText("La tua prenotazione");
   expect(f.arrivate).toEqual([]);
 });
 

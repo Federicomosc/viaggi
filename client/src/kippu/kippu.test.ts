@@ -155,7 +155,7 @@ T.fav=[]
 const original=T
 T=initTrip('Islanda','2027-05-01','2027-05-04')
 day=T.start
-assert.ok(homePage().includes('Hai già prenotato qualcosa?')&&homePage().includes('id="idee"'))
+assert.ok(homePage().includes('Hai già prenotato?')&&homePage().includes('id="idee"'))
 assert.ok(hero().includes('design-polar'))
 T.stops=[{city:'Reykjavík',start:T.start,end:T.end,id:'ice',design:'trip'}]
 assert.equal(citta()[0].xy[0],geo('Reykjavik')[0])

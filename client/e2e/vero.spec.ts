@@ -166,7 +166,7 @@ test("esci con una risposta ancora in viaggio: arriva tardi e non lascia niente"
 test("riavvio a freddo senza rete: due titoli si aprono davvero, il terzo dice che manca; poi un file sostituito e un'eliminazione annullata", async () => {
   test.setTimeout(60_000);
   const profilo = mkdtempSync(join(tmpdir(), "kippu-freddo-"));
-  const accendi = () => chromium.launchPersistentContext(profilo, { channel: "chrome", baseURL: "http://localhost:5194", viewport: { width: 390, height: 844 }, locale: "it-IT", timezoneId: "Europe/Rome", args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"] });
+  const accendi = () => chromium.launchPersistentContext(profilo, { ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : { channel: "chrome" }), baseURL: "http://localhost:5194", viewport: { width: 390, height: 844 }, locale: "it-IT", timezoneId: "Europe/Rome", args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"] });
   const byte = async (page: Page, id: number) => (await js(page, `KIPPU.file({id:'${id}'}).then(b=>b.text())`)) as string;
   let c = await accendi();
   try {

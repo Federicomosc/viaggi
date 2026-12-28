@@ -59,7 +59,12 @@ document.addEventListener('visibilitychange',()=>{
  else{mpOraVersione++;mpAggiorna();if(mpPreferenze().posizione&&mpIo.ascolto==null&&mpIo.stato!=='spenta'&&mpIo.stato!=='negata')mpAscoltaPosizione()}
 });
 function mpLascia(){
- mpFerma();if(!mpMappa)return;mpRicordaCamera();if(!mp.registra)mpSpegniPosizione(false);if(mpIo.stato!=='spenta'&&!mp.registra)mpIo.stato='spenta';clearInterval(mpOrologio);mpFermaGiro();mpProvaFine(false);mpLasciaFoto();mpLasciaImmagini();mpPiena(false);document.documentElement.removeAttribute('data-calmo');mpSmonta()
+ // Il pannello, la posizione e lo schermo intero funzionano anche senza WebGL.
+ mpFerma();mpRicordaCamera();
+ if(!mp.registra){mpSpegniPosizione(false);mpIo.stato='spenta'}
+ clearInterval(mpOrologio);clearTimeout(mpAtteso);mpAtteso=0;
+ mpFermaGiro();mpProvaFine(false);mpLasciaFoto();mpLasciaImmagini();mpPiena(false);
+ document.documentElement.removeAttribute('data-calmo');mpSmonta()
 }
 const mpVoceDi=()=>MP_PEZZI[mp.vista];
 // Un foglio che si chiude, comunque succeda, si porta via le sue cose: il viaggio che si rivede, le zone, il punto scelto
@@ -193,6 +198,7 @@ function mpAggiornaGiorni(){
  return true
 }
 function mpGiorniHTML(oggi,conto){
+ if(inDisegno&&conto.size<=1)unaVolta('indiceAgenda',indiceAgenda);
  return days().map(d=>{
   if(!conto.has(d))conto.set(d,mpSegnali(d).errori.length>0);
   const g=mpGiornata(d),guai=conto.get(d);
@@ -273,7 +279,7 @@ function mpSegni(fascia){
 }
 function mpLinee(){
  if(!mpMappa)return [];
- const k=[mp.versione,mpStradeVersione,mpOraVersione,mpCarta.piccola,mp.vista,mp.vista==='viaggio'||mp.vista==='mia'?mpVoliInVista():'',mpCarta.piccola?day:mp.giorno,mp.scelto,mp.foglio?.tipo,mp.foglio?.k,mp.foglio?.mezzo,mp.foglio?.via,mp.foglio?.scelta,JSON.stringify(mpPreferenze().livelli)].join('|');
+ const k=[T.id,mp.versione,mpStradeVersione,mpOraVersione,mpCarta.piccola,mp.vista,mp.vista==='viaggio'||mp.vista==='mia'?mpVoliInVista():'',mpCarta.piccola?day:mp.giorno,mp.scelto,mp.foglio?.tipo,mp.foglio?.k,mp.foglio?.mezzo,mp.foglio?.via,mp.foglio?.scelta,JSON.stringify(mpPreferenze().livelli)].join('|');
  if(mpLinee.k===k)return mpLinee.l;mpLinee.k=k;return mpLinee.l=mpFaiLinee()
 }
 // Un volo si disegna solo se si vedono tutti e due i capi, o se l'hai scelto: una riga rossa che esce dallo schermo non dice niente

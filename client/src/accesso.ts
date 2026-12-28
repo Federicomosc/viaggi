@@ -22,39 +22,57 @@ export function accesso(): Promise<void> {
 function disegna(modo: Modo, avviso: string, dentro: () => void) {
   const campo = (nome: string, etichetta: string, resto: string) => `<label>${etichetta}<input name="${nome}" required ${resto}></label>`;
   const cambia = (m: Modo, t: string) => `<button type="button" class="textbtn" data-modo="${m}">${t}</button>`;
-  app().innerHTML = `<main class="accesso">${MARCHIO}<p>I tuoi viaggi, in un posto solo.</p>
+  const precedente = app().querySelector<HTMLInputElement>('.accesso [name="email"]')?.value;
+  app().innerHTML = `<main class="accesso">${MARCHIO}<p>Programma, biglietti e documenti di viaggio.</p>
     <form><h1>${TITOLI[modo]}</h1>
-      ${modo === "recupera" ? "<small>Scrivi la tua email: ti mando un link per sceglierne una nuova.</small>" : ""}
-      ${modo !== "crea" ? "" : location.pathname.startsWith("/invito/") ? "<small>Dopo l'accesso torni all'invito: lì vedi il viaggio e decidi se entrare.</small>" : "<small>Kippu è su invito: con l'account entri, ma per creare viaggi serve prima il link d'invito di un compagno. Se ce l'hai, apri quello.</small>"}
+      ${modo === "recupera" ? "<small>Inserisci la tua email per ricevere il link di reimpostazione.</small>" : ""}
+      ${modo !== "crea" ? "" : location.pathname.startsWith("/invito/") ? "<small>Dopo l'accesso torni all'invito: lì vedi il viaggio e decidi se entrare.</small>" : "<small>Per creare viaggi serve un invito. Se hai già il link, aprilo per continuare.</small>"}
       ${modo === "crea" ? campo("nome", "Come ti chiami?", 'autocomplete="name" maxlength="40"') : ""}
       ${campo("email", "Email", 'type="email" autocomplete="email"')}
       ${modo === "recupera" ? "" : campo("password", modo === "crea" ? "Password (almeno 6 caratteri)" : "Password", `type="password" autocomplete="${modo === "crea" ? "new-password" : "current-password"}" ${modo === "crea" ? 'minlength="6"' : ""}`)}
       <div role="alert"></div>${avviso ? `<div role="status">${testo(avviso)}</div>` : ""}
       ${localStorage.getItem(INCERTE) ? `<div role="status">Su questo dispositivo potrebbero ancora arrivare le notifiche di chi è uscito. Riprova con la rete, oppure togli il permesso a Kippu nelle impostazioni del browser o del telefono. <button type="button" class="textbtn" data-spegni>Riprova a disattivarle</button></div>` : ""}
       <button class="btn redbtn">${BOTTONI[modo]}</button>
-      ${modo === "entra" ? cambia("recupera", "Password dimenticata?") + cambia("crea", "Non hai un account? Creane uno") : cambia("entra", "Torna ad Entra")}
+      ${modo === "entra" ? cambia("recupera", "Password dimenticata?") + cambia("crea", "Non hai un account? Creane uno") : cambia("entra", "Torna all’accesso")}
     </form>
     <p class="oppure">oppure</p><button type="button" class="btn subtle" data-google>Entra con Google</button></main>`;
 
   const form = app().querySelector("form")!, bottone = form.querySelector<HTMLButtonElement>(".redbtn")!;
+  const emailInput = form.querySelector<HTMLInputElement>('[name="email"]')!;
+  if (precedente !== undefined) {
+    emailInput.value = precedente;
+    (form.querySelector<HTMLInputElement>('[name="nome"]') ?? emailInput).focus();
+  }
+  const google = app().querySelector<HTMLButtonElement>("[data-google]")!;
+  function attesa(operazione = "") {
+    form.setAttribute("aria-busy", String(!!operazione));
+    app().querySelectorAll<HTMLButtonElement>(".accesso button").forEach(b => { b.disabled = !!operazione; });
+    bottone.textContent = operazione && operazione !== "google" ? operazione : BOTTONI[modo];
+    google.textContent = operazione === "google" ? "Accesso in corso…" : "Entra con Google";
+  }
   const errore = (t: string) => (form.querySelector("[role=alert]")!.textContent = t);
   const spegni = form.querySelector<HTMLButtonElement>("[data-spegni]");
   if (spegni) spegni.onclick = async () => { spegni.disabled = true; disegna(modo, (await spegniDaFuori()) ? "Notifiche disattivate su questo dispositivo" : avviso, dentro); };
   form.querySelectorAll<HTMLElement>("[data-modo]").forEach((b) => (b.onclick = () => disegna(b.dataset.modo as Modo, "", dentro)));
-  app().querySelector<HTMLElement>("[data-google]")!.onclick = async () => {
+  google.onclick = async () => {
+    if (google.disabled) return;
+    errore("");
+    attesa("google");
     try {
       await entra();
       dentro();
     } catch (e) {
+      attesa();
       // Chiudere la finestra di Google non è un errore da mostrare
       if ((e as { code?: string }).code !== "auth/popup-closed-by-user") errore("Non sono riuscito a farti entrare con Google. Riprova.");
     }
   };
   form.onsubmit = async (e) => {
     e.preventDefault();
+    if (bottone.disabled) return;
     const dati = new FormData(form), email = String(dati.get("email")), password = String(dati.get("password"));
     errore("");
-    bottone.disabled = true;
+    attesa(modo === "recupera" ? "Invio in corso…" : modo === "crea" ? "Creazione in corso…" : "Accesso in corso…");
     try {
       if (modo === "recupera") {
         await recuperaPassword(email);
@@ -68,7 +86,7 @@ function disegna(modo: Modo, avviso: string, dentro: () => void) {
       dentro();
     } catch (err) {
       errore(erroreAccesso(err));
-      bottone.disabled = false;
+      attesa();
     }
   };
 }
@@ -99,9 +117,14 @@ export async function invito(codice: string): Promise<string | null> {
     <small>Ci sono già: ${testo(i.persone.map((p) => p.name).join(", "))}</small><button class="btn redbtn">Unisciti</button>`);
   for (;;) {
     await premuto();
+    const invia = app().querySelector<HTMLButtonElement>("form button")!;
+    invia.disabled = true;
+    invia.textContent = "Accesso in corso…";
     try {
       return String((await chiedi<{ trip_id: number }>(`/api/inviti/${encodeURIComponent(codice)}`, "POST", {})).trip_id);
     } catch (e) {
+      invia.disabled = false;
+      invia.textContent = "Unisciti";
       app().querySelector("[role=alert]")!.textContent = (e as ErroreServer).message;
     }
   }

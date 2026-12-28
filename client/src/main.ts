@@ -471,12 +471,15 @@ const K: any = {
   // I file della mappa (kippu/mappa-*.js): in ordine, perché ognuno usa quelli prima. La libreria che disegna arriva dopo, e senza di lei l'elenco funziona lo stesso
   mappaPezzi: () => (pezziMappa ??= (async () => {
     anticipaMappa();
-    const stile = Object.assign(document.createElement("link"), { rel: "stylesheet", href: mappaCss });
-    const vestita = new Promise<void>((ok) => { stile.onload = stile.onerror = () => ok(); });
-    document.head.append(stile);
+    const vestita = stileMappa();
     K.giro = await import("./lib/giro");
-    for (const p of FILE_MAPPA) await carica(p);   // già chiesti tutti insieme: qui si accendono in ordine
-    await vestita;
+    // Gli script classici definiscono costanti globali. Dopo un'interruzione si riparte
+    // dal primo file mancante, senza rieseguire quelli già attivi.
+    while (prossimoPezzo < FILE_MAPPA.length) {
+      await carica(FILE_MAPPA[prossimoPezzo]);
+      prossimoPezzo++;
+    }
+    if (!await vestita) throw new Error("Stile della mappa non disponibile");
   })().catch((e) => { pezziMappa = undefined; throw e; })),
   // `vivo` = si parte da dove ti trovi adesso: il punto va nel corpo, perché gli indirizzi delle richieste il server se li annota
   mappaApi: (via: string, vivo = false) => { const [che, dati] = via.split("?"); return vivo ? chiedi(`/api/mappa/${che}`, "POST", Object.fromEntries(new URLSearchParams(dati))) : chiediFresco(`/api/mappa/${via}`); },
@@ -625,6 +628,15 @@ async function svuotaTutto(uid: string) {
 
 // ---- Avvio
 let contorni: Promise<void> | undefined, pezziMappa: Promise<void> | undefined;
+let prossimoPezzo = 0, stilePronto: Promise<boolean> | undefined;
+function stileMappa() {
+  return stilePronto ??= new Promise<boolean>((ok) => {
+    const stile = Object.assign(document.createElement("link"), { rel: "stylesheet", href: mappaCss });
+    stile.onload = () => ok(true);
+    stile.onerror = () => { stile.remove(); stilePronto = undefined; ok(false); };
+    document.head.append(stile);
+  });
+}
 // I pezzi dell'interfaccia si scaricano mentre si controlla chi sei, non dopo
 for (const href of [icons, citta, valigia, quest, guida, salvataggi, kippu]) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href }));
 const FILE_MAPPA = [mappaBase, mappaCartina, mappaPannello, mappaStrada, mappaFoto, mappaViste, mappaPezzi, mappaSchede, mappaCerca, mappaConsigli, mappaRicordi, mappaOffline, mappaComandi];
@@ -642,7 +654,7 @@ const carica = (src: string) => new Promise<void>((ok, no) => {
   const s = document.createElement("script");
   s.src = src;
   s.onload = () => ok();
-  s.onerror = () => no(new Error("Non riesco a caricare Kippu: controlla la connessione."));
+  s.onerror = () => { s.remove(); no(new Error("Non riesco a caricare Kippu: controlla la connessione.")); };
   document.head.append(s);
 });
 
@@ -820,11 +832,16 @@ function preparaMappa() {
   const tocca = () => { toccato = performance.now(); }, gesti = ["pointerdown", "scroll", "keydown", "wheel"], opzioni = { passive: true, capture: true };
   for (const g of gesti) window.addEventListener(g, tocca, opzioni);
   const prova = () => {
-    if (document.hidden || toccato && performance.now() - toccato < 1200) return void setTimeout(prova, 400);
+    // L'utente può aver iniziato a scorrere mentre attendevamo il momento libero.
+    if (!pezziMappa && (document.hidden || toccato && performance.now() - toccato < 1200)) {
+      setTimeout(attendi, 400);
+      return;
+    }
     for (const g of gesti) window.removeEventListener(g, tocca, opzioni);
-    (window.requestIdleCallback ?? setTimeout)(() => K.anticipaMappa());
+    if (!pezziMappa && stato.selected) void K.anticipaMappa();
   };
-  prova();
+  const attendi = () => (window.requestIdleCallback ?? setTimeout)(prova);
+  attendi();
 }
 async function archivia() {
   if (!(await accendiPostino())) return preparaMappa();

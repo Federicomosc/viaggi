@@ -1,0 +1,86 @@
+{
+ "esaminati": 341,
+ "eccezioni": [
+  "panoramica:  «Wikivoyage» 46×46 (link dentro una frase)",
+  "panoramica:  «Wikipedia» 46×46 (link dentro una frase)",
+  "programma: day:2027-07-15 «Giovedì 15 luglio · Mila» 39.5×46 (calendario del mese: sette colonne in 320 px)",
+  "programma: day:2027-07-16 «Venerdì 16 luglio · Osak» 40×46 (calendario del mese: sette colonne in 320 px)",
+  "programma: day:2027-07-17 «Sabato 17 luglio · Osaka» 40×46 (calendario del mese: sette colonne in 320 px)",
+  "programma: day:2027-07-18 «Domenica 18 luglio · Osa» 40.640625×46 (calendario del mese: sette colonne in 320 px)",
+  "programma: day:2027-07-19 «Lunedì 19 luglio · 京都駅八条» 40×46 (calendario del mese: sette colonne in 320 px)",
+  "programma: day:2027-07-20 «Martedì 20 luglio · 京都駅八» 41.140625×46 (calendario del mese: sette colonne in 320 px)",
+  "mappa: mpaltezza «Allarga il pannello» 46×26 (maniglia)"
+ ],
+ "sotto": [],
+ "sotto24": 0,
+ "saltati": {
+  "panoramica": {
+   "nascosti": 17,
+   "coperti": []
+  },
+  "programma": {
+   "nascosti": 21,
+   "coperti": []
+  },
+  "mappa": {
+   "nascosti": 28,
+   "coperti": []
+  },
+  "biglietti": {
+   "nascosti": 20,
+   "coperti": []
+  },
+  "spese": {
+   "nascosti": 17,
+   "coperti": []
+  },
+  "valigia": {
+   "nascosti": 19,
+   "coperti": []
+  },
+  "documenti": {
+   "nascosti": 17,
+   "coperti": []
+  },
+  "sidequest": {
+   "nascosti": 17,
+   "coperti": []
+  },
+  "finestra impostazioni": {
+   "nascosti": 13,
+   "coperti": []
+  },
+  "finestra pronto senza rete": {
+   "nascosti": 0,
+   "coperti": []
+  },
+  "finestra uscire ovunque": {
+   "nascosti": 0,
+   "coperti": []
+  },
+  "finestra dove vanno i dati": {
+   "nascosti": 0,
+   "coperti": []
+  },
+  "finestra attività": {
+   "nascosti": 7,
+   "coperti": []
+  },
+  "finestra prenotazione": {
+   "nascosti": 6,
+   "coperti": []
+  },
+  "finestra biglietto": {
+   "nascosti": 0,
+   "coperti": []
+  },
+  "finestra spesa": {
+   "nascosti": 1,
+   "coperti": []
+  },
+  "finestra altro": {
+   "nascosti": 0,
+   "coperti": []
+  }
+ }
+}

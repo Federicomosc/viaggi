@@ -1,0 +1,89 @@
+✓ linkValido accetta solo http e https
+✓ una prenotazione normale va bene; tipo, titolo e data servono
+✓ la data sta dentro il viaggio; solo il volo può partire il giorno prima
+✓ il check-out sta tra il check-in e la fine del viaggio
+✓ l'ora d'arrivo vuole quella di partenza, tranne per gli hotel
+✓ link, prenotato e testi troppo lunghi
+✓ l'indirizzo del giorno, o 'latest' per un giorno futuro
+✓ dalla risposta del servizio tiene solo le nostre valute
+✓ in parti uguali, i centesimi tornano sempre
+✓ percentuali, quote e importi
+✓ chi ha valore 0 non c'entra
+✓ i controlli, uno per uno
+✓ lo stesso posto scritto in modi diversi combacia, un posto diverso no
+✓ quello che si fa non è un posto
+✓ il nome giusto nel posto sbagliato non vale: una catena ha tante sedi
+✓ solo fotografie vere, libere e abbastanza grandi, con autore e licenza
+✓ la descrizione finisce con una frase intera
+✓ quello che manda il telefono si controlla
+✓ chi è già riconosciuto arriva subito, e la domanda interrotta riprende senza rifare le altre
+✓ una catena ha una categoria sola: vale solo la foto scattata lì, e la galleria non mostra le altre sedi
+✓ il codice d'invito ha 12 caratteri da link (lettere, numeri, - e _)
+✓ due codici non sono mai uguali
+✓ pulisci tiene i campi buoni e toglie quelli sbagliati
+✓ pulisci regge risposte senza senso
+✓ tipoAmmesso: testo, PDF e foto
+✓ testoDi prende il testo dei passi model_output, solo se completato
+✓ videoValido accetta solo JPEG e una descrizione, entro i limiti
+✓ pulisciPosti toglie vuoti e doppioni, e regge risposte senza senso
+✓ a Gemini si chiede di non conservare la mail
+✓ pulisciMissioni tiene quelle giocabili e scarta doppioni, tipi inventati e testi enormi
+✓ rete di Google giù: si riprova; pass rovinato: si esce
+✓ il giorno prima: si parte domani
+✓ tre giorni prima: solo se in valigia manca qualcosa
+✓ gli altri giorni niente
+✓ quando: il giorno in italiano, con l'ora se c'è
+✓ un punto è due numeri sulla Terra, e niente altro
+✓ il dislivello non conta il tremolio delle quote, e senza quote non c'è
+✓ la strada di Valhalla, con le indicazioni, e quella di riserva senza
+✓ zone dalla più grande
+✓ il nome è quello che si legge, e quello dell'insegna resta accanto
+✓ i posti di Overpass: solo campi buoni, etichetta a chi non ha nome
+✓ dal più vicino, senza doppioni attaccati e senza chi sta fuori
+✓ chi cerca vicino cade nello stesso quadretto, mai più lontano del suo bordo
+✓ la domanda a Overpass chiede il nome solo dove serve
+✓ mezzi pubblici: al massimo tre, i migliori, con la linea che si legge
+✓ il creatore non può uscire: può solo eliminare il viaggio
+✓ chi non ha creato il viaggio non può togliere un altro
+✓ chiunque altro può uscire da solo
+✓ il creatore può togliere un altro
+✓ due numeri sulla Terra passano, anche scritti come testo
+✓ mancanti, vuoti, non numeri o fuori dalla Terra: null
+✓ foto: solo da Wikipedia, in https
+✓ nome e cognome dal nome Google
+✓ con tre parole il primo è il nome, il resto il cognome
+✓ senza nome Google usa la parte dell'email prima della @
+✓ un profilo valido passa
+✓ il nome è obbligatorio
+✓ nome, cognome e città al massimo 40 caratteri
+✓ accento e tema solo tra quelli ammessi
+✓ ognuno pesca quando vuole, mai la stessa carta, e un secondo tocco non la cambia
+✓ la missione degli altri non si vede: né in mano, né da parte, né le loro abilità
+✓ compiuta: punti pieni, senza chiedere chi l'ha vista, e allora la scoprono tutti; la risposta persa non vale due volte
+✓ la missione di un altro non si compie, non si butta e non si passa
+✓ il doppio raddoppia la missione e non il premio per aver pescato; in due la vede anche l'altra persona, e i punti vanno a entrambe
+✓ salta la butta senza perdere punti, cambia ne cerca una più facile, passa la dà di nascosto a chi vuoi
+✓ ogni tre carte un imprevisto: punti doppi, punti a tutti, un'abilità
+✓ da parte se ne tengono due, e intanto se ne pesca un'altra
+✓ rinunciare costa 5 punti ma non si va sotto zero
+✓ inventate: non escono a chi le ha scritte, le sfide solo a chi sono rivolte, e chi scrive prende 5 punti
+✓ chi esce dal viaggio lascia le sue missioni al mazzo, chi entra ha le sue carte; una partita di prima, a turni, si apre lo stesso
+✓ i livelli
+✓ una mossa inventata non passa
+✓ almeno cinquanta missioni per Osaka, Kyoto e Tokyo; codici diversi, testi che stanno nella carta, e ognuna la può fare una persona sola
+✓ le città: accenti e nomi italiani, il Giappone ovunque, e a Gemini solo quello che non c'è già
+✓ date e ore: passano solo quelle vere
+✓ i campi che non ho cambiato restano come li ha lasciati l'altro
+✓ lo stesso campo cambiato in due modi è un conflitto; nello stesso modo no
+✓ togliere e cambiare lo stesso campo è un conflitto, in tutti e due gli ordini
+✓ nessuna domanda se lo stesso esito, se il campo è come prima, o se i campi sono diversi
+✓ una riga scritta da una versione vecchia: il campo vuoto che l'app riempie da sola non è la modifica di qualcuno
+✓ forme diverse dello stesso valore sono uguali
+✓ gli indirizzi /trips/:id portano al viaggio :id, con o senza altro dopo
+✓ gli indirizzi di una riga portano alla sua tabella
+✓ con la barra finale vale lo stesso (Express trova comunque la rotta)
+✓ maiuscole e minuscole valgono uguali (anche per Express)
+✓ un id che non è un numero viene controllato lo stesso (e poi rifiutato)
+✓ gli indirizzi senza un viaggio passano oltre
+✓ spese e pagamenti passano dal controllo come le altre righe
+✓ anche gli allegati passano dal controllo

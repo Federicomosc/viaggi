@@ -1,0 +1,80 @@
+{
+ "esaminati": 343,
+ "eccezioni": [
+  "panoramica:  «Wikivoyage» 46×46 (link dentro una frase)",
+  "panoramica:  «Wikipedia» 46×46 (link dentro una frase)",
+  "mappa: mpaltezza «Allarga il pannello» 46×26 (maniglia)"
+ ],
+ "sotto": [],
+ "sotto24": 0,
+ "saltati": {
+  "panoramica": {
+   "nascosti": 17,
+   "coperti": []
+  },
+  "programma": {
+   "nascosti": 21,
+   "coperti": []
+  },
+  "mappa": {
+   "nascosti": 28,
+   "coperti": []
+  },
+  "biglietti": {
+   "nascosti": 20,
+   "coperti": []
+  },
+  "spese": {
+   "nascosti": 17,
+   "coperti": []
+  },
+  "valigia": {
+   "nascosti": 17,
+   "coperti": []
+  },
+  "documenti": {
+   "nascosti": 17,
+   "coperti": []
+  },
+  "sidequest": {
+   "nascosti": 17,
+   "coperti": []
+  },
+  "finestra impostazioni": {
+   "nascosti": 13,
+   "coperti": []
+  },
+  "finestra pronto senza rete": {
+   "nascosti": 0,
+   "coperti": []
+  },
+  "finestra uscire ovunque": {
+   "nascosti": 0,
+   "coperti": []
+  },
+  "finestra dove vanno i dati": {
+   "nascosti": 0,
+   "coperti": []
+  },
+  "finestra attività": {
+   "nascosti": 7,
+   "coperti": []
+  },
+  "finestra prenotazione": {
+   "nascosti": 6,
+   "coperti": []
+  },
+  "finestra biglietto": {
+   "nascosti": 0,
+   "coperti": []
+  },
+  "finestra spesa": {
+   "nascosti": 1,
+   "coperti": []
+  },
+  "finestra altro": {
+   "nascosti": 0,
+   "coperti": []
+  }
+ }
+}

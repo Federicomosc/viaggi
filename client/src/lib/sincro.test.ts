@@ -112,8 +112,136 @@ test("un documento entra in un biglietto appena creato e poi torna nei Documenti
   T.books.push({ ...T.books[0], id: "tmp", files: [T.docs.pop()] });
   await s.salva();
   assert.deepEqual(chiamate.slice(1), ["POST /api/trips/7/bookings", "PATCH /api/allegati/50"]);
-  assert.deepEqual(corpi.at(-1), { biglietto: 99 });
+  assert.deepEqual(corpi.at(-1), { biglietto: 99, dalBiglietto: null, eraPrivato: false });
   assert.equal(s.inSospeso, false);
+});
+
+test("ripresa: un vecchio collegamento non condivide il documento reso privato nel frattempo", async () => {
+  const dati = tutto();
+  Object.assign(dati.allegati[0], { booking_id: null });
+  const T = daServer(dati, "io"), s = new Sincro(T, async () => {});
+  T.books[0].files.push(T.docs.pop());
+  Object.assign(dati.allegati[0], { privato: true, nome: "riservato.pdf" });
+  const q = prova(undefined, riporta(daServer(dati, "io"), s.ripresa()));
+  await q.s.salva();
+  assert.deepEqual([q.T.docs[0]?.name, q.T.docs[0]?.priv, q.T.books[0].files, q.chiamate], ["riservato.pdf", true, [], []]);
+});
+
+test("il collegamento di un documento privato confermato indica lo stato precedente, un 412 forza la rilettura", async () => {
+  const dati = tutto();
+  Object.assign(dati.allegati[0], { booking_id: null, privato: true });
+  const T = daServer(dati, "io"), s = new Sincro(T, async () => {});
+  T.books[0].files.push({ ...T.docs.pop(), priv: false });
+  const q = prova(() => { throw new ErroreServer("File spostato", 412); }, riporta(daServer(dati, "io"), s.ripresa()));
+  await q.s.salva();
+  await q.s.salva();
+  assert.deepEqual(q.corpi, [{ biglietto: 20, dalBiglietto: null, eraPrivato: true }]);
+  assert.deepEqual([q.ricariche(), q.s.inSospeso], [1, false]);
+});
+
+test("ripresa: se il biglietto è sparito non si elimina né si condivide il documento privato", async () => {
+  const dati = tutto();
+  Object.assign(dati.allegati[0], { booking_id: null, privato: true });
+  const T = daServer(dati, "io"), s = new Sincro(T, async () => {});
+  T.books[0].files.push({ ...T.docs.pop(), priv: false });
+  dati.bookings = [];
+  dati.allegati[0].nome = "Originale.pdf";
+  const q = prova(undefined, riporta(daServer(dati, "io"), s.ripresa()));
+  await q.s.salva();
+  assert.deepEqual([q.T.docs[0]?.name, q.T.docs[0]?.priv, q.chiamate], ["Originale.pdf", true, []]);
+});
+
+test("ripresa: neanche Annulla ricondivide un file reso privato nel frattempo", async () => {
+  const p = prova(), dati = tutto(), b = p.T.books.pop();
+  p.T.docs.push(...b.files);
+  p.s.trattieni("bookings:20", 60_000, b);
+  Object.assign(dati.allegati[0], { booking_id: null, privato: true, nome: "riservato.pdf" });
+  const q = prova(undefined, riporta(daServer(dati, "io"), p.s.ripresa()));
+  const ripristinato = q.s.annullabili[0].cosa;
+  assert.deepEqual(ripristinato.files, []);
+  q.T.books.push(ripristinato);
+  await q.s.salva();
+  assert.deepEqual([q.T.docs[0]?.name, q.T.docs[0]?.priv, q.chiamate], ["riservato.pdf", true, []]);
+});
+
+test("uno scollegamento superato rilegge la situazione senza ritentare la condivisione", async () => {
+  for (const stato of [404, 412]) {
+    const p = prova((_, metodo) => { if (metodo === "PATCH") throw new ErroreServer("File spostato", stato); });
+    p.T.docs.push(p.T.books[0].files.pop());
+    await p.s.salva();
+    await p.s.salva();
+    assert.deepEqual([p.corpi[0].dalBiglietto, p.ricariche(), p.s.inSospeso], [20, 1, false]);
+    assert.deepEqual(p.chiamate.filter((x) => x.startsWith("PATCH")), ["PATCH /api/allegati/50"]);
+  }
+});
+
+test("ripresa: si scollega anche da un biglietto nato con id provvisorio", async () => {
+  const p = prova(), dati = tutto();
+  p.T.books.push({ ...p.T.books[0], id: "tmp", files: [p.T.books[0].files.pop()] });
+  await p.s.salva();
+  p.T.docs.push(p.T.books[1].files.pop());
+  dati.bookings.push({ ...dati.bookings[0], id: 99 });
+  dati.allegati[0].booking_id = 99;
+  const q = prova(undefined, riporta(daServer(dati, "io"), p.s.ripresa()));
+  await q.s.salva();
+  assert.deepEqual([q.chiamate, q.corpi[0].dalBiglietto], [["PATCH /api/allegati/50"], 99]);
+});
+
+test("ripresa: un file caricato nel frattempo segue il biglietto nei Documenti senza essere cancellato", async () => {
+  const p = prova(), dati = tutto();
+  p.T.docs.push(...p.T.books.pop().files);
+  dati.allegati.push({ ...dati.allegati[0], id: 51, nome: "nuovo.pdf" });
+  const q = prova(undefined, riporta(daServer(dati, "io"), p.s.ripresa()));
+  await q.s.salva();
+  assert.deepEqual(q.T.docs.map((d: Corpo) => d.name), ["volo.pdf", "nuovo.pdf"]);
+  assert.deepEqual(q.chiamate, ["PATCH /api/allegati/50", "DELETE /api/bookings/20"]);
+  assert.equal(q.s.inSospeso, false);
+});
+
+test("ripresa: annullando la cancellazione si ritrovano anche i file arrivati dopo", async () => {
+  const p = prova(), dati = tutto(), b = p.T.books.pop();
+  p.T.docs.push(...b.files);
+  p.s.trattieni("bookings:20", 60_000, b);
+  dati.allegati.push({ ...dati.allegati[0], id: 51, nome: "nuovo.pdf" });
+  const q = prova(undefined, riporta(daServer(dati, "io"), p.s.ripresa()));
+  const ripristinato = q.s.annullabili[0].cosa;
+  q.T.books.push(ripristinato);
+  q.T.docs = q.T.docs.filter((d: Corpo) => !ripristinato.files.some((f: Corpo) => f.id === d.id));
+  await q.s.salva();
+  assert.equal(q.T.books[0].files.length, 2);
+  assert.deepEqual([q.T.docs, q.chiamate], [[], []]);
+});
+
+test("ripresa: una cancellazione esplicita di un file resta valida", async () => {
+  const p = prova();
+  p.T.books.pop();
+  const q = prova(undefined, riporta(daServer(tutto(), "io"), p.s.ripresa()));
+  await q.s.salva();
+  assert.deepEqual(q.chiamate, ["DELETE /api/bookings/20", "DELETE /api/allegati/50"]);
+});
+
+test("Annulla scaduto non riattiva in continuazione salvataggi locali, rifiutati o in conflitto", async () => {
+  for (const stato of [0, 400, 409]) {
+    const p = prova(() => { throw new ErroreServer("Rifiuto", stato, { title: "Altro" }); });
+    const id = stato ? p.T.activities.pop().id : "temporanea";
+    p.s.trattieni("activities:" + id, 0, { id });
+    await p.s.salva();
+    p.s.ferma();
+    assert.deepEqual(p.s.ripresa().trattenute, []);
+    assert.equal(p.s.bozze.size, Number(stato === 400));
+    assert.equal(p.s.conflitti.size, Number(stato === 409));
+  }
+});
+
+test("una modifica senza risposta seguita da eliminazione non ricrea la riga", async () => {
+  const p = prova((_, metodo) => { if (metodo === "PUT") throw new ErroreServer("Offline", 0); });
+  p.T.activities[0].name = "Castello di sera";
+  await p.s.salva();
+  p.T.activities.pop();
+  await p.riparti();
+  const q = prova(undefined, p.s.ripresa());
+  await q.s.salva();
+  assert.deepEqual([...p.chiamate, ...q.chiamate], ["PUT /api/activities/30", "DELETE /api/activities/30"]);
 });
 
 test("senza rete la modifica resta in attesa; se il server rifiuta, avvisa", async () => {

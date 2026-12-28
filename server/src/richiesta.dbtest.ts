@@ -131,6 +131,32 @@ test("eliminato il biglietto, i suoi file restano: stesso numero, stessi byte, v
   assert.deepEqual([r.booking_id, r.privato, r.dati.equals(file)], [null, false, true]);
 });
 
+test("uno scollegamento in ritardo non rende pubblico il documento già spostato", async () => {
+  const { dati: b } = await chiedi(ADA, "POST", `/trips/${viaggio}/bookings`, treno);
+  const { dati: f } = await chiedi(ADA, "POST", `/trips/${viaggio}/allegati?nome=file.pdf&prenotazione=${b.id}`, pdf(), { tipo: "application/pdf" });
+  const url = `/allegati/${f.id}`, scollega = { nome: "file.pdf", privato: false, dalBiglietto: b.id };
+  assert.equal((await chiedi(ADA, "PATCH", url, scollega)).stato, 200);
+  assert.equal((await chiedi(ADA, "PATCH", url, { nome: "riservato.pdf", privato: true })).stato, 200);
+  assert.equal((await chiedi(ADA, "PATCH", url, scollega)).stato, 412);
+  assert.equal((await chiedi(BEA, "PATCH", url, scollega)).stato, 404);
+  assert.deepEqual(await una("SELECT nome, privato, booking_id FROM allegati WHERE id = ?", f.id), { nome: "riservato.pdf", privato: true, booking_id: null });
+});
+
+test("un collegamento in ritardo rispetta visibilità e prenotazione attuali", async () => {
+  const { dati: b } = await chiedi(ADA, "POST", `/trips/${viaggio}/bookings`, treno);
+  const { dati: f } = await chiedi(ADA, "POST", `/trips/${viaggio}/allegati?nome=file.pdf`, pdf(), { tipo: "application/pdf" });
+  const url = `/allegati/${f.id}`, collega = { biglietto: b.id, dalBiglietto: null, eraPrivato: false };
+  assert.equal((await chiedi(ADA, "PATCH", url, { nome: "riservato.pdf", privato: true })).stato, 200);
+  assert.equal((await chiedi(ADA, "PATCH", url, collega)).stato, 412);
+  assert.equal((await chiedi(BEA, "PATCH", url, collega)).stato, 404);
+  assert.deepEqual(await una("SELECT privato, booking_id FROM allegati WHERE id = ?", f.id), { privato: true, booking_id: null });
+  assert.equal((await chiedi(ADA, "PATCH", url, { ...collega, eraPrivato: true })).stato, 200);
+  const { dati: altro } = await chiedi(ADA, "POST", `/trips/${viaggio}/bookings`, treno);
+  assert.equal((await chiedi(ADA, "PATCH", url, { ...collega, biglietto: altro.id })).stato, 412);
+  assert.deepEqual(await una("SELECT privato, booking_id FROM allegati WHERE id = ?", f.id), { privato: false, booking_id: b.id });
+  assert.equal((await chiedi(ADA, "PATCH", url, { biglietto: altro.id })).stato, 200);  // client precedente
+});
+
 test("Ada vede 3 file, Bea 2, chi è fuori niente; un privato non si raggiunge neanche col suo numero", async () => {
   await esegui("DELETE FROM allegati WHERE trip_id = ?", viaggio);
   const { dati: b } = await chiedi(ADA, "POST", `/trips/${viaggio}/bookings`, treno), manda = (q: string) => chiedi(ADA, "POST", `/trips/${viaggio}/allegati?${q}`, pdf(), { tipo: "application/pdf" });

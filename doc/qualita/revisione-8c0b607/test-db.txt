@@ -1,0 +1,91 @@
+✓ eliminando l'account: i viaggi passano agli altri, quelli da solo spariscono, le spese restano
+✓ esci da tutti i dispositivi: prima la revoca; se non riesce non si tocca niente, se riesce nessun telefono riceve più
+✓ dallo schema di prima a quello nuovo, due volte di fila, senza perdere niente
+✓ l'app di prima continua a scrivere anche col database nuovo
+✓ un biglietto si salva nella sua prenotazione e si rilegge uguale
+✓ niente file sbagliati, troppo grandi o nella prenotazione di un altro viaggio
+✓ eliminare la prenotazione non elimina il suo file: torna nei Documenti
+✓ un viaggio pieno non accetta altri documenti, l'altro sì
+✓ le letture delle mail si contano per persona e per giorno
+✓ copia, svuota, ripristina: torna tutto uguale
+✓ Q10: una destinazione che ha già qualcosa di Kippu si rifiuta, e resta com'era
+✓ Q10: una tabella estranea non dà fastidio e non si tocca, neanche il suo numeratore
+✓ Q10: archivio non valido o collegamento caduto a metà: niente resta scritto, e in un'altra istanza si riprende
+✓ F: campi diversi restano tutti e due; lo stesso campo chiede; alla fine i due telefoni vedono lo stesso
+✓ F: l'ora: uno la toglie, l'altro la cambia; arriva prima chi toglie
+✓ F: il luogo: uno la toglie, l'altro la cambia; arriva prima chi toglie
+✓ F: l'ora: uno la toglie, l'altro la cambia; arriva prima chi cambia
+✓ F: il luogo: uno la toglie, l'altro la cambia; arriva prima chi cambia
+✓ F: una spesa con la risposta persa non raddoppia i saldi
+✓ G: sul telefono nuovo c'è quello che era arrivato; quello solo sul vecchio no, e si sa quante sono
+✓ la stessa strada si chiede una volta sola, anche se due la vogliono insieme
+✓ la posizione dal vivo non lascia una riga, non finisce nei log ed esce arrotondata
+✓ se Valhalla non risponde c'è OSRM, e dopo due giorni si riprova
+✓ i posti: senza Overpass c'è Photon, e la risposta dice che cosa manca
+✓ domande sbagliate: 400 in italiano, e nessuno viene disturbato
+✓ i mezzi pubblici sono spenti finché non si accendono, e non lasciano copie nel database
+✓ troppi in fila: si dice di riprovare invece di far aspettare
+✓ senza la tabella delle copie la mappa risponde lo stesso
+✓ un servizio che non risponde: si dà la copia vecchia, e «di lì non si passa» non si richiede
+✓ un servizio che dice basta si lascia in pace finché vuole
+✓ una persona sola non può fare domande senza fine
+✓ ognuno ha la sua missione: agli altri non arriva finché non è compiuta
+✓ i punti mandati dal telefono non contano
+✓ una città nuova: Gemini scrive una volta sola, riceve solo il nome e dove sta, e una risposta povera non si conserva
+✓ Museo: Ada 11:00, Bea a Nara, in tutti e due gli ordini → 11:00 a Nara
+✓ due modifiche nello stesso istante: una passa, l'altra è un conflitto
+✓ eliminare qualcosa che un altro ha appena cambiato: si chiede prima
+✓ la stessa creazione mandata due volte (anche insieme) nasce una volta sola
+✓ lo stesso viaggio creato due volte insieme nasce una volta sola, e ognuno ha i suoi codici
+✓ lo stesso codice con un contenuto o un tipo diverso: respinto, con l'id che c'è già
+✓ una creazione rifiutata non occupa il codice
+✓ se manca la protezione dai doppioni non si salva facendo finta di niente
+✓ la versione del viaggio cambia con la modifica, e solo se riesce
+✓ eliminato il biglietto, i suoi file restano: stesso numero, stessi byte, visibili al gruppo
+✓ uno scollegamento in ritardo non rende pubblico il documento già spostato
+✓ un collegamento in ritardo rispetta visibilità e prenotazione attuali
+✓ Ada vede 3 file, Bea 2, chi è fuori niente; un privato non si raggiunge neanche col suo numero
+✓ due file insieme con spazio per uno: uno entra, l'altro ha la spiegazione
+✓ conta il contenuto del file, non quello che dichiara
+✓ l'invito scade, si sostituisce, e chi è già dentro passa comunque
+✓ chi esce da solo non rientra col link di prima, e porta via solo i suoi file privati
+✓ entrare mentre il link viene cambiato: o sei dentro, o il link non vale. Mai a metà
+✓ uscendo si scollega solo quel telefono, e solo se è tuo
+✓ date, importi e persone impossibili: 400 con il motivo, mai un guasto
+✓ accorciare il viaggio non nasconde quello che resta fuori: si dice cosa spostare
+✓ account: se Google non risponde si completa dopo, e intanto non si torna a metà
+✓ la stessa riga mandata due volte si crea una volta sola
+✓ una riga rifiutata si può correggere e rimandare
+✓ da fuori del viaggio ogni indirizzo che ne parla risponde 404, e non cambia niente
+✓ senza accesso nessun indirizzo risponde, neanche i promemoria del mattino
+✓ un guasto nei log dice dove e che cosa, mai il contenuto del viaggio
+✓ una spesa si salva con le parti, e si rilegge con numeri veri
+✓ chi non è nel viaggio non entra in una spesa, e non si salva niente a metà
+✓ chi è uscito resta nelle spese che lo contenevano, ma non ci si aggiunge nessuno da fuori
+✓ una spesa di un altro viaggio non si tocca, e chi è fuori non la vede
+✓ la notifica va solo agli altri del viaggio, non a chi ha aggiunto né a chi è fuori
+✓ un pagamento: la notifica va solo all'altra persona, e mai a chi è fuori dal viaggio
+✓ un documento privato esiste solo per chi l'ha caricato
+✓ un documento entra in un biglietto e ne esce, ma non in quello di un altro viaggio
+✓ chi non è nel viaggio non legge niente
+✓ i segni si mettono e si tolgono uno alla volta
+✓ copertina: solo una foto, e la vede il gruppo
+✓ tappe, biglietti e valigia si modificano con le loro regole
+✓ campi diversi: restano tutti e due
+✓ stesso campo: 409 coi valori di adesso, e chi insiste vince
+✓ una prenotazione vecchia si elimina e si cambia senza domande inventate; se il giorno è cambiato davvero si chiede
+✓ l'app vecchia, senza `prima`, salva come una volta
+✓ una spesa: il nome di uno e l'importo dell'altro
+✓ il budget si può anche togliere, senza toccare il nome cambiato dall'altro
+✓ date e ore storte: 400
+✓ chi è fuori dal viaggio riceve 404 da ogni indirizzo
+✓ tolta una persona, il suo link d'invito non vale più
+✓ chi ha creato il viaggio ci entra, da creatore
+✓ si entra anche dalla riga di un'attività del viaggio
+✓ chi non è nel viaggio non entra, né dal viaggio né dall'attività
+✓ una riga che non esiste vale come un viaggio in cui non sei
+✓ chi crea un viaggio ne è il creatore, ha un invito e ci è dentro
+✓ l'invito mostra il viaggio a chi non c'è ancora
+✓ col link si entra nel viaggio, e da lì si possono creare viaggi
+✓ aprire il link due volte non ti mette dentro due volte
+✓ dopo un nuovo link quello vecchio non vale più

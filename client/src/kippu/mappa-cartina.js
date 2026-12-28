@@ -23,7 +23,18 @@ const MP_ATLANTE=t=>({version:8,sources:{terra:{type:'geojson',data:EARTH},giapp
 // I nomi delle vie piccole e dei rioni arrivano solo da vicino: prima vengono i luoghi del viaggio
 const MP_NOMI_DA=[[/^label_other/,15.5],[/highway-name-major/,14],[/highway-name-(minor|path)/,16.5]];
 let mpStileBase;
-const mpStileOnline=()=>navigator.onLine===false?null:mpStileBase??=fetch('https://tiles.openfreemap.org/styles/liberty',{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error();return r.json()}).catch(()=>{setTimeout(()=>{mpStileBase=null},15000);return null});   // senza rete non si richiede a ogni ridisegno
+function mpStileOnline(){
+ if(navigator.onLine===false)return null;
+ if(mpStileBase)return mpStileBase;
+ const richiesta=fetch('https://tiles.openfreemap.org/styles/liberty',{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)})
+  .then(r=>{if(!r.ok)throw Error();return r.json()})
+  .catch(()=>{
+   // Un vecchio errore non deve scartare lo stile già ottenuto al ritorno della rete.
+   setTimeout(()=>{if(mpStileBase===richiesta)mpStileBase=null},15000);
+   return null
+  });
+ return mpStileBase=richiesta
+}
 window.addEventListener('online',()=>{mpStileBase=null;if(mpCarta?.atlante&&mpMappa)void mpCambiaStile()});
 const mpStileAtlante=async()=>{await K.atlante();return MP_ATLANTE(mpTintaDi())};
 async function mpStile(){
@@ -64,7 +75,7 @@ const MP_OSM='<a href="https://www.openstreetmap.org/copyright" target="_blank" 
 // ---- Le linee e le zone, sopra allo stile e sotto ai nomi
 const mpVuoto={type:'FeatureCollection',features:[]};
 const MP_FONTI=['mp-zone','mp-preciso','mp-traccia','mp-tratte','mp-steli'];
-function mpStrati(){
+function mpStrati(atlante){
  const buio=mpBuio(),orlo=buio?'#0e141b':'#ffffff',di=(...t)=>['in',['get','tipo'],['literal',t]],pieno=['!',['get','stima']];
  const forza={leggere:.7,normali:1,forti:1.35}[mpPreferenze().linee],velata={leggere:.55,normali:1,forti:1}[mpPreferenze().linee],scelta=['get','scelta'];
  const largo=['case',scelta,6*forza,4*forza],giro={'line-cap':'round','line-join':'round'},velo=['case',scelta,1,['get','fatta'],.38*velata,['get','spenta'],.3*velata,velata];
@@ -73,7 +84,7 @@ function mpStrati(){
  return [
   {id:'mp-zone',type:'fill',source:'mp-zone',paint:{'fill-color':buio?'#5f9ee6':'#1160a4','fill-opacity':.1}},
   {id:'mp-zone-bordo',type:'line',source:'mp-zone',paint:{'line-color':buio?'#8fbdf0':'#1160a4','line-width':1.4,'line-opacity':.75}},
-  ...(mpCarta?.atlante?[]:[{id:'mp-zone-nome',type:'symbol',source:'mp-zone',layout:{'symbol-placement':'line','symbol-spacing':260,'text-field':['concat',['to-string',['get','min']],' min'],'text-font':['Noto Sans Bold'],'text-size':12},paint:{'text-color':buio?'#cfe3fa':'#0d4a80','text-halo-color':orlo,'text-halo-width':1.8}}]),
+  ...(atlante?[]:[{id:'mp-zone-nome',type:'symbol',source:'mp-zone',layout:{'symbol-placement':'line','symbol-spacing':260,'text-field':['concat',['to-string',['get','min']],' min'],'text-font':['Noto Sans Bold'],'text-size':12},paint:{'text-color':buio?'#cfe3fa':'#0d4a80','text-halo-color':orlo,'text-halo-width':1.8}}]),
   {id:'mp-preciso',type:'fill',source:'mp-preciso',paint:{'fill-color':'#1f7ae0','fill-opacity':.14}},
   {id:'mp-traccia',type:'line',source:'mp-traccia',layout:giro,paint:{'line-color':'#8a5bd0','line-width':3,'line-opacity':.8}},
   linea('mp-orlo',['all',pieno,di('treno','auto','mezzi','volo')],{'line-color':orlo,'line-width':['+',largo,2.6],'line-opacity':['*',velo,.85]}),
@@ -81,7 +92,7 @@ function mpStrati(){
   linea('mp-piedi',['all',pieno,di('piedi')],{'line-dasharray':[.1,1.8],'line-width':['case',scelta,6.4*forza,4.6*forza]}),
   linea('mp-stima',['all',['get','stima'],['!',di('boh')]],{'line-dasharray':[2.6,2.4],'line-width':['case',scelta,3.4*forza,2*forza],'line-opacity':['*',velo,['case',scelta,1,.7]]},{'line-cap':'butt','line-join':'round'}),
   linea('mp-boh',di('boh'),{'line-dasharray':[.1,2.6],'line-width':['case',scelta,4*forza,3*forza]}),
-  ...(mpCarta?.atlante||!mpPreferenze().tempi?[]:[{id:'mp-tempi',type:'symbol',source:'mp-tratte',minzoom:11,filter:['!=',['get','dice'],''],layout:{'symbol-placement':'line-center','text-field':['get','dice'],'text-font':['Noto Sans Bold'],'text-size':12,'text-rotation-alignment':'viewport','text-offset':[0,-.9]},paint:{'text-color':['get','colore'],'text-halo-color':orlo,'text-halo-width':2,'text-opacity':velo}}]),
+  ...(atlante||!mpPreferenze().tempi?[]:[{id:'mp-tempi',type:'symbol',source:'mp-tratte',minzoom:11,filter:['!=',['get','dice'],''],layout:{'symbol-placement':'line-center','text-field':['get','dice'],'text-font':['Noto Sans Bold'],'text-size':12,'text-rotation-alignment':'viewport','text-offset':[0,-.9]},paint:{'text-color':['get','colore'],'text-halo-color':orlo,'text-halo-width':2,'text-opacity':velo}}]),
   {id:'mp-steli',type:'line',source:'mp-steli',paint:{'line-color':buio?'#dfe4ea':'#202427','line-width':1.5,'line-opacity':.7}},
  ]
 }
@@ -93,7 +104,7 @@ function mpFonte(id,features){
 // Lo stile cambia (tema, satellite, 3D) e le nostre linee restano al loro posto
 function mpVestiStile(stile){
  const nostri=Object.fromEntries(MP_FONTI.map(f=>[f,{type:'geojson',data:mpDati[f]||mpVuoto}])),primo=stile.layers.findIndex(l=>l.type==='symbol'),strati=[...stile.layers];
- strati.splice(primo<0?strati.length:primo,0,...mpStrati());
+ strati.splice(primo<0?strati.length:primo,0,...mpStrati(!!stile.sources.terra));
  return {...stile,projection:{type:'globe'},sources:{...stile.sources,...nostri},layers:strati}
 }
 async function mpCambiaStile(){
@@ -106,10 +117,14 @@ async function mpCambiaStile(){
 }
 
 // ---- Accendere la cartina
+let mpCaricamento;
 function mpLibreria(){
+ if(mpCaricamento)return mpCaricamento;
  // Senza WebGL 2 la libreria non dà errore: la mappa resterebbe vuota per sempre
- if(!document.createElement('canvas').getContext('webgl2'))return Promise.reject(Error('WebGL'));
- return K.mappa().then(m=>{window.maplibregl=m;mpProtocollo()})
+ const prova=document.createElement('canvas').getContext('webgl2');
+ if(!prova)return Promise.reject(Error('WebGL'));
+ prova.getExtension('WEBGL_lose_context')?.loseContext();
+ return mpCaricamento=K.mappa().then(m=>{window.maplibregl=m;mpProtocollo()}).catch(e=>{mpCaricamento=null;throw e})
 }
 async function mpPrendi(div){
  if(mpCarta)return mpCarta.pronta;   // c'è già: rifare la prova di WebGL a ogni ritorno creava un contesto grafico in più ogni volta
@@ -126,7 +141,8 @@ async function mpPrendi(div){
 // Chi risparmia dati, o ha un telefono con poca memoria, non la prepara: si accende al tocco, come sempre
 async function mpPrepara(){
  if(mpCarta||mpMappa||!T.id||navigator.connection?.saveData||navigator.deviceMemory<4)return;
- if(!await mpStileOnline()){mpStileBase=null;return}   // il servizio non risponde: al tocco ci si riprova, senza aspettare
+ const richiesta=mpStileOnline();
+ if(!await richiesta){if(mpStileBase===richiesta)mpStileBase=null;return}   // al tocco ci si riprova
  if(mpCarta||mpMappa)return;
  // Grande come sarà nella pagina: con altre misure l'inquadratura cambia, e si scaricherebbero piastrelle che poi non servono
  const w=mpLargo()?($('main')?.clientWidth||mpFinestra[0])-2-mpPanLargo():mpFinestra[0],h=mpFinestra[1]-($('.topbar')?.offsetHeight||0)-(mpLargo()?27:$('.tabs')?.offsetHeight||0);
@@ -341,7 +357,7 @@ const mpFasciaDi=z=>z<9.5?'lontano':z<13?'citta':'vicino';
 // Al confine fra due livelli si resta in quello di prima finché non lo si passa di un po': così non sfarfalla
 function mpFascia(z){if(![z-.3,z+.3].some(q=>mpFasciaDi(q)===mpFasciaOra))mpFasciaOra=mpFasciaDi(z);if(Math.abs(z-14)>.3)mpDaVicino=z>14;return mpFasciaOra}
 function mpSegniAdesso(){
- const fascia=mpFascia(mpMappa.getZoom()),k=[mp.versione,mpCarta.piccola?'giorno':mp.vista,mpCarta.piccola?day:mp.giorno,mp.citta,fascia,mp.scelto,mp.foglio?.tipo,mp.foglio?.scelta,mp.punto?.nome,mp.punto?.xy,mp.cerca?.n,mp.sezione,mp.sugg?.k,JSON.stringify(mp.cerca?.filtri),JSON.stringify(mp.idee),mpGiroRicerca,mpPref&&JSON.stringify(mpPref.livelli),mpOraVersione].join('|');
+ const fascia=mpFascia(mpMappa.getZoom()),k=[T.id,mp.versione,mpCarta.piccola?'giorno':mp.vista,mpCarta.piccola?day:mp.giorno,mp.citta,fascia,mp.scelto,mp.foglio?.tipo,mp.foglio?.scelta,mp.punto?.nome,mp.punto?.xy,mp.cerca?.n,mp.sezione,mp.sugg?.k,JSON.stringify(mp.cerca?.filtri),JSON.stringify(mp.idee),mpGiroRicerca,mpPref&&JSON.stringify(mpPref.livelli),mpOraVersione].join('|');
  if(mpUltimiSegni.k!==k)mpUltimiSegni={k,l:mpSegni(fascia)};
  return mpUltimiSegni.l
 }

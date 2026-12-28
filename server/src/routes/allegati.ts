@@ -102,6 +102,17 @@ allegatiRouter.get("/allegati/:id", async (req, res) => {
 // Solo chi l'ha caricato può renderlo privato o condividerlo
 allegatiRouter.patch("/allegati/:id", async (req, res) => {
   const { uid } = res.locals.utente;
+  // Il consenso a condividere vale per la situazione vista al momento della conferma.
+  // Il viaggio resta bloccato fino alla scrittura. I client precedenti omettono questi campi.
+  if (req.body.dalBiglietto !== undefined) {
+    const attuale = await una<{ booking_id: number | null; privato: boolean }>(
+      `SELECT booking_id, privato FROM allegati WHERE id = ? AND ${LO_VEDI}`, Number(req.params.id), uid
+    );
+    if (!attuale) return void res.status(404).json({ error: "Allegato non trovato" });
+    if (attuale.booking_id !== req.body.dalBiglietto || (req.body.eraPrivato !== undefined && attuale.privato !== req.body.eraPrivato)) {
+      return void res.status(412).json({ error: "Il collegamento o la visibilità del documento sono cambiati." });
+    }
+  }
   if (req.body.biglietto !== undefined) {
     const b = Number(req.body.biglietto);
     if (!Number.isInteger(b) || !(await una("SELECT 1 FROM bookings WHERE id = ? AND trip_id = ?", b, res.locals.viaggio.id))) {

@@ -334,9 +334,9 @@ function azioneIdee(act,id){
 
 // ---- "Lo legge Kippu": la mail si incolla direttamente sulla Panoramica
 const leggeUI=grande=>`<section class="legge ${grande?'grande':''}" aria-labelledby="titolo-importa">
- <div class="lg-testo"><h2 id="titolo-importa">${grande?'Hai già prenotato qualcosa?':'Importa nel viaggio'}</h2><p>${grande?'Incolla la conferma di un volo, un treno o un hotel per recuperare date, orari e codice di prenotazione.':'Crea un biglietto dalla mail di conferma.'}</p></div>
- <div class="lg-campo"><textarea id="incolla" rows="1" aria-label="Testo della mail di conferma" aria-describedby="nota-importa" placeholder="Incolla la mail…"></textarea>${btn('leggimail','Leggi','','btn redbtn')}</div>
- <div class="lg-altri">${btn('import','PDF o foto','FileText','textbtn')}${btn('video','Posti da un video','Video','textbtn')}<small id="nota-importa">Verifica i dati estratti da Gemini (Google).</small></div></section>`;
+ <div class="lg-testo"><h2 id="titolo-importa">Hai già prenotato?</h2><p>${grande?'Basta la conferma del volo, del treno o dell’hotel.':'Usa la mail di conferma, un PDF o una foto.'}</p></div>
+ <div class="lg-campo"><textarea id="incolla" rows="1" aria-label="Testo della mail di conferma" aria-describedby="nota-importa" placeholder="Incolla la mail"></textarea>${btn('leggimail','Avanti','','btn redbtn')}</div>
+ <div class="lg-altri">${btn('import','PDF o foto','FileText','textbtn')}${btn('video','Posti da un video','Video','textbtn')}<small id="nota-importa">Kippu trova date e orari con Gemini (Google).</small></div></section>`;
 // Incollare fuori da un campo, ovunque nell'app: se sembra una mail o è un file, apre la lettura
 document.addEventListener('paste',e=>{
  if(modal.open||nav==='trips'||e.target.closest?.('input,textarea,[contenteditable]'))return;
@@ -353,9 +353,9 @@ function viaggiUI(){
  let prossimo='';
  if(primo){
   const c=T.id===primo.id&&T.caricato!==false?[[T.stops.length,'tappa','tappe'],[T.books.length,'biglietto','biglietti'],[tasks().length,'da sistemare','da sistemare']].filter(([n])=>n):[];
-  prossimo=`<div class="dispatch prossimo">${hero(primo,true).replace('<section class="poster mini"',`<section class="poster mini" data-do="selecttrip:${esc(primo.id)}"`)}<section class="deck"><header><b>${manca>0?'Prossima partenza':'In viaggio'}</b></header><div class="pr-conto"><b>${manca>0?manca:1-manca}</b><span>${manca>0?(manca===1?'giorno':'giorni')+'<br>alla partenza':'° giorno<br>su '+(diff(primo.start,primo.end)+1)}</span></div>${c.length?`<p class="pr-cose">${c.map(([n,u,p])=>`<span><b>${n}</b> ${n===1?u:p}</span>`).join('')}</p>`:''}<div class="stubtools">${btn('selecttrip:'+primo.id,'Apri il viaggio','PlaneTakeoff')}</div></section></div>`
+  prossimo=`<div class="dispatch prossimo">${hero(primo,true,true)}<section class="deck"><header><b>${manca>0?'Prossima partenza':'In viaggio'}</b></header><div class="pr-conto"><b>${manca>0?manca:1-manca}</b><span>${manca>0?(manca===1?'giorno':'giorni')+'<br>alla partenza':'° giorno<br>su '+(diff(primo.start,primo.end)+1)}</span></div>${c.length?`<p class="pr-cose">${c.map(([n,u,p])=>`<span><b>${n}</b> ${n===1?u:p}</span>`).join('')}</p>`:''}<div class="stubtools">${btn('selecttrip:'+primo.id,'Apri il viaggio','PlaneTakeoff')}</div></section></div>`
  }
- return pageHead(nome?'Ciao '+nome:'I miei viaggi',primo?manca>0?primo.name+(manca===1?': si parte domani!':': si parte tra '+manca+' giorni.'):'Buon viaggio! Sei in '+primo.name+'.':fatti.length?'Nessuna partenza in vista: è ora di pensarci.':K.ammesso()?'Crea il tuo primo viaggio, oppure apri il link d’invito di un amico.':SUINVITO)+prossimo+
+ return pageHead(nome?'Ciao '+nome:'I miei viaggi',primo?manca>0?(vivi.length===1?'Un viaggio in programma':vivi.length+' viaggi in programma')+(fatti.length?' · '+fatti.length+' conclus'+(fatti.length===1?'o':'i'):''):'Buon viaggio! Sei in '+primo.name+'.':fatti.length?'Nessun viaggio in programma.':K.ammesso()?'Crea il tuo primo viaggio, oppure apri il link d’invito di un amico.':SUINVITO)+prossimo+
  (altri.length?`<section class="routeblock">${sectionHead('Altri viaggi in programma')}<div class="trips">${altri.map(copertina).join('')}</div></section>`:'')+
  `<section class="routeblock sogni">${sectionHead(primo||fatti.length?'E dopo, dove si va?':'Dove si va?',`<div class="inline">${ib('prev','ChevronLeft','Mete precedenti','icon outline',17)}${ib('next','ChevronRight','Altre mete','icon outline',17)}</div>`)}
  <form id="sogno" class="so-cerca">${ico('Search',20)}<span><input name="meta" data-citta aria-label="Dove vuoi andare?" placeholder="Scrivi una città o un paese" maxlength="40" autocomplete="off"></span><button class="btn ink">Crea</button></form>

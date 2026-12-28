@@ -12,7 +12,7 @@ export default defineConfig({
   expect: { timeout: LENTO ? 20_000 : 5_000 },
   retries: LENTO ? 1 : 0,   // chi passa solo alla seconda resta scritto come «flaky»
   // Nessuna prova esce da questo computer: ogni altro indirizzo non esiste
-  use: { baseURL: "http://localhost:5190", channel: "chrome", launchOptions: { args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"] }, locale: "it-IT", timezoneId: "Europe/Rome" },
+  use: { baseURL: "http://localhost:5190", channel: process.env.CHROME_BIN ? undefined : "chrome", launchOptions: { executablePath: process.env.CHROME_BIN, args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"] }, locale: "it-IT", timezoneId: "Europe/Rome" },
   projects: [{ name: "app", testIgnore: /finale|vero/ }, { name: "finale", testMatch: /finale/, use: { baseURL: "http://localhost:5192" }, fullyParallel: false },
     // Ognuno col suo server: dentro un file una prova alla volta, i file insieme
     ...VERI.map(([name, testMatch, porta, grep]) => ({ name, testMatch, grep, use: { baseURL: `http://localhost:${porta}` }, fullyParallel: false, workers: 1 }))],
