@@ -8,7 +8,7 @@
 
 **Tech Stack:** Express 5 + TypeScript (tsx), `node:sqlite`, firebase-admin · React 19 + Vite + React Router 8, firebase. Test: `node:test` (server via `tsx --test`, client via `node --test` con i tipi rimossi da Node 26).
 
-**Spec:** `doc/design-pagina-account.md`
+**Spec:** `doc/progetti/design-pagina-account.md`
 
 ## Global Constraints
 - Tutto il testo dell'interfaccia e i commenti in italiano, nello stile dei file esistenti (commenti che spiegano il perché a chi impara).

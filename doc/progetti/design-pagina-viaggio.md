@@ -248,7 +248,7 @@ Laws of UX raccoglie 30 "leggi" della psicologia applicata alle interfacce. Ques
 
 ## 7. I compiti dell'utente
 
-Gli scenari vengono da [`idea-app.md`](idea-app.md): organizzare con gli amici, ritrovare tutto in un posto, sapere cosa portare.
+Gli scenari vengono da [`idea-app.md`](../idea-app.md): organizzare con gli amici, ritrovare tutto in un posto, sapere cosa portare.
 
 | Momento | Compito | Quanto spesso | Dove lo risolviamo |
 |---|---|---|---|

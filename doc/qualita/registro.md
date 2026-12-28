@@ -179,7 +179,7 @@ L'apertura pesa 24 KB in più. In cambio la mappa non si scarica più da sola: 6
 
 ## 6. Galleria
 
-`prima/` e `dopo/`: 28 foto ciascuna, sette sezioni a 390 e 1440 px, tema chiaro e scuro, stesso viaggio inventato e stesso orologio.
+28 foto prima e 28 dopo: sette sezioni a 390 e 1440 px, tema chiaro e scuro, stesso viaggio inventato e stesso orologio. Tolte il 28 dicembre 2026, restano nella storia di Git (commit `8c0b607`, `doc/qualita/prima` e `dopo`).
 
 **Dettagli estetici secondari**, non corretti: raggi da 7 a 17 px scritti a mano nei componenti speciali; la cartina resta chiara nel tema scuro.
 

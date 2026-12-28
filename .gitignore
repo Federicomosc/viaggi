@@ -1,17 +1,34 @@
-node_modules
-dist
+# Si ricreano da soli
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.log
 .DS_Store
-*.db
-.env
-firebase-chiave.json
-.superpowers/
 
-# Dati veri dei viaggi: il progetto su GitHub è pubblico, questi restano solo sul Mac
-doc/prenotazioni.md
-server/copia-*.json
+# Password e chiavi: mai su GitHub (il progetto è pubblico)
+.env
+.env.*
+!.env.example
+!.env.production
+firebase-chiave*.json
+*.pem
+
+# Dati veri dei viaggi e file personali: restano solo sul Mac
+/privato/
+/confronto-mappa/
+prenotazioni.md
 server/copie/
 server/.db-prova/
+server/copia-*.json
 server/*.mjs
+*.db
 
-# Schermate della mappa sul viaggio vero: restano solo sul Mac
-confronto-mappa/
+# Pacchetti e documenti lasciati nella cartella principale
+/*.zip
+/*.pdf
+/Kippu-*
+
+# Appunti degli strumenti
+.superpowers/
+.claude/settings.local.json

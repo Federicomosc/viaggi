@@ -274,7 +274,7 @@ I cinque criteri di ogni area sono nel capitolo 10 del piano, nello stesso ordin
 - **Ramo e codice provato**: `quality/kippu-piano-maestro`, `8a45898`. I commit dopo contengono solo documenti.
 - **Unione e pubblicazione**: tutto è in `main`, pubblicato da Federico il 24 dicembre (`52fd3b2`). Federico ha scelto di non fare la prova su un indirizzo separato: i telefoni si provano dopo la pubblicazione, su un viaggio inventato.
 - **Ultimo lotto concluso**: i dodici interventi del 24 dicembre. Sul Mac non resta niente di aperto.
-- **File di Federico da non toccare**, non tracciati nella cartella principale: `Kippu-2.4.4.zip`, `Kippu-Claude-Correzioni-Mirate.md`, `Kippu-Claude-Verifica-Finale.md`, `Kippu-Piano-Maestro.md`, `Kippu-Prompt-Claude-Opus-5.6.md`, `Kippu-correzioni-mirate-completo.zip`, `Kippu-correzioni-mirate.zip`, `Kippu-verifica-finale.zip`.
+- **File di Federico**: dal 28 dicembre 2026 le specifiche e lo zip `Kippu-2.4.4.zip` sono in `privato/`, che Git ignora. Gli altri pacchetti zip, già uniti, sono stati tolti.
 - **Per la revisione**: `Kippu-piano-maestro-completo.zip`, nella cartella principale, non tracciato.
 - **Prossima azione**: i telefoni, [parte 4 del collaudo](collaudo-e-rilascio.md). Se fallisce una riga offline, non si pubblica.
 - **Fluidità (Q12)**: `prestazioni/definitiva-*.json`, valide. Le `maestro-*.json` del 23 dicembre sono superate: i due viaggi erano stati misurati insieme.

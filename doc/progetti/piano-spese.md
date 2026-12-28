@@ -8,7 +8,7 @@
 
 **Tech Stack:** Express 5 + TypeScript (tsx), `pg` su Neon · React 19 + Vite + React Router 8. Test: `node:test` (server: `tsx --test`; client: `node --test`, import con `.ts`).
 
-**Spec:** `doc/design-spese.md` · prototipo `https://claude.ai/artifact/Mw3Bkq9LuLcTQeyucUmrRR` (sorgente in `/private/tmp/claude-501/s/080826455012/scratchpad/spese-app/src/spese/`, può sparire: il design basta).
+**Spec:** `doc/progetti/design-spese.md` · prototipo `https://claude.ai/artifact/Mw3Bkq9LuLcTQeyucUmrRR` (sorgente in `/private/tmp/claude-501/s/080826455012/scratchpad/spese-app/src/spese/`, può sparire: il design basta).
 
 ## Global Constraints
 - Testi e commenti in italiano, nello stile dei file esistenti. Nessuna dipendenza nuova (i cambi con il `fetch` di Node).

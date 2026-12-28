@@ -8,7 +8,7 @@
 
 **Tech Stack:** Express 5 + TypeScript (tsx), `pg` su Neon, firebase-admin · React 19 + Vite + React Router 8. Test: `node:test` con `tsx --test`.
 
-**Spec:** `doc/design-condivisione-viaggi.md`
+**Spec:** `doc/progetti/design-condivisione-viaggi.md`
 
 ## Global Constraints
 - Testi dell'interfaccia e commenti in italiano, nello stile dei file esistenti (commenti che spiegano il perché a chi impara).
