@@ -584,3 +584,34 @@ test("Q09: si esce anche se il server non risponde. Quello che resta incerto si 
   await expect(page.locator(".stage")).toBeVisible();
   expect(await js(page, "[KIPPU.notificheAttive(), KIPPU.notificheIncerte(), sessionStorage.getItem('prova-iscrizione')]")).toEqual([false, false, "assente"]);
 });
+
+// ---- Documenti privati e biglietti, fra due dispositivi della stessa persona
+const documento = async (privato: boolean, biglietto: number | null) => (await sql("INSERT INTO allegati (trip_id, booking_id, nome, tipo, dati, dimensione, creato_da, privato) VALUES (?, ?, 'passaporto.pdf', 'application/pdf', convert_to('%PDF-1.4 mio', 'UTF8'), 12, 'ada', ?) RETURNING id", d.viaggio, biglietto, privato))[0].id as number;
+const comeSta = async (id: number) => (await sql("SELECT booking_id, privato FROM allegati WHERE id = ?", id))[0];
+
+test("Documenti: collegato un documento privato, risposta persa, poi tolto: sul server torna privato, e Bea non lo vede", async ({ browser, context }) => {
+  const id = await documento(true, null), page = await entra(context);
+  await banco({ barriera: { metodo: "PATCH", indirizzo: `/allegati/${id}$`, quando: "dopo" } });
+  await js(page, `collega(get('books','${d.treno}'),get('docs','${id}'));close()`);
+  await expect.poll(async () => (await banco({})).fermi).toBe(1);
+  expect(await comeSta(id)).toEqual({ booking_id: d.treno, privato: false });
+  await js(page, `(b=>{scollega(b.files.filter(f=>f.id==='${id}'));b.files=b.files.filter(f=>f.id!=='${id}');get('docs','${id}').priv=true;save('',true)})(get('books','${d.treno}'))`);
+  await banco({ perdi: true });
+  await expect.poll(() => comeSta(id), { timeout: 20_000 }).toEqual({ booking_id: null, privato: true });
+  await tuttoInviato(page);
+  const altra = await browser.newContext(), bea = await entra(altra, "bea");
+  expect(await js(bea, `records().some(x=>x.name==='passaporto.pdf')`)).toBe(false);
+  await altra.close();
+});
+
+test("Documenti: una modifica in ritardo dal telefono non ricondivide quello che dal computer è diventato privato", async ({ context }) => {
+  const id = await documento(false, d.treno), page = await entra(context);
+  await banco({ giu: true });
+  await js(page, `(b=>{scollega(b.files.filter(f=>f.id==='${id}'));b.files=b.files.filter(f=>f.id!=='${id}');save('',true)})(get('books','${d.treno}'))`);
+  await sql("UPDATE allegati SET booking_id = NULL, privato = TRUE, nome = 'riservato.pdf' WHERE id = ? RETURNING id", id);   // dal computer
+  await banco({ giu: false });
+  await js(page, "KIPPU.salva(T)");
+  await tuttoInviato(page);
+  expect(await comeSta(id)).toEqual({ booking_id: null, privato: true });
+  await expect.poll(() => js(page, `get('docs','${id}')?.name+'|'+get('docs','${id}')?.priv`), { timeout: 10_000 }).toBe("riservato.pdf|true");
+});

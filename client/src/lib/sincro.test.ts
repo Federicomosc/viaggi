@@ -465,3 +465,102 @@ test("risposta persa: una cancellazione fatta da un altro non passa per mia, nea
     assert.equal(q.s.conflitti.size, chiede ? 1 : 0, `adesso ${adesso}`);
   }
 });
+
+// Un server con un documento solo, che si comporta come PATCH /allegati/:id. `perdi`: salva, ma la risposta non arriva
+function unDocumento(stato: Corpo) {
+  const d = { nome: "volo.pdf", privato: false, booking_id: null, ...stato } as Corpo;
+  let perdi = false;
+  const rispondi = (url: string, metodo: string, c: Corpo) => {
+    if (metodo !== "PATCH" || !url.startsWith("/api/allegati/")) return;
+    if (c.dalBiglietto !== undefined && (d.booking_id !== c.dalBiglietto || c.eraPrivato !== undefined && d.privato !== c.eraPrivato)) throw new ErroreServer("Cambiato", 412);
+    if (c.biglietto !== undefined) Object.assign(d, { booking_id: c.biglietto, privato: false });
+    else Object.assign(d, { nome: c.nome, privato: d.booking_id == null ? c.privato : d.privato, booking_id: null });
+    if (perdi) { perdi = false; throw new ErroreServer("Offline", 0); }
+  };
+  return { d, rispondi, perdiLaProssima: () => { perdi = true; } };
+}
+const conDocumento = (d: Corpo) => {
+  const t = tutto();
+  t.bookings.push({ ...t.bookings[0], id: 21, code: "X2" });
+  Object.assign(t.allegati[0], d);
+  return t;
+};
+
+test("scollegato ma la risposta si perde, poi rinominato: il nome nuovo arriva, anche riaprendo l'app", async () => {
+  for (const riapri of [false, true]) {
+    const f = unDocumento({ booking_id: 20 }), p = prova(f.rispondi, riporta(daServer(conDocumento(f.d), "io"), prova().s.ripresa()));
+    p.T.docs.push(p.T.books[0].files.pop());
+    f.perdiLaProssima();
+    await p.s.salva();
+    p.T.docs[0].name = "Andata.pdf";
+    const q = riapri ? prova(f.rispondi, riporta(daServer(conDocumento(f.d), "io"), p.s.ripresa())) : p;
+    await q.riparti();
+    assert.deepEqual([f.d.nome, f.d.booking_id, f.d.privato, q.s.inSospeso], ["Andata.pdf", null, false, false]);
+  }
+});
+
+test("collegato ma la risposta si perde, poi spostato in un altro biglietto: vale lo spostamento, anche riaprendo l'app", async () => {
+  for (const riapri of [false, true]) {
+    const f = unDocumento({}), p = prova(f.rispondi, riporta(daServer(conDocumento(f.d), "io"), new Sincro(daServer(conDocumento(f.d), "io"), async () => {}).ripresa()));
+    p.T.books[0].files.push(p.T.docs.pop());
+    f.perdiLaProssima();
+    await p.s.salva();
+    p.T.books[1].files.push(p.T.books[0].files.pop());
+    const q = riapri ? prova(f.rispondi, riporta(daServer(conDocumento(f.d), "io"), p.s.ripresa())) : p;
+    await q.riparti();
+    assert.deepEqual([f.d.booking_id, q.s.inSospeso], [21, false]);
+  }
+});
+
+test("la risposta persa non è un lasciapassare: se intanto il documento è diventato privato, resta privato", async () => {
+  for (const riapri of [false, true]) {
+    const f = unDocumento({ booking_id: 20 }), p = prova(f.rispondi, riporta(daServer(conDocumento(f.d), "io"), prova().s.ripresa()));
+    p.T.docs.push(p.T.books[0].files.pop());
+    f.perdiLaProssima();
+    await p.s.salva();
+    Object.assign(f.d, { privato: true, nome: "riservato.pdf" });   // dal computer
+    p.T.books[1].files.push(p.T.docs.pop());
+    const q = riapri ? prova(f.rispondi, riporta(daServer(conDocumento(f.d), "io"), p.s.ripresa())) : p;
+    await q.riparti();
+    assert.deepEqual([f.d.nome, f.d.booking_id, f.d.privato, q.s.inSospeso], ["riservato.pdf", null, true, false]);
+  }
+});
+
+test("senza rete: tolto dal biglietto e reso privato, sul server diventa privato davvero", async () => {
+  const f = unDocumento({ booking_id: 20 }), p = prova(f.rispondi);
+  p.T.docs.push({ ...p.T.books[0].files.pop(), priv: true });
+  await p.s.salva();
+  assert.deepEqual([f.d.booking_id, f.d.privato, p.s.inSospeso], [null, true, false]);
+});
+
+test("collegato un documento privato, risposta persa, poi tolto: torna privato anche sul server", async () => {
+  for (const arrivato of [true, false]) for (const riapri of [false, true]) {
+    const f = unDocumento({ privato: true }), T = daServer(conDocumento(f.d), "io"), p = prova(undefined, new Sincro(T, async () => {}).ripresa());
+    let giu = true;
+    const rispondi = (...a: Parameters<typeof f.rispondi>) => { if (giu && !arrivato) throw new ErroreServer("Offline", 0); return f.rispondi(...a); };
+    const s = prova(rispondi, p.s.ripresa()), doc = s.T.docs.pop();
+    s.T.books[0].files.push({ ...doc, priv: false });
+    if (arrivato) f.perdiLaProssima();
+    await s.s.salva();
+    assert.equal(f.d.privato, !arrivato);
+    s.T.books[0].files.pop();
+    s.T.docs.push(doc);
+    giu = false;
+    const q = riapri ? prova(rispondi, riporta(daServer(conDocumento(f.d), "io"), s.s.ripresa())) : s;
+    await q.riparti();
+    assert.deepEqual([arrivato, riapri, f.d.booking_id, f.d.privato, q.s.inSospeso], [arrivato, riapri, null, true, false]);
+  }
+});
+
+test("tolto dal biglietto e reso privato: se si perde una delle due risposte resta privato, anche riaprendo l'app", async () => {
+  for (const persa of [1, 2]) for (const riapri of [false, true]) {
+    const f = unDocumento({ booking_id: 20 });
+    let n = 0;
+    const p = prova((url, metodo, c) => { if (metodo === "PATCH" && ++n === persa) f.perdiLaProssima(); return f.rispondi(url, metodo, c); });
+    p.T.docs.push({ ...p.T.books[0].files.pop(), priv: true });
+    await p.s.salva();
+    const q = riapri ? prova(f.rispondi, riporta(daServer(conDocumento(f.d), "io"), p.s.ripresa())) : p;
+    await q.riparti();
+    assert.deepEqual([persa, riapri, f.d.booking_id, f.d.privato, q.T.docs[0].priv, q.s.inSospeso], [persa, riapri, null, true, true, false]);
+  }
+});

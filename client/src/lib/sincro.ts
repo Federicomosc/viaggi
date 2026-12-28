@@ -47,6 +47,8 @@ const chiave = (r: { tabella: string; id: string }) => `${r.tabella}:${r.id}`;
 const uguale = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 // Quello che c'è sul server è quello che avevo mandato io? Vuoto è vuoto, ma 0 e «no» sono valori: contro un campo tolto da un altro non tornano
 const forma = (v: unknown) => (v == null || v === "" ? null : typeof v === "boolean" ? Number(v) : v);
+// Un file messo in un biglietto senza sapere se è arrivato: anche se l'hai già tolto, là può essere rimasto, e visibile a tutti
+const forseSpostato = (r: Riga, mandati?: Riga["corpo"][]) => r.tabella === "allegati" && !!mandati?.some((f) => f.biglietto);
 const COMUNI = ["stops", "bookings", "activities"];   // le tabelle che stanno nei piani
 
 export class Sincro {
@@ -99,11 +101,12 @@ export class Sincro {
 
   daMandare() {
     const ora = this.adesso();
-    const cambiate = [...ora].filter(([k, r]) => this.noto.get(k) !== JSON.stringify(r.corpo));
+    const cambiate = [...ora].filter(([k, r]) => this.cambiata(k, r));
     // anche una riga nuova di cui non si sa se è arrivata: se intanto l'hai tolta, va tolta anche là
     const tolte = [...new Set([...this.noto.keys(), ...[...this.forse.keys()].filter((k) => this.incerta(k))])].filter((k) => !ora.has(k));
     return { cambiate, tolte };
   }
+  private cambiata = (k: string, r: Riga) => this.noto.get(k) !== JSON.stringify(r.corpo) || forseSpostato(r, this.forse.get(k));
   private incerta = (k: string) => this.forse.has(k) && !this.noto.has(k);
 
   // Le modifiche non ancora arrivate. Il segno che dice in quale piano sta una riga non conta: per chi guarda la modifica è una
@@ -218,7 +221,6 @@ export class Sincro {
       };
       try {
         const { cambiate, tolte } = this.daMandare();
-        const cambiata = (k: string, r: Riga) => this.noto.get(k) !== JSON.stringify(r.corpo);
         const nuova = (k: string, r: Riga) => !this.noto.has(k) && COMUNI.includes(r.tabella);
         const mandaSegni = async (quali: (k: string) => boolean) => {
           for (const [k, r] of this.daMandare().cambiate) if (r.tabella === "segni" && quali(k) && !orfana(r)) await manda(k, r);
@@ -230,7 +232,7 @@ export class Sincro {
         if (viaggio) {
           const [k, r] = viaggio, noto = JSON.parse(this.noto.get(k) ?? "{}");
           const largo = { ...r, corpo: { ...r.corpo, start: noto.start < r.corpo.start ? noto.start : r.corpo.start, end: noto.end > r.corpo.end ? noto.end : r.corpo.end } };
-          if (cambiata(k, largo)) await manda(k, largo);
+          if (this.cambiata(k, largo)) await manda(k, largo);
         }
         const nomi = (k: string) => /^segni:piano\/.$/.test(k);
         await mandaSegni(nomi);
@@ -239,7 +241,7 @@ export class Sincro {
           await mandaSegni((q) => q === `segni:piano/${r.tabella}${this.idServer(r.tabella, r.id)}`);
         }
         await mandaSegni(() => true);
-        for (const [k, r] of cambiate) if (!["segni", "trips"].includes(r.tabella) && cambiata(k, r) && !orfana(r)) await manda(k, r);
+        for (const [k, r] of cambiate) if (!["segni", "trips"].includes(r.tabella) && this.cambiata(k, r) && !orfana(r)) await manda(k, r);
         const ore = this.adesso();
         for (const k of tolte.sort((a, b) => Number(a.startsWith("segni:")) - Number(b.startsWith("segni:")))) {
           if (!ore.has(k)) await prova(k, this.rigaNota(k), () => this.elimina(k));   // `has`: rimessa con "Annulla" mentre si mandava
@@ -299,6 +301,7 @@ export class Sincro {
     if (r.tabella === "allegati" && e.stato === 412) {
       // Collegamento o visibilità cambiati nel frattempo. Rileggi senza ripetere una conferma superata.
       this.noto.set(k, JSON.stringify(r.corpo));
+      this.forse.delete(k);
       this.daRicaricare = true;
       return;
     }
@@ -366,15 +369,39 @@ export class Sincro {
     else if (r.tabella === "copertina") await this.chiedi(`${viaggio}/copertina`, "PUT", new Blob([r.corpo.dati], { type: "text/plain" }));
     else if (r.tabella === "allegati") {   // i file nuovi li manda main.ts
       const noto = JSON.parse(this.noto.get(k) ?? "{}");
-      const dalBiglietto = noto.biglietto ? Number(this.idServer("bookings", noto.biglietto)) : null;
-      if (r.corpo.biglietto) await this.chiedi(`/api/allegati/${r.id}`, "PATCH", {
-        biglietto: Number(this.idServer("bookings", r.corpo.biglietto)), dalBiglietto, eraPrivato: !!noto.privato,
-      });
-      else if ("nome" in noto) await this.modifica(`/api/allegati/${r.id}`, k, r, "PATCH");
-      else await this.chiedi(`/api/allegati/${r.id}`, "PATCH", { ...r.corpo, dalBiglietto: dalBiglietto ?? undefined });
+      if (!r.corpo.biglietto && "nome" in noto && !forseSpostato(r, this.forse.get(k))) await this.modifica(`/api/allegati/${r.id}`, k, r, "PATCH");
+      else {
+        await this.sposta(k, r, noto);
+        if (r.corpo.privato) {   // uscendo da un biglietto resta visibile a tutti: nasconderlo è una seconda richiesta
+          this.noto.set(k, JSON.stringify({ ...r.corpo, privato: false }));
+          await this.modifica(`/api/allegati/${r.id}`, k, r, "PATCH");
+        }
+      }
     } else if (this.noto.has(k)) await this.modifica(`/api/${r.tabella}/${this.idServer(r.tabella, r.id)}`, k, r);
     else await this.crea(k, r);
     this.noto.set(k, corpo);
+  }
+
+  // Un file che entra in un biglietto o ne esce. Il server lo sposta solo se è ancora dove si dice qui, e visibile agli stessi.
+  // Se di uno spostamento si era persa la risposta, il file può essere già lì: si riprova da quel punto, non da uno qualunque
+  private async sposta(k: string, r: Riga, noto: Riga["corpo"]) {
+    const url = `/api/allegati/${r.id}`, numero = (b?: string) => (b ? Number(this.idServer("bookings", b)) : null);
+    const corpo = r.corpo.biglietto ? { biglietto: numero(r.corpo.biglietto) } : r.corpo;
+    const mandati = this.forse.get(k) ?? [], torna = JSON.stringify(noto) === JSON.stringify(r.corpo);   // torna: se non si era mosso va già bene così
+    const partenze = [...(torna ? [] : [{ dalBiglietto: numero(noto.biglietto), eraPrivato: !!noto.privato }]), ...mandati.map((f) => ({ dalBiglietto: numero(f.biglietto), eraPrivato: !!f.privato })).reverse()];
+    for (const [i, da] of partenze.entries()) {
+      try {
+        await this.chiedi(url, "PATCH", { ...corpo, ...da });
+        this.forse.delete(k);
+        return;
+      } catch (e) {
+        const { stato } = e as ErroreServer;
+        // Come sarebbe adesso sul server: dentro un biglietto, o appena uscito, lo vedono tutti
+        const arrivo = r.corpo.biglietto ? { biglietto: this.idServer("bookings", r.corpo.biglietto) } : { ...r.corpo, privato: da.dalBiglietto === null && r.corpo.privato };
+        if (temporaneo(stato)) this.forse.set(k, [...mandati, arrivo]);
+        if (stato !== 412 || i === partenze.length - 1) throw e;
+      }
+    }
   }
 
   private async crea(k: string, r: Riga) {
@@ -481,7 +508,8 @@ export function riporta(nuovo: Viaggio, r: Ripresa): Ripresa {
   };
 
   const ora = new Map(righe(vecchio, idServer).map((q) => [chiave(q), q]));
-  const cambiate = [...ora].filter(([k, q]) => noto.get(k) !== JSON.stringify(q.corpo)), tolte = [...noto.keys()].filter((k) => !ora.has(k));
+  const forse = new Map(r.forse);
+  const cambiate = [...ora].filter(([k, q]) => noto.get(k) !== JSON.stringify(q.corpo) || forseSpostato(q, forse.get(k))), tolte = [...noto.keys()].filter((k) => !ora.has(k));
   const notoOra = new Map(righe(nuovo, (_, id) => id).map((q) => [chiave(q), JSON.stringify(q.corpo)]));
   // Di una riga in attesa si tiene anche com'era: è quello che fa accorgere il server di un conflitto
   const tieni = (k: string) => { const n = kNuova(k), prima = noto.get(k); if (prima) notoOra.set(n, prima); else notoOra.delete(n); };
@@ -519,7 +547,16 @@ export function riporta(nuovo: Viaggio, r: Ripresa): Ripresa {
     if (q.tabella === "allegati" && q.corpo.biglietto && !destinazione) continue;
     if (q.tabella === "allegati") {
       const origine = JSON.parse(noto.get(k) ?? "{}"), attuale = JSON.parse(notoOra.get(k) ?? "{}");
-      const prima = origine.biglietto && idServer("bookings", origine.biglietto);
+      let prima = origine.biglietto && idServer("bookings", origine.biglietto);
+      // Il server l'ha già spostato dove avevo chiesto io, e la risposta si era persa: si riparte da lì
+      const mio = forse.get(k)?.some((f) => (f.biglietto && idServer("bookings", f.biglietto)) === attuale.biglietto && !!f.privato === !!attuale.privato);
+      if (mio && notoOra.has(k)) {
+        noto.set(k, notoOra.get(k)!);
+        Object.assign(origine, { privato: attuale.privato });
+        prima = attuale.biglietto;
+      }
+      forse.delete(k);
+      if (!mio && noto.get(k) === JSON.stringify(q.corpo)) continue;   // non si era mosso, ed è tornato com'era
       // Il consenso a collegare riguarda il documento com'era su questo dispositivo.
       const cambiato = destinazione && (!notoOra.has(k) || prima !== attuale.biglietto || !!origine.privato !== !!attuale.privato);
       if (cambiato || (prima && prima !== attuale.biglietto)) {
@@ -584,5 +621,5 @@ export function riporta(nuovo: Viaggio, r: Ripresa): Ripresa {
     for (const q of righe(nuovo, (_, id) => id)) if (q.tabella === "allegati" && file.has(q.id)) notoOra.set(chiave(q), JSON.stringify(q.corpo));
   }
   // Chi è già nato si chiama ormai con l'id del server: restano solo i codici di chi deve ancora partire
-  return { T: nuovo, noto: [...notoOra], ids: [], trattenute, forse: sposta(r.forse), conflitti: sposta(r.conflitti), bozze: sposta((r.bozze ?? []).map(portaCosa)), codici: sposta(r.codici) };
+  return { T: nuovo, noto: [...notoOra], ids: [], trattenute, forse: sposta([...forse]), conflitti: sposta(r.conflitti), bozze: sposta((r.bozze ?? []).map(portaCosa)), codici: sposta(r.codici) };
 }
