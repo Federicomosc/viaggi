@@ -204,6 +204,28 @@ test("l'invito scade, si sostituisce, e chi è già dentro passa comunque", asyn
   assert.equal((await chiedi(FUORI, "GET", `/inviti/${dati.invito}`)).dati.ci_sei, false);
 });
 
+test("l'invito all'app fa creare viaggi, ma non fa entrare in quelli degli altri", async () => {
+  const nuovo = { name: "Mio", start: "2027-05-01", end: "2027-05-02", code: null }, link = "/inviti/codice-dell-app";
+  assert.equal((await chiedi(FUORI, "GET", link)).stato, 404);   // senza la variabile il link non esiste
+  process.env.INVITO_APP = "codice-dell-app";
+  try {
+    assert.equal((await chiedi(FUORI, "POST", "/trips", nuovo)).stato, 403);
+    assert.deepEqual((await chiedi(FUORI, "GET", link)).dati, { app: true, ci_sei: false });
+    assert.equal((await chiedi(FUORI, "POST", "/trips", nuovo)).stato, 403);   // guardare l'invito non basta
+    assert.deepEqual((await chiedi(FUORI, "POST", link, {})).dati, { trip_id: null });
+    assert.deepEqual((await chiedi(FUORI, "GET", link)).dati, { app: true, ci_sei: true });
+    assert.deepEqual((await chiedi(FUORI, "GET", "/trips")).dati, []);
+    assert.equal((await chiedi(FUORI, "GET", `/trips/${viaggio}/tutto`)).stato, 404);
+    const { stato, dati } = await chiedi(FUORI, "POST", "/trips", nuovo);
+    assert.equal(stato, 201);
+    assert.equal((await chiedi(ADA, "GET", `/trips/${dati.id}/tutto`)).stato, 404);   // e il suo non lo vede chi l'ha invitato
+  } finally {
+    delete process.env.INVITO_APP;
+    await esegui("DELETE FROM trips WHERE creato_da = ?", FUORI);
+    await esegui("UPDATE utenti SET ammesso = FALSE WHERE uid = ?", FUORI);
+  }
+});
+
 test("chi esce da solo non rientra col link di prima, e porta via solo i suoi file privati", async () => {
   await chiedi(BEA, "POST", `/trips/${viaggio}/allegati?nome=mio.pdf&privato=1`, pdf(), { tipo: "application/pdf" });
   await chiedi(BEA, "POST", `/trips/${viaggio}/allegati?nome=di-tutti.pdf`, pdf(), { tipo: "application/pdf" });

@@ -48,6 +48,21 @@ test("A: dal link d'invito al viaggio, con un account nuovo, in sei azioni", asy
   await expect(page.locator(".stage")).toContainText("Giappone di prova");
 });
 
+test("dal link dell'app alla Home vuota: si può subito creare un viaggio", async ({ page }) => {
+  await server(page, { modo: "nuova" });
+  await page.goto("/invito/app");
+  await expect(page.locator(".accesso")).toContainText("Sei invitato a usare");
+  await page.getByRole("button", { name: "Inizia" }).click();
+  await expect(page.locator("body")).toContainText("Crea il tuo primo viaggio");
+  expect(new URL(page.url()).pathname).toBe("/");
+  await page.locator("[name=meta]").fill("Lisbona");
+  await page.locator("#sogno button").click();
+  await expect(page.locator("dialog")).toContainText("Nuovo viaggio");
+  // Riaperto quando sei già dentro: nessuna domanda, si va alla Home
+  await page.goto("/invito/app");
+  await expect(page.locator("body")).toContainText("Crea il tuo primo viaggio");
+});
+
 const file = (id: number, nome: string, booking_id: number | null = 20) => ({ id, booking_id, nome, tipo: "application/pdf", dimensione: 18, creato_da: "io", categoria: null, titolare: booking_id ? null : "gruppo", privato: false });
 test("due file su tre: si vede quale manca, e poi si completa", async ({ page }) => {
   await server(page, { modo: "un file no", allegati: [file(81, "ritorno.pdf"), file(82, "pass.pdf")] });

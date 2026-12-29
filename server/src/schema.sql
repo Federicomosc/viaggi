@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS utenti (
   -- sfondo: non più usato dall'app (la scelta è stata tolta), resta solo nel database
   sfondo   TEXT NOT NULL DEFAULT 'nessuno'
            CHECK (sfondo IN ('nessuno', 'puntini', 'righe', 'onde', 'griglia')),
-  ammesso  BOOLEAN NOT NULL DEFAULT FALSE,  -- è entrato almeno una volta da un invito: può creare viaggi suoi
+  ammesso  BOOLEAN NOT NULL DEFAULT FALSE,  -- ha usato almeno una volta un invito (a un viaggio o all'app): può creare viaggi suoi
   eliminazione TEXT CHECK (eliminazione IN ('identita', 'finita'))   -- account eliminato: 'identita' = manca ancora l'accesso su Firebase (routes/me.ts)
 );
 

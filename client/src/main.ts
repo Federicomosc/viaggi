@@ -718,6 +718,7 @@ async function avvia() {
   sonoIo(io, utente.photoURL);
 
   const daInvito = codice ? await invito(decodeURIComponent(codice)) : null;
+  if (codice) sonoIo(await chiedi("/api/me").catch(() => io), utente.photoURL);   // con l'invito ora può creare viaggi: il profilo letto prima non lo sa
   if (codice) history.replaceState(null, "", daInvito ? `/trips/${daInvito}/panoramica` : "/");
 
   const { dati, copia: vecchio } = elenco ?? (await chiediConCopia<any[]>("/api/trips"));

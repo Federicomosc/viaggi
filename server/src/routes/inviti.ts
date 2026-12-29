@@ -4,6 +4,9 @@
 //  GET  /api/inviti/:codice → che viaggio è e chi c'è già (per la pagina "Unisciti")
 //  POST /api/inviti/:codice → entri nel viaggio; rimanda { trip_id }
 //
+//  C'è anche l'invito all'app (INVITO_APP nelle variabili del server): stesso indirizzo, ma non fa entrare
+//  in nessun viaggio. Dà solo il permesso di creare i propri. Per spegnerlo si cambia o si toglie la variabile.
+//
 //  Chiunque abbia fatto l'accesso può aprire un invito: il codice è il permesso.
 //  Un codice cambiato con "Nuovo link" risponde 404 "Questo invito non è più valido".
 // =============================================================
@@ -65,7 +68,13 @@ invitiRouter.use("/inviti", (_req, res, next) => {
   next();
 });
 
+const perLApp = (codice: string) => codice === process.env.INVITO_APP;
+
 invitiRouter.get("/inviti/:codice", async (req, res) => {
+  if (perLApp(req.params.codice)) {
+    res.json({ app: true, ci_sei: !!(await una("SELECT 1 FROM utenti WHERE uid = ? AND ammesso", res.locals.utente.uid)) });
+    return;
+  }
   const invito = await trovaInvito(req.params.codice, res.locals.utente.uid);
   if (!invito) {
     res.status(404).json({ error: NON_VALIDO });
@@ -81,6 +90,11 @@ invitiRouter.get("/inviti/:codice", async (req, res) => {
 invitiRouter.post("/inviti/:codice", async (req, res) => {
   // Chi entra deve esistere in utenti (members.uid punta lì)
   await assicuraProfilo(res.locals.utente);
+  if (perLApp(req.params.codice)) {
+    await esegui("UPDATE utenti SET ammesso = TRUE WHERE uid = ? AND eliminazione IS NULL", res.locals.utente.uid);
+    res.json({ trip_id: null });
+    return;
+  }
   const tripId = await unisciti(res.locals.utente.uid, req.params.codice);
   if (tripId === null) {
     res.status(404).json({ error: NON_VALIDO });

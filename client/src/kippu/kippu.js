@@ -453,7 +453,7 @@ function posterize(image,print){
  let u=c.toDataURL('image/webp',.78);if(!u.startsWith('data:image/webp'))u=c.toDataURL('image/jpeg',.77);return u
 }
 // Chi è entrato senza un invito lo sa prima di compilare
-const SUINVITO='Per creare un viaggio devi prima entrare in quello di qualcuno: chiedi il suo link d’invito e aprilo qui, con questo account. Poi potrai crearne quanti ne vuoi.';
+const SUINVITO='Per creare un viaggio serve un link d’invito: chiedilo a chi usa già Kippu e aprilo qui, con questo account. Poi potrai crearne quanti ne vuoi.';
 const suInvito=()=>show('Kippu è su invito',`<p>${SUINVITO}</p><div class="actions">${btn('close','Ho capito','','btn ink')}</div>`);
 function apriNuovo(t){close();T=t;state.selected=T.id;spReset();go('home');toast('Viaggio creato')}
 function tripForm(create=false,scheda='viaggio',nome='',bozza){

@@ -50,8 +50,13 @@ export default defineConfig({
           stato.arrivate.push({ metodo: req.method, url, corpo });
           const riga = viaggio.activities.find((a) => url === `/api/activities/${a.id}`);
           if (riga) Object.assign(riga, corpo);
+          if (url === "/api/inviti/app") return json({ trip_id: null });
           return json({ id: 100 + stato.arrivate.length, trip_id: 7 });
         }
+        const invitata = (stato.arrivate as { url: string }[]).some((a) => a.url === "/api/inviti/app");
+        if (stato.modo === "nuova" && url === "/api/me") return json({ nome: "Bea", cognome: "Rossi", email: "bea@example.org", tema: "chiaro", ammesso: invitata });
+        if (stato.modo === "nuova" && url === "/api/trips") return json([]);
+        if (url === "/api/inviti/app") return json({ app: true, ci_sei: invitata });
         if (url === "/api/me") return json({ nome: "Ada", cognome: "Prova", email: "ada@test.it", tema: "chiaro" });
         if (url === "/api/inviti/buono") return json({ trip: viaggio.trip, persone: [{ name: "Ada" }], ci_sei: false });
         if (url === "/api/trips") return json([viaggio.trip]);

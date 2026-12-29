@@ -26,7 +26,7 @@ function disegna(modo: Modo, avviso: string, dentro: () => void) {
   app().innerHTML = `<main class="accesso">${MARCHIO}<p>Programma, biglietti e documenti di viaggio.</p>
     <form><h1>${TITOLI[modo]}</h1>
       ${modo === "recupera" ? "<small>Inserisci la tua email per ricevere il link di reimpostazione.</small>" : ""}
-      ${modo !== "crea" ? "" : location.pathname.startsWith("/invito/") ? "<small>Dopo l'accesso torni all'invito: lì vedi il viaggio e decidi se entrare.</small>" : "<small>Per creare viaggi serve un invito. Se hai già il link, aprilo per continuare.</small>"}
+      ${modo !== "crea" ? "" : location.pathname.startsWith("/invito/") ? "<small>Dopo l'accesso torni all'invito: lì decidi se entrare.</small>" : "<small>Per creare viaggi serve un invito. Se hai già il link, aprilo per continuare.</small>"}
       ${modo === "crea" ? campo("nome", "Come ti chiami?", 'autocomplete="name" maxlength="40"') : ""}
       ${campo("email", "Email", 'type="email" autocomplete="email"')}
       ${modo === "recupera" ? "" : campo("password", modo === "crea" ? "Password (almeno 6 caratteri)" : "Password", `type="password" autocomplete="${modo === "crea" ? "new-password" : "current-password"}" ${modo === "crea" ? 'minlength="6"' : ""}`)}
@@ -97,9 +97,9 @@ async function salvaNome(nome: string) {
   await chiedi("/api/me", "PUT", { ...(await chiedi<object>("/api/me")), nome: primo, cognome: resto.join(" ") });
 }
 
-type Invito = { trip: { id: number; name: string; start: string; end: string }; persone: { name: string }[]; ci_sei: boolean };
+type Invito = { app?: false; trip: { id: number; name: string; start: string; end: string }; persone: { name: string }[]; ci_sei: boolean } | { app: true; ci_sei: boolean };   // app: l'invito a Kippu, senza un viaggio
 
-// Il link d'invito: che viaggio è, chi c'è già, e il bottone per entrare. Finisce col viaggio da aprire (null = nessuno)
+// Il link d'invito: che viaggio è, chi c'è già, e il bottone per entrare. Finisce col viaggio da aprire (null = nessuno, si va alla Home)
 export async function invito(codice: string): Promise<string | null> {
   const pagina = (dentro: string) => (app().innerHTML = `<main class="accesso">${MARCHIO}<form>${dentro}<div role="alert"></div></form></main>`);
   const premuto = () => new Promise<void>((ok) => (app().querySelector("form")!.onsubmit = (e) => { e.preventDefault(); ok(); }));
@@ -111,20 +111,23 @@ export async function invito(codice: string): Promise<string | null> {
     await premuto();
     return null;
   }
-  if (i.ci_sei) return String(i.trip.id);
+  if (i.ci_sei) return i.app ? null : String(i.trip.id);
   const giorno = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" });
-  pagina(`<small>Sei invitato a</small><h1>${testo(i.trip.name)}</h1><div>${giorno(i.trip.start)} – ${giorno(i.trip.end)}</div>
+  if (i.app) pagina(`<small>Sei invitato a usare</small><h1>Kippu</h1><p>Crea i tuoi viaggi e invita chi vuoi. Nell'app, ogni viaggio lo vede solo chi ne fa parte.</p><button class="btn redbtn">Inizia</button>`);
+  else pagina(`<small>Sei invitato a</small><h1>${testo(i.trip.name)}</h1><div>${giorno(i.trip.start)} – ${giorno(i.trip.end)}</div>
     <small>Ci sono già: ${testo(i.persone.map((p) => p.name).join(", "))}</small><button class="btn redbtn">Unisciti</button>`);
   for (;;) {
     await premuto();
     const invia = app().querySelector<HTMLButtonElement>("form button")!;
+    const scritta = invia.textContent;
     invia.disabled = true;
     invia.textContent = "Accesso in corso…";
     try {
-      return String((await chiedi<{ trip_id: number }>(`/api/inviti/${encodeURIComponent(codice)}`, "POST", {})).trip_id);
+      const { trip_id } = await chiedi<{ trip_id: number | null }>(`/api/inviti/${encodeURIComponent(codice)}`, "POST", {});
+      return trip_id === null ? null : String(trip_id);
     } catch (e) {
       invia.disabled = false;
-      invia.textContent = "Unisciti";
+      invia.textContent = scritta;
       app().querySelector("[role=alert]")!.textContent = (e as ErroreServer).message;
     }
   }

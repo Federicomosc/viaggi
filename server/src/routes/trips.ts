@@ -29,7 +29,7 @@ import { assicuraProfilo, fermaPersona } from "./me";
 // che poi index.ts aggancia al server con app.use(...)
 export const tripsRouter = Router();
 
-const SU_INVITO = "Kippu è su invito: chiedi il link a chi organizza il viaggio";
+const SU_INVITO = "Kippu è su invito: chiedi il link a chi la usa già";
 
 // -------------------------------------------------------------
 //  Controllo dei dati di un viaggio, usato sia da POST che da PUT.
@@ -117,7 +117,7 @@ tripsRouter.post("/trips", async (req, res) => {
 
   // Il creatore deve esistere in utenti (creato_da e members.uid puntano lì)
   await assicuraProfilo(res.locals.utente);
-  // Kippu è su invito: crea viaggi solo chi è entrato almeno una volta da un link (routes/inviti.ts)
+  // Kippu è su invito: crea viaggi solo chi ha usato almeno una volta un link (routes/inviti.ts)
   if (!(await una("SELECT 1 FROM utenti WHERE uid = ? AND ammesso", res.locals.utente.uid))) {
     res.status(403).json({ error: SU_INVITO });
     return;
