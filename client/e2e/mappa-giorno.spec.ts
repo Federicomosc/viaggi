@@ -83,5 +83,11 @@ for (const w of [320, 430]) test("Tocchi separati e righe leggibili con testo gr
   const difetti = await page.locator(".mp-maniglia, .mp-giorno, .mp-elenco.giorno>button").evaluateAll(els =>
     els.filter(el => el.clientHeight < 44 || el.clientWidth < 44 || el.scrollWidth > el.clientWidth + 1).map(el => [el.className, el.scrollWidth, el.clientWidth]));
   expect(difetti).toEqual([]);
+  // «00:00» è l'ora più larga: resta su una riga e dentro la sua colonna
+  expect(await page.locator(".mp-elenco.giorno .mp-quando b").evaluateAll(els => els.filter(b => {
+    b.textContent = "00:00";
+    const r = document.createRange(); r.selectNodeContents(b);
+    return r.getClientRects().length > 1 || r.getBoundingClientRect().right > b.parentElement!.getBoundingClientRect().right + .5;
+  }).length)).toBe(0);
   expect(await page.locator(".mp-corpo").evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
 });
