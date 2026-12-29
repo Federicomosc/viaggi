@@ -37,7 +37,10 @@ async function mpFai(act,id,x,el){
  case 'mpposizione':return mpPreferenze().posizione?(mpSpegniPosizione(),mpAggiorna()):mpAccendiPosizione();
  case 'mpcasa':return mpTornaInHotel();
  case 'mpscegli':return id?mpScegli(id):undefined;
- case 'mpgiorno':return mpGiornoVai(id);
+ case 'mpgiorno':
+  mpGiornoVai(id);
+  if(!mpLargo()&&!mp.altezza)mpAltezza(1);
+  return;
  case 'mpgiornodi':{const a=get('activities',id);return a&&mpGiornoVai(a.date)}
  case 'mpguai':return mpApriFoglio('guai');
  case 'mptratta':{const c=mpCollegamenti().find(c=>c.k===id);if(!c)return;mpApriFoglio('tratta',{k:id});return mpInquadra(c.tipo==='volo'?K.giro.arco(c.da.xy,c.a.xy,12):[c.da.xy,c.a.xy],{ms:700,max:11})}

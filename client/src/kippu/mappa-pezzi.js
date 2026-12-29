@@ -44,8 +44,8 @@ const MP_PEZZI={
   // Il tempo libero sta prima della cosa che lo chiude; se quella riga non si vede, prima della successiva
   const chiude=b=>{const v=vere.find(v=>v.id===b.prima);return !v||ripetuta(v)?vere.slice(vere.findIndex(v=>v.id===b.dopo)+1).find(v=>!ripetuta(v))?.id||'':v.id};
   const liberi=new Map(c.liberi.filter(b=>b.netto>=45).map(b=>[chiude(b),b]));
-  const libero=k=>{const b=liberi.get(k);if(b)righe.push(click('mplibero:'+Math.round(b.da/60000)+':'+Math.round(b.netto),ico('Coffee',16)+`<span><b>${inOre(Math.floor(b.netto/5)*5)} liberi</b> · Che cosa c’è vicino?</span>`,'mp-libero'))};
-  const perVia=new Map(),perArrivo=new Map();
+  const libero=k=>{const b=liberi.get(k);if(b)righe.push(click('mplibero:'+Math.round(b.da/60000)+':'+Math.round(b.netto),ico('Coffee',16)+`<span><b>${inOre(Math.floor(b.netto/5)*5)} liberi</b> · Cosa c’è vicino?</span>`,'mp-libero'))};
+  const perVia=new Map(),perArrivo=new Map(),numeri=new Map(mpSegniGiorno(d).filter(p=>p.testo!=null).map(p=>[p.id,p.testo]));
   for(const t of tratti){
    if(t.via&&!perVia.has(t.via))perVia.set(t.via,t);
    if(!t.via&&!t.libro&&!perArrivo.has(t.v))perArrivo.set(t.v,t)
@@ -53,11 +53,11 @@ const MP_PEZZI={
   for(const v of vere){
    if(ripetuta(v))continue;libero(v.id);
    if(mpVia(v)){righe.push(mpRigaStrada(v,perVia.get(v),stato(v)));continue}
-   const t=perArrivo.get(v);if(t)righe.push(mpRigaTratto(t));
-   righe.push(v===arrivo?mpRigaNotte(g.rientro,v,stato(v)):mpRigaFilo(v,stato(v),v===sveglia?[g.partenza.nome,esce].filter(Boolean).join(' · '):'',ritiri.get(v)?.b))
+   const t=perArrivo.get(v);if(t)righe.push(mpTrattoNelGiorno(t));
+   righe.push(v===arrivo?mpRigaNotte(g.rientro,v,stato(v)):mpRigaFilo(v,stato(v),v===sveglia?[g.partenza.nome,esce].filter(Boolean).join(' · '):'',ritiri.get(v)?.b,mpSenzaNumero(g,v)?null:numeri.get(v.luogo?.id)))
   }
   libero('');
-  const ultimo=tratti.find(t=>t.rientro);if(ultimo)righe.push(mpRigaTratto(ultimo).replace('<span>','<span>'+(arrivo?'Ritorno in hotel · ':'')));
+  const ultimo=tratti.find(t=>t.rientro);if(ultimo)righe.push(mpTrattoNelGiorno(ultimo,!!arrivo));
   if(g.rientro&&!arrivo)righe.push(mpRigaNotte(g.rientro));
   return {testa,corpo:(errori.length?mpPill('mpsegnali','CircleAlert',mpPlurale(errori.length,'orario da sistemare','orari da sistemare')+ico('ChevronRight',15)):'')+'<div class="mp-elenco giorno">'+righe.join('')+'</div>'+
    (nascoste.length?mpSezione('Saltate',nascoste.map(v=>mpRiga('mpripristina:'+v.r.id,mpNumero(ico('X',14),'icona'),v.nome,'Rimettila nella giornata',ico('RotateCcw',16),'spenta')).join('')):'')+
@@ -129,14 +129,36 @@ function mpRigaVoce(v,s){
  return click(mpApre(v),ora+`<span class="mp-con">${prima}</span><span class="rowtext"><b>${esc(nome)}</b><small>${[...sotto,mpDetto(s),mpPrenota(v,s)].filter(Boolean).join(' · ')}</small></span>${mpBigl(v)}`,'mp-riga mp-voce g-'+gen+' s-'+(s||'futura'))
 }
 // ---- La giornata come una strada: l'ora, il filo che unisce i posti, che cos'è, e la foto in fondo
-const mpSulFilo=(ora,testo,dopo='')=>`<span class="mp-quando">${ora?'<b>'+esc(ora)+'</b>':''}</span><i class="mp-nodo" aria-hidden="true"></i><span class="rowtext">${testo}</span>${dopo}`;
+function mpSulFilo(ora,testo,dopo='',nodo='',fine=''){
+ const fino=fine?'<small aria-label="Fino alle '+esc(fine)+'">'+esc(fine)+'</small>':'';
+ return `<span class="mp-quando">${ora?'<b>'+esc(ora)+'</b>'+fino:''}</span><i class="mp-nodo">${nodo||ico('MapPin',16)}</i><span class="rowtext">${testo}</span>${dopo}`
+}
+// Il tipo è leggibile anche senza foto o senza distinguere i colori.
+function mpTipoRiga(v,gen){
+ const r=v.r;
+ if(gen==='pasto')return ['Utensils',r.time>='04:00'?(r.time<'11:00'?'Colazione':r.time<'16:00'?'Pranzo':r.time<'18:00'?'Merenda':'Cena'):'Pasto'];
+ if(gen==='hotel')return ['BedDouble','Hotel'];
+ if(gen==='mezzo')return [v.icona||'TrainFront',v.mezzo?types[v.b.type][1]:'Spostamento'];
+ if(gen==='pausa')return ['Coffee','Pausa'];
+ if(gen==='pratica')return ['ListChecks','Da fare'];
+ if(r.kind==='shop')return ['ShoppingBag','Shopping'];
+ if(r.kind==='ride')return ['TramFront','Spostamento'];
+ if(r.kind==='tour')return ['Camera','Escursione'];
+ return ['Landmark',mpTipoDi(v.luogo)||'Visita']
+}
 const mpSottoriga=(...p)=>{const t=p.filter(Boolean).join(' · ');return t?'<small>'+t+'</small>':''};
-function mpRigaFilo(v,s,casa='',libro=v.b){
- const gen=mpGenere(v),r=v.r,x=v.x||{},vola=gen==='mezzo'&&x.tipo!=='auto',posto=gen==='visita'||gen==='pasto',fine=v.mezzo?!v.soloArrivo&&v.b.arr&&(v.b.end>v.b.date?short(v.b.end)+' ':'')+'alle '+v.b.arr:r.until&&'alle '+r.until;
+function mpRigaFilo(v,s,casa='',libro=v.b,numero){
+ const gen=mpGenere(v),r=v.r,x=v.x||{},vola=gen==='mezzo'&&x.tipo!=='auto',posto=gen==='visita'||gen==='pasto';
  const nome=gen==='mezzo'?mpNomeMezzo(v):gen==='hotel'?r.booking?x.quale+' · '+x.titolo:r.name:v.nome;
- const che=gen==='hotel'?'':v.mezzo?[types[v.b.type][1],v.b.number,v.soloArrivo&&'Arrivo'].filter(Boolean).join(' · '):x.dettaglio||x.cose?.join(' · ')||(gen==='visita'?mpTipoDi(v.luogo):'');
- const foto=posto&&v.luogo?.xy&&!v.vago&&mpFotoDi(v.luogo)!==null?mpPosto(v.luogo,'attivita',gen==='pasto'?'Utensils':v.icona):gen==='mezzo'?mpNumero(ico(v.icona||x.icona||'TrainFront',17),'icona mezzo'):'';
- return click(mpApre(v),mpSulFilo(r.time,`<b>${esc(nome)}</b>${mpSottoriga(esc(casa||che))}${mpSottoriga(fine&&(vola?'Arrivo ':v.mezzo?'Riconsegna ':'Fino ')+esc(fine),posto&&mpSenzaDove(v),mpDetto(s),mpPrenota({b:libro,fissa:v.fissa},s))}`,mpBigl(v)+foto),'mp-riga mp-voce g-'+gen+' s-'+(s||'futura'))
+ const [ic,tipo]=mpTipoRiga(v,gen);
+ const che=gen==='hotel'?'':v.mezzo?[v.b.number,v.soloArrivo&&'Arrivo'].filter(Boolean).join(' · '):x.dettaglio||x.cose?.join(' · ')||'';
+ const foto=posto&&v.luogo?.xy&&!v.vago&&mpFotoDi(v.luogo)!==null?mpPosto(v.luogo,'attivita',ic):'';
+ const nodo=numero!=null?'<span aria-label="Tappa '+numero+'">'+numero+'</span>':ico(ic,16);
+ const fine=v.mezzo&&!v.soloArrivo&&v.b.arr?(vola?'Arrivo ':'Riconsegna ')+(v.b.end>v.b.date?short(v.b.end)+' ':'')+'alle '+v.b.arr:'';
+ const meta='<span class="mp-specie">'+(numero!=null?ico(ic,14):'')+esc(tipo)+'</span>';
+ const dettaglio=casa||che;
+ const corpo=`<b>${esc(nome)}</b>${mpSottoriga(meta,mpDetto(s),mpPrenota({b:libro,fissa:v.fissa},s))}${mpSottoriga(dettaglio&&dettaglio!==tipo&&dettaglio!==nome&&esc(dettaglio),fine&&esc(fine),posto&&mpSenzaDove(v),!r.time&&r.until&&'Fino alle '+esc(r.until))}`;
+ return click(mpApre(v),mpSulFilo(r.time,corpo,mpBigl(v)+foto,nodo,!v.mezzo&&r.until),'mp-riga mp-voce g-'+gen+' s-'+(s||'futura')+(r.kind==='shop'?' acquisti':''))
 }
 const mpTrattoVero=t=>{const s=mpStradaPronta(t.da.xy,t.a.xy,t.mezzo);return {min:s?s.min:mpStima(t.mezzo,t.da.xy,t.a.xy),km:s?s.km:distance(t.da.xy,t.a.xy)*1.3,stima:!s}};
 const mpCorto=m=>inOre(Math.round(m)).replace(/ h (\d+) min$/,' h $1').replaceAll(' ','\u00a0');
@@ -144,12 +166,16 @@ const mpQuantoTratto=t=>{const q=mpTrattoVero(t);return (q.stima?'circa\u00a0':'
 // La durata di un treno la sa chi l'ha scritta meglio della stima: quella calcolata serve solo se non c'è altro
 function mpRigaStrada(v,t,s){
  const x=v.x,conta=t&&(x.strada||!x.dettaglio);
- return click(t?'mptratto:'+t.k:v.ref,mpSulFilo(v.r.time,`<span>${ico(x.icona||'Car',17)}<span>${esc(v.r.name.split(/: | \(/)[0])}${conta?' · '+mpQuantoTratto(t):''}</span></span>${mpSottoriga(!conta&&esc(x.dettaglio||''),mpDetto(s))}`),'mp-riga mp-voce mp-strada s-'+(s||'futura'))
+ return click(t?'mptratto:'+t.k:v.ref,mpSulFilo(v.r.time,`<span><span>${esc(v.r.name.split(/: | \(/)[0])}${conta?' · '+mpQuantoTratto(t):''}</span></span>${mpSottoriga(!conta&&esc(x.dettaglio||''),mpDetto(s))}`,'',ico(x.icona||'Car',17)),'mp-riga mp-voce mp-strada s-'+(s||'futura'))
 }
-const mpRigaCasa=(h,sotto)=>click(h.luogo?'mpscegli:'+h.luogo.id:'ticket:'+h.b.id,mpSulFilo('',`<b>${esc(h.nome)}</b>${mpSottoriga(esc(sotto))}`),'mp-riga mp-voce g-hotel');
+const mpRigaCasa=(h,sotto)=>click(h.luogo?'mpscegli:'+h.luogo.id:'ticket:'+h.b.id,mpSulFilo('',`<b>${esc(h.nome)}</b>${mpSottoriga(esc(sotto))}`,'',ico('BedDouble',17)),'mp-riga mp-voce g-hotel');
 // Dove si dorme: il punto fermo della giornata. All'arrivo sta alla sua ora, le altre sere in fondo
-const mpRigaNotte=(h,v,s)=>click(h.luogo?'mpscegli:'+h.luogo.id:'ticket:'+h.b.id,mpSulFilo(v?.r.time,`<span class="mp-notte"><small>${ico('Moon',15)}Stanotte si dorme qui</small><b>${esc(h.nome)}</b>${mpSottoriga(v&&!v.r.booking&&!clean(h.nome).includes(clean(v.r.name.replace(/^check-in( (al|allo|alla|all['’]|in|a))?/i,'')))?esc(v.r.name):'')}${mpSottoriga(h.vago&&'posizione indicativa',mpDetto(s),!isBooked(h.b)&&'<em>Da prenotare</em>'+(h.b.note?' · vedi le note':''))}</span>`),'mp-riga mp-voce g-hotel s-'+(s||'futura'));
+const mpRigaNotte=(h,v,s)=>click(h.luogo?'mpscegli:'+h.luogo.id:'ticket:'+h.b.id,mpSulFilo(v?.r.time,`<span class="mp-notte"><small>${ico('Moon',15)}Stanotte si dorme qui</small><b>${esc(h.nome)}</b>${mpSottoriga(v&&!v.r.booking&&!clean(h.nome).includes(clean(v.r.name.replace(/^check-in( (al|allo|alla|all['’]|in|a))?/i,'')))?esc(v.r.name):'')}${mpSottoriga(h.vago&&'posizione indicativa',mpDetto(s),!isBooked(h.b)&&'<em>Da prenotare</em>'+(h.b.note?' · vedi le note':''))}</span>`,'',ico('Moon',16)),'mp-riga mp-voce g-hotel s-'+(s||'futura'));
 const mpRigaHotel=(h,sotto='')=>click(h.luogo?'mpscegli:'+h.luogo.id:'ticket:'+h.b.id,`<span class="mp-quando"></span><span class="mp-con">${mpNumero(ico('BedDouble',17),'icona casa')}</span><span class="rowtext"><b>${esc(h.nome)}</b><small>${esc([sotto,h.vago?'posizione indicativa':''].filter(Boolean).join(' · '))}</small></span>`,'mp-riga mp-voce g-hotel');
+function mpTrattoNelGiorno(t,ritorno=false){
+ const mezzo=t.mezzo==='Mezzi'?'Mezzi pubblici':t.mezzo;
+ return click('mptratto:'+t.k,ico(MP_VIE_ICONE[t.mezzo],16)+`<span>${ritorno?'Ritorno in hotel · ':''}${esc(mezzo)} · ${mpQuantoTratto(t)}</span>`,'mp-tra')
+}
 const mpRigaTratto=t=>click('mptratto:'+t.k,ico(MP_VIE_ICONE[t.mezzo],16)+`<span>${mpQuantoTratto(t)}</span>`,'mp-tra');
 // Che tipo di posto è, in una parola: quello che ne sa Wikidata, se è breve; se no la categoria
 function mpTipoDi(l){

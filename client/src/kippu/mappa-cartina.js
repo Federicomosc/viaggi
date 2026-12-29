@@ -402,7 +402,8 @@ function mpScosta(segni){
   let mosso=false;
   for(const a of liberi)for(const b of l){
    if(a===b||b.libero&&b.indice<a.indice)continue;
-   const vuole=a.r+b.r+6;
+   // Due bolli da 32 px hanno bersagli da 44 px. Sul telefono distanziali anche quando i posti sono vicini.
+   const vuole=Math.max(a.r+b.r+6,(a.s.sparso||b.s.sparso)&&!mpLargo()?46:0);
    let dx=b.x-a.x,dy=b.y-a.y;
    if(dx*dx+dy*dy>=vuole*vuole)continue;
    let d=Math.hypot(dx,dy);
@@ -461,7 +462,7 @@ const mpSegnetto=(s,foto)=>s.n?'':s.stato==='conflitto'?'<i class="guaio">!</i>'
 function mpNodo(k,s,lato=0,scosta=null){
  const l=lato&&mpLuogo(s.id),n1=l&&s.testo!=null&&mpPreferenze().numeri?`<u class="mp-n">${esc(s.testo)}</u>`:'';
  const html=`<span class="mp-bollo">${l?mpPosto(l,'segno',s.icona):mpBollo(s)}${n1}${mpSegnetto(s,!!l)}</span>${s.nome?'<span class="mp-nome">'+esc(s.nome)+'</span>':''}`;
- const classe=['mp-segno','t-'+s.tipo,s.stato?'s-'+s.stato:'',l?'foto':'',s.n?'gruppo':'',s.id===mp.scelto?'scelto':'',s.vago?'vago':'',s.spento?'spento':''].filter(Boolean).join(' ');
+ const classe=['mp-segno',s.coloreTappa?'tappa-'+s.coloreTappa:'','t-'+s.tipo,s.stato?'s-'+s.stato:'',l?'foto':'',s.n?'gruppo':'',s.id===mp.scelto?'scelto':'',s.vago?'vago':'',s.spento?'spento':''].filter(Boolean).join(' ');
  let n=mpNodi.get(k);
  if(!n){
   const el=document.createElement('div');el.tabIndex=0;el.setAttribute('role','button');

@@ -23,7 +23,7 @@ function mpCostruisci(){
  <div class="mp-sopra"><div class="mp-sinistra"><nav class="mp-viste" aria-label="Che cosa mostra la mappa"></nav></div><div class="mp-crediti"></div>
  <div class="mp-lato"><button type="button" class="icon mp-bussola" data-do="mpnord" aria-label="Rimetti il nord in alto" title="Rimetti il nord in alto" hidden>${'<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4 9H8z" fill="#e4452a"/><path d="M12 21l4-9H8z" fill="currentColor" opacity=".45"/></svg>'}</button>
  ${btn('mptre','3D','','icon mp-tre')}${ib('mpcasa','BedDouble','Torna in hotel','icon mp-casa')}${ib('mpdove','LocateFixed',MP_DOVE.spenta,'icon mp-dove')}</div></div>
- <section class="mp-pannello" id="mp-pannello" aria-label="Dettagli della mappa"><button type="button" class="mp-maniglia" data-do="mpaltezza" aria-label="Apri il pannello"><i></i></button><div class="mp-giorni"></div><div class="mp-testa"></div><div class="mp-corpo"></div></section>`;
+ <section class="mp-pannello" id="mp-pannello" aria-label="Dettagli della mappa"><button type="button" class="mp-maniglia" data-do="mpaltezza" aria-label="Apri il pannello" aria-controls="mp-lista"><i></i><span aria-hidden="true"></span></button><div class="mp-giorni"></div><div class="mp-testa"></div><div class="mp-corpo" id="mp-lista"></div></section>`;
  return p
 }
 // La chiama kippu.js quando la pagina Mappa è sullo schermo
@@ -217,7 +217,9 @@ const mpSegnoDi=(l,altro={})=>{
  return {id:l.id,xy:l.xy,nome:l.nome,tipo:l.tipo,icona:l.attivita.length&&l.tipo==='attivita'?acts[primo.kind]?.[0]||'MapPin':MP_ICONE[l.tipo],vago:l.vago&&!l.capo,capo:!!l.capo,peso:l.tipo==='hotel'?6:l.libri.length?5:l.attivita.length?4:2,solo:l.tipo==='hotel'&&!l.vago,stato:l.visitato&&l.attivita.length?'fatta':'',biglietto:l.libri.some(b=>isBooked(b)&&b.type!=='hotel')&&!l.capo,da:prossimo,...altro}
 };
 const mpPrecedenza=['adesso','prossima','conflitto','futura','facoltativa','fatta'];
-function mpSegniGiorno(d,spenti=false){
+// La lista e la cartina leggono gli stessi numeri, anche quando due visite hanno lo stesso luogo.
+const mpSegniGiorno=(d,spenti=false)=>unaVolta('segniGiorno:'+d+':'+spenti,()=>mpCalcolaSegniGiorno(d,spenti));
+function mpCalcolaSegniGiorno(d,spenti){
  const g=mpGiornata(d),{stati,conflitto}=mpStati(d),out=new Map(),numeri=mpNumeriProposti(),strade=[];let n=0;
  for(const v of g.voci){
   if(!v.luogo?.xy||v.annullata||v.vago&&!v.mezzo&&v.b?.type!=='hotel')continue;
@@ -228,7 +230,7 @@ function mpSegniGiorno(d,spenti=false){
   if(!casa&&!v.mezzo)n++;
   const gia=out.get(id);
   if(gia){if(mpPrecedenza.indexOf(s)<mpPrecedenza.indexOf(gia.stato))gia.stato=s;continue}
-  out.set(id,mpSegnoDi(v.luogo,{stato:s,testo:casa||v.mezzo?null:numeri?.get(v.id)||n,icona:casa?'BedDouble':v.mezzo?types[v.b.type][0]:undefined,peso:casa?6:50-n,solo:casa&&!v.vago,spento:spenti&&s==='fatta'}));
+  out.set(id,mpSegnoDi(v.luogo,{coloreTappa:v.r.kind==='shop'?'acquisti':mpGenere(v)==='pasto'?'pasto':'',stato:s,testo:casa||v.mezzo?null:numeri?.get(v.id)||n,icona:casa?'BedDouble':v.mezzo?types[v.b.type][0]:undefined,peso:casa?6:50-n,solo:casa&&!v.vago,spento:spenti&&s==='fatta'}));
   if(v.mezzo&&v.arrivo&&!v.soloArrivo){const l=mpLuoghi().get('g-'+slugV(v.a.sigla||v.b.type+'-'+v.a.nome));if(l?.xy&&!out.has(l.id))out.set(l.id,mpSegnoDi(l,{stato:s,icona:types[v.b.type][0],peso:3}))}
  }
  // Dove porta una strada c'è già il posto dove si va: il suo segno, senza numero, serve solo se lì non c'è altro
