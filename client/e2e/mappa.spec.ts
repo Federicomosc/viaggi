@@ -95,7 +95,12 @@ test("sulla cartina: un tocco sceglie, uno a vuoto lascia, tenere premuto apre i
   const d = await dito(page);
   await js(page, "mpAltezza(0)"); await fermo(page);
   const dove = await js<[number, number]>(page, "(()=>{const l=mpLuogo('a30'),p=mpMappa.project([l.xy[1],l.xy[0]]),r=mpMappa.getContainer().getBoundingClientRect();return [r.x+p.x,r.y+p.y]})()");
+  // Il primo tocco accende la sua riga senza coprire la giornata; la riga, o un secondo tocco, apre la scheda e centra il posto
   await d.tocca(...dove);
+  await expect.poll(() => js(page, "[mp.acceso,mp.scelto,mp.altezza].join()")).toBe("a30,,1");
+  await expect(page.locator(".mp-elenco.giorno>.accesa")).toHaveAttribute("data-do", "mpscegli:a30");
+  await fermo(page);
+  await page.locator(".mp-elenco.giorno>.accesa").tap();
   await expect.poll(() => js(page, "mp.scelto")).toBe("a30");
   await fermo(page);
   // Il posto scelto si vede tutto, sopra al pannello
@@ -149,7 +154,7 @@ test("la posizione: mi trova, mi segue, smette se muovo la cartina, dice quando 
   await expect.poll(() => js(page, "mpIo.stato")).toBe("segui");
   await expect(page.locator(".mp-io")).toHaveCount(1);
   await expect(page.locator(".mp-adesso")).toContainText("Castello di Osaka");
-  await expect(page.locator(".mp-parti")).toContainText("Partenza consigliata");
+  await expect(page.locator(".mp-parti")).toContainText(/Parti alle \d\d:\d\d.*hai ancora/);
   await fermo(page);
   const d = await dito(page);
   await d.tira([200, 330], [120, 260]);

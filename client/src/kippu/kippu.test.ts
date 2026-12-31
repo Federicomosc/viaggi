@@ -18,7 +18,7 @@ const salvati: any[]=[],schede: any[]=[];
 const risorse={css:'kippu.css',icons:'icons.js',atlas:'atlas.js',valigia:'valigia.js',quest:'quest.js',guida:'guida.js',salvataggi:'salvataggi.js',kippu:'kippu.js'};
 const esempio=JSON.parse(read('esempio.json')),MAPPA=['base','cartina','pannello','strada','foto','viste','pezzi','schede','cerca','consigli','ricordi','offline','comandi'].map(n=>read(`mappa-${n}.js`)).join('\n');
 const sandbox: any={
- console,assert,setTimeout:()=>0,clearTimeout(){},localStorage:{getItem:()=>null,setItem(){},removeItem(){}},salvati:()=>salvati.length,handlers,requestAnimationFrame(){},
+ console,assert,getComputedStyle:()=>({transform:'none'}),setTimeout:()=>0,clearTimeout(){},localStorage:{getItem:()=>null,setItem(){},removeItem(){}},salvati:()=>salvati.length,handlers,requestAnimationFrame(){},
  window:{KIPPU:{tempo,marchio:'<svg></svg>',giro,mappaPezzi:()=>new Promise(()=>{}),ammesso:()=>true,annullabili: () => [], creazione: () => undefined,conflitti:()=>[],bozze:()=>[],statoDi:()=>({testo:'',quante:0}),mostraPiano(){},notificheAttive:()=>false,stato:{trips:[esempio],selected:'1',theme:'light'},io:{nome:'Federico',email:'prova@example.org',foto:null},risorse,salva(t: any){salvati.push(t)},scelto(){},async atlante(){},trattieni(){},occupato:()=>false},
   addEventListener(k: string,f: any){const altro=handlers["win"+k];handlers["win"+k]=altro?(e: any)=>{altro(e);f(e)}:f},scrollTo(){},open(){const x={document:{write(){}},close(){},set location(f: any){this.testo=f},testo:null as any};schede.push(x);return x},innerWidth:390,innerHeight:844},
  document:{
@@ -123,7 +123,7 @@ assert.ok(docsPage().includes('Solo io'))
 {
  const prima=T.docs,d=n=>({...prima[0],id:n,name:n});T.docs=[{...d('Mio segreto'),priv:true},{...d('Del gruppo'),priv:false}]
  const vede=n=>docsPage().includes(n)
- assert.ok(vede('Mio segreto')&&vede('Del gruppo'));docScope='shared';assert.ok(!vede('Mio segreto')&&vede('Del gruppo')&&vede('Mostra tutti'))
+ assert.ok(vede('Mio segreto')&&vede('Del gruppo'));docScope='shared';assert.ok(!vede('Mio segreto')&&vede('Del gruppo'))
  docScope='all';T.docs=prima
 }
 assert.ok(tripsPage().includes('Giappone'))
@@ -215,7 +215,7 @@ assert.equal((bookingResults().match(/class="coupon /g)||[]).length,100)
 {
  const originalSelector=document.querySelector
  const nodes=T.books.map(b=>({dataset:{coupon:b.id},hidden:false}))
- const slot={querySelectorAll:s=>s==='.coupon'?nodes:[],querySelector:()=>({})}
+ const slot={querySelectorAll:s=>s==='.coupon'?nodes:[],querySelector:()=>({dataset:{}})}
  document.querySelector=s=>s==='#bookresults'?slot:null
  drawTickets()
  const view=wallets.get(slot)
@@ -327,8 +327,8 @@ T.books[0].files=[{name:"ALLEGATO_PRIVATO.pdf"}]
  T.activities=[att('t','07:15','','Metro Karasuma fino alla stazione di Kyoto, con le valigie')]
  assert.equal(giornata(day).map(a=>a.id).join(),'h,t,p')
  assert.equal(giornata(day)[2].insieme.map(a=>a.id).join(),'p,q')
- // Dove si dorme sta in cima, con la notte giusta; il giorno del check-out non c'è più
- day='2027-07-20';assert.ok(planPage().indexOf('Una notte')<planPage().indexOf('agendaAdd')&&planPage().includes('Stanotte si dorme qui'))
+ // Dove si dorme è il capolinea della giornata, con la notte giusta; il giorno del check-out non c'è più
+ day='2027-07-20';assert.ok(planPage().indexOf('Una notte')>planPage().indexOf('agendaAdd')&&planPage().includes('Stanotte'))
  day='2027-07-21';assert.ok(!planPage().includes('Stanotte'))
  T.activities=prima;T.books=libri;day=oggi
 }

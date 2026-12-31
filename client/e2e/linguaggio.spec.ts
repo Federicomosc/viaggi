@@ -35,6 +35,7 @@ test("Con più file si può scegliere quale aprire", async ({ page }) => {
 
 test("Avanti porta alla conferma senza mandare la mail a Gemini", async ({ page }) => {
   const f = await serverFinto(page);
+  Object.assign(f.viaggio, { stops: [], bookings: [], activities: [] });   // il riquadro grande sta nel viaggio appena creato
   await page.goto("/trips/7/panoramica");
   await expect(page.locator("#titolo-importa")).toHaveText("Hai già prenotato?");
   await page.locator("#incolla").fill("Conferma del volo");

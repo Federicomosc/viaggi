@@ -243,7 +243,7 @@ function striscia() {
   const nonSalvate = tutti.some(([id, s]) => scoperti.has(id) && s.quante);
   const bottone = (fai: string, t: string) => `<button type="button" class="striscia-fai" data-do="${fai}">${t}</button>`;
   const pezzi = [
-    quando || (ferme && tutti.some(([, s]) => s.fermo === 0) && "Offline"),
+    quando || ((!navigator.onLine || (ferme && tutti.some(([, s]) => s.fermo === 0))) && "Offline"),
     nonSalvate ? "Modifica non salvata · Tieni aperta questa pagina" : ferme > 0 && (ferme === 1 ? "1 modifica da inviare" : `${ferme} modifiche da inviare`),
     senzaCopia.has(`/api/trips/${stato.selected}/tutto`) ? (daRiconciliare.has(stato.selected) ? "Salvato online. Copia offline non aggiornata" : "Memoria piena: il viaggio non è stato salvato per l'uso senza rete")
       : ["/api/me", "/api/trips"].some((u) => senzaCopia.has(u)) && "Memoria piena: senza rete Kippu potrebbe non aprirsi",
@@ -762,6 +762,7 @@ async function avvia() {
     if (battito % 6 === 0) riconciliaTutti();
   }, CONTROLLA_OGNI);
   document.addEventListener("visibilitychange", () => { riconciliaTutti(); void controlla(); });   // anche quando l'app va dietro: è l'ultimo momento buono
+  for (const e of ["online", "offline"]) window.addEventListener(e, striscia);
   window.addEventListener("online", () => { K.riprova(); riconciliaTutti(); void controlla(); });
   // Avvisa solo se qualcosa non è ancora né partito né scritto sul telefono
   window.addEventListener("beforeunload", (e) => { if ([...sincri].some(([id, s]) => s.daTenere && !alSicuro.has(id)) || K.moduloModificato?.()) e.preventDefault(); });

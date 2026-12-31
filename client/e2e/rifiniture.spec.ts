@@ -32,9 +32,8 @@ test("Documenti, si può tornare alla lista senza perdere il campo di ricerca", 
   await expect(cerca).toBeFocused();
   await expect(cerca).toHaveValue("");
   await expect(page.locator(".docitem")).toHaveCount(2);
-  await page.locator('[data-do="soloGruppo"]').click();
-  await expect(page.locator("#docscope")).toHaveValue("shared");
-  await expect(page.locator('[data-do="soloGruppo"]')).toBeFocused();
+  await page.locator("#docscope").selectOption("shared");
+  await expect.poll(() => page.evaluate("docScope")).toBe("shared");
   expect(await nodo.evaluate(e => e.isConnected)).toBe(true);
 });
 

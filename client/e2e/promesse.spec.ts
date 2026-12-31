@@ -101,9 +101,9 @@ test("G014, G054: con «Riduci movimento» il salvataggio non aspetta; i colori 
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
   await apri(page, "/trips/7/panoramica");
   await js(page, "state.theme='auto';render()");
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe("rgb(247, 245, 239)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe("rgb(248, 247, 244)");
   await js(page, "state.theme='light';render()");
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(247, 245, 239)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(248, 247, 244)");
 });
 
 test("Il tema scelto a mano resta: cambia anche la barra del telefono e alla riapertura non c'è il lampo bianco", async ({ page }) => {
@@ -120,6 +120,7 @@ test("Il tema scelto a mano resta: cambia anche la barra del telefono e alla ria
 
 test("G045: il PDF ha copertina, giro, un foglio per giorno, prenotazioni e spazio per gli appunti", async ({ page, context }) => {
   await apri(page, "/trips/7/panoramica");
+  await page.locator('.tabs [data-do="more"]').click();
   await page.locator('[data-do="planpdf"]').filter({ visible: true }).first().click();
   const [foglio] = await Promise.all([context.waitForEvent("page"), page.locator('dialog [data-do="planpdf:senza"]').click()]);
   await expect(foglio.locator("body")).toContainText("Castello di Osaka", { timeout: 15_000 });

@@ -58,8 +58,8 @@ function mpRinfresca(){
  const vicino=([la,lo])=>la>b.getSouth()-my&&la<b.getNorth()+my&&lo>b.getWest()-mx&&lo<b.getEast()+mx;
  const l=mpUnisci([...mpNellaCartina(c.cats),...c.extra.filter(x=>vicino(x.xy)),...(scelto?[scelto]:[])]);
  for(const x of l){const q=mpMappa.project(lngLat(x.xy));x.dentro=q.x>sx&&q.x<w&&q.y>56&&q.y<giu}
- if(c===mp.sugg)c.sfondo=mpNellaCartina(['vedere','mangiare','caffe','natura','cultura','shopping']);
- const k=l.map(x=>x.id+x.dentro).join()+'|'+c.extra.length+'|'+(c.sfondo?.length||'')+(c.sfondo?.[0]?.id||'')+c.da.xy;
+ if(c===mp.sugg)c.sfondo=mpNellaCartina(['vedere','mangiare','caffe','natura','cultura','shopping']).slice(0,mpMappa.getZoom()<16?120:240);
+ const k=l.map(x=>x.id+x.dentro).join()+'|'+c.extra.length+'|'+(c.sfondo?.length||'')+(c.sfondo?.[0]?.id||'')+(c.sfondo?.at(-1)?.id||'')+c.da.xy;
  c.attesa=!l.length&&!c.finita;
  if(k!==c.chiave||c.attesa!==c.attendeva){
   c.chiave=k;c.attendeva=c.attesa;c.grezzi=l;c.n=++mpGiroRicerca;if(l.length)c.errore='';
@@ -101,7 +101,8 @@ function mpInEvidenza(){
 const mpPuntiPosti=()=>{
  const c=mp.cerca||mp.sugg;if(mpCarta.piccola||mp.vista!=='esplora'||!c?.segue)return [];
  const via=new Set(mpUltimiSegni.l?.map(s=>s.id)),nomi=mpPreferenze().nomi,l=mp.cerca?mpTrovatiTutti():mpUnisci([...mpTrovati().filter(x=>x.cat),...(c.sfondo||[])]).sort((a,b)=>(a.giaMio?0:a.rango||30)-(b.giaMio?0:b.rango||30));
- return l.filter(x=>!via.has(x.id)&&x.cat).map((x,i)=>({type:'Feature',properties:{id:x.id,nome:nomi&&!x.muto?x.nome:'',icona:'mpi-'+(x.giaMio?'mio':x.cat),colore:MP_PAROLE[x.cat][0],ordine:i},geometry:{type:'Point',coordinates:lngLat(x.xy)}}))
+ const scelto=mp.scelto&&mpLuogo(mp.scelto)?.xy,occupati=mpUltimiSegni.l?.filter(s=>s.xy).map(s=>s.xy)||[];
+ return l.filter(x=>!via.has(x.id)&&x.cat&&!occupati.some(p=>distance(p,x.xy)<.03)).map((x,i)=>({type:'Feature',properties:{id:x.id,nome:nomi&&!x.muto?x.nome:'',icona:'mpi-'+(x.giaMio?'mio':x.cat),colore:MP_PAROLE[x.cat][0],ordine:i,vela:scelto?1:0},geometry:{type:'Point',coordinates:lngLat(x.xy)}}))
 };
 function mpDisegnaPosti(){const k=mpUltimiSegni.k;if(mpDisegnaPosti.k===k)return;mpDisegnaPosti.k=k;mpFonte('mp-posti',mpPuntiPosti())}
 // I bolli, disegnati una volta con le stesse icone dell'app

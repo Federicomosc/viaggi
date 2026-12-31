@@ -1,7 +1,7 @@
 // Le correzioni della revisione indipendente del 23/12/2026 (doc/qualita/correzioni-mirate.md), una per una, col server e il postino veri.
 // Ogni prova qui dentro falliva sul codice di prima: niente attese a tempo, si trattengono le risposte e si guarda che cosa resta scritto
 import { expect, test, type Page } from "@playwright/test";
-import { banco, cambia, code, copie, d, daCapo, daInviare, entra, js, mettiCoda, nuovaVisita, postino, riapri, scatole, secondoViaggio, sql, testoCopia, tuttoInviato, visite } from "./banco.ts";
+import { banco, cambia, code, copie, d, daCapo, daInviare, entra, js, mettiCoda, nuovaVisita, postino, riapri, scatole, secondoViaggio, sql, testoCopia, tuttoInviato, visite, datiViaggio } from "./banco.ts";
 
 test.describe.configure({ mode: "default" });
 test.use({ viewport: { width: 390, height: 844 }, actionTimeout: 8_000 });
@@ -35,7 +35,7 @@ test("Q01: Ada toglie l'ora, Bea la cambia: si chiede, si rimanda, resta dopo la
 });
 
 // ---- Q02
-const compila = async (page: Page, nome: string) => { await js(page, "tripForm(true)"); await page.locator("dialog [name=name]").fill(nome); };
+const compila = async (page: Page, nome: string) => { await js(page, "tripForm(true)"); await datiViaggio(page, nome); };
 const bottone = (page: Page) => page.locator("dialog .redbtn").last();
 const nuovi = async () => ({
   viaggi: (await sql("SELECT name FROM trips WHERE name <> 'Giappone vero' ORDER BY id")).map((r) => r.name),
@@ -107,7 +107,7 @@ test("Q02: risposta persa e app chiusa: alla riapertura si riprende la stessa op
   await js(page, "close()");
   await js(page, "tripForm(true)");
   await page.locator('dialog [data-do^="creaaltro"]').click();
-  await page.locator("dialog [name=name]").fill("Berlino");
+  await datiViaggio(page, "Berlino");
   await bottone(page).click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   codici = await post();

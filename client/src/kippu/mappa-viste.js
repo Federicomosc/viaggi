@@ -26,12 +26,14 @@ function mpCostruisci(){
  <section class="mp-pannello" id="mp-pannello" aria-label="Dettagli della mappa"><button type="button" class="mp-maniglia" data-do="mpaltezza" aria-label="Apri il pannello" aria-controls="mp-lista"><i></i><span aria-hidden="true"></span></button><nav class="mp-viste" aria-label="Sezioni della mappa"></nav><div class="mp-giorni"></div><div class="mp-testa"></div><div class="mp-corpo" id="mp-lista"></div></section>`;
  return p
 }
+// In viaggio, se oggi c'è qualcosa da raggiungere, si parte dalla giornata; prima e dopo, dal giro intero
+function mpVistaIniziale(){const o=during();return o&&mpGiornata(o).voci.some(v=>!v.annullata&&v.b?.type!=='hotel')?'giorno':'viaggio'}
 // La chiama kippu.js quando la pagina Mappa è sullo schermo
 async function mpMostra(){
  const posto=$('#mp-posto');if(!posto)return;
  const nuova=!mpPagina;if(nuova)mpPagina=mpCostruisci();
  mp.versione++;document.documentElement.toggleAttribute('data-calmo',!!mpPreferenze().calmo);const vuole=vuoleMappa;vuoleMappa=null;
- if(mp.viaggio!==T.id){mpPulisci();Object.assign(mp,{viaggio:T.id,scelto:null,cerca:null,centro:null,capo:null,trovato:null,idee:null,camera:null,accetto:null,ventaglio:null,citta:'',qui:null,lasciata:null,altezza:1});if(!mp.chiesta)mp.vista='viaggio'}
+ if(mp.viaggio!==T.id){mpPulisci();Object.assign(mp,{viaggio:T.id,scelto:null,cerca:null,centro:null,capo:null,trovato:null,idee:null,camera:null,accetto:null,ventaglio:null,citta:'',qui:null,lasciata:null,altezza:1});if(!mp.chiesta){mp.vista=mpVistaIniziale();if(mp.vista==='giorno'&&!vuole)day=during()}}
  mp.chiesta=false;if(vuole){mpPulisci();Object.assign(mp,{vista:vuole,scelto:null,camera:null})}mp.giorno=day=boundDay(day);
  if(mp.trovaPoi){const l=mpSimile(mp.trovaPoi.nome,mp.trovaPoi.xy);if(l)mp.scelto=l.id;mp.trovaPoi=null}
  posto.replaceWith(mpPagina);
@@ -68,7 +70,16 @@ function mpLascia(){
 }
 const mpVoceDi=()=>MP_PEZZI[mp.vista];
 // Un foglio che si chiude, comunque succeda, si porta via le sue cose: il viaggio che si rivede, le zone, il punto scelto
-function mpPulisci(){mp.foglio?.chiudi?.();Object.assign(mp,{foglio:null,zona:null,punto:null})}
+// Un tocco sulla cartina accende la riga di quel posto, senza coprire la giornata
+const mpRigheDi=id=>[...document.querySelectorAll('.mp-elenco.giorno [data-do="mpscegli:'+CSS.escape(id)+'"]')];
+const mpAccendi=()=>{for(const e of document.querySelectorAll('.mp-elenco.giorno>.accesa'))e.classList.remove('accesa');if(mp.acceso)mpRigheDi(mp.acceso).forEach(e=>e.classList.add('accesa'))};
+function mpMostraRiga(id){
+ mp.acceso=id;mpAccendi();mpDisegnaSegni();
+ if(!mpLargo())mpAltezza(1,{insegui:false});
+ const c=$('.mp-corpo'),r=mpRigheDi(id)[0],alto=mpLargo()||mpFianco()?c.clientHeight:c.clientHeight-(mpMisure.livelli[2]-mpMisure.livelli[1]);
+ c.scrollTo({top:r.offsetTop-c.offsetTop-Math.max(0,(alto-r.offsetHeight)/2),behavior:reduced()?'instant':'smooth'})
+}
+function mpPulisci(){mp.acceso=null;mp.foglio?.chiudi?.();Object.assign(mp,{foglio:null,zona:null,punto:null})}
 // Dentro `disegnando` i conti che valgono per tutta la pagina (dove sei, i fusi) si fanno una volta, non una per riga
 const mpAggiorna=(segni=true)=>disegnando(()=>mpRiscrivi(segni));
 function mpRiscrivi(segni){
@@ -77,10 +88,10 @@ function mpRiscrivi(segni){
  if(mp.scelto&&!mpLuogo(mp.scelto))mp.scelto=null;
  p.dataset.vista=mp.vista;p.dataset.foglio=mp.foglio?.tipo||'';p.toggleAttribute('data-scelto',!!mp.scelto);p.dataset.testo=mpPreferenze().testo;
  p.toggleAttribute('data-nomi',!!mpPreferenze().nomi);p.toggleAttribute('data-numeri',!!mpPreferenze().numeri);
- mpDisponi();mpScrivi('.mp-viste',mpVisteHTML());
+ mpDisponi();const era=postoBiglietto($('.mp-vista.on'));if(mpScrivi('.mp-viste',mpVisteHTML()))scivola(era,$('.mp-vista.on'));
  const centra=mpAggiornaGiorni();
  const foglio=mp.foglio&&MP_FOGLI[mp.foglio.tipo],chi=foglio?foglio(mp.foglio):mp.scelto?mpScheda(mpLuogo(mp.scelto)):mpVoceDi()();
- mpScrivi('.mp-testa',chi.testa);mpScrivi('.mp-corpo',chi.corpo);
+ mpScrivi('.mp-testa',chi.testa);mpScrivi('.mp-corpo',chi.corpo);mpAccendi();
  $('.mp-casa').hidden=!mpCasa();
  if(centra)mpCentraGiorno();
  const prima=mpMisure.livelli[mp.altezza];
@@ -125,7 +136,7 @@ const mpDoveGuardo=()=>[T.id,T.piano,mp.vista,mp.vista==='giorno'?mp.giorno:'',m
 const mpRicordaCamera=()=>{if(mpMappa&&mpCarta&&!mpCarta.piccola)mp.camera={k:mpDoveGuardo(),c:{center:mpMappa.getCenter(),zoom:mpMappa.getZoom(),bearing:mpMappa.getBearing(),pitch:mpMappa.getPitch()}}};
 
 // ---- Scegliere un luogo, e tornare indietro
-function mpScegli(id,{vola=true,altezza=1}={}){
+function mpScegli(id,{vola=true,altezza=1,centra=false}={}){
  const l=mpLuogo(id);if(!l)return;
  if(l.nota)return mpNotaForm(l);
  if(!mp.scelto&&!mp.foglio)mp.prima={altezza:mp.altezza,su:$('.mp-corpo')?.scrollTop||0,fuoco:mpFuocoOra()};
@@ -135,7 +146,7 @@ function mpScegli(id,{vola=true,altezza=1}={}){
  if(vola&&l.xy&&mpMappa){
   // Una città si avvicina; un posto già in vista resta dov'è
   if(l.tipo==='citta')mpVai(l.xy,Math.max(mpMappa.getZoom(),8.6),700);
-  else{const z=mpMappa.getZoom();z<12||mpVola()?mpVai(l.xy,Math.max(z,14),600):mpTieniInVista(380)}   // se la cartina sta andando altrove, il posto che si vede ora fra un attimo non c'è più
+  else{const z=mpMappa.getZoom();z<12||centra||mpVola()?mpVai(l.xy,Math.max(z,14),600):mpTieniInVista(380)}   // se la cartina sta andando altrove, il posto che si vede ora fra un attimo non c'è più
  }
  mpFuocoTitolo()
 }
@@ -150,6 +161,7 @@ function mpDeseleziona(){
  return true
 }
 function mpToccoVuoto(){
+ if(mp.acceso){mp.acceso=null;mpAccendi();mpDisegnaSegni();return}
  mpDeseleziona();if(!mpLargo())mpAltezza(0,{insegui:false})
 }
 // I vicini di scheda, nell'ordine della vista: si passa dall'uno all'altro di lato
@@ -187,8 +199,9 @@ function mpAggiornaGiorni(){
  }
  const nuova=mpScrivi(barra,cache.html),prima=barra.querySelector('.on'),ora=barra.querySelector('[data-do="mpgiorno:'+mp.giorno+'"]');
  if(!nuova&&prima===ora)return;
+ const era=nuova?null:postoBiglietto(prima);
  prima?.classList.remove('on');prima?.removeAttribute('aria-current');
- ora?.classList.add('on');ora?.setAttribute('aria-current','date');
+ ora?.classList.add('on');ora?.setAttribute('aria-current','date');scivola(era,ora);
  return true
 }
 function mpGiorniHTML(oggi,conto){

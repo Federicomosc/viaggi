@@ -81,6 +81,7 @@ test("E: treno saltato, due visite insieme a un altro giorno; gli acquisti resta
   await io.tocca('[data-do="spostagiorno"]');
   await io.scrivi("dialog [name=a]", "2027-07-19");
   await io.tocca('dialog label:has-text("Sposto queste attività")');
+  await io.tocca("#tutte");   // si parte senza spunte: di solito se ne sposta qualcuna
   await expect(page.locator("#anteprima")).toContainText("avrà 2 attività");
   await io.tocca("dialog .redbtn");
   expect(await js(page, "T.activities.map(a=>a.date).join()")).toBe("2027-07-19,2027-07-19");
@@ -101,4 +102,83 @@ test("quanti giorni mancano è lo stesso numero in Home, in Valigia e nell'elenc
   await page.evaluate(() => (0, eval)("go('trips')"));
   await expect(page.locator(".pr-conto > b")).toHaveText("10");
   await expect(page.locator(".prossimo .bagtag")).toHaveText(/Tra 10 giorni/i);
+});
+
+test("«Prenotato» toccato per sbaglio: si annulla, e l'altro biglietto cambiato intanto resta com'è", async ({ page }) => {
+  await apri(page, "2027-07-10T10:00:00+02:00", (f) => { f.viaggio.bookings.push({ ...treno } as never); });
+  await js(page, "go('book')");
+  const [a, b] = await js(page, "T.books.slice(0,2).map(b=>b.id)") as string[], stato = () => js(page, "T.books.slice(0,2).map(b=>isBooked(b)).join()"), prima = (await stato() as string).split(",");
+  const gira = (s: string) => String(s !== "true");
+  await page.locator(`[data-do="bookstate:${a}"]`).click();
+  expect(await stato()).toBe([gira(prima[0]), prima[1]].join());
+  await expect(page.locator("#annulla")).toContainText(prima[0] === "true" ? "da prenotare" : "prenotato");
+  await page.locator("#annulla .recover").click();
+  expect(await stato()).toBe(prima.join());
+  await page.locator(`[data-do="bookstate:${b}"]`).click();
+  expect(await stato()).toBe([prima[0], gira(prima[1])].join());
+});
+
+test("tre piani: al computer si cambiano dal Programma con un tocco, sul telefono dal nome in alto", async ({ page }) => {
+  await apri(page, "2027-07-10T10:00:00+02:00");
+  await js(page, "K.creaPiani(T,{a:'Classico',b:'Con Nara',c:'Hiroshima'});go('plan')");
+  await expect(page.locator(".plantitle .piani")).toBeHidden();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const piani = page.locator(".plantitle .piani [role=group] button");
+  await expect(piani).toHaveCount(3);
+  const altro = piani.filter({ hasNot: page.locator(".x") }).and(page.locator('[aria-pressed="false"]')).first(), nome = await altro.innerText();
+  await altro.click();
+  await expect(page.locator('.plantitle .piani [aria-pressed="true"]')).toHaveText(nome);
+});
+
+test("in viaggio: da un link diretto il Programma si apre sulla cosa di adesso, e «Indicazioni» si legge", async ({ page }) => {
+  const f = await serverFinto(page), base = f.viaggio.activities[0];
+  f.viaggio.activities = Array.from({ length: 16 }, (_, i) => ({ ...base, id: 200 + i, date: "2027-07-17", time: `${String(8 + i).padStart(2, "0")}:00`, end_time: null, title: "Tappa " + (i + 1) })) as never;
+  await page.clock.install({ time: new Date("2027-07-17T17:10:00+09:00") });
+  await page.goto("/trips/7/programma");
+  await expect(page.locator(".ev-adesso")).toBeInViewport();
+  for (const tema of ["light", "dark"]) {
+    await js(page, `document.documentElement.dataset.theme='${tema}'`);
+    if (tema === "light") await page.locator(".ev-adesso .eventrow").click();
+    const stacco = () => page.locator(".eventtools>a.ink").evaluate((e) => { const [a, b] = [getComputedStyle(e).color, getComputedStyle(e).backgroundColor].map((c) => c.match(/\d+/g)!.slice(0, 3).reduce((n, v) => n + +v, 0) / 3); return Math.abs(a - b); });
+    await expect.poll(stacco, tema).toBeGreaterThan(150);   // il cambio di tema è una dissolvenza
+  }
+  // La Home dice quante cose restano fuori dal suo elenco
+  await js(page, "go('home')");
+  await expect(page.locator(".og-poi")).toContainText(/Altr[ea]/);
+});
+
+test("«Indietro» sulla prima pagina aperta chiude il biglietto, non Kippu; un modulo scritto a metà resta", async ({ page }) => {
+  await serverFinto(page);
+  await page.goto("/trips/7/prenotazioni");
+  await page.locator('[data-do^="ticket:"]').first().click();
+  await expect(page.locator("dialog[open]")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(page).toHaveURL(/prenotazioni$/);
+  await js(page, "go('book')");
+  await page.locator('[data-do="newbook"]').filter({ visible: true }).first().click();
+  await page.locator("dialog [name=code]").fill("ABC");
+  await page.goBack();
+  await expect(page.locator("dialog")).toContainText("modifiche non salvate");
+  await page.goBack();
+  await expect(page.locator("dialog [name=code]")).toHaveValue("ABC");
+});
+
+test("senza rete si dice subito, prima ancora di salvare qualcosa", async ({ page, context }) => {
+  await serverFinto(page);
+  await page.goto("/trips/7/panoramica");
+  await page.locator(".stage").waitFor();
+  await expect(page.locator("#offline")).toBeHidden();
+  await context.setOffline(true);
+  await expect(page.locator("#offline")).toHaveText("Offline");
+  await context.setOffline(false);
+  await expect(page.locator("#offline")).toBeHidden();
+});
+
+test("viaggio ancora vuoto, nei suoi giorni: passa un minuto e la mail incollata resta", async ({ page }) => {
+  await apri(page, "2027-07-17T10:00:00+09:00", (f) => { Object.assign(f.viaggio, { stops: [], bookings: [], activities: [] }); });
+  await page.locator("#incolla").fill("Conferma inventata");
+  await page.locator("h1").first().click();
+  await page.clock.runFor(130_000);
+  await expect(page.locator("#incolla")).toHaveValue("Conferma inventata");
 });

@@ -68,3 +68,9 @@ export async function secondoViaggio() {
   const [{ id: f }] = await sql("INSERT INTO allegati (trip_id, booking_id, nome, tipo, dati, dimensione, creato_da) VALUES (?, ?, 'ktx.pdf', 'application/pdf', convert_to('%PDF-1.4 corea', 'UTF8'), 14, 'ada') RETURNING id", id, b) as { id: number }[];
   return { id, file: f };
 }
+// Nome e date di un viaggio nuovo: il modulo parte vuoto, le date si scelgono
+export async function datiViaggio(page: Page, nome: string) {
+  await page.locator("dialog [name=start]").fill("2027-05-10");
+  await page.locator("dialog [name=end]").fill("2027-05-13");
+  await page.locator("dialog [name=name]").fill(nome);
+}

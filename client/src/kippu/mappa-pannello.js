@@ -3,14 +3,14 @@
    Sul computer è una colonna ferma a sinistra e qui non si muove niente */
 let mpTirata=null,mpMisure={h:0,livelli:[96,300,600]},mpGesto=false,mpDito=-1e4;   // mpDito: quando un dito ha toccato il pannello l'ultima volta
 const mpEl=()=>$('.mp-pannello');
-const mpListaDelGiorno=()=>mp.vista==='giorno'&&!mp.scelto&&!mp.foglio;
+const mpElencoAperto=()=>!mp.scelto&&!mp.foglio,mpListaDelGiorno=()=>mp.vista==='giorno'&&mpElencoAperto();
 function mpMisura(){
  const p=mpEl(),h=$('.mp')?.clientHeight||0;if(!p||!h)return mpMisure;
  const testa=$('.mp-testa'),intera=testa.offsetTop+testa.offsetHeight,cima=[...testa.querySelectorAll('.mp-cima,.mp-credito')].reduce((n,e)=>n+(e.closest('.mp-cima')&&!e.matches('.mp-cima')?0:e.offsetHeight),0),basso=Math.round(Math.min(h*(h<520?.48:.34),Math.max(h*.12,intera-cima))),alto=Math.round(Math.min(h*.9,h-66));   // tutto giù la copertina non c'è
  // Scelta una città, a metà si devono vedere i suoi giorni
  const gg=p.querySelector('.mp-fermata+.mp-fila'),giorni=gg?Math.min(h*.66,gg.getBoundingClientRect().bottom-p.getBoundingClientRect().top+$('.mp-corpo').scrollTop+10):0;
  // Schermi bassi o caratteri grandi: a metà ci deve stare almeno qualcosa in più del titolo
- return mpMisure={h,livelli:[basso,Math.round(Math.min(alto-40,Math.max(h*.46,basso+(h<500?124:150),cima?Math.min(h*.62,intera+122):0,mpListaDelGiorno()?Math.min(h*(h<520?.62:.55),intera+193):0,giorni))),alto]}
+ return mpMisure={h,livelli:[basso,Math.round(Math.min(alto-40,Math.max(h*.46,basso+(h<500?124:150),cima?Math.min(h*.62,intera+122):0,mpListaDelGiorno()?Math.min(h*(h<520?.62:.55),intera+217):0,giorni))),alto]}
 }
 const mpAltoPannello=()=>mpLargo()||mpFianco()?0:mpMisure.livelli[mp.altezza];
 const mpAltoVero=()=>{const m=getComputedStyle(mpEl()).transform;return mpMisure.livelli[2]-(m==='none'?0:new DOMMatrixReadOnly(m).m42)};
@@ -44,10 +44,10 @@ function mpAltezza(n,{v=0,anima=true,insegui=true}={}){
  }
  if(mpLargo()){p.style.transform=p.style.transition=$('.mp-sopra').style.transform='';$('.mp-sopra').classList.remove('via');return}
  const da=mpMisura().h&&mpAltoVero(),a=mpMisure.livelli[mp.altezza];
- // Il tempo dipende dalla strada che resta e da quanto forte l'hai lanciato: sempre fra 220 e 350 ms
- const ms=anima&&!reduced()?Math.round(Math.max(220,Math.min(350,Math.abs(a-da)/Math.max(.9,Math.abs(v))))):0;
+ // Il tempo dipende dalla strada che resta e da quanto forte l'hai lanciato: sempre fra 240 e 320 ms
+ const ms=anima&&!reduced()?Math.round(Math.max(240,Math.min(320,Math.abs(a-da)/Math.max(.9,Math.abs(v))))):0;
  mpPosa(a,ms);
- if(mp.altezza<2&&!mpListaDelGiorno())$('.mp-corpo').scrollTop=0;
+ if(mp.altezza<2&&!mpElencoAperto())$('.mp-corpo').scrollTop=0;
  if(insegui&&mp.altezza<2)mpTieniInVista(ms||0)
 }
 // ---- Il dito sul pannello. Prima si capisce dove va: di lato cambia luogo, su e giù muove il pannello, dentro l'elenco aperto scorre
@@ -60,7 +60,7 @@ function mpGesti(){
   fermaClick=0;
   if(bersaglio.closest('input,textarea,select'))return;
   const corpo=bersaglio.closest('.mp-corpo');
-  const lista=mpListaDelGiorno()&&corpo,maniglia=bersaglio.closest('.mp-maniglia');
+  const lista=mpElencoAperto()&&corpo,maniglia=bersaglio.closest('.mp-maniglia');
   mpTirata={x,y,da:mpAltoVero(),via:'',corpo,lista,maniglia,
    cambia:!!bersaglio.closest('.mp-testa'),su:corpo?.scrollTop>8?corpo.scrollTop:0,fila:bersaglio.closest('.mp-fila,.mp-giorni')};passi=[[y,t,x]];
   if(maniglia&&!mpLargo()&&p.getAnimations().length)mpPosa(mpTirata.da)   // si riprende al volo, anche a metà corsa
@@ -129,6 +129,10 @@ function mpGesti(){
  p.addEventListener('click',e=>{if(performance.now()<fermaClick&&e.isTrusted&&e.detail){e.stopPropagation();e.preventDefault()}},true);
  // Con la tastiera, o chi legge lo schermo: quello che ha il fuoco si deve vedere
  p.addEventListener('focusin',e=>{if(!mpLargo()&&mp.altezza<2&&e.target.matches(':focus-visible')&&e.target.closest('.mp-corpo')&&e.target.getBoundingClientRect().bottom>$('.mp').getBoundingClientRect().bottom)mpAltezza(2)});
+ // Tornando sulla cartina con la tastiera il pannello tutto aperto la coprirebbe
+ $('.mp').addEventListener('focusin',e=>{if(!mpLargo()&&mp.altezza===2&&e.target.matches(':focus-visible')&&e.target.closest('.maplibregl-map'))mpAltezza(1,{anima:false,insegui:false})
+  // Un segnalino raggiunto col tasto Tab non resta sotto il pannello o fuori dalla cartina
+  if(mpMappa&&e.target.matches(':is(.mp-segno,.mp-mezzo):focus-visible')){const c=mpMappa.getContainer().getBoundingClientRect(),r=e.target.getBoundingClientRect(),s=mpSpazio(),x=r.left+r.width/2-c.left,y=r.top+r.height/2-c.top;if(x<s.left||x>c.width-s.right||y<s.top||y>c.height-s.bottom)mpMappa.jumpTo({center:mpMappa.unproject([x-(s.left-s.right)/2,y-(s.top-s.bottom)/2])})}});
  $('.mp-maniglia').addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();mpAltezza(mp.altezza+(e.key==='ArrowUp'?1:-1))}})
 }
 // La stessa cosa di prima, scritta di nuovo: si cambia solo il pezzo che è diverso, e chi sta leggendo resta dov'è

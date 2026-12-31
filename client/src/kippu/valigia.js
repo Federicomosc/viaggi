@@ -3,40 +3,40 @@
 
 // ---- I disegni, tutti in un quadrato 48×48, con i colori di quelli del menu Aggiungi
 const DISEGNI={
- maglia:'<path fill="#ec4527" d="M16 8 6 14l4 9 5-2v19h18V21l5 2 4-9-10-6c-1 4-4 5-8 5s-7-1-8-5z"/>',
+ maglia:'<path fill="#ee5426" d="M16 8 6 14l4 9 5-2v19h18V21l5 2 4-9-10-6c-1 4-4 5-8 5s-7-1-8-5z"/>',
  calze:'<path fill="#f3dfb8" d="M18 6h13v19l-9 14c-3 4-12 2-11-4 0-3 7-6 7-10z"/><path fill="none" d="M18 12h13M13 30l9 8"/>',
- pantaloni:'<path fill="#bccbda" d="M13 6h22l4 36H28l-4-22-4 22H9z"/><path fill="none" d="M13 12h22"/>',
- scarpe:'<path fill="#bccbda" d="M6 16h10l4 6 14 5c6 2 8 4 8 8H6z"/><path fill="#fffefa" d="M6 34h36v5H6z"/><path fill="none" d="m21 22-3 4M26 24l-3 4"/>',
- ombrello:'<path fill="#ec4527" d="M5 25a19 17 0 0 1 38 0c-4-4-8-4-12 0-4-4-10-4-14 0-4-4-8-4-12 0z"/><path fill="none" d="M24 25v14c0 5-7 5-7 0M24 8V5"/>',
- crema:'<path fill="#f3dfb8" d="M14 6h20l-2 28H16z"/><path fill="#fffefa" d="M17 34h14v8H17z"/><circle cx="24" cy="19" r="5" fill="#ec4527"/>',
- cappello:'<ellipse cx="24" cy="32" rx="20" ry="7" fill="#f3dfb8"/><path fill="#f3dfb8" d="M13 31c0-14 4-20 11-20s11 6 11 20c-6 3-16 3-22 0z"/><path fill="none" stroke="#ec4527" stroke-width="3" d="M13 28c7 3 15 3 22 0"/>',
- occhiali:'<path fill="none" d="M4 20h40M20 24c2-3 6-3 8 0"/><path fill="#15263b" d="M5 20h15c1 9-2 13-7 13s-8-4-8-13zM28 20h15c0 9-3 13-8 13s-8-4-7-13z"/>',
- passaporto:'<rect x="11" y="5" width="26" height="38" rx="3" fill="#15263b"/><g fill="none" stroke="#f3dfb8"><circle cx="24" cy="20" r="7"/><path d="M17 20h14M24 13c-4 4-4 10 0 14 4-4 4-10 0-14M18 34h12"/></g>',
+ pantaloni:'<path fill="#b7c8bf" d="M13 6h22l4 36H28l-4-22-4 22H9z"/><path fill="none" d="M13 12h22"/>',
+ scarpe:'<path fill="#b7c8bf" d="M6 16h10l4 6 14 5c6 2 8 4 8 8H6z"/><path fill="#fffefa" d="M6 34h36v5H6z"/><path fill="none" d="m21 22-3 4M26 24l-3 4"/>',
+ ombrello:'<path fill="#ee5426" d="M5 25a19 17 0 0 1 38 0c-4-4-8-4-12 0-4-4-10-4-14 0-4-4-8-4-12 0z"/><path fill="none" d="M24 25v14c0 5-7 5-7 0M24 8V5"/>',
+ crema:'<path fill="#f3dfb8" d="M14 6h20l-2 28H16z"/><path fill="#fffefa" d="M17 34h14v8H17z"/><circle cx="24" cy="19" r="5" fill="#ee5426"/>',
+ cappello:'<ellipse cx="24" cy="32" rx="20" ry="7" fill="#f3dfb8"/><path fill="#f3dfb8" d="M13 31c0-14 4-20 11-20s11 6 11 20c-6 3-16 3-22 0z"/><path fill="none" stroke="#ee5426" stroke-width="3" d="M13 28c7 3 15 3 22 0"/>',
+ occhiali:'<path fill="none" d="M4 20h40M20 24c2-3 6-3 8 0"/><path fill="#202321" d="M5 20h15c1 9-2 13-7 13s-8-4-8-13zM28 20h15c0 9-3 13-8 13s-8-4-7-13z"/>',
+ passaporto:'<rect x="11" y="5" width="26" height="38" rx="3" fill="#202321"/><g fill="none" stroke="#f3dfb8"><circle cx="24" cy="20" r="7"/><path d="M17 20h14M24 13c-4 4-4 10 0 14 4-4 4-10 0-14M18 34h12"/></g>',
  foglio:'<path fill="#fffefa" d="M11 5h18l8 8v30H11z"/><path fill="#f3e6d3" d="M29 5v8h8z"/><path fill="none" d="M17 21h14M17 27h14M17 33h8"/>',
- scudo:'<path fill="#dfe8f1" d="m24 5 16 6v12c0 10-7 17-16 20-9-3-16-10-16-20V11z"/><path fill="none" stroke-width="3" d="m17 24 5 5 10-11"/>',
- carta:'<rect x="5" y="11" width="38" height="26" rx="4" fill="#bccbda"/><path stroke-width="5" d="M6 19h36"/><path stroke="#fffefa" d="M11 30h9"/>',
- soldi:'<rect x="5" y="13" width="38" height="22" rx="2" fill="#dfe8f1"/><circle cx="24" cy="24" r="6" fill="#fffefa"/><path d="M10 24h2M36 24h2"/>',
- presa:'<path stroke-width="3" d="M18 17V6M30 17V6M24 37v6"/><path fill="#fffefa" d="M12 17h24v8a12 12 0 0 1-24 0z"/><path stroke="#ec4527" stroke-width="3" d="M19 24h10"/>',
- batteria:'<path fill="none" d="M19 9V5h10v4"/><rect x="13" y="9" width="22" height="34" rx="4" fill="#15263b"/><path fill="#f3dfb8" stroke="none" d="m26 14-9 14h6l-2 10 10-14h-6z"/>',
+ scudo:'<path fill="#e3ebe4" d="m24 5 16 6v12c0 10-7 17-16 20-9-3-16-10-16-20V11z"/><path fill="none" stroke-width="3" d="m17 24 5 5 10-11"/>',
+ carta:'<rect x="5" y="11" width="38" height="26" rx="4" fill="#b7c8bf"/><path stroke-width="5" d="M6 19h36"/><path stroke="#fffefa" d="M11 30h9"/>',
+ soldi:'<rect x="5" y="13" width="38" height="22" rx="2" fill="#e3ebe4"/><circle cx="24" cy="24" r="6" fill="#fffefa"/><path d="M10 24h2M36 24h2"/>',
+ presa:'<path stroke-width="3" d="M18 17V6M30 17V6M24 37v6"/><path fill="#fffefa" d="M12 17h24v8a12 12 0 0 1-24 0z"/><path stroke="#ee5426" stroke-width="3" d="M19 24h10"/>',
+ batteria:'<path fill="none" d="M19 9V5h10v4"/><rect x="13" y="9" width="22" height="34" rx="4" fill="#202321"/><path fill="#f3dfb8" stroke="none" d="m26 14-9 14h6l-2 10 10-14h-6z"/>',
  cavo:'<path fill="none" stroke-width="3" d="M15 16v12a8 8 0 0 0 16 0v-6a5 5 0 0 1 10 0v20"/><rect x="9" y="8" width="12" height="11" rx="2" fill="#fffefa"/><path d="M12 8V4M18 8V4"/>',
- cuffie:'<path fill="none" stroke-width="3" d="M9 28v-4a15 15 0 0 1 30 0v4"/><rect x="5" y="26" width="9" height="15" rx="4" fill="#ec4527"/><rect x="34" y="26" width="9" height="15" rx="4" fill="#ec4527"/>',
- telefono:'<rect x="13" y="4" width="22" height="40" rx="4" fill="#15263b"/><path fill="#dfe8f1" d="M16 9h16v27H16z"/><path stroke="#fffefa" d="M22 40h4"/>',
- cura:'<path fill="none" d="M17 14V8h14v6"/><rect x="6" y="14" width="36" height="27" rx="4" fill="#fffefa"/><path stroke="#ec4527" stroke-width="5" d="M24 20v15M16.500 27.500h15"/>',
+ cuffie:'<path fill="none" stroke-width="3" d="M9 28v-4a15 15 0 0 1 30 0v4"/><rect x="5" y="26" width="9" height="15" rx="4" fill="#ee5426"/><rect x="34" y="26" width="9" height="15" rx="4" fill="#ee5426"/>',
+ telefono:'<rect x="13" y="4" width="22" height="40" rx="4" fill="#202321"/><path fill="#e3ebe4" d="M16 9h16v27H16z"/><path stroke="#fffefa" d="M22 40h4"/>',
+ cura:'<path fill="none" d="M17 14V8h14v6"/><rect x="6" y="14" width="36" height="27" rx="4" fill="#fffefa"/><path stroke="#ee5426" stroke-width="5" d="M24 20v15M16.500 27.500h15"/>',
  beauty:'<path fill="none" d="M7 20c2-10 32-10 34 0"/><path fill="#f7c9bb" d="M7 20h34l-3 21H10z"/><path d="M7 20h34M21 26h6"/>',
- giacca:'<path fill="#bccbda" d="m17 6-9 6-3 24h7l1-12v18h22V24l1 12h7l-3-24-9-6-7 5z"/><path fill="none" d="M24 11v31M17 31h3M28 31h3"/>',
- felpa:'<path fill="#bccbda" d="m17 7-9 6-3 23h7l1-11v17h22V25l1 11h7l-3-23-9-6c-2 6-12 6-14 0z"/><path fill="none" d="M18 30h12l3 8H15z"/>',
- costume:'<path fill="#bccbda" d="M9 9h30l4 29H28l-4-15-4 15H5z"/><path fill="none" stroke="#fffefa" d="M9 15h30"/>',
- telo:'<rect x="10" y="6" width="28" height="36" rx="3" fill="#fffefa"/><path stroke="#bccbda" stroke-width="4" d="M12 14h24M12 34h24"/>',
- spray:'<rect x="15" y="18" width="18" height="25" rx="4" fill="#dfe8f1"/><path fill="#fffefa" d="M19 18v-7h10v7z"/><path d="M34 8h4M34 12h5M33 4h4"/>',
- zaino:'<path fill="none" d="M19 8V4h10v4"/><path fill="#ec4527" d="M10 20a14 14 0 0 1 28 0v19a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z"/><rect x="15" y="27" width="18" height="11" rx="2" fill="#fffefa"/>',
- guanti:'<path fill="#ec4527" d="M15 42V27l-6-7c-2-4 3-6 6-3l3 4V11c0-9 17-9 17 2v29z"/><path d="M15 35h20"/>',
- computer:'<rect x="9" y="10" width="30" height="21" rx="3" fill="#dfe8f1"/><path fill="#fffefa" d="M4 31h40l-3 7H7z"/>',
- foto:'<path fill="#15263b" d="M5 14h10l3-5h12l3 5h10v25H5z"/><circle cx="24" cy="26" r="8" fill="#dfe8f1"/>',
+ giacca:'<path fill="#b7c8bf" d="m17 6-9 6-3 24h7l1-12v18h22V24l1 12h7l-3-24-9-6-7 5z"/><path fill="none" d="M24 11v31M17 31h3M28 31h3"/>',
+ felpa:'<path fill="#b7c8bf" d="m17 7-9 6-3 23h7l1-11v17h22V25l1 11h7l-3-23-9-6c-2 6-12 6-14 0z"/><path fill="none" d="M18 30h12l3 8H15z"/>',
+ costume:'<path fill="#b7c8bf" d="M9 9h30l4 29H28l-4-15-4 15H5z"/><path fill="none" stroke="#fffefa" d="M9 15h30"/>',
+ telo:'<rect x="10" y="6" width="28" height="36" rx="3" fill="#fffefa"/><path stroke="#b7c8bf" stroke-width="4" d="M12 14h24M12 34h24"/>',
+ spray:'<rect x="15" y="18" width="18" height="25" rx="4" fill="#e3ebe4"/><path fill="#fffefa" d="M19 18v-7h10v7z"/><path d="M34 8h4M34 12h5M33 4h4"/>',
+ zaino:'<path fill="none" d="M19 8V4h10v4"/><path fill="#ee5426" d="M10 20a14 14 0 0 1 28 0v19a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z"/><rect x="15" y="27" width="18" height="11" rx="2" fill="#fffefa"/>',
+ guanti:'<path fill="#ee5426" d="M15 42V27l-6-7c-2-4 3-6 6-3l3 4V11c0-9 17-9 17 2v29z"/><path d="M15 35h20"/>',
+ computer:'<rect x="9" y="10" width="30" height="21" rx="3" fill="#e3ebe4"/><path fill="#fffefa" d="M4 31h40l-3 7H7z"/>',
+ foto:'<path fill="#202321" d="M5 14h10l3-5h12l3 5h10v25H5z"/><circle cx="24" cy="26" r="8" fill="#e3ebe4"/>',
  orsetto:'<circle cx="13" cy="13" r="6" fill="#ead4b0"/><circle cx="35" cy="13" r="6" fill="#ead4b0"/><circle cx="24" cy="26" r="16" fill="#ead4b0"/><path stroke-width="4" d="M18 24v.1M30 24v.1"/><path fill="none" d="M20 32c2 2 6 2 8 0"/>',
- tenda:'<path fill="#bccbda" d="M24 8 4 40h40z"/><path fill="#fffefa" d="m24 20-9 20h18z"/>',
+ tenda:'<path fill="#b7c8bf" d="M24 8 4 40h40z"/><path fill="#fffefa" d="m24 20-9 20h18z"/>',
  biglietto:'<path fill="#f3dfb8" d="M5 14h38v7a4 4 0 0 0 0 7v7H5v-7a4 4 0 0 0 0-7z"/><path stroke-dasharray="3 3" d="M31 15v19"/><path d="M12 21h12M12 27h8"/>',
- auto:'<path fill="#ec4527" d="m6 25 5-11c1-2 2-3 4-3h18c2 0 3 1 4 3l5 11v11H6z"/><path fill="#dfe8f1" d="m12 23 3-7h18l3 7z"/><circle cx="14" cy="36" r="5" fill="#15263b"/><circle cx="34" cy="36" r="5" fill="#15263b"/>',
- casa:'<path fill="#f3e6d3" d="M6 22 24 7l18 15v20H6z"/><path fill="#ec4527" d="M20 28h9v14h-9z"/>',
+ auto:'<path fill="#ee5426" d="m6 25 5-11c1-2 2-3 4-3h18c2 0 3 1 4 3l5 11v11H6z"/><path fill="#e3ebe4" d="m12 23 3-7h18l3 7z"/><circle cx="14" cy="36" r="5" fill="#202321"/><circle cx="34" cy="36" r="5" fill="#202321"/>',
+ casa:'<path fill="#f3e6d3" d="M6 22 24 7l18 15v20H6z"/><path fill="#ee5426" d="M20 28h9v14h-9z"/>',
  borsa:'<path fill="none" d="M18 13V7h12v6"/><rect x="6" y="13" width="36" height="28" rx="4" fill="#f3e6d3"/><path fill="none" d="M6 24h36M20 24v5h8v-5"/>'
 };
 const disegno=k=>`<svg class="dis" viewBox="0 0 48 48" aria-hidden="true">${DISEGNI[k]||DISEGNI.borsa}</svg>`;
@@ -247,7 +247,7 @@ const segnoR=n=>'val-r-'+slugV(n);   // i controlli prima di lasciare l'hotel, c
 function valigiaDisegnata(quota,spuntano){
  // Un adesivo per tappa: si attaccano man mano che la valigia si riempie
  const tappe=T.stops.slice(0,6),presi=Math.floor(quota*tappe.length+.001);
- return `<div class="vl-bagaglio" aria-hidden="true"><div class="vl-spuntano">${spuntano.map((g,i)=>`<span style="--g:${(i*31)%27-13}deg">${disegno(g)}</span>`).join('')}</div><svg viewBox="0 0 190 170"><g stroke="#15263b" stroke-width="2.500" stroke-linejoin="round"><path fill="none" stroke-width="7" d="M70 32V14h50v18"/><path fill="#15263b" d="M34 155h18v10H34zM138 155h18v10h-18z"/><rect x="8" y="30" width="174" height="128" rx="18" fill="#fffaf0"/><path fill="#ec4527" d="M38 30h15v128H38zM137 30h15v128h-15z"/><path fill="#f3dfb8" d="M35 74h21v13H35zM134 74h21v13h-21z"/></g></svg>
+ return `<div class="vl-bagaglio" aria-hidden="true"><div class="vl-spuntano">${spuntano.map((g,i)=>`<span style="--g:${(i*31)%27-13}deg">${disegno(g)}</span>`).join('')}</div><svg viewBox="0 0 190 170"><g stroke="#202321" stroke-width="2.500" stroke-linejoin="round"><path fill="none" stroke-width="7" d="M70 32V14h50v18"/><path fill="#202321" d="M34 155h18v10H34zM138 155h18v10h-18z"/><rect x="8" y="30" width="174" height="128" rx="18" fill="#fffaf0"/><path fill="#ee5426" d="M38 30h15v128H38zM137 30h15v128h-15z"/><path fill="#f3dfb8" d="M35 74h21v13H35zM134 74h21v13h-21z"/></g></svg>
  <div class="vl-adesivi">${tappe.map((s,i)=>`<span class="${i<presi?'preso':''}" style="--g:${(i*47)%23-11}deg">${travelStamp(s)}</span>`).join('')}</div>${quota===1?'<div class="timbro">Pronta!</div>':''}</div>`
 }
 function cieloV(){
@@ -258,7 +258,7 @@ function cieloV(){
  const carte=T.stops.flatMap(s=>[true,false].map(vero=>{
   const g=meteo.filter(m=>m.tappa===s.id&&m.vero===vero);if(!g.length)return '';
   const max=Math.max(...g.map(x=>x.max)),min=Math.min(...g.map(x=>x.min)),acqua=g.filter(x=>x.pioggia>=3).length;
-  return `<div><svg viewBox="0 0 40 34" aria-hidden="true"><circle cx="${acqua?14:12}" cy="${acqua?12:17}" r="${acqua?8:10}" fill="${max>=30?'#ec6a4c':max<8?'#cfe2f5':'#f4c65a'}"/>${acqua?'<path fill="#fffefa" stroke="#1a1918" stroke-width="1.600" d="M13 25a6 6 0 0 1 1-12 8 8 0 0 1 15 1 5.500 5.500 0 0 1 1 11z"/><path stroke="#5b8ee0" stroke-width="2.200" stroke-linecap="round" d="m17 28-1 4M23 28l-1 4M29 28l-1 4"/>':''}</svg><b>${esc(s.city)}</b><span>${max}° <i>${min}°</i></span><small>${acqua?acqua+(acqua===1?' giorno di pioggia':' giorni di pioggia'):'Asciutto'}</small><small class="vl-fonte">${vero?'Previsto':'Anno scorso'} · ${range(g[0].giorno,g.at(-1).giorno)}</small></div>`
+  return `<div><svg viewBox="0 0 40 34" aria-hidden="true"><circle cx="${acqua?14:12}" cy="${acqua?12:17}" r="${acqua?8:10}" fill="${max>=30?'#ec6a4c':max<8?'#d8e5dc':'#f4c65a'}"/>${acqua?'<path fill="#fffefa" stroke="#1a1918" stroke-width="1.600" d="M13 25a6 6 0 0 1 1-12 8 8 0 0 1 15 1 5.500 5.500 0 0 1 1 11z"/><path stroke="#5b8ee0" stroke-width="2.200" stroke-linecap="round" d="m17 28-1 4M23 28l-1 4M29 28l-1 4"/>':''}</svg><b>${esc(s.city)}</b><span>${max}° <i>${min}°</i></span><small>${acqua?acqua+(acqua===1?' giorno di pioggia':' giorni di pioggia'):'Asciutto'}</small><small class="vl-fonte">${vero?'Previsto':'Anno scorso'} · ${range(g[0].giorno,g.at(-1).giorno)}</small></div>`
  })).join('')+T.stops.filter(s=>!meteo.some(m=>m.tappa===s.id)).map(s=>`<div><b>${esc(s.city)}</b><small>Meteo non disponibile</small></div>`).join('');
  return `<section class="vl-meteo"><div class="vl-striscia">${carte}</div><small>${meteo.some(g=>g.vero)?'Previsioni'+oggi:'Com’era negli stessi giorni dell’ultimo anno: non è una previsione'} · dati <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></small></section>`
 }

@@ -23,6 +23,7 @@ type Tempi = { lavoroSincrono: number; rispostaApprossimata: number; tuttoFermo:
 const GIRO: [string, string][] = [
   ["Home → Programma", '.tabs [data-do="go:plan"]'],
   ["apre un'attività del giorno", '.dayAgenda [data-do^="expand:"]'],
+  ["", '[data-do="calendar:month"]'],   // le frecce del giorno ci sono solo col mese
   ["cambia giorno", '.dayAgenda [data-do="tomorrow"]'],
   ["", '.dayAgenda [data-do="yesterday"]'],
   ["Mese → Settimana", '[data-do="calendar:week"]'],
@@ -43,6 +44,7 @@ async function apri(base: string, dito = false) {
   await page.clock.setFixedTime(new Date("2027-07-10T09:00:00+02:00"));
   (await serverFinto(page)).viaggio = structuredClone(viaggio) as never;
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await page.addInitScript("globalThis.__name = (f) => f");   // tsx lo mette nelle funzioni che poi girano nella pagina
   await page.addInitScript(() => { const w = window as unknown as { lunghi: number[] }; w.lunghi = []; new PerformanceObserver((l) => l.getEntries().forEach((e) => w.lunghi.push(e.duration))).observe({ type: "longtask" }); });
   await page.goto(`${base}/trips/7/panoramica`);
   await page.locator(".tabs").waitFor();

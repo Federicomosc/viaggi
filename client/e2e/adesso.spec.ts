@@ -9,7 +9,7 @@ test("In Home le cose da sistemare chiudono la pagina, tre alla volta", async ({
   const f = await serverFinto(page);
   for (const i of [1, 2, 3, 4]) f.viaggio.bookings.push(altro(40 + i, "Ingresso " + i, "", false));
   await page.goto("/trips/7/panoramica");
-  await expect(page.locator(".travelstuff + .homeTasks:last-child .task")).toHaveCount(3);
+  await expect(page.locator(".homeImporta + .homeTasks:last-child .task")).toHaveCount(3);
   await expect(page.locator(".homeTasks .task").first()).toContainText("Ingresso 1");
   await page.locator('.homeTasks [data-do="tasks"]').click();
   await expect(page.locator("dialog[open] .task").nth(3)).toBeVisible();

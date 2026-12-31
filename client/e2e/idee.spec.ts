@@ -32,11 +32,8 @@ for (const [largo, alto] of [[320, 640], [390, 844], [1440, 900]]) test(`${largo
   await expect(foto(page, 11)).toHaveAttribute("aria-pressed", "true");
   await expect(foto(page, 10)).toHaveAttribute("aria-pressed", "false");
   await expect(box(page)).toContainText("Padiglione finto");
-  // La punta sta sotto la foto scelta, anche dopo che le foto si sono spostate
-  await expect.poll(async () => {
-    const f = (await foto(page, 11).boundingBox())!, b = (await box(page).boundingBox())!, x = b.x + parseFloat(await box(page).evaluate((e) => e.style.getPropertyValue("--punta")));
-    return x > f.x && x < f.x + f.width;
-  }).toBe(true);
+  // Il nome della città scelta sta sul biglietto arancione, e solo il suo
+  expect(await page.locator(".cityShelf .postName b").evaluateAll((l) => l.filter((x) => getComputedStyle(x).backgroundColor !== "rgba(0, 0, 0, 0)").map((x) => x.textContent))).toEqual(["Kyoto"]);
   for (const t of await box(page).locator(".ci-tipi button").all()) { const r = (await t.boundingBox())!, b = (await box(page).boundingBox())!; expect(r.x + r.width).toBeLessThanOrEqual(b.x + b.width); expect(await t.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true); }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await box(page).getByRole("button", { name: "Apri la guida di Kyoto" }).click();

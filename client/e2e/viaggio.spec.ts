@@ -34,12 +34,12 @@ test("il treno partito resta in cima fino all'arrivo, poi se ne va", async ({ pa
   await expect(page.locator(".stage")).not.toContainText("TRENO9");
 });
 
-test("la riga Oggi conta anche le prenotazioni e sta sopra la copertina", async ({ page }) => {
+test("la riga Oggi conta anche le prenotazioni e comincia nella parte alta dello schermo", async ({ page }) => {
   await alle(page, "09:00");
   await expect(page.locator(".today")).toContainText("10:00");
   const su = async (s: string) => (await page.locator(s).first().boundingBox())!.y;
   expect(await su(".today")).toBeLessThan(await su(".nextdeck"));
-  expect(await su(".nextdeck")).toBeLessThan(await su(".poster"));
+  expect(await su(".today")).toBeLessThan(240);
 });
 
 test("nel Programma la prima cosa di oggi si vede senza scorrere", async ({ page }) => {
@@ -51,6 +51,7 @@ test("nel Programma la prima cosa di oggi si vede senza scorrere", async ({ page
 
 test("Salva, nella guida di una città, salva il posto", async ({ page }) => {
   const finto = await alle(page, "09:00");
+  await page.locator('[data-do^="ideatappa:"]').first().click();
   await page.locator('[data-do^="city:"]').first().click();
   await page.locator('dialog [data-do^="salvatappa"]').click();
   await expect(page.locator('dialog [data-do^="salvatappa"]')).toContainText("Salvato");

@@ -277,7 +277,7 @@ function guFrase(s){
  if(!T.stops.includes(s))return 'Quando sarà una tappa, ogni idea avrà il suo giorno.';
  if(guScheda==='dormire'){const h=guHotel(s);return !h?'Ti manca ancora dove dormire.':isBooked(h)?'Dormi già a '+h.name+'.':h.name+' è ancora da prenotare.'}
  const n=guCose(s).length;
- return n?(n===1?'Una cosa già in programma':n+' cose già in programma')+'. Ogni idea ha il suo giorno più comodo.':'Ancora niente in programma: comincia da una di queste.'
+ return n?(n===1?'Una cosa già in programma':n+' cose già in programma'):'Ancora niente in programma: comincia da una di queste.'
 }
 function guIdea(v,s){
  const g=T.stops.includes(s)&&v.tipo!=='dormire'?guGiorno(v,s):null,azione=g?'Aggiungi a '+fmt(g.giorno,{weekday:'short',day:'numeric',month:'short'}):v.tipo==='dormire'?'Aggiungi hotel':'Aggiungi';
@@ -292,22 +292,14 @@ function guCittaUI(){
   !stato||stato==='cerco'?`<div class="vl-striscia">${guVuote}</div>`:posti.length?`<div class="vl-striscia">${posti.map(v=>guIdea(v,s)).join('')}${altre&&guScheda==='fare'?guVuote:''}</div>`:
   altre&&guScheda==='fare'?`<div class="vl-striscia">${guVuote}</div>`:stato==='errore'?guVuoto('La guida non risponde. Riprova tra poco.',btn('idearipeti','Riprova','RefreshCw','btn subtle')):guVuoto('La guida non ha '+cosa+' per '+esc(s.city)+'. Hai già un’idea?',btn('ideamia',aggiungi,'Plus','btn subtle'))}</section>`
 }
-// La punta del riquadro sta sotto la foto della città scelta, anche mentre le foto scorrono
-function guPunta(){
- const box=$('#cittaIdee'),foto=$('.cityShelf .mostrata');if(!box||!foto)return;
- const a=box.getBoundingClientRect(),b=foto.getBoundingClientRect();
- box.style.setProperty('--punta',Math.max(26,Math.min(a.width-26,b.left+b.width/2-a.left))+'px')
-}
 function guMostra(){
- const box=$('#cittaIdee'),s=guTappaOra();if(!box||!s)return;
+ const box=$('#cittaIdee'),s=guTappaOra();if(!s)return;if(!box)return guTappa&&nav==='home'?render():undefined;
  const k=s.id+guScheda;if(box.dataset.k!==k)box.querySelector('.vl-striscia')?.scrollTo(0,0);
- box.dataset.k=k;guRifai(box,guCittaUI());box.classList.add('mossa');
+ box.dataset.k=k;guRifai(box,guCittaUI());
  for(const f of document.querySelectorAll('.cityShelf [data-citta]')){f.classList.toggle('mostrata',f.dataset.citta===s.id);f.setAttribute('aria-pressed',f.dataset.citta===s.id)}
  const foto=$('.cityShelf .mostrata'),fila=foto?.closest('.cityrail');
- if(fila&&(foto.offsetLeft<fila.scrollLeft||foto.offsetLeft+foto.offsetWidth>fila.scrollLeft+fila.clientWidth))fila.scrollTo({left:foto.offsetLeft-(fila.clientWidth-foto.offsetWidth)/2,behavior:reduced()?'instant':'smooth'});
- guPunta()
+ if(fila&&(foto.offsetLeft<fila.scrollLeft||foto.offsetLeft+foto.offsetWidth>fila.scrollLeft+fila.clientWidth))fila.scrollTo({left:foto.offsetLeft-(fila.clientWidth-foto.offsetWidth)/2,behavior:reduced()?'instant':'smooth'})
 }
-document.addEventListener('scroll',e=>{if(e.target.matches?.('.cityShelf .cityrail'))guPunta()},{capture:true,passive:true});
 
 function azioneIdee(act,id){
  if(act==='ideameta')return submitBox('Dove andate?',`<label>Paese, regione o città<input name="meta" data-citta required maxlength="80" value="${esc(guMeta.meta?senzaPaese(guMeta.meta):'')}" placeholder="Per esempio Portogallo" autocomplete="off" autofocus></label>`,async v=>{
@@ -333,9 +325,9 @@ function azioneIdee(act,id){
 }
 
 // ---- "Lo legge Kippu": la mail si incolla direttamente sulla Panoramica
-const leggeUI=grande=>`<section class="legge ${grande?'grande':''}" aria-labelledby="titolo-importa">
- <div class="lg-testo"><h2 id="titolo-importa">Hai già prenotato?</h2><p>${grande?'Basta la conferma del volo, del treno o dell’hotel.':'Usa la mail di conferma, un PDF o una foto.'}</p></div>
- <div class="lg-campo"><textarea id="incolla" rows="1" aria-label="Testo della mail di conferma" aria-describedby="nota-importa" placeholder="Incolla la mail"></textarea>${btn('leggimail','Avanti','',grande?'btn redbtn':'btn ink')}</div>
+const leggeUI=()=>`<section class="legge grande" aria-labelledby="titolo-importa">
+ <div class="lg-testo"><h2 id="titolo-importa">Hai già prenotato?</h2><p>Basta la conferma del volo, del treno o dell’hotel.</p></div>
+ <div class="lg-campo"><textarea id="incolla" rows="1" aria-label="Testo della mail di conferma" aria-describedby="nota-importa" placeholder="Incolla la mail"></textarea>${btn('leggimail','Avanti','','btn redbtn')}</div>
  <div class="lg-altri">${btn('import','PDF o foto','FileText','textbtn')}${btn('video','Posti da un video','Video','textbtn')}<small id="nota-importa">Kippu trova date e orari con Gemini (Google).</small></div></section>`;
 // Incollare fuori da un campo, ovunque nell'app: se sembra una mail o è un file, apre la lettura
 document.addEventListener('paste',e=>{

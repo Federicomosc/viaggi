@@ -31,7 +31,7 @@ async function mpFai(act,id,x,el){
  case 'mpdove':return mpDove();
  case 'mpposizione':return mpPreferenze().posizione?(mpSpegniPosizione(),mpAggiorna()):mpAccendiPosizione();
  case 'mpcasa':return mpTornaInHotel();
- case 'mpscegli':return id?mpScegli(id):undefined;
+ case 'mpscegli':return id?mpScegli(id,{centra:!!el?.closest('.mp-elenco,.mp-nastro')}):undefined;
  case 'mpgiorno':
   mpGiornoVai(id);
   if(!mpLargo()&&!mp.altezza)mpAltezza(1);

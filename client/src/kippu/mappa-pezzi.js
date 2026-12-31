@@ -29,8 +29,9 @@ const MP_PEZZI={
   const d=mp.giorno,g=mpGiornata(d),c=mpConti(d),{stati,conflitto}=mpStati(d),{errori,consigli}=mpSegnali(d),tratti=mpTratti(d),nascoste=g.voci.filter(v=>v.annullata);
   const inAuto=tratti.filter(t=>!t.libro&&t.mezzo==='Auto o taxi').map(mpTrattoVero),kmAuto=inAuto.reduce((n,t)=>n+t.km,0);
   const strada=kmAuto>=1?mpKm(kmAuto)+' in auto, '+(inAuto.some(t=>t.stima)?'circa ':'')+mpCorto(inAuto.reduce((n,t)=>n+t.min,0)):c.piedi>=.5?mpKm(c.piedi)+' a piedi':'';
-  const sotto=g.voci.length?[dayPlace(d),strada].filter(Boolean).join(' · '):T.daysOff.includes(d)?'Giornata libera':'Niente in programma';
-  const testa=mpTitolo(cap(long(d)),esc(sotto),ib('newact','Plus','Aggiungi un’attività','icon ink'));
+  const tappe=new Set(mpSegniGiorno(d).filter(p=>p.testo!=null).map(p=>p.testo)).size;
+  const sotto=g.voci.length?[tappe?mpPlurale(tappe,'tappa','tappe'):'',strada].filter(Boolean).join(' · '):T.daysOff.includes(d)?'Giornata libera':'Niente in programma';
+  const testa=mpTitolo(dayPlace(d)||cap(long(d)),`<span class="mp-invisibile">${esc(long(d))}. </span>`+esc(sotto),ib('newact','Plus','Aggiungi un’attività','icon ink'));
   if(!g.voci.length)return {testa,corpo:`<p class="mp-vuoto">${T.daysOff.includes(d)?'Hai lasciato questo giorno libero.':'Giornata ancora libera.'} ${cityAt(d)?'Sei a '+esc(cityAt(d).city)+'.':''}</p>${mpFila(mpTasto('mpvista:esplora','Compass','Esplora','ink'),mpTasto('mpvista:idee','Bookmark','Le tue idee'),mpTasto('newact','Plus','Aggiungi'))}${g.rientro?mpSezione('Stanotte',mpRigaHotel(g.rientro)):''}`};
   // Ogni cosa una volta sola: il check-out sta scritto dove ci si sveglia, il check-in è il riquadro della notte, la strada è una riga tra due posti
   const vere=g.voci.filter(v=>!v.annullata),stato=v=>conflitto.has(v.id)&&stati.get(v.id)!=='fatta'?'conflitto':stati.get(v.id),righe=[];
@@ -58,7 +59,7 @@ const MP_PEZZI={
   libero('');
   const ultimo=tratti.find(t=>t.rientro);if(ultimo)righe.push(mpTrattoNelGiorno(ultimo,!!arrivo));
   if(g.rientro&&!arrivo)righe.push(mpRigaNotte(g.rientro));
-  return {testa,corpo:mpAdessoHTML()+(errori.length?mpPill('mpsegnali','CircleAlert',mpPlurale(errori.length,'orario da sistemare','orari da sistemare')+ico('ChevronRight',15)):'')+'<div class="mp-elenco giorno">'+righe.join('')+'</div>'+
+  return {testa,corpo:mpAdessoHTML()+(errori.length?mpPill('mpsegnali','CircleAlert',mpPlurale(errori.length,'orario da sistemare','orari da sistemare')+ico('ChevronRight',15)):'')+'<div class="mp-elenco giorno" style="--linea:'+(cityAt(d)?stopInk(cityAt(d)):'var(--segnale)')+'">'+righe.join('')+'</div>'+
    (nascoste.length?mpSezione('Saltate',nascoste.map(v=>mpRiga('mpripristina:'+v.r.id,mpNumero(ico('X',14),'icona'),v.nome,'Rimettila nella giornata',ico('RotateCcw',16),'spenta')).join('')):'')+
    mpSezione('Per questa giornata',(consigli.length?mpRiga('mpsegnali',mpNumero(ico('Info',15),'icona'),mpPlurale(consigli.length,'consiglio','consigli')+' sulla giornata',esc(MP_GUAI[consigli[0].tipo][1]),ico('ChevronRight',16)):'')+
     mpRiga('mpzona',mpNumero(ico('CircleDotDashed',15),'icona'),'Fin dove arrivo?','Dove si va in 10, 20 o 30 minuti',ico('ChevronRight',16)))+
@@ -68,17 +69,16 @@ const MP_PEZZI={
 // ---- Adesso: in cima alla giornata di oggi, dove andare e quando partire
 function mpAdessoHTML(){
  if(!mpOggiDavanti())return '';const a=mpAdesso();if(!a?.v)return '';
- const mia=mpFresca()?'':mpIo.stato==='cerco'?'<p class="mp-piccolo">Cerco dove sei…</p>':click('mpdove',ico('LocateFixed',16)+'<span>Usa la mia posizione</span>','textbtn');
+ const mia=mpFresca()?'':mpIo.stato==='cerco'?'<p class="mp-piccolo">Cerco dove sei…</p>':'';
  const v=a.v,bigl=v.b&&!v.casa&&(v.b.files?.length||isBooked(v.b))?mpTasto('ticket:'+v.b.id,'Ticket','Biglietto'):'';
  const via=a.min!=null&&!a.qui?`<span class="mp-viaggio">${ico(MP_VIE_ICONE[a.mezzo],17)}<b>${a.stima?'circa ':''}${inOre(a.min)}</b> · ${mpKm(a.km)}</span>`:a.qui?'<b>Sei arrivato</b>':'';
  const testa=`<small class="mp-sopratitolo">${v.casa?'Adesso · torna in hotel':a.corso&&a.corso!==v?'Dopo «'+esc(a.corso.nome)+'»':'Adesso · prossima tappa'}</small><h3>${esc(v.nome)}</h3><p>${[v.r?.time?(v.fissa?'Ingresso alle ':'Alle ')+esc(v.r.time):'',via].filter(Boolean).join(' · ')}</p>`;
  let tempo='';const lesto=a.ritardo>3&&mpPiuVeloce(a);
  if(a.ritardo>3)tempo=`<div class="mp-nota guaio alto">${ico('AlarmClock',19)}<span><b>Potresti arrivare con ${inOre(a.ritardo)} di ritardo.</b><small>${v.fissa?'È una prenotazione con orario: conviene muoversi subito o avvisare.':'Puoi spostare l’orario o saltare qualcosa.'}${lesto?` ${lesto.mezzo==='A piedi'?'A piedi':lesto.mezzo==='Bici'?'In bici':lesto.mezzo==='Mezzi'?'Coi mezzi':'In auto o taxi'} potresti risparmiare circa ${inOre(lesto.meno)}.`:''}</small></span></div>${mpFila(mpTasto('mpalternative','Route','Alternative'),!v.casa&&!v.r.booking?mpTasto('activity:'+v.r.id,'Clock3','Modifica l’orario'):'',mpTasto('mpottimizza','ArrowRightLeft','Riorganizza'),!v.casa&&!v.r.booking?mpTasto('mpsalta:'+v.r.id,'X','Salta'):'',mpTasto('mptieni','Check','Va bene così'))}`;
- else if(a.parti&&!a.qui)tempo=`<div class="mp-parti"><div><small>Partenza consigliata</small><b>${a.libero<=0?'Adesso':'alle '+mpOra(a.parti)}</b></div><div><small>Hai ancora</small><b>${a.libero<=0?'Pochi minuti':inOre(a.libero)}</b></div></div>`;
- const conto=a.parti&&!a.qui&&a.ritardo<=3?`<small class="mp-piccolo">Con ${a.margine} minuti di margine${v.fissa?' per l’ingresso':''}${a.da.vivo?'':' · contando da '+esc(a.da.nome)}${a.stima?' · tempo stimato dalla distanza':''}.</small>`:'';
+ else if(a.parti&&!a.qui)tempo=`<p class="mp-parti">${a.libero<=0?'<b>Parti adesso</b>':`Parti alle <b>${mpOra(a.parti)}</b>`}${a.da.vivo?'':' da '+esc(a.da.nome)}${a.libero<=0?'':` · hai ancora <b>${inOre(a.libero)}</b>`}</p>`;
  const lasciata=mp.lasciata&&mpGiornata(a.oggi).voci.find(x=>x.id===mp.lasciata);
  return '<section class="mp-adesso" aria-label="Adesso">'+testa+(mp.accetto===v.id&&a.ritardo>3?'':tempo)+
-  (a.qui&&!v.casa&&!v.r.booking?mpAzioni(mpTasto('mpfatta:'+v.r.id,'Check','Segna come fatta','ink'),bigl):mpAzioni(mpTasto('mpvai',{'A piedi':'Footprints',Mezzi:'TramFront','Auto o taxi':'Car'}[a.mezzo]||'Navigation','Indicazioni','ink'),bigl,mpTasto('mpvicino','Compass',bigl?'Vicino':'Esplora vicino')))+conto+
+  (a.qui&&!v.casa&&!v.r.booking?mpAzioni(mpTasto('mpfatta:'+v.r.id,'Check','Segna come fatta','ink'),bigl):mpAzioni(mpTasto('mpvai',{'A piedi':'Footprints',Mezzi:'TramFront','Auto o taxi':'Car'}[a.mezzo]||'Navigation','Indicazioni','ink'),bigl,mpTasto('mpvicino','Compass',bigl?'Vicino':'Esplora vicino')))+
   (lasciata&&!lasciata.r.booking?click('mpfatta:'+lasciata.r.id,ico('CircleCheck',18)+`<span><b>Hai finito a «${esc(lasciata.nome)}»?</b><small>Tocca per segnarla come fatta</small></span>`,'mp-nota'):'')+mia+
   (mpIo.stato==='persa'&&mpIo.xy?`<p class="mp-piccolo">Segnale debole: la tua posizione è delle ${mpOraQui(mpIo.quando)}.</p>`:'')+
   (a.v.b&&!isBooked(a.v.b)&&!v.casa?info('Questa prenotazione è ancora da fare.','CircleAlert'):'')+
@@ -125,7 +125,7 @@ function mpRigaFilo(v,s,casa='',libro=v.b,numero){
  const meta='<span class="mp-specie">'+(numero!=null?ico(ic,14):'')+esc(tipo)+'</span>';
  const dettaglio=casa||che;
  const corpo=`<b>${esc(nome)}</b>${mpSottoriga(meta,mpDetto(s),mpPrenota({b:libro,fissa:v.fissa},s))}${mpSottoriga(dettaglio&&dettaglio!==tipo&&dettaglio!==nome&&esc(dettaglio),fine&&esc(fine),posto&&mpSenzaDove(v),!r.time&&r.until&&'Fino alle '+esc(r.until))}`;
- return click(mpApre(v),mpSulFilo(r.time,corpo,mpBigl(v)+foto,nodo,!v.mezzo&&r.until),'mp-riga mp-voce g-'+gen+' s-'+(s||'futura')+(r.kind==='shop'?' acquisti':''))
+ return click(mpApre(v),mpSulFilo(r.time,corpo,mpBigl(v)+foto,nodo,!v.mezzo&&r.until),'mp-riga mp-voce g-'+gen+' s-'+(s||'futura')+(r.kind==='shop'?' acquisti':'')+(v.fissa?' fissa':''))
 }
 const mpTrattoVero=t=>{const s=mpStradaPronta(t.da.xy,t.a.xy,t.mezzo);return {min:s?s.min:mpStima(t.mezzo,t.da.xy,t.a.xy),km:s?s.km:distance(t.da.xy,t.a.xy)*1.3,stima:!s}};
 const mpCorto=m=>inOre(Math.round(m)).replace(/ h (\d+) min$/,' h $1').replaceAll(' ','\u00a0');

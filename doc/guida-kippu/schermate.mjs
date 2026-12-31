@@ -67,9 +67,9 @@ const passi = {
     await vai(pg, T1 + "prenotazioni"); await foto(pg, "biglietti", 1500);
     await pg.evaluate(() => scrollTo(0, 600)); await foto(pg, "biglietti-2");
     await tocca(pg, "ticket:1"); await foto(pg, "biglietto"); await tocca(pg, "close");
-    await tocca(pg, "newbook"); await foto(pg, "modulo-volo"); await tocca(pg, "close");
-    await tocca(pg, "addkind:hotel"); await foto(pg, "modulo-hotel"); await tocca(pg, "close");
     await tocca(pg, "refine"); await foto(pg, "filtri"); await tocca(pg, "close");
+    await tocca(pg, "newbook"); await foto(pg, "modulo-volo");
+    await pg.click('dialog[open] [data-k=hotel]'); await foto(pg, "modulo-hotel"); await tocca(pg, "close");
   },
   async c() {
     const pg = await pagina(390, 844);
@@ -83,6 +83,31 @@ const passi = {
     await pg.evaluate(() => { mpVista("giorno"); mpGiornoVai("2027-04-07"); }); await foto(pg, "mappa-giorno", 5000);
     await pg.evaluate(() => mpVista("idee")); await foto(pg, "mappa-idee", 4000); await pg.evaluate(() => mpVista("esplora")); await foto(pg, "mappa-scelta", 5000);
     await vai(pg, "/invito/ESEMPIO").catch(() => {}); await foto(pg, "invito");
+  },
+  // I casi che nelle altre pagine non si vedono: l'attività aperta, il giorno del volo, tutti i tipi di biglietto, il tablet, il computer in scuro
+  async e() {
+    const pg = await pagina(390, 844);
+    await vai(pg, T1 + "programma"); await pg.evaluate(() => { selectDay("2027-04-03"); scrollTo(0, 0); }); await foto(pg, "giorno-volo", 1500);
+    await pg.evaluate(() => { selectDay("2027-04-07"); document.querySelectorAll(".eventrow")[1].click(); scrollTo(0, 200); }); await foto(pg, "attivita-aperta");
+    await vai(pg, T1 + "mappa"); await pg.waitForTimeout(4000); for (const n of ["ricordi", "aspetto"]) { await tocca(pg, "mpstrumento:" + n); await foto(pg, "mappa-" + n, 2500); await pg.evaluate(() => mpTorna()); }
+    const cp = await pagina(1440, 1240);
+    await vai(cp, T1 + "prenotazioni"); await cp.evaluate(() => { const h = T.books.find((b) => b.type === "train"), n = (o) => T.books.push({ ...structuredClone(h), id: "z" + T.books.length, code: "ESEMP9", note: "", xy: null, ...o });
+      n({ type: "car", name: "Noleggio auto", a: "Osaka", b: "Kyoto", date: "2027-04-06", end: "2027-04-08", dep: "10:30", arr: "18:00" }); n({ type: "bus", name: "Bus per Nara", a: "Osaka", b: "Nara", date: "2027-04-05", end: "2027-04-05", dep: "08:40", arr: "09:50" });
+      n({ type: "other", name: "Cena sushi da Hanako", a: "Kyoto", b: "Kyoto", date: "2027-04-06", end: "2027-04-06", dep: "19:30", arr: "" }); n({ type: "other", name: "Acquario", a: "Osaka", b: "Osaka", date: "2027-04-05", end: "2027-04-05", dep: "14:00", arr: "", status: "Da prenotare" }); go("home"); go("book"); }); await foto(cp, "computer-tipi", 1500);
+    const tab = await pagina(768, 1024); await vai(tab, T1 + "panoramica"); await foto(tab, "tablet-home", 2500); await tab.evaluate(() => { go("book"); scrollTo(0, 0); }); await foto(tab, "tablet-biglietti", 1200);
+    const cs = await pagina(1440, 900, "scuro"); await vai(cs, T1 + "panoramica"); await foto(cs, "computer-scuro-home", 2500); await cs.evaluate(() => { go("plan"); selectDay("2027-04-07"); }); await foto(cs, "computer-scuro-programma", 4500);
+    const cd = await pagina(1440, 900); await vai(cd, T1 + "documenti"); await foto(cd, "computer-documenti", 1200); await cd.evaluate(() => go("quest")); await foto(cd, "computer-sidequest", 1200);
+    const ms = await pagina(390, 844, "scuro"); await vai(ms, T1 + "mappa"); await ms.waitForTimeout(3000); await ms.evaluate(() => { mpVista("giorno"); mpGiornoVai("2027-04-07"); }); await foto(ms, "scuro-mappa", 4000); await ms.evaluate(() => { go("money"); scrollTo(0, 0); }); await foto(ms, "scuro-spese", 1200); await ms.evaluate(() => { go("bag"); scrollTo(0, 0); }); await foto(ms, "scuro-valigia", 1200);
+  },
+  // Durante e dopo il viaggio: l'ora del browser è finta
+  async f() {
+    for (const [nome, ora] of [["home-durante", "2027-04-07T10:50:00+09:00"], ["home-dopo", "2027-04-20T10:00:00+02:00"]]) {
+      const pg = await pagina(390, 844); await pg.clock.install({ time: new Date(ora) });
+      await vai(pg, T1 + "panoramica"); await pg.clock.runFor(2000); await foto(pg, nome, 1500);
+      if (nome === "home-durante") { await pg.evaluate(() => go("map")); await foto(pg, "mappa-durante", 6000); }
+    }
+    const cp = await pagina(1440, 900); await vai(cp, T1 + "programma");
+    await cp.evaluate(() => { KIPPU.creaPiani(T, { a: "Classico", b: "Con Nara", c: "Hiroshima" }); go("plan"); selectDay("2027-04-07"); scrollTo(0, 0); }); await foto(cp, "computer-piani", 4000);
   },
   async d() {
     const pg = await pagina(1440, 900);

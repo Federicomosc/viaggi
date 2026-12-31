@@ -98,8 +98,8 @@ function mpStrati(atlante){
 }
 // I posti di Esplora stanno sopra a tutto: un puntino per ognuno, e il bollo col nome dove c'è spazio
 const mpStratiPosti=()=>[
- {id:'mp-posti-punti',type:'circle',source:'mp-posti',minzoom:13,paint:{'circle-radius':3.6,'circle-color':['get','colore'],'circle-stroke-color':'#fff','circle-stroke-width':1.2}},
- {id:'mp-posti',type:'symbol',source:'mp-posti',minzoom:13.5,layout:{'icon-image':['get','icona'],'icon-padding':1,'symbol-sort-key':['get','ordine'],'text-field':['get','nome'],'text-font':['Noto Sans Bold'],'text-size':12*{piccolo:.88,normale:1,grande:1.2}[mpPreferenze().testo],'text-max-width':8,'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':1.35,'text-justify':'auto','text-optional':true},paint:{'text-color':mpBuio()?'#f1efe9':'#23282d','text-halo-color':mpBuio()?'#0e141b':'#ffffff','text-halo-width':1.6}}
+ {id:'mp-posti-punti',type:'circle',source:'mp-posti',minzoom:13,paint:{'circle-radius':3.6,'circle-color':['get','colore'],'circle-stroke-color':'#fff','circle-stroke-width':1.2,'circle-opacity':['case',['==',['get','vela'],1],.35,1],'circle-stroke-opacity':['case',['==',['get','vela'],1],.35,1]}},
+ {id:'mp-posti',type:'symbol',source:'mp-posti',minzoom:13.5,layout:{'icon-image':['get','icona'],'icon-padding':8,'symbol-sort-key':['get','ordine'],'text-field':['get','nome'],'text-font':['Noto Sans Bold'],'text-size':12*{piccolo:.88,normale:1,grande:1.2}[mpPreferenze().testo],'text-max-width':8,'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':1.35,'text-justify':'auto','text-optional':true},paint:{'text-color':mpBuio()?'#f1efe9':'#23282d','text-halo-color':mpBuio()?'#0e141b':'#ffffff','text-halo-width':1.6,'icon-opacity':['case',['==',['get','vela'],1],.35,1],'text-opacity':['case',['==',['get','vela'],1],.25,1]}}
 ];
 const mpDati={};
 function mpFonte(id,features){
@@ -155,7 +155,7 @@ async function mpPrepara(){
  const div=document.createElement('div');div.className='mp-riposo';div.inert=true;div.style.cssText=`position:fixed;left:0;top:0;width:${w}px;height:${h}px;visibility:hidden;pointer-events:none;z-index:-1`;document.body.append(div);
  try{
   const c=await mpPrendi(div);if(mpMappa||c.nodo.parentNode!==div)return;
-  mp.giorno||=boundDay(day);if(!mp.viaggio)mp.vista='viaggio';
+  mp.giorno||=boundDay(day);if(!mp.viaggio){mp.vista=mpVistaIniziale();if(mp.vista==='giorno')mp.giorno=during()}
   if(!mpMisure.h)mpMisure.livelli=[96,Math.round(h*.46),h-70];
   mpMappa=c.map;c.w=w;c.h=h;mpInquadraVista(false);mpMappa=null;
   await Promise.race([c.map.once('idle'),new Promise(ok=>setTimeout(ok,20000))]);
@@ -293,7 +293,7 @@ function globo(div){
 
 // ---- La camera. Il posto libero è quello che il pannello non copre
 function mpSpazio(){
- const {h}=mpCarta,foto=mpRisparmio()==='mai'?0:36;   // un segnaposto con la foto sta sopra al suo punto
+ const {h}=mpCarta,foto=mpRisparmio()==='mai'||mp.vista==='giorno'?0:36;   // un segnaposto con la foto sta sopra al suo punto
  if(mpCarta.piccola)return {top:44,right:36,bottom:34,left:36};
  if(mpLargo())return {top:96+foto,right:78,bottom:66,left:56+(mpPannelloSopra()?mpPanLargo()+12:0)};
  if(mpFianco())return {top:96+foto,right:70,bottom:56,left:(mp.altezza?mpEl()?.offsetWidth||Math.min(440,mpCarta.w*.56):0)+44};
@@ -471,13 +471,12 @@ const mpSegnetto=(s,foto)=>s.n?'':s.stato==='conflitto'?'<i class="guaio">!</i>'
 function mpNodo(k,s,lato=0,scosta=null){
  const l=lato&&mpLuogo(s.id),n1=l&&s.testo!=null&&mpPreferenze().numeri?`<u class="mp-n">${esc(s.testo)}</u>`:'';
  const html=`<span class="mp-bollo">${l?mpPosto(l,'segno',s.icona):mpBollo(s)}${n1}${mpSegnetto(s,!!l)}</span>${s.nome?'<span class="mp-nome">'+esc(s.nome)+'</span>':''}`;
- const classe=['mp-segno',s.coloreTappa?'tappa-'+s.coloreTappa:'','t-'+s.tipo,s.stato?'s-'+s.stato:'',l?'foto':'',s.n?'gruppo':'',s.id===mp.scelto?'scelto':'',s.vago?'vago':'',s.spento?'spento':''].filter(Boolean).join(' ');
+ const classe=['mp-segno',s.coloreTappa?'tappa-'+s.coloreTappa:'','t-'+s.tipo,s.stato?'s-'+s.stato:'',l?'foto':'',s.n?'gruppo':'',s.id===mp.scelto||s.id===mp.acceso?'scelto':'',s.vago?'vago':'',s.spento?'spento':''].filter(Boolean).join(' ');
  let n=mpNodi.get(k);
  if(!n){
   const el=document.createElement('div');el.tabIndex=0;el.setAttribute('role','button');
   n={el,m:new maplibregl.Marker({element:el,anchor:'center',opacityWhenCovered:'0'})};
-  const tocca=e=>{e.stopPropagation();mpTocco(n.s)};
-  el.onclick=tocca;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tocca(e)}};
+  el.onclick=e=>{e.stopPropagation();mpTocco(n.s)};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();mp.acceso=n.s.id;mpTocco(n.s)}};   // con la tastiera si apre subito la scheda
   n.m.setLngLat(lngLat(s.xy)).addTo(mpMappa);mpNodi.set(k,n);el.classList.add('entra')
  }else if(n.s.xy+''!==s.xy+'')n.m.setLngLat(lngLat(s.xy));
  n.s=s;n.lato=l?lato:0;
@@ -489,14 +488,14 @@ function mpNodo(k,s,lato=0,scosta=null){
  if(n.classe!==classe){const nuovo=n.classe===undefined;for(const c of (n.classe||'').split(' '))c&&el.classList.remove(c);el.classList.add(...classe.split(' '));n.classe=classe;if(nuovo)setTimeout(()=>el.classList.remove('entra'),200)}
  if(verso)el.dataset.lato=verso;
  const colore=s.colore||'';if(n.colore!==colore){el.style.setProperty('--tinta',colore||'initial');if(!colore)el.style.removeProperty('--tinta');n.colore=colore}
- const z=s.id===mp.scelto?'6':s.stato==='prossima'||s.stato==='adesso'?'4':l?'3':s.n?'2':s.peso>5?'3':'1';if(el.style.zIndex!==z)el.style.zIndex=z;
+ const z=s.id===mp.scelto||s.id===mp.acceso?'6':s.stato==='prossima'||s.stato==='adesso'?'4':l?'3':s.n?'2':s.peso>5?'3':'1';if(el.style.zIndex!==z)el.style.zIndex=z;
  const nome=s.n?s.n+' luoghi vicini: '+s.nome:[s.nome||s.detto,s.testo!=null?'tappa '+s.testo:'',MP_STATI[s.stato]||'',s.vago?'posizione indicativa':''].filter(Boolean).join(' · ');
  if(n.nome!==nome){el.setAttribute('aria-label',n.nome=nome)}
 }
 function mpTocco(s){
  mpVibra(8);
  if(s.solo==='fai')return s.fai();
- if(!s.n)return mpScegli(s.id);
+ if(!s.n)return mpListaDelGiorno()&&mp.acceso!==s.id&&mpRigheDi(s.id).length?mpMostraRiga(s.id):mpScegli(s.id);
  const tutti=new Map(mpSegniAdesso().map(x=>[x.id,x])),punti=s.ids.map(i=>tutti.get(i)).filter(Boolean),stretto=punti.every(p=>distance(p.xy,s.xy)<.035);
  // Stesso palazzo: avvicinarsi non li separa. Si aprono a ventaglio, e il pannello li elenca
  if(stretto||mpMappa.getZoom()>=17){mp.ventaglio={xy:s.xy,ids:s.ids};mp.scelto=null;mpDisegnaSegni();return mpElencoVicini(punti)}

@@ -1,13 +1,13 @@
 // Q14: creare un viaggio quando il telefono non lascia scrivere. Si contano le richieste, i codici e le righe create davvero
 import { expect, test, type Page } from "@playwright/test";
-import { banco, d, daCapo, entra, js, sql } from "./banco.ts";
+import { banco, d, daCapo, entra, js, sql, datiViaggio } from "./banco.ts";
 
 test.describe.configure({ mode: "default" });
 test.use({ viewport: { width: 390, height: 844 }, actionTimeout: 8_000 });
 daCapo();
 
 const PIENA = "Impossibile salvare la richiesta su questo dispositivo. Libera spazio e riprova";
-const compila = async (page: Page, nome: string) => { await js(page, "tripForm(true)"); await page.locator("dialog [name=name]").fill(nome); };
+const compila = async (page: Page, nome: string) => { await js(page, "tripForm(true)"); await datiViaggio(page, nome); };
 const bottone = (page: Page) => page.locator("dialog .redbtn").last();
 const errore = (page: Page) => page.locator("dialog [role=alert]").first();
 const nati = async () => (await sql("SELECT name FROM trips WHERE name <> 'Giappone vero' ORDER BY id")).map((r) => r.name);
