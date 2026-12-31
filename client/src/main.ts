@@ -21,6 +21,7 @@ import { ancoraMio, apriSessione, conosci, riprendi, scorda, scordaTutto, scorda
 import { fotogrammi, prepara } from "./lib/file";
 import { creaPiani, fotografa, mostraPiano, separa, tieniPiano, type Nomi, type Piano } from "./lib/piani";
 import { accesso, invito, testo } from "./accesso";
+import { MARCHIO } from "./marchio";
 import icons from "./kippu/icons.js?url";
 import atlas from "./kippu/atlas.js?url";
 import citta from "./kippu/citta.js?url";
@@ -53,7 +54,13 @@ const AVVISO = "kippu-avviso";    // da dire appena la pagina si riapre
 const CHI = "kippu-chi";          // di chi sono le copie salvate su questo dispositivo
 const PIANO = "kippu-piano-";     // quale dei piani guardi, viaggio per viaggio: è una scelta tua, non del gruppo
 
+const TEMA = "kippu-tema";        // il tema dell'ultima volta: così di notte l'app non si apre bianca
 const stato = { trips: [] as Viaggio[], selected: "", theme: "auto" };
+{
+  let t: string | null = null;
+  try { t = localStorage.getItem(TEMA); } catch { /* memoria negata */ }
+  document.documentElement.dataset.theme = t === "light" || t === "dark" ? t : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
 const sincri = new Map<string, Sincro>();
 const versioni = new Map<string, string>();   // quando è cambiato l'ultima volta il viaggio che vedi
 const foto = new Map<string, string>();       // le copertine già scaricate, per versione
@@ -363,6 +370,8 @@ let modulo: { chi: unknown; codice: string; foto: string } | undefined;
 const K: any = {
   stato,
   tempo,
+  marchio: MARCHIO,
+  ricordaTema(t: string) { try { localStorage.setItem(TEMA, t); } catch { /* memoria negata: al prossimo avvio si parte dal tema del telefono */ } },
   ricorda,
   risorse: { icons, citta, atlas, valigia, quest, guida, salvataggi, kippu, css: document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href },
   salva(T: Viaggio) {

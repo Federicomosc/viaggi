@@ -52,7 +52,7 @@ test("con mille posti il telefono mostra gruppi più larghi, e non ne perde ness
   await page.goto("/trips/7/mappa");
   const js = (c: string) => page.evaluate((x) => (0, eval)(x), c);
   await expect.poll(() => js("typeof mpMappa!=='undefined'&&!!mpMappa&&mpMappa.loaded()"), { timeout: 15_000 }).toBe(true);
-  await js("mpVista('mia');mpMappa.jumpTo({center:[135.5,34.69],zoom:10})");
+  await js("mpVista('viaggio');mpMappa.jumpTo({center:[135.5,34.69],zoom:10})");
   await expect.poll(() => js("mpNodi.size")).toBeGreaterThan(0);
   const [segni, dentro, attesi] = await js("(()=>{const l=[...mpNodi.values()].map(n=>n.s),b=mpMappa.getBounds();return [l.length,new Set(l.flatMap(s=>s.ids||[s.id])).size,mpSegniAdesso().filter(s=>b.contains([s.xy[1],s.xy[0]])).length]})()");
   expect(segni).toBeLessThanOrEqual(140);

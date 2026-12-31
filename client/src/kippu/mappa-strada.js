@@ -54,7 +54,7 @@ async function mpStradeViaggio(){
 // spenta · cerco · attiva (si aggiorna) · segui (la mappa ti sta dietro) · bussola (e gira con te) · persa · negata
 const mpIo={stato:'spenta',xy:null,preciso:0,verso:null,quando:0,segno:null,ascolto:null};
 const MP_DOVE={spenta:'Mostra la mia posizione',cerco:'Sto cercando la tua posizione',attiva:'Segui la mia posizione',segui:'Gira la mappa con me',bussola:'Smetti di girare la mappa',persa:'Segnale perso: riprova',negata:'Posizione non permessa'};
-const mpFresca=()=>!mp.prova&&!!mpIo.xy&&['attiva','segui','bussola'].includes(mpIo.stato)&&Date.now()-mpIo.quando<300000;
+const mpFresca=()=>!!mpIo.xy&&['attiva','segui','bussola'].includes(mpIo.stato)&&Date.now()-mpIo.quando<300000;
 function mpDove(){
  if(mpIo.stato==='spenta'||mpIo.stato==='negata')return mpAccendiPosizione(true);
  if(mpIo.stato==='cerco')return;
@@ -68,11 +68,11 @@ function mpAccendiPosizione(segui=false){
  if(!navigator.geolocation)return toast('Posizione non disponibile su questo dispositivo.');
  mpIo.vuole=segui;mpPreferisci({posizione:1});mpStatoIo('cerco');mpAscoltaPosizione()
 }
-const mpServeFine=()=>['segui','bussola','cerco'].includes(mpIo.stato)||mp.vista==='adesso';
+const mpServeFine=()=>['segui','bussola','cerco'].includes(mpIo.stato)||mpOggiDavanti();
 let mpTurnoGPS=0;
 function mpAscoltaPosizione(){
  if(mpIo.ascolto!=null)navigator.geolocation.clearWatch(mpIo.ascolto);
- // Precisione alta solo mentre ti seguo o sei in «Adesso»: consuma molta più batteria
+ // Precisione alta solo mentre ti seguo o guardi la giornata di oggi: consuma molta più batteria
  const fine=mpIo.fine=mpServeFine(),turno=++mpTurnoGPS;
  mpIo.ascolto=navigator.geolocation.watchPosition(p=>{if(turno===mpTurnoGPS)mpArrivata(p)},e=>{
   if(turno!==mpTurnoGPS)return;
@@ -141,8 +141,8 @@ const mpRottaValida=(r,da,v,mezzo)=>!!r&&r.id===v.id&&r.mezzo===mezzo&&r.vivo===
  r.meta===v.xy.join()&&distance(r.da,da.xy)<.08&&Date.now()-r.quando<120000;
 // ---- Adesso: dove vai, quanto ci vuole, quando partire
 function mpAdesso(){
- const oggi=mpOggi();if(!oggi)return null;
- const ora=mpAdessoMs(),{voci,partenza,rientro}=mpGiornata(oggi),{stati}=mpStati(oggi,ora);
+ const oggi=during();if(!oggi)return null;
+ const ora=Date.now(),{voci,partenza,rientro}=mpGiornata(oggi),{stati}=mpStati(oggi,ora);
  const buone=voci.filter(v=>!v.annullata&&v.xy&&!(v.vago&&!v.mezzo)&&!(v.limite&&v.b?.type==='hotel'&&v.r.time===v.b.arr));
  const inCorso=buone.filter(v=>stati.get(v.id)==='adesso'&&!v.limite),corso=inCorso.find(v=>v.mezzo)||inCorso[0],dopo=buone.filter(v=>!['fatta','adesso','annullata'].includes(stati.get(v.id)));
  const v=(mp.verso&&dopo.find(x=>x.id===mp.verso))||dopo.find(x=>x.inizio&&!x.limite)||dopo[0]||null;
@@ -170,7 +170,7 @@ function mpRottaViva(){
 }
 // Arrivato, e poi andato via: si propone di segnarla come fatta, non lo si fa da soli
 function mpVicino(){
- const oggi=during();if(!oggi||mp.prova||mpIo.preciso>100)return;
+ const oggi=during();if(!oggi||mpIo.preciso>100)return;
  const {voci}=mpGiornata(oggi),qui=voci.find(v=>v.xy&&!v.vago&&!v.annullata&&!v.mezzo&&!v.limite&&distance(v.xy,mpIo.xy)*1000<Math.max(80,Math.min(160,mpIo.preciso)));
  if(qui){if(mp.qui!==qui.id){mp.qui=qui.id;mpVibra(14);mpFraPoco()}}
  else if(mp.qui){const v=voci.find(v=>v.id===mp.qui);if(!v?.xy||distance(v.xy,mpIo.xy)>.25){mp.lasciata=v&&!v.fatta?v.id:null;mp.qui=null;mpFraPoco()}}

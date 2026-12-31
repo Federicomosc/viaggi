@@ -294,7 +294,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 664], [390, 844], [412, 915]
     for (const altezza of [0, 1]) {
       await js(page, `mpAltezza(${altezza})`);
       await page.waitForTimeout(450);
-      const [giorno, titolo, barra, menu, lato] = await Promise.all([".mp-giorno.on", ".mp-testa h2", ".tabs", ".mp-vista.ora", ".mp-lato"].map(async (s) => (await page.locator(s).boundingBox())!));
+      const [giorno, titolo, barra, menu, lato] = await Promise.all([".mp-giorno.on", ".mp-testa h2", ".tabs", ".mp-viste", ".mp-lato"].map(async (s) => (await page.locator(s).boundingBox())!));
       expect(giorno.height).toBeGreaterThanOrEqual(44);
       expect(barra.y - giorno.y - giorno.height, `giorni e barra, altezza ${altezza}`).toBeGreaterThanOrEqual(0);
       expect(barra.y - titolo.y - titolo.height, `titolo e barra, altezza ${altezza}`).toBeGreaterThanOrEqual(0);

@@ -40,6 +40,7 @@ function mpFotoDi(l){
  if(!l)return null;const v=mpScelta(l);
  if(v==='0')return null;
  if(v.startsWith('doc:')){const d=get('docs',v.slice(4));if(d)return {doc:d.id}}
+ if(l.fotoLocale)return {url:l.fotoLocale,autore:'Hot Pepper',pagina:l.sito};   // la foto del locale, dalla guida dei ristoranti giapponese
  const s=mpSaputo(l);if(s?.foto)return s.foto;
  const nome=l.thumb?.match(/^https:\/\/(?:upload|thumb)\.wikimedia\.org\/wikipedia\/commons\/(?:thumb\/)?\w\/\w\w\/([^/]+)/)?.[1];   // quella che ha già l'idea o la voce di Wikipedia; solo da Commons, dove sono tutte libere
  if(nome)return {url:l.thumb,pagina:'https://commons.wikimedia.org/wiki/File:'+nome};
@@ -72,7 +73,7 @@ async function mpMandaFoto(){
    else mpSchede.set(k,{s:null,q:Date.now()-MP_FOTO_NIENTE+6e5})   // per dieci minuti resta l'icona, poi si riprova
   });
   if(!avanti)mpFotoPausa=Date.now()+9000;   // Wikimedia ha chiesto di rallentare: il resto arriva tra poco
-  mpScriviSchede();mpFotoVersione++;mpVesti();if(mpMappa&&nav==='map')mpDisegnaSegni();if(mp.scelto&&l.some(([k])=>{const x=mpLuogo(mp.scelto),d=x&&mpDomanda(x);return d&&mpChiave(d)===k})||mp.vista==='adesso'&&!mp.scelto&&T.end<oggiLi()&&mpLargo())mpFraPoco()
+  mpScriviSchede();mpFotoVersione++;mpVesti();if(mpMappa&&nav==='map')mpDisegnaSegni();if(mp.vista==='esplora'&&mp.cerca?.segue&&!mp.scelto&&r.luoghi.some(x=>x?.foto)||mp.scelto&&l.some(([k])=>{const x=mpLuogo(mp.scelto),d=x&&mpDomanda(x);return d&&mpChiave(d)===k})||mp.vista==='adesso'&&!mp.scelto&&T.end<oggiLi()&&mpLargo())mpFraPoco()
  }catch{for(const [k] of l)mpCodaFoto.delete(k);if(!fermo.signal.aborted)mpFotoGuasto=Date.now()+20000}   // non risponde: restano le icone, si riprova tra poco
  finally{mpFotoInCorso--;if([...mpCodaFoto.values()].some(x=>!x.via))mpFotoAttesa||=setTimeout(mpMandaFoto,60)}
 }
@@ -118,7 +119,7 @@ function mpRiempi(el,soloPronte=false){
  if(!el.isConnected||el.classList.contains('ha')){mpOcchio?.unobserve(el);return true}
  const l=mpLuogo(el.dataset.f),f=l&&mpFotoDi(l),grande=el.classList.contains('copertina');
  if(mpRisparmio()==='mai'&&!f?.doc||f===null){mpOcchio?.unobserve(el);return true}
- if(!soloPronte&&(f===undefined||!f.doc&&mpSaputo(l)===undefined))mpChiediFoto(l,()=>el.isConnected);
+ if(!soloPronte&&(f===undefined||grande&&!f.doc&&mpSaputo(l)===undefined))mpChiediFoto(l,()=>el.isConnected);
  if(!f)return false;
  if(f.doc){el.classList.add('ha');const i=new Image();i.dataset.foto=f.doc;i.alt='';el.append(i);void mpCaricaFoto();return true}
  const url=mpTaglia(f,(el.clientWidth||48)*mpDpr());
@@ -132,7 +133,7 @@ function mpVersioneFoto(){if(mpPagina)for(const e of mpPagina.querySelectorAll('
 function mpLasciaImmagini(){mpFotoFermo?.abort();mpFotoFermo=null;mpCodaFoto.clear();mpOcchio?.disconnect();mpOcchio=null;for(const [u,l] of mpPiscina)if(!l.some(i=>i.isConnected))mpPiscina.delete(u)}
 
 // ---- Di chi è la foto: si dice sempre dove si vede grande
-const mpCredito=f=>!f||f.doc?'':f.autore||f.licenza?`Foto: ${esc(f.autore||'Wikimedia Commons')}${f.licenza?' · '+(safeLink(f.licenzaUrl)?`<a href="${esc(f.licenzaUrl)}" target="_blank" rel="noopener noreferrer">${esc(f.licenza)}</a>`:esc(f.licenza)):''}${safeLink(f.pagina)?` · <a href="${esc(f.pagina)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>`:''}`:`Foto: ${safeLink(f.pagina)?`<a href="${esc(f.pagina)}" target="_blank" rel="noopener noreferrer">autore e licenza su Wikimedia Commons</a>`:'Wikimedia Commons'}`;
+const mpCredito=f=>!f||f.doc?'':f.autore==='Hot Pepper'?`Foto: ${safeLink(f.pagina)?`<a href="${esc(f.pagina)}" target="_blank" rel="noopener noreferrer">Hot Pepper</a>`:'Hot Pepper'}`:f.autore||f.licenza?`Foto: ${esc(f.autore||'Wikimedia Commons')}${f.licenza?' · '+(safeLink(f.licenzaUrl)?`<a href="${esc(f.licenzaUrl)}" target="_blank" rel="noopener noreferrer">${esc(f.licenza)}</a>`:esc(f.licenza)):''}${safeLink(f.pagina)?` · <a href="${esc(f.pagina)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>`:''}`:`Foto: ${safeLink(f.pagina)?`<a href="${esc(f.pagina)}" target="_blank" rel="noopener noreferrer">autore e licenza su Wikimedia Commons</a>`:'Wikimedia Commons'}`;
 
 // ---- La galleria a tutto schermo: si scorre col dito o con le frecce, si chiude con la X, Esc o tirando giù
 let mpGal=null;

@@ -28,7 +28,7 @@ test("Il calendario resta al suo posto e aggiorna la selezione con le frecce", a
   await expect(prima).toBeFocused();
   expect(await calendario.evaluate(e => e.isConnected)).toBe(true);
   await page.locator('[data-do="period:1"]').click();
-  await expect(prima).toHaveAttribute("data-do", /day:2027-08-/);
+  await expect(prima).toHaveAttribute("data-do", "day:2027-07-23");
 });
 
 test("Filtro, ricerca immediata e ritorno mostrano risultati completi", async ({ page }) => {

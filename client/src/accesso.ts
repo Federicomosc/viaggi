@@ -2,11 +2,12 @@
 import { creaAccount, entra, entraConEmail, erroreAccesso, recuperaPassword } from "./lib/firebase";
 import { chiedi, PERCHE_FUORI } from "./lib/api";
 import { INCERTE, spegniDaFuori } from "./lib/scollega";
+import { MARCHIO } from "./marchio";
 import type { ErroreServer } from "./lib/errore";
 
 export const testo = (s: unknown) => String(s ?? "").replace(/[<>"'&]/g, (c) => `&#${c.charCodeAt(0)};`);
 const app = () => document.querySelector("#app")!;
-const MARCHIO = `<div class="logo"><i class="logoart"></i>kippu</div>`;
+const LOGO = `<div class="logo" role="img" aria-label="Kippu">${MARCHIO}</div>`;
 
 type Modo = "entra" | "crea" | "recupera";
 const TITOLI = { entra: "Entra", crea: "Crea un account", recupera: "Password dimenticata" };
@@ -23,7 +24,7 @@ function disegna(modo: Modo, avviso: string, dentro: () => void) {
   const campo = (nome: string, etichetta: string, resto: string) => `<label>${etichetta}<input name="${nome}" required ${resto}></label>`;
   const cambia = (m: Modo, t: string) => `<button type="button" class="textbtn" data-modo="${m}">${t}</button>`;
   const precedente = app().querySelector<HTMLInputElement>('.accesso [name="email"]')?.value;
-  app().innerHTML = `<main class="accesso">${MARCHIO}<p>Programma, biglietti e documenti di viaggio.</p>
+  app().innerHTML = `<main class="accesso">${LOGO}<p>Programma, biglietti e documenti di viaggio.</p>
     <form><h1>${TITOLI[modo]}</h1>
       ${modo === "recupera" ? "<small>Inserisci la tua email per ricevere il link di reimpostazione.</small>" : ""}
       ${modo !== "crea" ? "" : location.pathname.startsWith("/invito/") ? "<small>Dopo l'accesso torni all'invito: lì decidi se entrare.</small>" : "<small>Per creare viaggi serve un invito. Se hai già il link, aprilo per continuare.</small>"}
@@ -101,7 +102,7 @@ type Invito = { app?: false; trip: { id: number; name: string; start: string; en
 
 // Il link d'invito: che viaggio è, chi c'è già, e il bottone per entrare. Finisce col viaggio da aprire (null = nessuno, si va alla Home)
 export async function invito(codice: string): Promise<string | null> {
-  const pagina = (dentro: string) => (app().innerHTML = `<main class="accesso">${MARCHIO}<form>${dentro}<div role="alert"></div></form></main>`);
+  const pagina = (dentro: string) => (app().innerHTML = `<main class="accesso">${LOGO}<form>${dentro}<div role="alert"></div></form></main>`);
   const premuto = () => new Promise<void>((ok) => (app().querySelector("form")!.onsubmit = (e) => { e.preventDefault(); ok(); }));
   let i: Invito;
   try {

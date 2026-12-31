@@ -19,13 +19,13 @@ const risorse={css:'kippu.css',icons:'icons.js',atlas:'atlas.js',valigia:'valigi
 const esempio=JSON.parse(read('esempio.json')),MAPPA=['base','cartina','pannello','strada','foto','viste','pezzi','schede','cerca','consigli','ricordi','offline','comandi'].map(n=>read(`mappa-${n}.js`)).join('\n');
 const sandbox: any={
  console,assert,setTimeout:()=>0,clearTimeout(){},localStorage:{getItem:()=>null,setItem(){},removeItem(){}},salvati:()=>salvati.length,handlers,requestAnimationFrame(){},
- window:{KIPPU:{tempo,giro,mappaPezzi:()=>new Promise(()=>{}),ammesso:()=>true,annullabili: () => [], creazione: () => undefined,conflitti:()=>[],bozze:()=>[],statoDi:()=>({testo:'',quante:0}),mostraPiano(){},notificheAttive:()=>false,stato:{trips:[esempio],selected:'1',theme:'light'},io:{nome:'Federico',email:'prova@example.org',foto:null},risorse,salva(t: any){salvati.push(t)},scelto(){},async atlante(){},trattieni(){},occupato:()=>false},
+ window:{KIPPU:{tempo,marchio:'<svg></svg>',giro,mappaPezzi:()=>new Promise(()=>{}),ammesso:()=>true,annullabili: () => [], creazione: () => undefined,conflitti:()=>[],bozze:()=>[],statoDi:()=>({testo:'',quante:0}),mostraPiano(){},notificheAttive:()=>false,stato:{trips:[esempio],selected:'1',theme:'light'},io:{nome:'Federico',email:'prova@example.org',foto:null},risorse,salva(t: any){salvati.push(t)},scelto(){},async atlante(){},trattieni(){},occupato:()=>false},
   addEventListener(k: string,f: any){const altro=handlers["win"+k];handlers["win"+k]=altro?(e: any)=>{altro(e);f(e)}:f},scrollTo(){},open(){const x={document:{write(){}},close(){},set location(f: any){this.testo=f},testo:null as any};schede.push(x);return x},innerWidth:390,innerHeight:844},
  document:{
   createElement:()=>({getContext:()=>({measureText:(t: string)=>({width:t.length*7})})}),
   querySelectorAll(){return []},addEventListener(event: string,fn: any){handlers[event]=fn},
   querySelector(){return {dataset:{},style:{setProperty(){}},classList:{add(){},remove(){}},contains:()=>false,addEventListener(){},close(){},getBoundingClientRect(){return {top:410}}}},
-  documentElement:{dataset:{},hasAttribute:()=>false,toggleAttribute(){}}
+  documentElement:{dataset:{},style:{setProperty(){},removeProperty(){}},classList:{add(){},remove(){}},hasAttribute:()=>false,toggleAttribute(){}}
  },
  Blob,structuredClone,URL:Object.assign(class extends URL{},{createObjectURL:(b: Blob)=>b.text()}),Intl,AbortSignal,location:{pathname:'/trips/1/panoramica',href:'https://kippu.test/trips/1/panoramica',origin:'https://kippu.test'},history:{pushState(_: any,__: any,u: string){sandbox.location.pathname=u},replaceState(){}},
  fetch:async (p: any)=>({ok:true,text:()=>read(p),blob:()=>fs.readFileSync(typeof p==='string'?new URL(p,qui):new URL('.'+p.pathname.replace('/trips/1',''),qui))})
@@ -405,7 +405,7 @@ assert.equal(dayPlace('2027-07-19'),'Osaka → Kyoto')
 assert.equal(bandCode('Kawaguchiko'),'KAW')
 assert.equal(bandCode('New York'),'NY')
 assert.equal(bandCode('東京'),'東京')
-assert.equal((monthGrid().match(/data-do="day:/g)||[]).length,16)
+calendarMode='month';assert.equal((monthGrid().match(/data-do="day:/g)||[]).length,16)
 day='2027-08-01';calendarMode='week'
 assert.equal((monthGrid().match(/data-do="day:/g)||[]).length,7)
 assert.ok(monthGrid().includes('day:2027-07-26'))
@@ -437,12 +437,12 @@ assert.ok(monthGrid().includes('day:2028-02-29'))
 assert.equal(periodShift(1),null)
 assert.equal(periodShift(-1),null)
 assert.equal(periodShift(1,day,'week'),null)
-T=original;day='2027-07-25';go('plan',true);calendarMode='week'
+T=original;day='2027-07-25';go('plan',true);calendarMode='month'
 go('map')
 assert.equal(day,'2027-07-25')
 go('book');go('plan')
 assert.equal(day,'2027-07-25')
-assert.equal(calendarMode,'month')
+assert.equal(calendarMode,'week')
 go('home')
 T=initTrip('Venezia','2027-07-19','2027-07-28');go('plan')
 assert.equal(day,'2027-07-19')

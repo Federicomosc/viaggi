@@ -42,7 +42,7 @@ const fermo = (page: Page) => page.waitForTimeout(500);
 test("il pannello segue il dito, si ferma alle tre altezze giuste e si riprende al volo", async ({ page }) => {
   await apri(page, { vista: "giorno" });
   const d = await dito(page), [x, y] = await centro(page, ".mp-maniglia"), prima = await alto(page);
-  expect(prima).toBeGreaterThan(0.4); expect(prima).toBeLessThan(0.52);
+  expect(prima).toBeGreaterThan(0.4); expect(prima).toBeLessThan(0.56);   // con le sezioni in cima serve un po' di posto in più
   await d.tira([x, y], [x, y - 120], { lascia: false });
   const alta = await js<number>(page, "document.querySelector('.mp').clientHeight");
   expect(Math.abs((await alto(page)) - prima - 120 / alta)).toBeLessThan(0.035);   // sta sotto al dito, non lo rincorre
@@ -113,14 +113,16 @@ test("sulla cartina: un tocco sceglie, uno a vuoto lascia, tenere premuto apre i
   expect(await js<number>(page, "mpMappa.getZoom()")).toBeGreaterThan(z + 0.5);
 });
 
-for (const [w, h] of [[320, 568], [390, 844]]) test(`il menù delle viste si legge e si tocca tutto a ${w}×${h}`, async ({ page }) => {
+for (const [w, h] of [[320, 568], [390, 844]]) test(`le quattro sezioni si leggono e si toccano sempre a ${w}×${h}`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: h });
   await apri(page);
-  await page.locator('[data-do="mpviste"]').tap(); await fermo(page);
-  for (const v of ["viaggio", "giorno", "adesso", "esplora", "idee", "mia"]) {
+  for (const v of ["giorno", "idee", "esplora", "viaggio"]) {
     const b = page.locator(`[data-do="mpvista:${v}"]`);
-    await b.scrollIntoViewIfNeeded();
-    expect(await b.evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + 30, r.y + r.height / 2)); }), v).toBe(true);
+    expect(await b.evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + 30, r.y + r.height / 2)) && e.scrollWidth <= e.clientWidth && r.height >= 44; }), v).toBe(true);
+    await b.tap();
+    expect(await js(page, "mp.vista")).toBe(v);
+    await expect(b).toHaveAttribute("aria-current", "true");
+    await fermo(page);
   }
 });
 
@@ -141,12 +143,12 @@ test("due dita allargano e girano la cartina; la bussola rimette il nord", async
 test("la posizione: mi trova, mi segue, smette se muovo la cartina, dice quando partire e quando sono arrivato", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 34.665, longitude: 135.501, accuracy: 40 });
-  await apri(page);
+  await apri(page, { vista: "giorno" });
   expect(await js(page, "mpIo.stato")).toBe("spenta");                       // finché non lo chiedi non parte niente
   await page.locator(".mp-dove").tap();
   await expect.poll(() => js(page, "mpIo.stato")).toBe("segui");
   await expect(page.locator(".mp-io")).toHaveCount(1);
-  await expect(page.locator(".mp-testa")).toContainText("Castello di Osaka");
+  await expect(page.locator(".mp-adesso")).toContainText("Castello di Osaka");
   await expect(page.locator(".mp-parti")).toContainText("Partenza consigliata");
   await fermo(page);
   const d = await dito(page);
@@ -163,7 +165,7 @@ test("la posizione: mi trova, mi segue, smette se muovo la cartina, dice quando 
 test("siamo in ritardo: lo dice, propone che cosa fare e non cambia niente da solo", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 34.55, longitude: 135.45, accuracy: 20 });
-  const f = await apri(page, { ora: "2027-07-17T09:55:00+09:00" });
+  const f = await apri(page, { ora: "2027-07-17T09:55:00+09:00", vista: "giorno" });
   await page.locator(".mp-dove").tap();
   await expect(page.locator(".mp-corpo .alto")).toContainText("di ritardo");
   for (const c of ["mpalternative", "activity:30", "mpottimizza", "mpsalta:30", "mptieni"]) await expect(page.locator(`.mp-corpo [data-do="${c}"]`).first()).toBeVisible();
@@ -224,7 +226,7 @@ test("con la rete lenta si parte dall'atlante, e la cartina vera entra quando ar
 
 // ---- I viaggi difficili
 const lista = (n: number, dove: (i: number) => [number, number], giorno: (i: number) => string) => Array.from({ length: n }, (_, i) => { const [lat, lng] = dove(i); return { ...viaggioFinto().activities[0], id: 5000 + i, title: `Posto ${i}`, date: giorno(i), time: `${String(8 + (i % 12)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`, lat, lng }; });
-const VISTE = ["viaggio", "giorno", "adesso", "esplora", "idee", "mia"];
+const VISTE = ["viaggio", "giorno", "idee", "esplora"];
 const giraTutto = async (page: Page) => { for (const v of VISTE) { await js(page, `mpVista('${v}')`); await page.waitForTimeout(120); expect((await page.locator(".mp-testa h2").textContent())!.length, v).toBeGreaterThan(1); } };
 const casi: [string, (f: Finto) => void][] = [
   ["un giorno solo", (f) => { f.viaggio.trip.start = f.viaggio.trip.end = "2027-07-17"; f.viaggio.stops = [{ ...f.viaggio.stops[0], start: "2027-07-17", end: "2027-07-17" }]; f.viaggio.bookings = []; }],
@@ -253,7 +255,7 @@ test("venti cose nello stesso palazzo: un segno solo, e si sceglie da un elenco"
 
 test("più di mille posti: si apre, si cambia giorno in fretta e la pagina non si blocca", async ({ page }) => {
   const giorno = (i: number) => `2027-07-${15 + (i % 6)}`;
-  await apri(page, { cambia: (f) => { f.viaggio.activities = lista(1200, (i) => [34.6 + (i % 40) / 200, 135.4 + (i % 53) / 200], giorno); }, vista: "mia" });
+  await apri(page, { cambia: (f) => { f.viaggio.activities = lista(1200, (i) => [34.6 + (i % 40) / 200, 135.4 + (i % 53) / 200], giorno); }, vista: "viaggio" });
   await js(page, "mpMappa.jumpTo({center:[135.52,34.69],zoom:14})"); await fermo(page);
   expect(await page.locator("#geo .maplibregl-marker").count()).toBeLessThanOrEqual(150);
   await js(page, "mpVista('giorno')"); await fermo(page);
@@ -315,7 +317,7 @@ test("chi parte da dove si trova: il punto va nel corpo della domanda, arrotonda
   await context.setGeolocation({ latitude: 35.0101234, longitude: 135.7609876, accuracy: 10 });
   const domande: { url: string; corpo: string | null }[] = [];
   page.on("request", (q) => { if (q.url().includes("/api/mappa/")) domande.push({ url: q.url(), corpo: q.postData() }); });
-  await apri(page, { vista: "adesso" });
+  await apri(page, { vista: "giorno" });
   await js(page, "void mpAccendiPosizione()");
   await expect.poll(() => js(page, "!!mpIo.xy")).toBe(true);
   await js(page, "void mpEsplora('caffe',{xy:mpIo.xy,nome:'dove sei'})");

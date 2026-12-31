@@ -85,6 +85,16 @@ test("i posti: senza Overpass c'è Photon, e la risposta dice che cosa manca", a
   assert.match(chiamate.at(-1)!.url, /osm_tag=amenity:cafe&osm_tag=amenity:ice_cream$/);
 });
 
+test("se la prima copia di Overpass è guasta risponde l'altra, e la volta dopo si comincia da lei", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  let guasta = "";
+  finta = (u) => { const host = new URL(u).host; guasta ||= host; return host === guasta ? new Response("", { status: 504 }) : Response.json({ elements: [{ type: "node", id: 5, lat: 41.75, lon: 12.45, tags: { amenity: "cafe", name: "Bar Due" } }] }); };
+  assert.equal((await chiama("posti?categoria=caffe&lat=41.75&lng=12.45&raggio=500")).corpo.fonte, "overpass");
+  assert.equal(chiamate.length, 2);
+  assert.equal((await chiama("posti?categoria=caffe&lat=41.85&lng=12.55&raggio=500")).corpo.fonte, "overpass");
+  assert.equal(chiamate.length, 3);
+});
+
 test("domande sbagliate: 400 in italiano, e nessuno viene disturbato", async () => {
   const P = "da=35.658,139.7016&a=35.6586,139.7454";
   for (const via of ["strada?da=91,0&a=1,1&mezzo=piedi", `strada?${P}&mezzo=razzo`, `strada?${P}&mezzo=constructor`, "strada?da=41.9,12.5&a=45.46,9.19&mezzo=piedi", "strada?da=41.9,12.5&a=45.46,9.19&mezzo=auto", "zona?da=ciao&mezzo=auto", "zona?da=1,1",
@@ -151,7 +161,7 @@ test("un servizio che dice basta si lascia in pace finché vuole", async (t) => 
   t.mock.method(console, "warn", () => {});
   finta = (u) => (u.includes("overpass") ? new Response("", { status: 429, headers: { "Retry-After": "120" } }) : Response.json({ features: [] }));
   for (const c of ["natura", "notte"]) assert.equal((await chiama(`posti?categoria=${c}&lat=41.6&lng=12.4&raggio=500`)).corpo.fonte, "photon");
-  assert.equal(chiamate.filter((c) => c.url.includes("overpass")).length, 1);
+  assert.equal(chiamate.filter((c) => c.url.includes("overpass")).length, 2);   // una volta per ciascuna delle due copie
 });
 
 test("una persona sola non può fare domande senza fine", async () => {

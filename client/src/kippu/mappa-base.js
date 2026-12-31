@@ -1,24 +1,20 @@
 /* La mappa, 1 · Che cosa c'è da mostrare: i luoghi del viaggio, ognuno una volta sola, le giornate con i loro stati, le preferenze.
-   Non disegna niente: lo fanno mappa-cartina.js (la cartina), mappa-pannello.js (il pannello) e mappa-viste.js (le sei viste).
+   Non disegna niente: lo fanno mappa-cartina.js (la cartina), mappa-pannello.js (il pannello) e mappa-viste.js (le quattro viste).
    Le fotografie le mette mappa-foto.js. Questi file si caricano la prima volta che serve una mappa (K.mappa in main.ts) e usano le funzioni di kippu.js.
    Nel database non c'è niente di nuovo: stati, priorità e note stanno in T.resolved, con chiavi "val-mp-…" */
 
 // ---- Dove sei nella mappa. Resta com'è quando passi alle altre pagine
 const mp={vista:'viaggio',giorno:'',scelto:null,citta:'',altezza:1,cerca:null,versione:0,viaggio:''};
-const MP_VISTE={viaggio:['Viaggio','Route','Tutte le città e gli spostamenti'],giorno:['Giorno','CalendarDays','La giornata, in ordine'],adesso:['Adesso','Navigation','Dove andare e quando partire'],esplora:['Esplora','Compass','Che cosa c’è intorno'],idee:['Idee','Bookmark','I posti da non perdere'],mia:['La mia mappa','SlidersHorizontal','Scegli tu che cosa si vede']};
+const MP_VISTE={viaggio:['Viaggio','Route','Tutte le città e gli spostamenti'],giorno:['Giorno','CalendarDays','La giornata, in ordine'],idee:['Idee','Bookmark','I posti da non perdere'],esplora:['Esplora','Compass','Che cosa c’è intorno']};
 
-// ---- Che giorno e che ora sono. «Prova una giornata» (Adesso, prima di partire) fa finta che sia un giorno del viaggio: non scrive niente
-const mpOggi=()=>mp.prova?.d||during(),mpAdessoMs=()=>mp.prova?mp.prova.ms:Date.now();
+// «Adesso» sta in cima alla giornata, quando la giornata è oggi
+const mpOggiDavanti=()=>mp.vista==='giorno'&&mp.giorno===during();
 
 // ---- Preferenze: su questo dispositivo, uguali per tutti i viaggi
-const MP_LIVELLI={
- Organizzazione:{attivita:'Attività',hotel:'Hotel',biglietti:'Biglietti',prenotazioni:'Prenotazioni',idee:'Idee',note:'Note'},
- Trasporti:{aeroporti:'Aeroporti',stazioni:'Stazioni',spostamenti:'Spostamenti programmati',piedi:'Percorsi a piedi',metro:'Metropolitana e treni'},
- Informazioni:{visitati:'Luoghi visitati',poi:'Punti di interesse',servizi:'Servizi utili',meteo:'Meteo'},
-};
+const MP_LIVELLI={poi:'Punti di interesse',servizi:'Servizi utili',metro:'Metropolitana e treni',meteo:'Meteo'};
 const MP_CARTE={standard:'Standard',chiara:'Chiara',scura:'Scura',satellite:'Satellite',semplice:'Semplificata'};
 const MP_SCELTE={densita:{poche:'Pochi',normale:'Automatico',tante:'Tanti'},testo:{piccolo:'Piccoli',normale:'Normali',grande:'Grandi'},linee:{leggere:'Leggere',normali:'Normali',forti:'Forti'}};
-const MP_DI_SERIE={carta:'standard',tre:false,mezzo:'Mezzi',foto:'normale',nomi:1,numeri:1,tempi:1,calmo:0,densita:'normale',testo:'normale',linee:'normali',livelli:{attivita:1,hotel:1,biglietti:1,prenotazioni:1,idee:0,note:1,aeroporti:1,stazioni:1,spostamenti:1,piedi:1,metro:0,visitati:1,poi:0,servizi:0,meteo:1}};
+const MP_DI_SERIE={carta:'standard',tre:false,mezzo:'Mezzi',foto:'normale',nomi:1,numeri:1,tempi:1,calmo:0,densita:'normale',testo:'normale',linee:'normali',livelli:{poi:0,servizi:0,metro:0,meteo:1}};
 let mpPref;
 function mpPreferenze(){
  if(mpPref)return mpPref;
@@ -28,7 +24,6 @@ function mpPreferenze(){
 function mpPreferisci(cambi){
  mpPref={...mpPreferenze(),...cambi};K.ricorda('kippu-mappa',JSON.stringify(mpPref))
 }
-const mpLivello=k=>mp.vista!=='mia'||!!mpPreferenze().livelli[k];
 
 // ---- I segni del gruppo: stati, priorità, note. Chiavi: val-mp-<cosa>-<lettera della tabella><id>
 const mpSegno=k=>T.resolved['val-mp-'+k];
@@ -163,7 +158,7 @@ const mpSegnali=d=>mpUnaVolta('segnali'+d+mpStradeVersione,()=>{
  errori.push(...gravi);return {errori,consigli}
 });
 // Lo stato di ogni voce, adesso. Un conflitto resta scritto anche se la voce è la prossima
-function mpStati(d,ora=mpAdessoMs()){
+function mpStati(d,ora=Date.now()){
  const {voci}=mpGiornata(d),guai=mpProblemi(d),conflitto=new Set(mpSegnali(d).errori.map(p=>p.sposta.id));
  return {stati:K.giro.stati(voci,ora,conflitto),conflitto,guai}
 }
@@ -210,11 +205,11 @@ const mpLiberi=d=>{
  if(T.daysOff.includes(d)||voci.length&&vaghe.size===voci.length)return [];
  // Una cosa senza orario può stare in qualunque buco accanto a lei: quel buco non si promette
  const incerto=b=>{const i=b.dopo?voci.findIndex(v=>v.id===b.dopo)+1:0,j=b.prima?voci.findIndex(v=>v.id===b.prima):voci.length;return voci.slice(i,j).some(v=>vaghe.has(v))};
- return K.giro.buchi(voci,mpMinuti,Math.max(mpGiornoDalle(d,'09:00'),d===mpOggi()?mpAdessoMs():0),mpGiornoDalle(d,'21:00'),mpPartenzaDi(d)).filter(b=>!incerto(b))
+ return K.giro.buchi(voci,mpMinuti,Math.max(mpGiornoDalle(d,'09:00'),d===during()?Date.now():0),mpGiornoDalle(d,'21:00'),mpPartenzaDi(d)).filter(b=>!incerto(b))
 };
 // L'ora si scrive nel fuso del giorno guardato: preparando Tokyo dall'Italia, le 10 restano le 10. mpOraQui è l'orologio di adesso
 const mpOraQui=ms=>K.tempo.oraIn(ms,doveSei().zona);
-const mpOra=(ms,d=mp.vista==='adesso'&&mpOggi()||mp.giorno||day)=>{const z=o=>K.tempo.fusoAlle(T,d,o,aiutiTempo(T));return K.tempo.oraIn(ms,z(K.tempo.oraIn(ms,z('12:00'))))};
+const mpOra=(ms,d=mp.giorno||day)=>{const z=o=>K.tempo.fusoAlle(T,d,o,aiutiTempo(T));return K.tempo.oraIn(ms,z(K.tempo.oraIn(ms,z('12:00'))))};
 
 // ---- Il viaggio: le città, che cosa c'è in ognuna, e come si passa dall'una all'altra
 const mpCitta=()=>mpUnaVolta('citta',()=>T.stops.map((s,n)=>{

@@ -335,7 +335,7 @@ function azioneIdee(act,id){
 // ---- "Lo legge Kippu": la mail si incolla direttamente sulla Panoramica
 const leggeUI=grande=>`<section class="legge ${grande?'grande':''}" aria-labelledby="titolo-importa">
  <div class="lg-testo"><h2 id="titolo-importa">Hai già prenotato?</h2><p>${grande?'Basta la conferma del volo, del treno o dell’hotel.':'Usa la mail di conferma, un PDF o una foto.'}</p></div>
- <div class="lg-campo"><textarea id="incolla" rows="1" aria-label="Testo della mail di conferma" aria-describedby="nota-importa" placeholder="Incolla la mail"></textarea>${btn('leggimail','Avanti','','btn redbtn')}</div>
+ <div class="lg-campo"><textarea id="incolla" rows="1" aria-label="Testo della mail di conferma" aria-describedby="nota-importa" placeholder="Incolla la mail"></textarea>${btn('leggimail','Avanti','',grande?'btn redbtn':'btn ink')}</div>
  <div class="lg-altri">${btn('import','PDF o foto','FileText','textbtn')}${btn('video','Posti da un video','Video','textbtn')}<small id="nota-importa">Kippu trova date e orari con Gemini (Google).</small></div></section>`;
 // Incollare fuori da un campo, ovunque nell'app: se sembra una mail o è un file, apre la lettura
 document.addEventListener('paste',e=>{

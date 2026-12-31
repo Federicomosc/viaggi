@@ -154,7 +154,7 @@ for (const cosa of ["il dettaglio", "un titolo"] as const) for (const come of ["
       await expect(page.locator(".stage")).toBeVisible();
       return { ...c, sue: [`/api/trips/${c.id}/tutto`, `/api/allegati/${c.file}`] };
     })();
-    await js(page, `localStorage.setItem('kippu-vista-${d.viaggio}','week')`);
+    await js(page, `localStorage.setItem('kippu-calendario-${d.viaggio}','week')`);
     const altra = await riapri(context);   // una seconda scheda sullo stesso viaggio: è lei che aspetta la risposta
     await banco({ barriera: { metodo: "GET", indirizzo: cosa === "un titolo" ? `/allegati/${d.file[0]}$` : `/trips/${d.viaggio}/tutto$`, quando: "dopo" } });
     await altra.evaluate(([c, u]) => { (0, eval)(c === "un titolo" ? `KIPPU.salvaCopia({id:'${u}'},T)` : "KIPPU.preparaDati(T)"); }, [cosa, String(d.file[0])]).catch(() => {});

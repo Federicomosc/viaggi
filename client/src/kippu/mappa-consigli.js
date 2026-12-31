@@ -46,12 +46,12 @@ const mpNumeriProposti=()=>{const f=mp.foglio;if(f?.tipo!=='ottimizza'||f.scelta
 function mpApplica(){
  const f=mp.foglio,o=f&&mpOrdine(f.d);if(!o)return;
  const g=mpGiornata(f.d),cambi=[...o.orari].flatMap(([id,t])=>{const v=g.voci.find(v=>v.id===id);return v&&!v.r.booking&&v.inizio?[[get('activities',v.r.id),{time:mpOra(t.inizio),until:v.r.until?mpOra(t.fine):v.r.until}]]:[]}).filter(([a])=>a);
- mp.foglio=null;mpCambiaAttivita(cambi,'Giornata riordinata')
+ mpFinito();mpCambiaAttivita(cambi,'Giornata riordinata')
 }
 function mpPorta(id,d){
  const a=get('activities',id);if(!a)return;const era={date:a.date,time:a.time,until:a.until},l=mpLuogoDi('attivita',id);
  const p=l?.xy&&K.giro.quandoVisitare({xy:l.xy,durata:45},[mpGiornoDati(d)],mpMinuti)[0],durata=a.time&&a.until?minuti(a.until)-minuti(a.time):0;
- const ora=p?.sta&&p.inizio?mpOra(p.inizio,d):a.time;mp.foglio=null;
+ const ora=p?.sta&&p.inizio?mpOra(p.inizio,d):a.time;mpFinito();
  mpCambiaAttivita([[a,{date:d,time:ora,until:a.until&&ora!==era.time?mpOra(p.inizio+durata*60000,d):a.until}]],'«'+a.name+'» spostata a '+short(d))
 }
 const minuti=t=>+t.slice(0,2)*60+ +t.slice(3,5);
@@ -83,15 +83,15 @@ MP_FOGLI.pianob=f=>{
  const buco=mpLiberi(d).sort((a,b)=>b.netto-a.netto)[0],libri=mpGiornata(d).voci.filter(v=>v.r.booking&&!v.mezzo&&v.b.type!=='hotel');
  return {testa,corpo:(m==='saltata'&&libri.length?mpSezione('Quale?',libri.map(v=>mpRiga('ticket:'+v.b.id,mpNumero(ico('Ticket',15),'icona'),v.nome,'Aprila per toglierla o cambiarne l’orario',ico('ChevronRight',16))).join('')):'')+(buco?`<p class="mp-riassunto">Il buco più lungo è di <b>${inOre(Math.floor(buco.netto/5)*5)}</b>, dalle ${mpOra(buco.da)} alle ${mpOra(buco.a)}.</p>`:'')+mpSezione('Tra le tue idee',idee(()=>true,4))+mpSezione('Qui vicino, per il tempo che avete',mpFila(...Object.entries(MP_TEMPI).map(([k,n])=>mpTasto('mptempo:'+k,'Clock3',n))))}
 };
-const mpPianoB=(motivo='')=>mpApriFoglio('pianob',{d:mp.vista==='adesso'?during()||mp.giorno:mp.giorno,k:'b',motivo});
+const mpPianoB=(motivo='')=>mpApriFoglio('pianob',{d:mp.giorno,k:'b',motivo});
 function mpSpostaTutto(min){
  const f=mp.foglio,l=mpRestano(f.d).filter(v=>v.r.time&&!v.fissa&&v.inizio);
  // Dopo mezzanotte non ci va nessuno: quelle restano dove sono
  const cambi=l.flatMap(v=>{const t=mpOra(v.inizio+min*60000);return t>v.r.time?[[get('activities',v.r.id),{time:t,until:v.r.until&&mpOra(v.fine+min*60000)>t?mpOra(v.fine+min*60000):''}]]:[]});
- mp.foglio=null;mpCambiaAttivita(cambi,'Spostate in avanti di '+inOre(min))
+ mpFinito();mpCambiaAttivita(cambi,'Spostate in avanti di '+inOre(min))
 }
 function mpSalta(id,rimetti=false){
- const a=get('activities',id);if(!a)return;if(mp.foglio?.motivo!=='pioggia')mp.foglio=null;
+ const a=get('activities',id);if(!a)return;if(mp.foglio?.motivo!=='pioggia')mpFinito();
  mpSegna('x-a'+id,rimetti?null:'1');
  if(!rimetti)conAnnulla('salta:'+id,'«'+a.name+'» saltata',()=>mpSegna('x-a'+id,null,'Rimessa nella giornata'))
 }

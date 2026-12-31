@@ -1,17 +1,15 @@
 /* La mappa, 13 · I comandi: quello che si tocca (data-do="mp…"). Li chiama fai() in kippu.js */
-// Durante «Prova una giornata» questi restano: gli altri comandi cambierebbero il viaggio vero
-const MP_SCRIVONO=new Set('mpfatta mpnonfatta mpfacoltativa mpsalta mpripristina mpsalva mptogli mpaggiungi mpnuova mpmetti mpideadettagli mpapplica mpporta mpsposta mpvisto mpcuore mpfoto mpfotousa mpnota mpnuovanota mpnotavia mpspesa mpspesasi mpregistra mpviatracce mppunto'.split(' '));
 async function mpFai(act,id,x,el){
  if(el?.closest?.('dialog')&&['mpfatta','mpnonfatta','mpfacoltativa','mpsalta','mpripristina','mpsalva','mptogli','mpnuova','mpcuore','mpvisto'].includes(act))close();
- if(mp.prova&&MP_SCRIVONO.has(act))return toast('È una prova: il viaggio vero non cambia.');
  switch(act){
- case 'mpmappa':close();return id==='luogo'?mpApri('viaggio',null,x):mpApri(id,id==='adesso'?during():null);
+ case 'mpmappa':close();return id==='luogo'?mpApri('viaggio',null,x):mpApri(id,id==='giorno'?during():null);
+ case 'mpstrumento':close();return mpStrumento(id);
  case 'mpfoglio':return mpApriFoglio(id);
  case 'mpaltro':{const l=mpLuogo(id);return l&&mpAltro(l)}
  case 'mpmanda':{const l=mpLuogo(id);close();return l?.xy&&mpManda(l)}
  case 'mpgalleria':{const l=mpLuogo(id);if(!l)return;return mpFotoDi(l)||mpFotoMie(l).length?mpGalleria(l):mpMio(l)?mpFotoCambia(l):undefined}
  case 'mpgalchiudi':return mpGal?.d.close();
- case 'mpgalusa':{const g=mpGal,f=g?.foto[g.n];if(!f)return;g.d.close();return mp.prova?toast('È una prova: il viaggio vero non cambia.'):mpFotoMetti(g.l,f.doc?'doc:'+f.doc:f.file,'Foto cambiata')}
+ case 'mpgalusa':{const g=mpGal,f=g?.foto[g.n];if(!f)return;g.d.close();return mpFotoMetti(g.l,f.doc?'doc:'+f.doc:f.file,'Foto cambiata')}
  case 'mpfotocambia':{const l=mpLuogo(id);return l&&mpFotoCambia(l)}
  case 'mpfotocerca':{const l=mpLuogo(id);return l&&mpFotoCerca(l)}
  case 'mpfotousa':{const l=mpLuogo(id);if(!l)return;let v=el.dataset.do.split(':').slice(2).join(':');if(v.startsWith('n:'))v=mpScelte[v.slice(2)]?.file||'';close();return mpFotoMetti(l,v,v==='0'?'Foto tolta':v?'Foto cambiata':'Foto scelta da Kippu')}
@@ -19,16 +17,13 @@ async function mpFai(act,id,x,el){
  case 'mpespandi':return mpPiena(!mpTuttoSchermo);
  case 'mppref':mpPreferisci({[id]:x});mp.versione++;if(id==='foto')mpVersioneFoto();return mpAggiorna();
  case 'mpprefsi':mpPreferisci({[id]:+!mpPreferenze()[id]});document.documentElement.toggleAttribute('data-calmo',!!mpPreferenze().calmo);mp.versione++;return mpAggiorna();
- case 'mpprova':return mpProva(id||'');
- case 'mpprovafine':return mpProvaFine();
  case 'mpsegnali':return mpApriFoglio('segnali');
  case 'mpsezione':mp.sezione=id||'';$('.mp-corpo').scrollTop=0;mpAggiorna();return mpInquadra(mpSuggeritiVisti().map(l=>l.xy),{ms:500,max:16});
  case 'mpsuggerisci':mp.sugg=null;return mpAggiorna();
  case 'mpzonada':return mpZonaDa(id);
  case 'mpideequali':mpFiltriIdee().quali=id;mpAggiorna();return mpInquadraVista();
  case 'mpideevista':mpPreferisci({idee:id});mpAggiorna();if(id==='mappa'){if(!mpLargo())mpAltezza(1,{insegui:false});mpInquadraVista()}return;
- case 'mpviste':mp.scelta=!mp.scelta;if(mp.scelta&&!mpLargo()&&mpMisura().h-mpAltoPannello()<312)mpAltezza(0,{insegui:false,anima:false});mpAggiorna(false);if(mp.scelta)$('.mp-menu .on')?.focus({preventScroll:true});return;
- case 'mpvista':{const menu=mp.scelta;mpVista(id);if(menu)$('.mp-vista.ora')?.focus({preventScroll:true});return}
+ case 'mpvista':return mpVista(id);
  case 'mpaltezza':return mpAltezza(mp.altezza===0?1:mp.altezza===1?2:1);
  case 'mpindietro':if(mp.scelto||mp.foglio)return mpTorna();if(mp.cerca){mp.cerca=null;mp.centro=null;mpGiroRicerca++;mpZonaCambiata(false);$('.mp-corpo').scrollTop=0;return mpAggiorna()}return;
  case 'mpnord':return mpMappa?.easeTo({bearing:0,pitch:mpPreferenze().tre?mpMappa.getPitch():0,duration:mpAnima(350)});
@@ -53,7 +48,7 @@ async function mpFai(act,id,x,el){
  case 'mptieni':{const a=mpAdesso();mp.accetto=a?.v?.id;return mpAggiorna()}
  case 'mpvicino':{const a=mpAdesso(),da=a?.da||a?.v;mp.centro=da?{xy:da.xy,nome:da.nome}:null;return mpVista('esplora')}
  case 'mplibero':mp.centro=null;return mpEsplora('vedere',{tempo:+x,cats:+x<=45?['caffe','foto','vedere']:['vedere','cultura','natura']});
- case 'mpcitta':{const s=get('stops',id);if(!s)return;mp.giorno=day=boundDay(mpOggi()&&cityAt(mpOggi())===s?mpOggi():s.start);mp.sezione='';mp.centro={xy:stopXY(s),nome:s.city};return mpVista('esplora')}
+ case 'mpcitta':{const s=get('stops',id);if(!s)return;mp.giorno=day=boundDay(during()&&cityAt(during())===s?during():s.start);mp.sezione='';mp.centro={xy:stopXY(s),nome:s.city};return mpVista('esplora')}
  case 'mpideedi':mpVista('idee',{inquadra:false});mp.citta=id;mpAggiorna();return mpInquadraVista();
  case 'mpideecitta':mp.foglio=null;mp.citta=id||'';mpAggiorna();return mpInquadraVista();
  case 'mpideafiltro':return mpIdeaFiltro(id,x);
@@ -70,7 +65,9 @@ async function mpFai(act,id,x,el){
  case 'mpfacoltativa':return mpSegna('o-a'+id,mpSegno('o-a'+id)?null:'1');
  case 'mpsalta':return mpSalta(id);
  case 'mpripristina':return mpSalta(id,true);
- case 'mpesplora':return mpEsplora(id);
+ case 'mpesplora':return mp.cerca?.cat===id&&!mp.cerca.lungo&&!mp.cerca.tempo&&!mp.cerca.errore&&!mp.foglio&&!mp.scelto?mpFai('mpindietro'):mpEsplora(id);
+ case 'mpsenzafoto':if(mp.cerca)mp.cerca.tutti=!mp.cerca.tutti;return mpAggiorna();
+ case 'mpavvicina':return mpVai(mpQui(),15,400);
  case 'mpesploraqui':return mpEsplora(id,{xy:mp.foglio?.da?.xy,nome:mp.foglio?.da?.nome});
  case 'mpzonaqui':if(!mp.cerca){mp.centro={xy:mpQui(),nome:'questa zona'};mp.sugg=null;mpZonaCambiata(false);return mpAggiorna()}return mpEsplora(mp.cerca.cat,{qui:true,cats:mp.cerca.cats,tempo:mp.cerca.tempo});
  case 'mppiulargo':{const c=mp.cerca;return mpEsplora(c.cat,{xy:c.xy,nome:mp.centro?.nome,cats:c.cats,raggio:Math.min(5000,c.raggio*2.2)})}
@@ -83,7 +80,7 @@ async function mpFai(act,id,x,el){
  case 'mpnota':return mpNotaForm(mpNote().find(n=>n.id===id));
  case 'mpnuovanota':{const l=mpLuogo(id);return l&&mpNotaForm({luogo:l.id,xy:l.vago?null:l.xy})}
  case 'mpnotavia':{const era=mpSegno(id);close();mpSegna(id,null);return conAnnulla('nota:'+id,'Nota eliminata',()=>mpSegna(id,era))}
- case 'mpottimizza':return mpOttimizza(mp.vista==='adesso'?mpOggi():mp.giorno);
+ case 'mpottimizza':return mpOttimizza();
  case 'mpconfronta':mp.foglio.scelta=id;return mpAggiorna();
  case 'mpapplica':return mpApplica();
  case 'mpporta':return mpPorta(id,x);
@@ -98,7 +95,6 @@ async function mpFai(act,id,x,el){
  case 'mplivello':mpPreferisci({livelli:{...mpPreferenze().livelli,[id]:+!mpPreferenze().livelli[id]}});return mpAggiorna();
  case 'mpmezzo':mpPreferisci({mezzo:id});mp.versione++;return mpAggiorna();
  case 'mpdiserie':{const era=mpPreferenze();mpPref=null;localStorage.removeItem('kippu-mappa');mpPreferisci({posizione:era.posizione});mp.versione++;mpAggiorna();return conAnnulla('mappadiserie','Mappa come all’inizio',()=>{mpPreferisci(era);mpAggiorna()})}
- case 'mpricordi':return mpRicordi();
  case 'mpvisto':{const l=mpLuogo(id);if(!l)return;for(const k of mpSigle(l))delete T.resolved['val-mp-v-'+k];return mpSegna('v-'+l.id,l.visitato?'0':'1')}
  case 'mpcuore':{const l=mpLuogo(id);return l&&mpCuore(l)}
  case 'mpfoto':{const l=mpLuogo(id);return l&&mpAggiungiFoto(l)}
@@ -111,7 +107,6 @@ async function mpFai(act,id,x,el){
  case 'mpriproduci':return mpRiproduci();
  case 'mpgiro':return mpGiroTasto(id);
  case 'mpgiroveloce':mp.foglio.veloce={1:2,2:4,4:1}[mp.foglio.veloce||1];return mpAggiorna(false);
- case 'mpscarica':return mpApriScarica();
  case 'mpscaricacitta':return mpScaricaCitta(id);
  case 'mpfermascarico':return mpScarico?.ferma.abort();
  case 'mptoglicitta':return mpTogliPacco(id);
@@ -119,9 +114,14 @@ async function mpFai(act,id,x,el){
 }
 // Da un'altra pagina: apre la mappa su una vista, o su un luogo
 function mpApri(vista,d,scegli){
- mpPulisci();Object.assign(mp,{vista,scelto:null,chiesta:true,verso:null,camera:null});if(vista!=='esplora')mp.cerca=null;mp.prova=null;
+ mpPulisci();Object.assign(mp,{vista,scelto:null,chiesta:true,verso:null,camera:null});if(vista!=='esplora')mp.cerca=null;
  if(d){day=d;month=d.slice(0,7)}
- mp.dopo=scegli?()=>mpScegli(scegli):null;
+ mp.dopo=typeof scegli==='function'?scegli:scegli?()=>mpScegli(scegli):null;
  if(nav==='map'){mp.giorno=day;mp.chiesta=false;mpAggiorna();mpInquadraVista();const f=mp.dopo;mp.dopo=null;return f?.()}
  go('map',true)
+}
+// Gli strumenti che si aprono da Programma, da Altro e dalle Impostazioni: si vedono sulla cartina, e chiudendoli si torna alla pagina da cui sei partito
+function mpStrumento(k){
+ const f={ottimizza:()=>mpOttimizza(),pianob:()=>mpPianoB(),ricordi:mpRicordi,riproduci:mpRiproduci,scarica:mpApriScarica,aspetto:()=>mpApriFoglio('aspetto')}[k],da=nav==='map'?'':nav,giorno=k==='ottimizza'||k==='pianob';
+ mpApri(giorno?'giorno':'viaggio',giorno?day:null,()=>{mp.ritorno=da;return Promise.resolve(f()).finally(()=>{mp.ritorno=''})})
 }

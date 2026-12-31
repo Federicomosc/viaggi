@@ -6,11 +6,11 @@ const mpEl=()=>$('.mp-pannello');
 const mpListaDelGiorno=()=>mp.vista==='giorno'&&!mp.scelto&&!mp.foglio;
 function mpMisura(){
  const p=mpEl(),h=$('.mp')?.clientHeight||0;if(!p||!h)return mpMisure;
- const testa=$('.mp-testa'),intera=testa.offsetTop+testa.offsetHeight,cima=[...testa.querySelectorAll('.mp-cima,.mp-credito,.mp-copertina.bassa')].reduce((n,e)=>n+(e.closest('.mp-cima')&&!e.matches('.mp-cima')?0:e.offsetHeight),0),basso=Math.round(Math.min(h*.34,Math.max(h*.12,intera-cima))),alto=Math.round(Math.min(h*.9,h-66));   // tutto giù la copertina non c'è
+ const testa=$('.mp-testa'),intera=testa.offsetTop+testa.offsetHeight,cima=[...testa.querySelectorAll('.mp-cima,.mp-credito')].reduce((n,e)=>n+(e.closest('.mp-cima')&&!e.matches('.mp-cima')?0:e.offsetHeight),0),basso=Math.round(Math.min(h*(h<520?.48:.34),Math.max(h*.12,intera-cima))),alto=Math.round(Math.min(h*.9,h-66));   // tutto giù la copertina non c'è
  // Scelta una città, a metà si devono vedere i suoi giorni
  const gg=p.querySelector('.mp-fermata+.mp-fila'),giorni=gg?Math.min(h*.66,gg.getBoundingClientRect().bottom-p.getBoundingClientRect().top+$('.mp-corpo').scrollTop+10):0;
  // Schermi bassi o caratteri grandi: a metà ci deve stare almeno qualcosa in più del titolo
- return mpMisure={h,livelli:[basso,Math.round(Math.min(alto-40,Math.max(h*.46,basso+(h<500?96:150),cima?Math.min(h*.62,intera+122):0,mpListaDelGiorno()?Math.min(h*.55,intera+193):0,giorni))),alto]}
+ return mpMisure={h,livelli:[basso,Math.round(Math.min(alto-40,Math.max(h*.46,basso+(h<500?124:150),cima?Math.min(h*.62,intera+122):0,mpListaDelGiorno()?Math.min(h*(h<520?.62:.55),intera+193):0,giorni))),alto]}
 }
 const mpAltoPannello=()=>mpLargo()||mpFianco()?0:mpMisure.livelli[mp.altezza];
 const mpAltoVero=()=>{const m=getComputedStyle(mpEl()).transform;return mpMisure.livelli[2]-(m==='none'?0:new DOMMatrixReadOnly(m).m42)};
@@ -18,7 +18,6 @@ const mpAltoVero=()=>{const m=getComputedStyle(mpEl()).transform;return mpMisure
 function mpDisponiTasti(alto){
  const s=$('.mp-sopra'),libero=mpMisure.h-alto;
  s.toggleAttribute('data-stretto',libero<286);
- if(mp.scelta)s.style.setProperty('--menu-h',Math.max(52,libero-130)+'px')
 }
 function mpPosa(alto,ms=0){
  const p=mpEl(),s=$('.mp-sopra'),y=mpMisure.livelli[2]-alto,curva=ms?`transform ${ms}ms cubic-bezier(.22,.9,.32,1)`:'none';
@@ -56,13 +55,14 @@ function mpGesti(){
  const p=mpEl();
  p.addEventListener('transitionend',e=>{if(e.target===p&&e.propertyName==='transform'&&nav==='map'&&mpMappa&&!mpTirata)mpDisegnaSegni()});
  let passi=[],fermaClick=0;
+ // A pochi pixel dalla cima (un resto di scorrimento) si è già in cima
  const inizio=(x,y,bersaglio,t)=>{
   fermaClick=0;
   if(bersaglio.closest('input,textarea,select'))return;
   const corpo=bersaglio.closest('.mp-corpo');
   const lista=mpListaDelGiorno()&&corpo,maniglia=bersaglio.closest('.mp-maniglia');
   mpTirata={x,y,da:mpAltoVero(),via:'',corpo,lista,maniglia,
-   cambia:!!bersaglio.closest('.mp-testa'),su:corpo?corpo.scrollTop:0,fila:bersaglio.closest('.mp-fila,.mp-giorni')};passi=[[y,t,x]];
+   cambia:!!bersaglio.closest('.mp-testa'),su:corpo?.scrollTop>8?corpo.scrollTop:0,fila:bersaglio.closest('.mp-fila,.mp-giorni')};passi=[[y,t,x]];
   if(maniglia&&!mpLargo()&&p.getAnimations().length)mpPosa(mpTirata.da)   // si riprende al volo, anche a metà corsa
  };
  // true = il gesto è nostro, e il browser non deve scorrere
@@ -171,10 +171,9 @@ function mpBordo(){
   if(n){e.preventDefault();metti(n)}else if(e.key==='Enter'){e.preventDefault();mpPannelloCambia()}
  })
 }
-// Esc chiude una cosa alla volta: il menu, la scheda, lo schermo intero
+// Esc chiude una cosa alla volta: la scheda, lo schermo intero
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape'||e.defaultPrevented||nav!=='map'||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea,select'))return;
- if(mp.scelta){mp.scelta=false;mpAggiorna(false);$('.mp-vista.ora')?.focus()}
- else if(mp.scelto||mp.foglio)mpTorna();else if(mp.cerca)void mpFai('mpindietro');else if(mpTuttoSchermo)mpPiena(false);else return;
+ if(mp.scelto||mp.foglio)mpTorna();else if(mp.cerca)void mpFai('mpindietro');else if(mpTuttoSchermo)mpPiena(false);else return;
  e.preventDefault()
 })

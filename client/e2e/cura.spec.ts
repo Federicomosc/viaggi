@@ -118,10 +118,11 @@ test("«Prenotato» resta sullo schermo dopo averlo cambiato", async ({ page }) 
   expect(await stato.evaluate((e) => [getComputedStyle(e).opacity, e.getBoundingClientRect().width > 80])).toEqual(["1", true]);
 });
 
-test("in viaggio la mappa si apre su quello che deve ancora succedere, e dà la strada", async ({ page }) => {
+test("in viaggio la giornata di oggi comincia da quello che deve ancora succedere, e dà la strada", async ({ page }) => {
   await apri(page, "panoramica", "2027-07-18T14:00:00+09:00");
   await page.locator('.tabs [data-do="go:map"]').click();
-  await expect.poll(() => js(page, "typeof mp!=='undefined'&&mp.vista==='adesso'&&mpAdesso().v.fine>=Date.now()")).toBe(true);
+  await page.locator('[data-do="mpvista:giorno"]').click();
+  await expect.poll(() => js(page, "mpOggiDavanti()&&mpAdesso().v.fine>=Date.now()")).toBe(true);
   await expect(page.locator('[data-do="mpvai"]')).toBeVisible();
 });
 

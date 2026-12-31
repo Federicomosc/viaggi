@@ -58,8 +58,8 @@ const passi = {
   async b() {
     const pg = await pagina(390, 844);
     await vai(pg, T1 + "programma"); await pg.evaluate(() => selectDay("2027-04-07")); await pg.evaluate(() => scrollTo(0, 0)); await foto(pg, "programma", 1500);
-    await pg.evaluate(() => scrollTo(0, 420)); await foto(pg, "programma-giorno");
-    await pg.evaluate(() => scrollTo(0, 0)); await tocca(pg, "calendar:week"); await foto(pg, "programma-settimana");
+    await pg.evaluate(() => scrollTo(0, 240)); await foto(pg, "programma-giorno");
+    await pg.evaluate(() => scrollTo(0, 0)); await tocca(pg, "calendar:month"); await foto(pg, "programma-mese");
     await tocca(pg, "newact"); await foto(pg, "modulo-attivita"); await tocca(pg, "close");
     await tocca(pg, "newstop"); await foto(pg, "modulo-tappa"); await tocca(pg, "close");
     await tocca(pg, "city:1"); await foto(pg, "citta", 4000); await tocca(pg, "close");
@@ -80,8 +80,8 @@ const passi = {
     await pg.evaluate(() => { go("quest"); scrollTo(0, 0); }); await foto(pg, "sidequest", 1200); await tocca(pg, "quest:pesca"); await foto(pg, "sidequest-carta"); await pg.evaluate(() => { qsParte = "timbri"; qsD.mano = null; render(); scrollTo(0, 560); }); await foto(pg, "sidequest-timbri");
     await vai(pg, T1 + "documenti"); await foto(pg, "documenti", 1200); await tocca(pg, "newdoc"); await foto(pg, "modulo-documento"); await tocca(pg, "close");
     await vai(pg, T1 + "mappa"); await foto(pg, "mappa", 6000);
-    await pg.evaluate(() => chooseMap("day", "2027-04-07")); await foto(pg, "mappa-giorno", 5000);
-    await pg.evaluate(() => chooseMap("ideas")); await foto(pg, "mappa-idee", 4000); await tocca(pg, "whichmap"); await foto(pg, "mappa-scelta"); await tocca(pg, "close");
+    await pg.evaluate(() => { mpVista("giorno"); mpGiornoVai("2027-04-07"); }); await foto(pg, "mappa-giorno", 5000);
+    await pg.evaluate(() => mpVista("idee")); await foto(pg, "mappa-idee", 4000); await pg.evaluate(() => mpVista("esplora")); await foto(pg, "mappa-scelta", 5000);
     await vai(pg, "/invito/ESEMPIO").catch(() => {}); await foto(pg, "invito");
   },
   async d() {

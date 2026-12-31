@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kippu, la guida completa</title>
 <style>
-  @font-face { font-family: Dela; src: url(../../client/src/kippu/assets/dela.woff2); }
+  @font-face { font-family: Gabarito; src: url(../../client/src/kippu/assets/gabarito.woff2); font-weight: 400 900; }
   @font-face { font-family: DM; src: url(../../client/src/kippu/assets/400.woff); font-weight: 400; }
   @font-face { font-family: DM; src: url(../../client/src/kippu/assets/700.woff); font-weight: 600 900; }
-  :root { --ink:#191a1b; --fondo:#f7f5ef; --grigio:#6b6964; --linea:#e4e0d7; --rosso:#eb4424; --rosso-scuro:#c33014; --arancio:#ff792f; }
+  :root { --ink:#191a1b; --fondo:#f7f5ef; --grigio:#6b6964; --linea:#e4e0d7; --rosso:#ed4424; --rosso-scuro:#c33014; --arancio:#ffb98c; }
   @page { size: A4; margin: 15mm 14mm; }
   * { box-sizing: border-box; }
   body { margin: 0; font: 10pt/1.5 DM, system-ui, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   @media screen { body { max-width: 182mm; margin: 0 auto 20mm; } }
-  h1, h2, h3 { font-family: Dela, system-ui, sans-serif; font-weight: 400; line-height: 1.15; }
+  h1, h2, h3 { font-family: Gabarito, system-ui, sans-serif; font-weight: 900; line-height: 1.15; }
   h2 { font-size: 19pt; margin: 0 0 4mm; padding-top: 1mm; break-before: page; }
   @media screen { h2 { margin-top: 16mm; } }
   h2 .n { color: var(--rosso); margin-right: 3mm; }
@@ -29,7 +29,7 @@
   .copertina .quadro { height: 118mm; background: url(../../client/src/kippu/assets/fuji.webp) center/cover; }
   .copertina .dentro { flex: 1; padding: 12mm 14mm; display: flex; flex-direction: column; }
   .copertina img { height: 13mm; }
-  .copertina .logo { font: 700 25pt DM; letter-spacing: -.065em; display: flex; align-items: center; gap: 2mm; }
+  .marchio { height: 17mm; display: block; } .mk-m, .mk-r { fill: var(--rosso); } .mk-n { fill: currentColor; }
   .copertina h1 { font-size: 38pt; margin: 9mm 0 4mm; }
   .copertina .sotto { font-size: 12pt; color: var(--grigio); max-width: 140mm; }
   .copertina .biglietto { margin-top: auto; border-top: 1px dashed #b9b3a6; padding-top: 6mm; display: flex; gap: 14mm; color: var(--grigio); }
@@ -37,7 +37,7 @@
   .indice { columns: 2; column-gap: 10mm; padding: 0; list-style: none; }
   .indice li { border-bottom: 1px solid var(--linea); padding: 1.6mm 0; margin: 0; }
   .indice a { color: inherit; text-decoration: none; }
-  .indice span { font-family: Dela; color: var(--rosso); display: inline-block; width: 11mm; }
+  .indice span { font-family: Gabarito; color: var(--rosso); display: inline-block; width: 11mm; }
   figure { margin: 0; }
   .scheda { display: grid; grid-template-columns: 56mm 1fr; gap: 7mm; align-items: start; margin: 3mm 0 5mm; break-inside: avoid; }
   .fila { display: grid; grid-template-columns: repeat(3, 56mm); justify-content: space-between; margin: 3mm 0 5mm; break-inside: avoid; }
@@ -60,14 +60,14 @@
   .lungo td:first-child { width: 36%; }
   .colori { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3mm; margin: 3mm 0 4mm; }
   .colori div { border-radius: 2mm; height: 18mm; display: flex; flex-direction: column; justify-content: flex-end; padding: 1.5mm 2mm; font-size: 7.6pt; font-weight: 700; line-height: 1.3; }
-  .carattere { font-family: Dela; font-size: 14pt; }
+  .carattere { font-family: Gabarito; font-size: 14pt; }
   .albero { font: 8.4pt/1.6 ui-monospace, Menlo, monospace; background: var(--fondo); border: 1px solid var(--linea); border-radius: 3mm; padding: 4mm 5mm; white-space: pre; break-inside: avoid; margin: 3mm 0 4mm; }
   .albero b { color: var(--rosso-scuro); }
 </style>
 </head>
 <body>
 <section class="copertina"><div class="quadro"></div><div class="dentro">
-<div class="logo"><img src="../../client/src/kippu/assets/k.svg" alt="">kippu</div>
+<div class="logo" role="img" aria-label="Kippu"><svg class="marchio" viewBox="0 -14 389 144" aria-hidden="true"><path class="mk-m" d="M0 0H29V100H0V61A11 11 0 0 0 0 39Z"/><path class="mk-r" d="M38 36 66 0H99L61 50 99 100H66L38 64Z"/><path class="mk-n" d="M133.2 100H106.5V28H133.2ZM104.8 5Q104.8 -1.9 109 -6Q113.1 -10.1 119.8 -10.1Q126.7 -10.1 130.8 -6Q134.8 -1.9 134.8 5Q134.8 11.6 130.8 15.6Q126.7 19.7 119.8 19.7Q113.1 19.7 109 15.6Q104.8 11.6 104.8 5ZM188.1 102.1Q178.9 102.1 172 97.9Q165.2 93.8 161.5 85.4Q157.7 76.9 157.7 64Q157.7 52 161.6 43.5Q165.5 35.1 172.4 30.5Q179.3 26 188.4 26Q198.1 26 205.5 30.9Q212.9 35.8 217.2 44.4Q221.4 53 221.4 64Q221.4 74.9 217.1 83.6Q212.8 92.2 205.2 97.1Q197.7 102.1 188.1 102.1ZM146 127.9V28H165.6L172.5 49.3H171.2V77.4H172.5V127.9ZM183 76.1Q187.7 76.1 191 72.6Q194.4 69.2 194.4 64Q194.4 58.9 191 55.4Q187.7 51.8 183 51.8Q178.3 51.8 174.7 55.4Q171.2 58.9 171.2 64Q171.2 69.2 174.7 72.6Q178.3 76.1 183 76.1ZM272.1 102.1Q262.8 102.1 256 97.9Q249.2 93.8 245.4 85.4Q241.7 76.9 241.7 64Q241.7 52 245.6 43.5Q249.5 35.1 256.4 30.5Q263.3 26 272.4 26Q282.1 26 289.5 30.9Q296.9 35.8 301.2 44.4Q305.4 53 305.4 64Q305.4 74.9 301.1 83.6Q296.8 92.2 289.2 97.1Q281.6 102.1 272.1 102.1ZM230 127.9V28H249.6L256.5 49.3H255.2V77.4H256.5V127.9ZM267 76.1Q271.7 76.1 275 72.6Q278.4 69.2 278.4 64Q278.4 58.9 275 55.4Q271.7 51.8 267 51.8Q262.3 51.8 258.7 55.4Q255.2 58.9 255.2 64Q255.2 69.2 258.7 72.6Q262.3 76.1 267 76.1ZM339.5 102.1Q331.6 102.1 326.4 99.8Q321.3 97.5 318.3 93.5Q315.3 89.6 314 84.2Q312.8 78.9 312.8 72.7V28H339.4V68.1Q339.4 73 341.1 74.5Q342.9 76.1 345.8 76.1Q347.7 76.1 349.6 75.6Q351.5 75 353.7 73.7Q355.9 72.4 358.6 69.9L365.1 82.8H356.2V28H383V100H363.4L358 84.6L368.1 85.9Q364.8 89.7 360.2 93.5Q355.7 97.2 350.4 99.6Q345.2 102.1 339.5 102.1Z"/></svg></div>
 <h1>La guida completa</h1>
 <p class="sotto">Ogni pagina, che cosa fa ogni bottone, come funziona insieme agli amici e senza rete, e come è costruita.</p>
 <div class="biglietto"><div>Aggiornata al<b>24 dicembre 2026</b></div><div>Indirizzo<b>kippu-eosin.vercel.app</b></div></div>
@@ -169,7 +169,7 @@
 <div class="scheda"><figure><div class="telefono"><img src="schermate/aggiungi.jpg" alt="Il menu Aggiungi."></div><figcaption>Il menu Aggiungi.</figcaption></figure><div>
 <p>Le parti che restano sempre uguali:</p>
 <ul>
-<li><b>In alto</b>: logo, nome "Viaggi" (o il nome del piano), lente, campanella, +.</li>
+<li><b>In alto</b>: logo, nome "Viaggi" (o il nome del piano), lente, campanella, +. In Mappa, Biglietti, Spese e Documenti il + generale lascia il posto a quello della pagina (Nuovo, Spesa).</li>
 <li><b>In basso</b>: Home, Programma, Mappa, Biglietti, Altro. La scheda aperta ha l'icona su un biglietto arancione.</li>
 </ul>
 <h4>Aggiungi (+)</h4>
@@ -178,7 +178,7 @@
 <li><b>Lo legge Kippu per te</b>: una mail o un file diventa un biglietto di Kippu; un video diventa posti da salvare (capitolo 11).</li>
 <li><b>Tappa, In valigia, Documento, Invita</b>.</li>
 </ul></div></div>
-<div class="fila"><figure><div class="telefono"><img src="schermate/altro.jpg" alt="Altro: tutto quello che non sta nella barra."></div><figcaption>Altro: tutto quello che non sta nella barra.</figcaption></figure><figure><div class="telefono"><img src="schermate/cerca.jpg" alt="La lente cerca in tappe, biglietti, programma, spese, valigia e documenti. Sul computer si apre anche con ⌘K o Ctrl+K."></div><figcaption>La lente cerca in tappe, biglietti, programma, spese, valigia e documenti. Sul computer si apre anche con ⌘K o Ctrl+K.</figcaption></figure><figure><div class="telefono"><img src="schermate/cambia-viaggio.jpg" alt="&quot;Viaggi&quot;: cambi viaggio, crei un'alternativa o un viaggio nuovo."></div><figcaption>"Viaggi": cambi viaggio, crei un'alternativa o un viaggio nuovo.</figcaption></figure></div>
+<div class="fila"><figure><div class="telefono"><img src="schermate/altro.jpg" alt="Altro: per il viaggio, ricordi e impostazioni."></div><figcaption>Altro: per il viaggio, ricordi e impostazioni.</figcaption></figure><figure><div class="telefono"><img src="schermate/cerca.jpg" alt="La lente cerca in tappe, biglietti, programma, spese, valigia e documenti. Sul computer si apre anche con ⌘K o Ctrl+K."></div><figcaption>La lente cerca in tappe, biglietti, programma, spese, valigia e documenti. Sul computer si apre anche con ⌘K o Ctrl+K.</figcaption></figure><figure><div class="telefono"><img src="schermate/cambia-viaggio.jpg" alt="&quot;Viaggi&quot;: cambi viaggio, crei un'alternativa o un viaggio nuovo."></div><figcaption>"Viaggi": cambi viaggio, crei un'alternativa o un viaggio nuovo.</figcaption></figure></div>
 <h3>Quando qualcosa va storto</h3>
 <div class="fila"><figure><div class="telefono"><img src="schermate/emergenze.jpg" alt="Emergenze: i numeri si chiamano con un tocco."></div><figcaption>Emergenze: i numeri si chiamano con un tocco.</figcaption></figure><figure><div class="telefono"><img src="schermate/sposta-giorno.jpg" alt="Sposta o scambia la giornata."></div><figcaption>Sposta o scambia la giornata.</figcaption></figure><figure><div class="telefono"><img src="schermate/taxi.jpg" alt="L'indirizzo dell'hotel per il tassista."></div><figcaption>L'indirizzo dell'hotel per il tassista.</figcaption></figure></div>
 <p>Nei viaggi in Giappone, in Altro (sul computer, l'icona rossa in alto) c'è <b>Emergenze</b>: ambulanza, polizia, assistenza turisti, ambasciata, dove dormi stanotte e due frasi da mostrare. Funziona anche senza rete.</p>
@@ -194,7 +194,7 @@
 <li><b>Le tue città</b>: le tappe con le notti e le date, e "Aggiungi tappa" in fondo. Tocca una foto e sotto si aprono le idee per quella città: Cosa fare, Mangiare e Dormire. Ogni idea dice quanto dista, in linea d'aria, da una cosa che hai già in programma, e il bottone propone il giorno più comodo: quello in cui sei già lì vicino o, se non c'è, quello con meno impegni. Gli orari di apertura non li conosce. Quello che è già in programma non viene riproposto. In alto nel riquadro, <b>Guida</b> apre la guida della città e la matita cambia date e tappa.</li>
 <li><b>Altre città da vedere</b>: le città vicine al percorso, con i chilometri. Il + le aggiunge come tappa; se le tappe riempiono già il viaggio, propone una gita in giornata.</li>
 <li><b>Passaporto</b> e scorciatoie a Documenti, Spese, Valigia, PDF.</li>
-<li><b>Da sistemare</b>: le prime tre cose che mancano.</li>
+<li><b>Da sistemare</b>: le prime tre cose che mancano. Fatta una, sale la successiva; <b>Vedi tutto</b> apre l'elenco intero. Se non manca niente, non c'è.</li>
 </ol>
 <div class="riquadro"><div class="titolo">Da dove vengono i consigli</div>Da Wikivoyage e Wikipedia (testi CC BY-SA), con le foto di Wikimedia Commons. Orari e prezzi possono essere vecchi: vanno controllati prima di andare. "Cambia meta" sceglie un'altra guida.</div>
 <h3>Da sistemare</h3>
@@ -215,17 +215,18 @@
 <p>Al posto di tutto questo la Home ti aiuta a cominciare: incolla una mail di conferma, guarda le idee per la meta, oppure aggiungi a mano la prima tappa, un biglietto, un'attività o i compagni.</p>
 
 <h2 id="c7"><span class="n">7</span>Programma</h2>
-<div class="fila"><figure><div class="telefono"><img src="schermate/programma.jpg" alt="Il mese, con i colori delle tappe."></div><figcaption>Il mese, con i colori delle tappe.</figcaption></figure><figure><div class="telefono"><img src="schermate/programma-settimana.jpg" alt="La vista settimana."></div><figcaption>La vista settimana.</figcaption></figure><figure><div class="telefono"><img src="schermate/programma-giorno.jpg" alt="Il giorno scelto."></div><figcaption>Il giorno scelto.</figcaption></figure></div>
+<div class="fila"><figure><div class="telefono"><img src="schermate/programma.jpg" alt="La fila dei giorni, con i colori delle tappe."></div><figcaption>La fila dei giorni, con i colori delle tappe.</figcaption></figure><figure><div class="telefono"><img src="schermate/programma-mese.jpg" alt="Il mese intero, con un tocco su Mese."></div><figcaption>Il mese intero, con un tocco su Mese.</figcaption></figure><figure><div class="telefono"><img src="schermate/programma-giorno.jpg" alt="Il giorno scelto."></div><figcaption>Il giorno scelto.</figcaption></figure></div>
 <h3>Il calendario</h3>
 <ul>
-<li><b>Mese / Settimana</b>: il giorno scelto è un biglietto arancione, le tappe sono strisce colorate sotto i giorni, l'aereo segna un volo.</li>
+<li><b>Settimana / Mese</b>: sul telefono si parte dai sette giorni, così la giornata si vede subito; sul computer dal mese. Kippu ricorda la vista che scegli. Il giorno scelto è un biglietto arancione, le tappe sono strisce colorate sotto i giorni, l'aereo segna un volo.</li>
 <li>Col dito di lato: sul calendario cambi mese o settimana, sul giorno passi al giorno prima o dopo.</li>
-<li><b>Scegli data</b> salta a un giorno; <b>3 tappe</b> elenca le città.</li>
+<li>Toccando il titolo del calendario salti a un'altra tappa o a una data.</li>
 </ul>
 <h3>Il giorno</h3>
 <ul>
 <li><b>Stanotte si dorme qui</b>: l'hotel con le lune delle notti, l'orario di check-out e le indicazioni. Se non è prenotato c'è scritto "da prenotare".</li>
 <li><b>Mattina, Pomeriggio, Sera</b> (e "Senza orario"): attività e biglietti insieme, in ordine. Voli, treni, check-in e check-out compaiono da soli. Nel giorno di oggi le cose finite si attenuano, e quella in corso ha l'ora colorata.</li>
+<li>Un'attività e il suo biglietto alla stessa ora stanno in una riga sola, con scritto <b>Da prenotare</b> finché non lo confermi.</li>
 <li>Toccando un'attività si aprono i suoi strumenti; toccando un biglietto si apre il suo dettaglio.</li>
 <li>Se il giorno è vuoto: <b>Lascia la giornata libera</b>, così non finisce in "Da sistemare".</li>
 <li><b>Sposta o scambia la giornata</b>: le attività passano a un altro giorno, o i due giorni si scambiano. I biglietti restano alla loro data. Spostando una sola attività resti sul giorno che stavi guardando. Per 8 secondi c'è <b>Annulla</b>.</li>
@@ -254,16 +255,17 @@
 <h2 id="c9"><span class="n">9</span>Mappa</h2>
 <div class="fila"><figure><div class="telefono"><img src="schermate/mappa.jpg" alt="Viaggio: il percorso tra le tappe."></div><figcaption>Viaggio: il percorso tra le tappe.</figcaption></figure><figure><div class="telefono"><img src="schermate/mappa-giorno.jpg" alt="Giorno: i luoghi nell'ordine degli orari."></div><figcaption>Giorno: i luoghi nell'ordine degli orari.</figcaption></figure><figure><div class="telefono"><img src="schermate/mappa-idee.jpg" alt="Idee: i posti salvati."></div><figcaption>Idee: i posti salvati.</figcaption></figure></div>
 <ul>
-<li><b>Le tre viste</b> si scelgono dal bottone nero in alto a destra.</li>
+<li><b>Le quattro sezioni</b> sono sempre in cima al pannello. <b>Viaggio</b>: le città e gli spostamenti; la mappa si apre qui. <b>Giorno</b>: le tappe in ordine; se il giorno è oggi, in cima c'è <b>Adesso</b>, con la prossima tappa e quando partire. <b>Idee</b>: i posti salvati e i preferiti. <b>Esplora</b>: che cosa c'è intorno.</li>
 <li><b>La scheda in basso</b> si trascina: chiusa, a metà, quasi a tutto schermo. Con le frecce o scorrendo passi da un luogo all'altro e la cartina si sposta.</li>
-<li><b>I bottoni</b>: inquadra tutto, la mia posizione, <b>3D</b> (la cartina si inclina).</li>
+<li><b>I bottoni sulla cartina</b>: l'aspetto (stile, 3D, foto, nomi), il ritorno in hotel e la tua posizione.</li>
+<li><b>Gli altri strumenti</b> stanno dove servono: <b>Ordine migliore</b> e <b>Piano B</b> in Programma, sotto la giornata; <b>Fin dove arrivo?</b> in fondo a Giorno; <b>Ricordi</b>, <b>Rivedi il viaggio</b> e <b>Mappa senza rete</b> in Altro (sul computer, Ricordi e Mappa senza rete sono in Impostazioni). Quando li chiudi torni alla pagina da cui sei partito.</li>
 <li><b>Dettagli</b> apre la scheda del posto, con indicazioni e, se c'è, la voce di Wikipedia.</li>
 <li><b>Posizione indicativa</b>: Kippu conosce solo la zona, non il punto esatto.</li>
 </ul>
 <h3>Cercare</h3>
-<div class="fila"><figure><div class="telefono"><img src="schermate/mappa-scelta.jpg" alt="Scegliere la vista e il giorno."></div><figcaption>Scegliere la vista e il giorno.</figcaption></figure><figure><div class="telefono"><img src="schermate/cerca-posto.jpg" alt="Cercare un luogo o una categoria."></div><figcaption>Cercare un luogo o una categoria.</figcaption></figure><div class="testo-fila">
+<div class="fila"><figure><div class="telefono"><img src="schermate/mappa-scelta.jpg" alt="Esplora: i posti intorno a te."></div><figcaption>Esplora: i posti intorno a te.</figcaption></figure><figure><div class="telefono"><img src="schermate/cerca-posto.jpg" alt="Cercare un luogo o una categoria."></div><figcaption>Cercare un luogo o una categoria.</figcaption></figure><div class="testo-fila">
 <p><b>Cerca sulla mappa</b>: scrivi un luogo, una città o le coordinate. Prima cerca nel viaggio, poi online con Photon, che riceve solo il testo scritto.</p>
-<p><b>Le categorie</b> (Da vedere, Mangiare, Caffè, Musei, Parchi, Konbini) cercano nella zona che vedi. <b>Vicino</b> cerca entro 5 km dal posto scelto. I risultati sono al massimo 30, dal più vicino; si vedono anche come griglia con le foto.</p>
+<p><b>Esplora</b> mostra subito i posti sulla cartina: spostala e l'elenco cambia da solo. In cima scegli la categoria (Da vedere, Mangiare, Caffè, Natura, Shopping, oppure Tutte); ritoccala per spegnerla. Tocca un posto sulla cartina per aprire la sua scheda. Da lontano i posti non si vedono: avvicinati. Foto, orari e prezzi arrivano un attimo dopo, solo per i posti che li hanno; l'elenco mostra quelli con la foto, e gli altri stanno sotto il pulsante <b>senza foto</b> (sulla cartina ci sono sempre tutti). In Giappone, se l'insegna non è in lettere latine, leggi il tipo di cucina e sotto il nome vero.</p>
 <p>Da ogni risultato: <b>Salva</b> nelle idee o <b>Programma</b>. Un'idea messa in programma esce dalle idee.</p>
 <p><b>Preferiti</b>: tocca il cuore su un'idea e la ritrovi in cima alle Idee, nella sezione Preferiti. La vedono tutti i compagni, e il cuore resta anche quando la metti in programma.</p></div></div>
 
@@ -458,13 +460,16 @@
 <div class="fila"><figure><div class="telefono"><img src="schermate/scuro-home.jpg" alt="Il tema scuro."></div><figcaption>Il tema scuro.</figcaption></figure><figure><div class="telefono"><img src="schermate/scuro-programma.jpg" alt="Il programma."></div><figcaption>Il programma.</figcaption></figure><figure><div class="telefono"><img src="schermate/scuro-biglietti.jpg" alt="I biglietti."></div><figcaption>I biglietti.</figcaption></figure></div>
 <h3>I colori</h3>
 <div class="colori">
-<div style="background:#f7f5ef;border:1px solid #e4e0d7">Pagina<br>#f7f5ef</div><div style="background:#fffefa;border:1px solid #e4e0d7">Carta<br>#fffefa</div><div style="background:#191a1b;color:#fff">Inchiostro<br>#191a1b</div><div style="background:#eb4424;color:#fff">Rosso Kippu<br>#eb4424</div><div style="background:#ff792f">Arancio<br>#ff792f</div><div style="background:#ffeae2">Rosa carta<br>#ffeae2</div></div>
-<p>Il <b>rosso</b> è per i bottoni che salvano, l'<b>arancio</b> per dove sei adesso (la scheda, il giorno). Ogni tipo di prenotazione ha il suo colore: blu scuro il volo, viola l'hotel, giallo il treno.</p>
+<div style="background:#f7f5ef;border:1px solid #e4e0d7">Carta<br>#f7f5ef</div><div style="background:#191a1b;color:#fff">Inchiostro<br>#191a1b</div><div style="background:#ed4424;color:#fff">Vermiglio<br>#ed4424</div><div style="background:#ffb98c">Pesca<br>#ffb98c</div><div style="background:#2f524c;color:#fff">Verde<br>#2f524c</div><div style="background:#141516;color:#fff9ee">Notte<br>#141516</div></div>
+<p>Il <b>vermiglio</b> è del logo e, un po' più scuro, dei bottoni che salvano; la <b>pesca</b> dice dove sei adesso (la scheda, il giorno); il <b>verde</b> è per il passaporto, SideQuest e la notte in hotel. Gli altri colori restano solo dove dicono qualcosa: le città, le categorie delle spese, i segnaposti della mappa.</p>
+<h3>Lo strappo</h3>
+<p>Il logo è una K fatta come un biglietto appena staccato, e lo stesso bordo coi forellini torna sui biglietti, sulla copertina della Home e quando passi dal giorno alla notte.</p>
 <h3>I caratteri</h3>
-<table><tr><td class="carattere">Dela Gothic One</td><td>il logo e i titoli</td></tr><tr><td style="font-size:14pt">DM Sans</td><td>tutto il resto</td></tr></table>
-<p>Un terzo carattere, a spaziatura fissa, è per codici e date dei biglietti.</p>
+<table><tr><td class="carattere" style="font-weight:900">Gabarito</td><td>il logo e i titoli</td></tr><tr><td style="font-size:14pt">DM Sans</td><td>tutto il resto</td></tr></table>
 <h3>I movimenti</h3>
 <ul>
+<li><b>Il logo</b> si strappa e si ricompone una volta, quando apri l'app: meno di un secondo, e intanto puoi già usarla.</li>
+<li><b>Giorno e notte</b>: il tema nuovo entra di lato col bordo strappato, anche quando è il telefono a cambiarlo da solo.</li>
 <li><b>Il timbro</b> quando salvi qualcosa di nuovo: "Si parte!", "Prenotato", "Pagato".</li>
 <li>Se sul telefono hai scelto "Riduci movimento", i movimenti si spengono e il salvataggio è immediato.</li>
 </ul>

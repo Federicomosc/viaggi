@@ -106,6 +106,18 @@ test("G014, G054: con «Riduci movimento» il salvataggio non aspetta; i colori 
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(247, 245, 239)");
 });
 
+test("Il tema scelto a mano resta: cambia anche la barra del telefono e alla riapertura non c'è il lampo bianco", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await apri(page, "/trips/7/panoramica");
+  await js(page, "K.stato.theme='dark';cambiaTema(render)");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).not.toHaveAttribute("data-verso");   // il passaggio finisce e non lascia tracce
+  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLMetaElement>("meta[name=theme-color]")].map((m) => m.content))).toEqual(["#141516", "#141516"]);
+  await page.addInitScript(() => { new MutationObserver(() => ((window as unknown as { primoTema?: string }).primoTema ??= document.documentElement.dataset.theme)).observe(document, { attributes: true, subtree: true, attributeFilter: ["data-theme"] }); });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { primoTema?: string }).primoTema)).toBe("dark");
+});
+
 test("G045: il PDF ha copertina, giro, un foglio per giorno, prenotazioni e spazio per gli appunti", async ({ page, context }) => {
   await apri(page, "/trips/7/panoramica");
   await page.locator('[data-do="planpdf"]').filter({ visible: true }).first().click();

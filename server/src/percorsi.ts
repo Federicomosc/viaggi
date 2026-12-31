@@ -2,7 +2,7 @@
 //  PERCORSI, ZONE E POSTI PER LA MAPPA
 //  I servizi sono di volontari e gratis: una domanda al secondo a ciascuno, e ogni risposta si tiene in mappa_copie.
 //    strade e zone         → Valhalla e OSRM della FOSSGIS
-//    posti                 → Overpass di private.coffee, e se non risponde Photon
+//    posti                 → Overpass (private.coffee, poi overpass-api.de), e se non rispondono Photon
 //    mezzi pubblici        → Transitous (solo con TRASPORTI_PUBBLICI=si: le sue regole chiedono un'app con codice aperto)
 //  La posizione dal vivo di una persona (vivo) non si scrive da nessuna parte: né copie, né log, ed esce arrotondata a una decina di metri.
 // =============================================================
@@ -283,13 +283,25 @@ export function domandaOverpass(filtri: Filtro[], { lat, lng }: Coordinate, ragg
   return `[out:json][timeout:5];(${righe.join("")});out tags center 800;`;
 }
 
+// Due copie dello stesso archivio: si comincia da quella che ha risposto l'ultima volta, così una guasta non fa aspettare ogni ricerca
+const OVERPASS = ["https://overpass.private.coffee/api/interpreter", "https://overpass-api.de/api/interpreter"];
+async function daOverpass(data: string): Promise<Overpass> {
+  for (const url of [...OVERPASS]) {
+    try {
+      const r = await chiedi<Overpass>(url, { corpo: new URLSearchParams({ data }), attesa: 3000 });
+      if (r.remark?.includes("error")) continue;   // si è fermato a metà: risponde 200 anche così
+      if (url !== OVERPASS[0]) OVERPASS.reverse();
+      return r;
+    } catch { /* si prova l'altra */ }
+  }
+  throw new Muto(503, "Overpass non risponde");
+}
+
 export async function posti(categoria: string, centro: Coordinate, quanto: number, vivo: boolean): Promise<Posti> {
   const filtri = CATEGORIE[categoria], raggio = Math.max(categoria === "foto" ? 3000 : 100, Math.round(quanto / 100) * 100), q = quadretto(centro), largo = raggio + BORDO;
   const d = await conCopia<Pick<Posti, "posti" | "fonte">>(vivo ? null : `posti|${categoria}|${raggio}|${scritto(q)}`, (x) => (x.fonte === "photon" ? 1 / 24 : 30), async () => {
     try {
-      const r = await chiedi<Overpass>("https://overpass.private.coffee/api/interpreter", { corpo: new URLSearchParams({ data: domandaOverpass(filtri, q, largo) }) });
-      if (r.remark?.includes("error")) throw new Muto(503, "Overpass si è fermato a metà");   // risponde 200 anche così
-      return { posti: vicini(leggiOverpass(r, filtri), q, largo, 250), fonte: "overpass" };
+      return { posti: vicini(leggiOverpass(await daOverpass(domandaOverpass(filtri, q, largo)), filtri), q, largo, 250), fonte: "overpass" };
     } catch {
       // Photon non sa filtrare sul tipo di torre: lì resta senza
       const tag = filtri.filter((f) => !f[3]).flatMap(([k, valori]) => (valori ? valori.split("|").map((v) => `&osm_tag=${k}:${v}`) : `&osm_tag=${k}`)).join("");

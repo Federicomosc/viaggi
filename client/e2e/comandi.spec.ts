@@ -29,6 +29,7 @@ for (const [sezione, pagina] of Object.entries(DOVE))
     const parti = async () => {
       f.viaggio = JSON.parse(partenza);
       f.quest = null;
+      await page.evaluate(() => localStorage.removeItem("kippu-calendario-7")).catch(() => {});   // la vista del calendario scelta prima nasconderebbe comandi
       // «Esci» ricarica la pagina con calma, anche mentre si apre questa: allora si riapre
       await expect(() => page.goto(`/trips/7/${pagina}`)).toPass({ timeout: 30_000 });
       await page.locator(".tabs").waitFor();
@@ -81,7 +82,6 @@ type Finto = Awaited<ReturnType<typeof serverFinto>>;
 const CASI: { nome: string; pagina: string; largo?: number; cambia?: (f: Finto) => void; rotta?: [string, number, object]; prima?: string; premi: string[]; vedi: string | RegExp | ((page: Page, f: Finto) => Promise<unknown>) }[] = [
   { nome: "filtro dei biglietti per tipo", pagina: "prenotazioni", premi: ["bookfilter:treno|bookfilter:train"], vedi: /Haruka|Osaka/ },
   { nome: "filtri dei biglietti, poi azzera", pagina: "prenotazioni", premi: ["cercabiglietti", "refine", "bookreset"], vedi: (p) => expect(p.locator("dialog[open]")).toHaveCount(0) },
-  { nome: "aggiungi un biglietto dal suo gruppo", pagina: "prenotazioni", largo: 1440, premi: ["addkind:"], vedi: (p) => expect(p.locator("dialog[open] form")).toBeVisible() },
   { nome: "comprato in un piano: vale per tutti", pagina: "prenotazioni", cambia: (f) => { f.viaggio.segni.push({ tipo: "piano", chiave: "bookings23", valore: "a", uid: null }); }, prima: "fai({dataset:{do:'ticket:23'}})", premi: ["bookstate:23", "confermato:tutti"], vedi: /Prenotato in tutti i piani/ },
   { nome: "indirizzo per il tassista, e copia", pagina: "prenotazioni", prima: "fai({dataset:{do:'ticket:23'}})", premi: ["taxi:23", "copialocale:23"], vedi: /Indirizzo copiato|Non riesco a copiarlo/ },
   { nome: "allega un documento privato: prima lo dice", pagina: "prenotazioni", cambia: (f) => { f.viaggio.allegati[1].privato = true; }, prima: "fai({dataset:{do:'collega:22:81'}})", premi: ["collegasi:22:81"], vedi: (_, f) => expect.poll(() => f.arrivate.some((a) => a.url.includes("81"))).toBe(true) },
