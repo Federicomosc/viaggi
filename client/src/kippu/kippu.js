@@ -2075,7 +2075,7 @@ function activityForm(x,city){
  day=v.date;month=day.slice(0,7);T.daysOff=T.daysOff.filter(x=>x!==day);opened='';
  if(nav!=='plan'&&nav!=='map'){ricordaPunto();nav='plan';window.scrollTo(0,0)}
  const id=x?.id||uid();
- if(x?.idea)T.ideas=T.ideas.filter(p=>p.id!==x.idea);
+ if(x?.idea){if(T.resolved['val-mp-c-i'+x.idea])T.resolved['val-mp-c-a'+id]='1';T.ideas=T.ideas.filter(p=>p.id!==x.idea)}
  if(x?.favorite)T.fav=T.fav.filter(p=>p!==x.favorite);
  upsert('activities',{...(x?.id?x:{}),id,...dati,xy:chosenPos},'Programma aggiornato');portaARiga(id)
  },x?.id?'Salva':'Aggiungi al programma',del('activities',x?.id));
@@ -2680,22 +2680,22 @@ function importBox(testo='',file){
  if(file){const d=new DataTransfer(),f=$('#edit').elements.file;d.items.add(file);f.files=d.files;f.dispatchEvent(new Event('change',{bubbles:true}))}
  $('#edit').classList.add('prenota')
 }
-// ---- Posti da un video: Gemini legge i nomi nei fotogrammi, qui si cercano sulla mappa e la persona sceglie quali tenere
+// ---- Posti da un video: Gemini trova i nomi nelle immagini, nella voce o dal link di YouTube, qui si cercano sulla mappa e la persona sceglie quali tenere
 let postiVideo=[];
 function videoBox(){
- submitBox('Posti da un video','<p>Scegli un video salvato, per esempio da TikTok o Instagram, o la registrazione dello schermo. Vanno bene anche gli screenshot.</p>'+allega('Scegli un video o degli screenshot','accept="video/*,image/*" multiple','Video')+
+ submitBox('Posti da un video','<label>Link di YouTube<input name="link" type="text" inputmode="url" autocomplete="off" maxlength="2000" placeholder="Incolla qui il link"></label><p>Da TikTok o Instagram il link non basta: fai uno screenshot della descrizione aperta, o salva il video, e sceglilo qui.</p>'+allega('Scegli screenshot o video','accept="video/*,image/*" multiple','Video')+
  '<label>Descrizione del post (facoltativa)<textarea name="testo" rows="4" maxlength="5000" placeholder="Incollala qui: spesso i nomi dei posti sono scritti lì"></textarea></label>'+
- info('Toccando «Trova i posti» vanno a Gemini (Google) la descrizione e fino a 30 immagini, senza audio: il video resta sul dispositivo. Se un posto è solo detto a voce, non lo trova.','Video'),async(v,fd)=>{
+ info('Toccando «Trova i posti» vanno a Gemini (Google) il link, la descrizione, fino a 30 immagini e la voce dei primi 90 secondi: il video resta sul dispositivo. Di YouTube guarda i primi 5 minuti.','Video'),async(v,fd)=>{
  const files=fd.getAll('file').filter(f=>f.size);
- if(!files.length&&!v.testo.trim())return err('Scegli un video o incolla la descrizione.');
+ if(!files.length&&!v.testo.trim()&&!v.link.trim())return err('Incolla un link, scegli un video o scrivi la descrizione.');
  const form=$('#edit'),b=form.querySelector('.redbtn'),viaggio=T.id;err('');
  try{
  b.textContent='Sto guardando…';
- const letti=await K.video(T,files,v.testo.trim());
+ const {posti:letti,muto}=await K.video(T,files,v.testo.trim(),v.link.trim());
  if(form.isConnected)b.textContent='Li cerco sulla mappa…';
  const trovati=await suMappa(letti);
  if(!form.isConnected||T.id!==viaggio)return;
- postiVideo=trovati;sceltaPosti()
+ postiVideo=trovati;sceltaPosti(muto)
  }finally{b.textContent='Trova i posti'}
  },'Trova i posti');
  $('#edit').classList.add('prenota')
@@ -2714,9 +2714,9 @@ async function suMappa(letti,cerca=findOnline){
  }
  return out
 }
-function sceltaPosti(){
+function sceltaPosti(muto){
  const gia=p=>T.ideas.some(i=>clean(i.name)===clean(p.name)),n=postiVideo.length;
- submitBox(n===1?'Ho trovato 1 posto':'Ho trovato '+n+' posti','<p>Togli la spunta a quelli sbagliati: gli altri vanno nelle Idee.</p><div class="card">'+postiVideo.map((p,i)=>`<label class="row trovato"><input name="posto" type="checkbox" value="${i}" ${p.xy&&!gia(p)?'checked':''} ${p.xy?'':'disabled'}><span class="rowtext"><b>${esc(p.name)}</b><small>${esc([p.place,gia(p)?'già nelle idee':!p.xy?'non lo trovo sulla mappa':p.vago?'posizione indicativa':''].filter(Boolean).join(' · '))}</small></span></label>`).join('')+'</div>',(v,fd)=>{
+ submitBox(n===1?'Ho trovato 1 posto':'Ho trovato '+n+' posti','<p>Togli la spunta a quelli sbagliati: gli altri vanno nelle Idee.'+(muto?' Ho guardato solo le immagini: in questo video non ho trovato una voce da ascoltare.':'')+'</p><div class="card">'+postiVideo.map((p,i)=>`<label class="row trovato"><input name="posto" type="checkbox" value="${i}" ${p.xy&&!gia(p)?'checked':''} ${p.xy?'':'disabled'}><span class="rowtext"><b>${esc(p.name)}</b><small>${esc([p.place,gia(p)?'già nelle idee':!p.xy?'non lo trovo sulla mappa':p.vago?'posizione indicativa':''].filter(Boolean).join(' · '))}</small></span></label>`).join('')+'</div>',(v,fd)=>{
  const scelti=fd.getAll('posto').map(i=>postiVideo[+i]);
  if(!scelti.length)return err('Scegli almeno un posto.');
  T.ideas.unshift(...scelti.map(p=>({id:uid(),name:p.name,xy:p.xy,place:[p.place,p.vago?'posizione indicativa':''].filter(Boolean).join(' · ')})));
@@ -2784,7 +2784,7 @@ const aggiungiUI=()=>{
  const voce=(a,i,n,sotto='')=>click(a,ico(i,22)+`<span><b>${n}</b>${sotto?`<small>${sotto}</small>`:''}</span>`);
  const carta=(a,d,n)=>click(a,`<svg viewBox="0 0 80 66" aria-hidden="true">${d}</svg><b>${n}</b>`);
  return `<div class="ag-carte">${carta('newbook','<g transform="rotate(-7 40 33)"><path class="foglio" d="M12 13h56a5 5 0 0 1 5 5v10a5 5 0 0 0 0 10v10a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5V38a5 5 0 0 0 0-10V18a5 5 0 0 1 5-5z"/><path fill="#15263b" d="M12 13h56a5 5 0 0 1 5 5v6H7v-6a5 5 0 0 1 5-5z"/><path stroke="#b8b1a2" stroke-dasharray="3 3" d="M54 27v23"/><path stroke="#15263b" stroke-width="3" d="M16 34h28M16 42h17"/><path stroke="#ec4527" stroke-width="2.5" d="M59 33h7M59 38.5h7M59 44h7"/></g>','Biglietto')}${carta('newact','<g transform="rotate(4 40 33)"><rect class="foglio" x="18" y="10" width="44" height="47" rx="6"/><path fill="#ec4527" d="M18 24v-8a6 6 0 0 1 6-6h32a6 6 0 0 1 6 6v8z"/><path stroke="#1a1918" stroke-width="3" stroke-linecap="round" d="M29 6v8M51 6v8"/><path stroke="#b8b1a2" stroke-width="4" d="M27 33h6M37 33h6M47 33h6M27 41h6M47 41h6M27 49h6M37 49h6"/><path stroke="#ec4527" stroke-width="6" d="M36 41h8"/></g>','Attività')}${carta('newmoney','<g transform="rotate(-3 40 33)"><path class="foglio" d="M22 6h36v54l-6-4-6 4-6-4-6 4-6-4-6 4z"/><path stroke="#b8b1a2" stroke-width="3" d="M29 16h12M29 24h15M29 32h9M48 16h4M48 24h4M48 32h4"/><path stroke="#1a1918" stroke-width="4.5" d="M29 44h13"/><path stroke="#ec4527" stroke-width="4.5" d="M46 44h6"/></g>','Spesa')}</div>
- <div class="ag-legge"><b class="ag-tit">Kippu legge per te</b><div>${voce('import','ScanText','Prenotazioni','Da mail, PDF o foto')}${voce('video','Video','Posti','Da video o screenshot')}</div></div>
+ <div class="ag-legge"><b class="ag-tit">Kippu legge per te</b><div>${voce('import','ScanText','Prenotazioni','Da mail, PDF o foto')}${voce('video','Video','Posti','Da link o video')}</div></div>
  <div class="ag-altro">${[['newstop','MapPin','Tappa'],['newpack','Backpack','In valigia'],['newdoc','Files','Documento'],['invite','Users','Invita']].map(([a,i,n])=>voce(a,i,n)).join('')}</div>`
 };
 // Due schede: il viaggio aperto, che si modifica lì, e quello che riguarda solo te

@@ -6,6 +6,16 @@ export function momenti(durata: number) {
   return Array.from({ length: n }, (_, i) => ((i + 0.5) * durata) / n);
 }
 
+// Il suono come file WAV: un canale, 16 bit. I campioni vanno da -1 a 1
+export function wav(campioni: Float32Array, hz: number) {
+  const v = new DataView(new ArrayBuffer(44 + campioni.length * 2)), scrivi = (dove: number, t: string) => [...t].forEach((c, i) => v.setUint8(dove + i, c.charCodeAt(0)));
+  scrivi(0, "RIFF"); v.setUint32(4, 36 + campioni.length * 2, true); scrivi(8, "WAVEfmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, hz, true); v.setUint32(28, hz * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  scrivi(36, "data"); v.setUint32(40, campioni.length * 2, true);
+  campioni.forEach((c, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, c)) * 32767, true));
+  return v.buffer;
+}
+
 // Quali tenere: il primo e quelli più diversi dal fotogramma prima, nell'ordine del video.
 // impronte: gli stessi fotogrammi piccolissimi, come numeri (i pixel)
 export function piuDiversi(impronte: ArrayLike<number>[], quanti: number) {

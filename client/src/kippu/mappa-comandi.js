@@ -1,8 +1,8 @@
 /* La mappa, 13 · I comandi: quello che si tocca (data-do="mp…"). Li chiama fai() in kippu.js */
 // Durante «Prova una giornata» questi restano: gli altri comandi cambierebbero il viaggio vero
-const MP_SCRIVONO=new Set('mpfatta mpnonfatta mpfacoltativa mpsalta mpripristina mpsalva mptogli mpaggiungi mpnuova mpmetti mpidea mpideadettagli mpapplica mpporta mpsposta mpvisto mpcuore mpfoto mpfotousa mpnota mpnuovanota mpnotavia mpspesa mpspesasi mpregistra mpviatracce mppunto'.split(' '));
+const MP_SCRIVONO=new Set('mpfatta mpnonfatta mpfacoltativa mpsalta mpripristina mpsalva mptogli mpaggiungi mpnuova mpmetti mpideadettagli mpapplica mpporta mpsposta mpvisto mpcuore mpfoto mpfotousa mpnota mpnuovanota mpnotavia mpspesa mpspesasi mpregistra mpviatracce mppunto'.split(' '));
 async function mpFai(act,id,x,el){
- if(el?.closest?.('dialog')&&['mpfatta','mpnonfatta','mpfacoltativa','mpsalta','mpripristina','mpsalva','mptogli','mpnuova'].includes(act))close();
+ if(el?.closest?.('dialog')&&['mpfatta','mpnonfatta','mpfacoltativa','mpsalta','mpripristina','mpsalva','mptogli','mpnuova','mpcuore','mpvisto'].includes(act))close();
  if(mp.prova&&MP_SCRIVONO.has(act))return toast('È una prova: il viaggio vero non cambia.');
  switch(act){
  case 'mpmappa':close();return id==='luogo'?mpApri('viaggio',null,x):mpApri(id,id==='adesso'?during():null);
@@ -58,7 +58,6 @@ async function mpFai(act,id,x,el){
  case 'mpideecitta':mp.foglio=null;mp.citta=id||'';mpAggiorna();return mpInquadraVista();
  case 'mpideafiltro':return mpIdeaFiltro(id,x);
  case 'mpordina':mpFiltriIdee().ordine=id;return mpAggiorna();
- case 'mpidea':{const [,,k,v]=el.dataset.do.split(':');return mpIdeaCambia(id,k,v)}
  case 'mpideadettagli':return mpIdeaDettagli(id);
  case 'mpmetti':return mpMetti(id,x);
  case 'mpnuova':{const s=get('stops',id);return s&&activityForm({date:s.start,place:s.city})}

@@ -255,7 +255,7 @@ function mpSegni(fascia){
   out.push(...(mp.cerca?mpTrovatiVisti():mpSuggeritiVisti()).map((l,i)=>({id:l.id,xy:l.xy,nome:l.muto?'':l.nome,detto:l.nome,tipo:'trovato',icona:l.icona,peso:40-i-(l.muto?30:0),stato:l.visitato?'fatta':''})));
   const g=mpGiornata(mp.giorno);out.push(...luoghi.filter(l=>l.tipo==='hotel'&&!l.vago||g.voci.some(v=>v.luogo===l&&!v.vago)).map(l=>mpSegnoDi(l,{spento:true,mostra:true,peso:l.tipo==='hotel'?6:1})))
  }else if(v==='idee'){
-  out.push(...mpIdeeViste().map(l=>mpSegnoDi(l,{tipo:'idea',icona:'Bookmark',stato:'',vago:l.vago,imperdibile:mpIdea(l.idee[0]).p==='imperdibile',peso:{imperdibile:9,interessante:6}[mpIdea(l.idee[0]).p]||3,colore:mpIdea(l.idee[0]).p==='imperdibile'?'var(--mp-forte)':''})));
+  out.push(...mpIdeeViste().map(l=>{const cuore=mpPreferito(l),forte=cuore||mpIdea(l.idee[0]).p==='imperdibile';return mpSegnoDi(l,{tipo:'idea',icona:cuore?'Heart':'Bookmark',stato:'',vago:l.vago,imperdibile:forte,peso:forte?9:{interessante:6}[mpIdea(l.idee[0]).p]||3,colore:forte?'var(--mp-forte)':''})}));
   if(fascia!=='lontano')out.push(...luoghi.filter(l=>l.tipo==='hotel'&&!l.vago).map(l=>mpSegnoDi(l,{spento:true})))
  }else{
   // Viaggio e la mia mappa: da lontano le città, da vicino i posti

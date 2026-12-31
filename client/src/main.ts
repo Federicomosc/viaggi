@@ -503,10 +503,10 @@ const K: any = {
     // senzaFuso: il modulo chiede i fusi e, salvando, li fissa
     return prenotazioni.map((p) => ({ ...prenotazione(p), zone: undefined, toZone: undefined, vecchia: undefined }));
   },
-  // I posti che Gemini legge nei fotogrammi di un video: [{ nome, zona, citta }]
-  async video(T: Viaggio, files: File[], descrizione: string) {
-    const corpo = await fotogrammi(files, descrizione);
-    return (await chiedi<{ posti: { nome: string; zona: string; citta: string }[] }>(`/api/trips/${T.id}/idee/video`, "POST", corpo)).posti;
+  // I posti che Gemini trova in un video: { posti: [{ nome, zona, citta }], muto: non si è potuta ascoltare la voce }
+  async video(T: Viaggio, files: File[], descrizione: string, link: string) {
+    const { corpo, muto } = await fotogrammi(files, descrizione, link);
+    return { muto, posti: (await chiedi<{ posti: { nome: string; zona: string; citta: string }[] }>(`/api/trips/${T.id}/idee/video`, "POST", corpo)).posti };
   },
   async profilo(nuovo: object) {
     profilo = await chiedi("/api/me", "PUT", { ...profilo, ...nuovo });

@@ -4,7 +4,8 @@
 const mpSigle=l=>[l.id,...l.libri.map(b=>'b'+b.id),...l.attivita.map(a=>'a'+a.id),...l.idee.map(i=>i.favorite?'f'+i.favorite:'i'+i.id)];
 const mpDelLuogo=(c,l)=>{const s=new Set(mpSigle(l));return mpTutti(c).filter(([,v])=>s.has(v)).map(([k])=>k.slice(3))};
 const mpPreferito=l=>mpSigle(l).some(k=>mpSegno('c-'+k)==='1');
-function mpCuore(l){const su=mpPreferito(l);if(su){for(const k of mpSigle(l))delete T.resolved['val-mp-c-'+k];save('',true)}else mpSegna('c-'+l.id,'1')}
+function mpCuore(l){const su=mpPreferito(l);if(su){for(const k of mpSigle(l))delete T.resolved['val-mp-c-'+k];save('Tolto dai preferiti',true)}else mpSegna('c-'+l.id,'1','Tra i preferiti')}
+const mpCuoricino=l=>mpTondo('mpcuore:'+l.id,'Heart',(mpPreferito(l)?'Togli dai preferiti: ':'Metti tra i preferiti: ')+l.nome,mpPreferito(l)?'on':'');
 const mpMio=l=>!l.trovato||l.giaMio;
 const mpFotoMie=l=>mpDelLuogo('r',l).map(id=>get('docs',id)).filter(Boolean);
 const mpUrlFoto=new Map();
@@ -21,7 +22,6 @@ async function mpMini(f){
 }
 function mpLasciaFoto(){for(const i of mpPagina?.querySelectorAll('img[data-foto][src]')||[])i.removeAttribute('src');for(const u of mpUrlFoto.values())URL.revokeObjectURL(u);mpUrlFoto.clear()}
 const mpFotine=l=>{const f=mpFotoMie(l);return f.length?`<div class="mp-fotine">${f.map(d=>click('mpapri:'+d.id,`<img data-foto="${esc(d.id)}" alt="">`,'mp-fotina','aria-label="Apri la vostra foto di '+esc(l.nome)+'"')).join('')}</div>`:''};
-const mpRicordoDi=l=>!mpMio(l)||l.capo?'':mpSezione('Ricordi',mpFotine(l)+mpFila(mpTasto('mpvisto:'+l.id,'Check',l.visitato?'Visitato':'Segna visitato',l.visitato?'on':''),mpTasto('mpcuore:'+l.id,'Heart',mpPreferito(l)?'Tra i preferiti':'Preferito',mpPreferito(l)?'on':''),mpTasto('mpfoto:'+l.id,'Camera','Aggiungi foto')));
 function mpAggiungiFoto(l){
  const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;
  i.onchange=async()=>{
@@ -31,7 +31,9 @@ function mpAggiungiFoto(l){
  };i.click()
 }
 // ---- Le spese di un luogo
-const mpSpeseDi=l=>{if(!mpMio(l)||l.capo)return '';const s=mpDelLuogo('s',l).map(id=>get('money',id)).filter(Boolean);return mpSezione('Spese',s.map(x=>mpRiga('expense:'+x.id,mpNumero(ico('Wallet',15),'icona'),x.name,esc(money(x.value,x.cur)))).join('')+(T.money.length?click('mpspesa:'+l.id,ico('Plus',15)+'<span>Collega una spesa</span>','mp-aggiungi'):''),s.length>1?'<b>'+esc(money(s.reduce((t,x)=>t+euro(x),0),'EUR'))+'</b>':'')};
+const mpSpeseDi=l=>mpDelLuogo('s',l).map(id=>get('money',id)).filter(Boolean).map(x=>mpRiga('expense:'+x.id,mpNumero(ico('Wallet',15),'icona'),x.name,esc(money(x.value,x.cur)))).join('');
+// Quello che ci mettete voi, in un posto solo: prima quello che c'è, poi i pulsanti per aggiungere
+const mpVostre=l=>{const m=mpMio(l)&&!l.capo;return mpSezione(m?'Note, spese e foto':'Note',mpNoteDi(l)+(m?mpSpeseDi(l)+mpFotine(l):'')+mpFila(mpTasto('mpnuovanota:'+l.id,'PenLine','Nota'),m&&T.money.length?mpTasto('mpspesa:'+l.id,'Wallet','Spesa'):'',m?mpTasto('mpfoto:'+l.id,'Camera','Foto'):''))};
 function mpSpesaScegli(l){
  const gia=new Set(mpDelLuogo('s',l));
  show('Quale spesa è di «'+l.nome+'»?','<div class="card">'+[...T.money].sort((a,b)=>(b.data||'').localeCompare(a.data||'')).map(x=>row('mpspesasi:'+x.id+':'+l.id,dot(gia.has(x.id)?'Check':'Wallet',gia.has(x.id)?'green':'sand'),x.name,money(x.value,x.cur)+(x.data?' · '+short(x.data):''))).join('')+'</div>')

@@ -14,7 +14,7 @@ function mpScheda(l){
  const citta=l.capo?'':T.stops.find(s=>l.xy&&stopXY(s)&&distance(l.xy,stopXY(s))<25)?.city||'',tipo=mpTipoDi(l)||MP_TIPI[l.tipo];
  const dice=[tipo,citta&&clean(citta)!==clean(l.nome)?citta:'',quando,!l.xy?'Senza posizione':l.vago&&!l.capo?'Posizione indicativa':''].filter(Boolean).map(esc).join(' · ')+(MP_STATI[s]&&s!=='futura'?` · <em class="s-${s}">${MP_STATI[s]}</em>`:'');
  const locale=l.nomeLocale||(sa.locale&&clean(sa.locale)!==clean(l.nome)?sa.locale:''),sotto=(locale?`<span class="mp-locale">${esc(locale)}</span>`:'')+dice;
- const mio=mpMio(l),salva=mio?idea&&!a&&!libro?mpTondo('mptogli:'+l.id,'Bookmark','Togli dalle idee','on'):mpTondo('mpcuore:'+l.id,'Heart',mpPreferito(l)?'Tra i preferiti':'Metti tra i preferiti',mpPreferito(l)?'on':''):l.xy?mpTondo('mpsalva:'+l.id,'Bookmark','Salva tra le idee'):'',altro=mpTondo('mpaltro:'+l.id,'Ellipsis','Altro');
+ const mio=mpMio(l),salva=mio?mpTondo('mpcuore:'+l.id,'Heart',mpPreferito(l)?'Tra i preferiti':'Metti tra i preferiti',mpPreferito(l)?'on':''):l.xy?mpTondo('mpsalva:'+l.id,'Bookmark','Salva tra le idee'):'',altro=mpTondo('mpaltro:'+l.id,'Ellipsis','Altro');
  const basso=(l.xy?ib('mpverso:'+l.id,'Navigation','Indicazioni','icon ink mp-sebasso'):'');
  const testa=mp.copertina?mpCima(l,salva+altro)+mpTitolo(l.nome,sotto,basso+ib('mpindietro','X','Chiudi','icon mp-chiudi mp-sebasso')):mpTitolo(l.nome,sotto,`<span class="mp-solasalva">${salva}</span>`+basso+ib('mpaltro:'+l.id,'Ellipsis','Altro')+mpIndietro('Chiudi'),`<span class="mp-con">${mpPosto(l,'citta')}</span>`);
  const oggi=a&&a.date===mpOggi()&&!mp.prova&&withinTrip(a.date),fatta=a&&mpSegno('f-a'+a.id)==='1';
@@ -22,20 +22,18 @@ function mpScheda(l){
  const tratto=v&&mpTratti(d).find(t=>!t.libro&&t.v===v),casa=!tratto&&!l.capo&&l.xy&&mpCasa(a?.date||mp.vista!=='giorno'&&!mpOggi()&&idea&&mpTappaDi(l)?.start),parte=da&&l.xy&&distance(da.xy,l.xy)<200?da:casa&&casa.l!==l&&distance(casa.l.xy,l.xy)<80?{nome:casa.b.name,xy:casa.l.xy}:null;
  const visite=[...l.attivita].sort((x,y)=>(x.date+(x.time||'')).localeCompare(y.date+(y.time||''))).map(x=>{const f=mpSegno('f-a'+x.id)==='1',no=mpAnnullata(x);return mpRiga('mpgiornodi:'+x.id,mpNumero(Number(x.date.slice(-2)),'giorno'),x.name===l.nome?cap(long(x.date)):x.name,esc((x.name===l.nome?'':cap(long(x.date))+' · ')+(x.time||'senza orario')+(x.until?'–'+x.until:'')+(no?' · saltata':f?' · fatta':mpFacoltativa(x)?' · facoltativa':'')))}).join('');
  const libri=l.libri.map(b=>mpRiga('ticket:'+b.id,mpNumero(ico(types[b.type][0],15),'icona'),bookLabel(b),esc(b.type==='hotel'?'Check-in '+short(b.date)+' dalle '+b.dep+' · check-out '+short(b.end)+' entro le '+b.arr:short(b.date)+' alle '+b.dep)+' · '+(isBooked(b)?'Prenotato':'<em>Da prenotare</em>')+(b.code?' · '+esc(b.code):''),b.files?.length?`<span class="mp-bigl">${ico('FileText',15)}${b.files.length}</span>`:'')).join('');
- const dopo=v&&mpGiornata(d).voci.slice(mpGiornata(d).voci.indexOf(v)+1).find(x=>!x.annullata&&x.luogo!==l);
  const prevista=a?.until&&mpDurataDi(mpGiornata(a.date).voci.find(x=>x.id==='a'+a.id)||{}),resta=!prevista&&!v?.r.until&&!['hotel','aeroporto','stazione','trovato'].includes(l.tipo)&&(a||idea)&&!l.libri.some(isTransport)?mpDurataIdea(idea||{id:'',name:l.nome}):l.tipo==='trovato'?MP_CATEGORIE[l.cat]?.[2]||0:0;
  const ciSta=!mio&&!l.giaMio&&l.xy?mpProposte(l).filter(q=>q.sta).slice(0,1).map(q=>mpRiga('mpmetti:'+l.id+':'+q.d,mpNumero(Number(q.d.slice(-2)),'giorno'),'Ci sta '+fmt(q.d,{weekday:'long',day:'numeric',month:'long'}),[q.inizio?'verso le '+mpOra(q.inizio,q.d):'',q.deviazione>=1?'circa '+inOre(Math.round(q.deviazione))+' in più':'di strada'].filter(Boolean).join(' · '),ico('Plus',16))).join(''):'';
+ const arrivo=tratto?mpRigaTratto(tratto).replace('<span>','<span>Da '+esc(tratto.da.nome)+' · '):parte?click('mpverso:'+l.id,ico(MP_VIE_ICONE[mpMezzo(parte.xy,l.xy)],16)+`<span>Da ${esc(parte.nome)} · circa ${inOre(mpMinuti(parte.xy,l.xy))} · ${mpKm(distance(parte.xy,l.xy)*1.3).replace(' ','\u00a0')}</span>`,'mp-tra'):'';
  const vicini=l.xy&&!l.capo?mpVicini(l):[],testo=sa.testo||l.testo||'',wiki=sa.wiki||l.wiki;
  return {testa,corpo:azioni+
   (testo?`<p class="mp-testo">${esc(testo)}</p>`:'')+
   (s==='conflitto'?mpPill('mpsegnali','CircleAlert','Orario da sistemare'+ico('ChevronRight',15)):'')+
-  mpSezione('Informazioni',mpFatti({...l,sito:l.sito||sa.sito},prevista?'Visita prevista: '+prevista:resta&&'Visita di circa '+inOre(resta))+(l.orari?mpOrari(l):''))+
-  (tratto?mpSezione('Come ci arrivi','<div class="mp-elenco">'+mpRigaTratto(tratto).replace('<span>','<span>Da '+esc(tratto.da.nome)+' · ')+'</div>'):parte?mpSezione('Come ci arrivi',click('mpverso:'+l.id,ico(MP_VIE_ICONE[mpMezzo(parte.xy,l.xy)],16)+`<span>Da ${esc(parte.nome)} · circa ${inOre(mpMinuti(parte.xy,l.xy))} · ${mpKm(distance(parte.xy,l.xy)*1.3).replace(' ','\u00a0')}</span>`,'mp-tra')):'')+
-  (ciSta?mpSezione('Quando andarci',ciSta):'')+(idea&&!idea.favorite?mpIdeaScheda(l,idea):'')+
-  mpSezione('Nel programma',visite)+mpSezione(l.tipo==='hotel'?'La prenotazione':'Biglietti e documenti',libri)+
-  (dopo?mpSezione('Dopo',mpRigaVoce(dopo,'futura')):'')+
+  mpSezione('',mpFatti({...l,dove:[l.nome,citta].some(n=>clean(n||'')===clean(l.dove||''))?'':l.dove,sito:l.sito||sa.sito},prevista?'Visita prevista: '+prevista:resta&&'Visita di circa '+inOre(resta),arrivo)+(l.orari?mpOrari(l):''))+
+  (ciSta?mpSezione('Quando andarci',ciSta):'')+(idea&&!idea.favorite&&!l.attivita.some(a=>!mpAnnullata(a))?mpIdeaQuando(l):'')+
+  (l.attivita.length>1||a&&(mp.vista!=='giorno'||a.date!==d)?mpSezione('Nel programma',visite):'')+mpSezione(l.tipo==='hotel'?'La prenotazione':'Biglietti e documenti',libri)+
   (vicini.length?mpSezione('Vicino, nel vostro viaggio',mpNastro(vicini.map(x=>mpCarta1(x.l,esc((x.km<1.3?inOre(minutiDi('A piedi',l.xy,x.l.xy))+' a piedi':mpKm(x.km))))).join(''))):'')+
-  mpNoteDi(l)+mpSpeseDi(l)+(mio?mpRicordoDi(l):'')+
+  mpVostre(l)+
   mpFonti(l,wiki,sa)}
 }
 const mpVicini=l=>[...mpLuoghi().values()].filter(x=>x!==l&&x.id!==l.id&&x.xy&&!x.vago&&!x.capo&&x.tipo!=='hotel').map(x=>({l:x,km:distance(l.xy,x.xy)})).filter(x=>x.km<2.5&&x.km>.03).sort((a,b)=>a.km-b.km).slice(0,6);
@@ -55,6 +53,9 @@ function mpAltro(l){
   dentro&&(mpAnnullata(a)?r('mpripristina:'+a.id,'RotateCcw','Rimettila nella giornata'):r('mpsalta:'+a.id,'X','Salta','Resta nel programma, tra le saltate')),
   c&&r('city:'+l.n,'BookOpen','Guida di '+l.s.city),c&&r('editstop:'+l.s.id,'MapPin','Modifica la tappa'),c&&r('mpnuova:'+l.s.id,'Plus','Aggiungi un’attività'),
   !c&&l.tipo==='trovato'&&!l.giaMio&&r('mpsalva:'+l.id,'Bookmark','Salva tra le idee'),
+  mio&&!c&&r('mpcuore:'+l.id,'Heart',mpPreferito(l)?'Togli dai preferiti':'Metti tra i preferiti'),
+  idea&&!idea.favorite&&r('mpideadettagli:'+idea.id,'ListFilter','Priorità, durata e costo'),
+  mio&&!c&&!l.capo&&r('mpvisto:'+l.id,'Check',l.visitato?'Non è ancora visitato':'Segna visitato'),
   l.xy&&r('mpmanda:'+l.id,'Share2','Condividi'),
   mio&&r('mpfotocambia:'+l.id,'Camera',f?'Cambia foto':'Aggiungi una foto',f?'Non è questo posto? Scegline un’altra':''),
   mio&&f&&r('mpfotousa:'+l.id+':0','Image','Togli la foto','Resta l’icona'),
@@ -66,8 +67,8 @@ async function mpManda(l){
  try{if(navigator.share)await navigator.share({title:l.nome,text:l.nome+(l.dove?', '+l.dove:''),url});else{await navigator.clipboard.writeText(l.nome+' · '+url);toast('Link copiato')}}catch{}
 }
 const MP_TIPI={attivita:'Attività',ristorante:'Dove si mangia',hotel:'Hotel',biglietto:'Biglietto',prenotazione:'Da prenotare',idea:'Idea salvata',aeroporto:'Aeroporto',stazione:'Stazione',trovato:'Luogo trovato'};
-const mpFatti=(l,resta)=>{const f=[l.dove&&['MapPin',l.dove],resta&&['Clock3',resta],l.cucina&&['Utensils',cap(l.cucina.replaceAll('_',' ').replaceAll(';',', '))],l.prezzo&&['Wallet',l.prezzo],l.sedia&&['UserRound',{yes:'Accessibile in sedia a rotelle',limited:'Accessibile in parte',no:'Non accessibile in sedia a rotelle'}[l.sedia]],l.telefono&&['Smartphone',l.telefono]].filter(Boolean);
- return (f.length?'<ul class="mp-fatti">'+f.map(([i,t])=>'<li>'+ico(i,16)+'<span>'+esc(t)+'</span></li>').join('')+'</ul>':'')+(safeLink(l.sito)?`<a class="mp-link" href="${esc(l.sito)}" target="_blank" rel="noopener noreferrer">Sito ${ico('ExternalLink',14)}</a>`:'')};
+const mpFatti=(l,resta,arrivo='')=>{const f=[l.dove&&['MapPin',l.dove],resta&&['Clock3',resta],l.cucina&&['Utensils',cap(l.cucina.replaceAll('_',' ').replaceAll(';',', '))],l.prezzo&&['Wallet',l.prezzo],l.sedia&&['UserRound',{yes:'Accessibile in sedia a rotelle',limited:'Accessibile in parte',no:'Non accessibile in sedia a rotelle'}[l.sedia]],l.telefono&&['Smartphone',l.telefono]].filter(Boolean);
+ return (f.length?'<ul class="mp-fatti">'+f.map(([i,t])=>'<li>'+ico(i,16)+'<span>'+esc(t)+'</span></li>').join('')+'</ul>':'')+arrivo+(safeLink(l.sito)?`<a class="mp-link" href="${esc(l.sito)}" target="_blank" rel="noopener noreferrer">Sito ${ico('ExternalLink',14)}</a>`:'')};
 // ---- La scheda di una città: piccola, coi suoi giorni da toccare. Tirando su c'è l'elenco delle città; la guida sta in «Tappa»
 function mpSchedaCitta(l){
  const {s,c}=l,n=T.stops.length,b=c.hotel[0],altra=v=>'mpscegli:s'+T.stops[(c.n+v+n)%n].id,giorni=days().filter(d=>d>=s.start&&d<=s.end);

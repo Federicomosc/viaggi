@@ -37,7 +37,7 @@ Risultato: 52 dimostrate, 5 dimostrate solo in parte (serve un telefono, un acco
 | G028 | Nuova prenotazione | Sei tipi, errori sotto il campo, chiede prima di scartare | `qualita` (4 prove) | ✓ |
 | G029 | Sigle degli aeroporti | Città e fuso dalla sigla | `kippu` | ✓ |
 | G030 | Importa prenotazioni | Incollare non manda niente; più biglietti | `promesse` G030, `qualita`, `comandi` (letta, scartaletta) | ✓ |
-| G031 | Video e immagini | Al massimo 30 immagini, senza audio | `momenti.test`, limite nel server (`leggi.ts`) | parziale: la lettura vera di Gemini costa, non provata |
+| G031 | Video e immagini | Al massimo 30 immagini e la voce dei primi 90 secondi; di YouTube solo il link | `momenti.test`, `leggi.test`, `idee.spec`, limiti in `leggi.ts` e `file.ts` | parziale: la lettura vera di Gemini costa, non provata |
 | G032 | Limite di lettura | 20 a persona e 20 in tutto al giorno | `allegati.dbtest` (le letture si contano) | ✓ |
 | G033 | Spese e budget | Valute, cambio del giorno, senza cambio resta fuori | `qualita`, `cambi.test`, `esiti` (budget, spval) | ✓ |
 | G034 | Ripartizione | Uguale, importi, %, quote; 100 € in tre | `promesse` G034, `conti.test` | ✓ |

@@ -1,6 +1,6 @@
 // I file che partono dal telefono: le foto si rimpiccioliscono qui prima di partire, così stanno nei 4 MB
 import { ErroreServer } from "./api";
-import { momenti, piuDiversi } from "./momenti";
+import { momenti, piuDiversi, wav } from "./momenti";
 
 const MASSIMO = 4 * 1024 * 1024;
 
@@ -65,6 +65,19 @@ async function daVideo(file: File, posti: number): Promise<Blob[]> {
   }
 }
 
+// La voce del video, leggera: 8000 campioni al secondo bastano a capire le parole. null se il video è muto o il telefono non la sa aprire
+// shortcut: solo i primi 90 secondi e video fino a 200 MB, per stare nei 4 MB coi fotogrammi; se servono reel più lunghi, mandarla in due volte
+const HZ = 8000;
+async function voceDi(file: File): Promise<Blob | null> {
+  if (file.size > 200 * 1024 * 1024) return null;
+  try {
+    const suono = await new OfflineAudioContext(1, 1, HZ).decodeAudioData(await file.arrayBuffer());
+    return new Blob([wav(suono.getChannelData(0).subarray(0, HZ * 90), HZ)]);
+  } catch {
+    return null;
+  }
+}
+
 const base64 = (b: Blob) => new Promise<string>((ok, no) => {
   const r = new FileReader();
   r.onload = () => ok(String(r.result).split(",")[1]);
@@ -72,10 +85,11 @@ const base64 = (b: Blob) => new Promise<string>((ok, no) => {
   r.readAsDataURL(b);
 });
 
-// Video e screenshot → il corpo da mandare al server: al massimo 30 JPEG in base64, più la descrizione.
-// Il video non parte mai dal telefono, solo i fotogrammi
-export async function fotogrammi(files: File[], descrizione: string) {
+// Video e screenshot → il corpo da mandare al server: al massimo 30 JPEG in base64, più la voce, la descrizione e il link.
+// Il video non parte mai dal telefono, solo i fotogrammi e la voce (del primo video)
+export async function fotogrammi(files: File[], descrizione: string, link: string) {
   let foto: Blob[] = [];
+  const primo = files.find((f) => f.type.startsWith("video/")), voce = primo ? await voceDi(primo) : null;
   for (const [i, f] of files.entries()) {
     const posti = Math.floor((FOTOGRAMMI - foto.length) / (files.length - i));   // il posto si divide tra i file che restano
     if (posti < 1) break;
@@ -86,7 +100,7 @@ export async function fotogrammi(files: File[], descrizione: string) {
     }
   }
   // Un video molto dettagliato può sforare i 4 MB (il base64 pesa un terzo in più): se ne lascia uno sì e uno no
-  while (foto.length > 1 && foto.reduce((t, f) => t + f.size, 0) * 1.4 > MASSIMO) foto = foto.filter((_, i) => i % 2 === 0);
-  const corpo = new Blob([JSON.stringify({ descrizione, foto: await Promise.all(foto.map(base64)) })], { type: "application/octet-stream" });
-  return corpo;
+  while (foto.length > 1 && foto.reduce((t, f) => t + f.size, voce?.size ?? 0) * 1.4 > MASSIMO) foto = foto.filter((_, i) => i % 2 === 0);
+  const corpo = new Blob([JSON.stringify({ link, descrizione, foto: await Promise.all(foto.map(base64)), voce: voce ? await base64(voce) : undefined })], { type: "application/octet-stream" });
+  return { corpo, muto: !!primo && !voce };
 }

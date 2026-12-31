@@ -184,7 +184,7 @@
 .mp-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px}
 .mp-cat{min-height:72px;flex-direction:column;gap:6px;border-radius:14px;border:1px solid var(--line);font-weight:700;font-size:.8rem;line-height:1.15;padding:8px 2px}.mp-cat svg{color:var(--accentText)}
 .mp-attesa{display:grid;gap:10px;padding-top:12px}.mp-attesa i{height:46px;border-radius:12px;background:var(--faint);animation:mpPulsa 1.3s ease-in-out infinite}
-.mp-stelle{display:flex;margin:4px -8px 0}.mp-stelle button{width:44px;height:44px;color:var(--control-border)}.mp-stelle .on{color:#d9921a}.mp-stelle .on svg{fill:currentColor}
+.mp-fatti+.mp-tra{min-height:44px;gap:10px;font-size:.92rem;color:var(--ink)}.mp-solasalva .mp-tondo{background:none;box-shadow:none}
 /* La mia mappa */
 .mp-carte{padding-top:4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
 .mp-carta{flex-direction:column;gap:6px;font-size:.875rem;font-weight:600;min-width:0}.mp-carta img{width:100%;height:auto;aspect-ratio:104/72;object-fit:cover;border-radius:12px;background:var(--faint);box-shadow:0 0 0 1px var(--line)}
@@ -278,6 +278,8 @@
 .mp-schedina b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:7px;font-size:.9375rem;line-height:1.25;overflow-wrap:anywhere}.mp-schedina small{margin-top:2px;font-size:.875rem;line-height:1.35;color:var(--muted)}.mp-schedina em{font-style:normal;font-weight:700}
 .mp-schedina.griglia{width:auto;min-width:0}.mp-fila .mp-schedina.griglia{width:160px}
 .mp-nastro{align-items:flex-start;margin-top:0}
+.mp-carta{position:relative;flex:none;display:grid;align-content:start;min-width:0}.mp-fila>.mp-carta{width:160px}.mp-fila .mp-carta>.mp-schedina{width:auto}.mp-carta>.mp-tondo{position:absolute;top:6px;right:6px}
+.mp-conCuore{display:flex;align-items:center;gap:8px;content-visibility:auto;contain-intrinsic-size:auto 62px}.mp-conCuore>.mp-riga{flex:1;min-width:0}.mp-conCuore+.mp-conCuore{border-top:1px solid var(--line)}.mp-conCuore>.mp-tondo{flex:none;margin-right:3px;background:none;box-shadow:none}.mp-conCuore>.mp-tondo:not(.on){color:var(--muted)}
 .mp-grigliafoto{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px 12px}.mp-grigliafoto>*{content-visibility:auto;contain-intrinsic-size:auto 160px}
 .mp-forte{position:absolute;left:8px;top:8px;padding:3px 8px;border-radius:8px;background:var(--panel);color:var(--accentText);font-size:.75rem;font-weight:700;text-decoration:none;box-shadow:0 1px 3px #14263a33}
 /* ---- Righe con la foto, orari e fili */
@@ -410,7 +412,7 @@
  .mp-maniglia{display:none}.mp-testa{padding:20px 20px 14px;touch-action:auto}.mp-giorni{margin-inline:16px;padding:16px 0 0}
  .mp .mp-corpo.mp-corpo{overflow-y:auto;touch-action:auto;padding:0 20px 28px}
  .mp-fila{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}   /* col mouse non si scorre di lato: le file vanno a capo */
- .mp-nastro{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 12px}.mp-nastro .mp-schedina{width:auto}.mp[data-vista=esplora] .mp-nastro>:nth-child(n+5){display:none}
+ .mp-nastro{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 12px}.mp-nastro :is(.mp-schedina,.mp-carta){width:auto}.mp[data-vista=esplora] .mp-nastro>:nth-child(n+5){display:none}
  .mp-cima{height:auto;aspect-ratio:16/9}.mp-copertina.bassa{height:auto;aspect-ratio:2/1}
  .mp-alto,.mp-sopra{left:var(--sx);right:16px}
  .mp-alto{grid-template-columns:minmax(0,1fr) auto;justify-items:end}.mp-cerca{width:220px;grid-row:1}.mp-avviso{justify-self:center;grid-column:1/-1}

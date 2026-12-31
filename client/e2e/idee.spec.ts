@@ -97,3 +97,83 @@ test("senza tappe le idee sono delle città consigliate, senza un giorno; a viag
   await page.locator('.cityShelf [data-do="city:1"]').click();
   await expect(page.locator("dialog[open]")).toContainText("Kyoto");
 });
+
+for (const [largo, vista] of [[320, "griglia"], [390, "elenco"], [1440, "griglia"]] as const) test(`${largo}, ${vista}: il cuore porta un'idea nella sezione Preferiti, in cima, e arriva a tutti`, async ({ page }) => {
+  await page.setViewportSize({ width: largo, height: 844 });
+  const finto = await apri(page);
+  await expect(box(page)).toBeVisible();
+  const sezioni = page.locator(".mp-corpo .mp-sezione"), preferiti = sezioni.filter({ has: page.getByRole("heading", { name: "Preferiti" }) });
+  await js(page, "apriMappa('idee')");
+  await js(page, `(mpPreferisci({idee:'${vista}'}),mpAggiorna())`);
+  await expect(page.getByRole("button", { name: "Metti tra i preferiti: Fushimi Inari" })).toBeVisible();
+  await expect(preferiti).toHaveCount(0);
+  await page.getByRole("button", { name: "Metti tra i preferiti: Fushimi Inari" }).click();
+  await expect.poll(() => finto.arrivate.find((a) => a.url.endsWith("/segni"))?.corpo).toMatchObject({ chiave: "val-mp-c-i71", valore: "1" });
+  await expect(sezioni.first()).toContainText("Preferiti");
+  await expect(preferiti).toContainText("Fushimi Inari");
+  await expect(page.locator(".mp-corpo").getByText("Fushimi Inari")).toHaveCount(1);   // non anche sotto Kyoto
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const [cuore, foto] = [await preferiti.locator(".mp-tondo").boundingBox(), await preferiti.locator(".mp-carta, .mp-conCuore").boundingBox()];
+  expect(cuore!.x + cuore!.width).toBeLessThanOrEqual(foto!.x + foto!.width);
+  if (process.env.FOTO) { await page.screenshot({ path: `${process.env.FOTO}/pref-${largo}.png` }); await js(page, "mpFai('mpscegli','i71')"); await page.waitForTimeout(600); await page.screenshot({ path: `${process.env.FOTO}/scheda-${largo}.png` }); await js(page, "mpFai('mpindietro')"); }
+  await page.getByRole("button", { name: "Togli dai preferiti: Fushimi Inari" }).click();
+  await expect(preferiti).toHaveCount(0);
+});
+
+test("un'idea preferita messa nel programma resta preferita", async ({ page }) => {
+  await apri(page);
+  await expect(box(page)).toBeVisible();
+  await js(page, "apriMappa('idee')");
+  await js(page, "(mpSegna('c-i70','1'),mpMetti('i70','2027-07-17'))");
+  expect(await js(page, "(()=>{const a=T.activities.find(a=>a.name==='Acquario Kaiyukan');return !T.ideas.some(i=>i.id==='70')&&mpPreferito(mpLuogo('a'+a.id))})()")).toBe(true);
+});
+
+// Un video vero, fatto dal browser: due secondi di colore con un suono sotto
+const registra = (page: Page) => page.evaluate(async () => {
+  const c = document.createElement("canvas"), g = c.getContext("2d")!, a = new AudioContext(), o = a.createOscillator(), d = a.createMediaStreamDestination();
+  c.width = c.height = 64; o.connect(d); o.start(); await a.resume();
+  const r = new MediaRecorder(new MediaStream([...c.captureStream(20).getTracks(), ...d.stream.getTracks()]), { mimeType: "video/mp4" }), pezzi: Blob[] = [];
+  r.ondataavailable = (e) => pezzi.push(e.data);
+  const giro = setInterval(() => { g.fillStyle = `hsl(${performance.now() % 360} 80% 50%)`; g.fillRect(0, 0, 64, 64); }, 40);
+  r.start(); await new Promise((ok) => setTimeout(ok, 2000));
+  const finito = new Promise((ok) => { r.onstop = ok; }); r.stop(); await finito; clearInterval(giro); await a.close();
+  const t = new DataTransfer(), i = document.querySelector<HTMLInputElement>('dialog[open] [name="file"]')!;
+  t.items.add(new File(pezzi, "reel.mp4", { type: "video/mp4" })); i.files = t.files; i.dispatchEvent(new Event("change", { bubbles: true }));
+});
+
+test("posti da un video: partono le immagini e la voce, o il link; se il server non lo può aprire si legge perché", async ({ page }) => {
+  await apri(page);
+  await expect(box(page)).toBeVisible();
+  const corpi: { link: string; foto: string[]; voce?: string }[] = [], finestra = page.locator("dialog[open]");
+  let risposta: { status: number; json: object } = { status: 400, json: { error: "TikTok e Instagram non fanno leggere i video dal link." } };
+  await page.route("**/idee/video", (r) => { corpi.push(JSON.parse(r.request().postDataBuffer()!.toString())); return r.fulfill({ ...risposta, headers: { "x-kippu": "1" } }); });
+  await js(page, "videoBox()");
+  if (process.env.FOTO) await page.screenshot({ path: `${process.env.FOTO}/video.png` });
+  await finestra.getByLabel("Link di YouTube").fill("https://vm.tiktok.com/ZMabc/");
+  await finestra.getByRole("button", { name: "Trova i posti" }).click();
+  await expect(finestra).toContainText("TikTok e Instagram non fanno leggere i video dal link.");
+  expect(corpi[0]).toEqual({ link: "https://vm.tiktok.com/ZMabc/", descrizione: "", foto: [] });
+  risposta = { status: 200, json: { posti: [{ nome: "Osaka", zona: "", citta: "Osaka" }] } };
+  await registra(page);
+  await finestra.getByRole("button", { name: "Trova i posti" }).click();
+  await expect(finestra).toContainText("Ho trovato 1 posto");
+  await expect(finestra).not.toContainText("solo le immagini");
+  expect(corpi[1].foto.length).toBeGreaterThan(0);
+  const voce = Buffer.from(corpi[1].voce!, "base64");
+  expect(voce.subarray(0, 4).toString()).toBe("RIFF");
+  expect(voce.length).toBeGreaterThan(8000);   // almeno mezzo secondo
+  expect(voce.subarray(44).some((b) => b !== 0)).toBe(true);
+});
+
+test("la scheda di un'idea: pochi blocchi, un cuore solo, e il resto dietro i tre puntini", async ({ page }) => {
+  await apri(page);
+  await expect(box(page)).toBeVisible();
+  await js(page, "apriMappa('idee')");
+  await page.locator('.mp-corpo [data-do="mpscegli:i70"]').click();
+  await expect(page.getByRole("heading", { name: "Acquario Kaiyukan" })).toBeVisible();
+  await expect(page.locator('[data-do="mptogli:i70"]')).toHaveCount(0);
+  await expect(page.locator('[data-do="mpcuore:i70"]:visible')).toHaveCount(1);
+  expect(await page.locator(".mp-corpo .mp-sezione h3").allTextContents()).toEqual(["Quando andarci", "Note, spese e foto"]);
+  await page.locator('[data-do="mpaltro:i70"]:visible').first().click();
+  for (const voce of ["Metti tra i preferiti", "Priorità, durata e costo", "Segna visitato", "Togli dalle idee"]) await expect(page.locator("dialog[open]")).toContainText(voce);
+});

@@ -3,7 +3,7 @@
 //
 //  GET    /api/trips/:id/idee  → le idee di un viaggio
 //  POST   /api/trips/:id/idee  → salva un posto trovato nella mappa
-//  POST   /api/trips/:id/idee/video → legge i fotogrammi di un video e restituisce i posti (non salva)
+//  POST   /api/trips/:id/idee/video → legge un video (fotogrammi e voce, o link di YouTube) e restituisce i posti (non salva)
 //  DELETE /api/idee/:id        → toglie un'idea (anche quando la metti nel programma)
 // =============================================================
 
@@ -43,7 +43,9 @@ ideeRouter.post("/trips/:id/idee", async (req, res) => {
 ideeRouter.post("/trips/:id/idee/video", corpoFile, async (req, res) => {
   const video = Buffer.isBuffer(req.body) ? videoValido(req.body) : null;
   if (!video) {
-    res.status(400).json({ error: "Scegli un video o degli screenshot, oppure incolla la descrizione" });
+    // Il corpo può avere un link che non si può aprire: TikTok e Instagram non danno il video né la descrizione a chi ha solo il link
+    const social = Buffer.isBuffer(req.body) && /(tiktok|instagram)\.com/i.test(req.body.toString("utf8", 0, 5000));
+    res.status(400).json({ error: social ? "TikTok e Instagram non danno video e descrizione a chi ha solo il link. Apri tutta la descrizione, fai uno screenshot e sceglilo qui. Oppure salva il video e scegli quello" : "Scegli un video o degli screenshot, oppure incolla un link di YouTube o la descrizione" });
     return;
   }
   if (!(await puoLeggere(res))) return;
@@ -55,7 +57,8 @@ ideeRouter.post("/trips/:id/idee/video", corpoFile, async (req, res) => {
     else res.json({ posti });
   } catch (err) {
     console.error("Lettura del video:", guasto(err));
-    res.status(502).json({ error: "Non sono riuscito a leggerlo. Riprova tra poco" });
+    const chiuso = video.link && [400, 403, 404].includes((err as { status?: number }).status ?? 0);
+    res.status(502).json({ error: chiuso ? "Non riesco ad aprire questo video di YouTube: controlla che sia pubblico" : "Non sono riuscito a leggerlo. Riprova tra poco" });
   }
 });
 
