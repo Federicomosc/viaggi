@@ -185,3 +185,16 @@ test("viaggio ancora vuoto, nei suoi giorni: passa un minuto e la mail incollata
   await page.clock.runFor(130_000);
   await expect(page.locator("#incolla")).toHaveValue("Conferma inventata");
 });
+
+test("arriva il giorno della partenza: la mail incollata resta, e la giornata compare appena il campo è libero", async ({ page }) => {
+  await apri(page, "2027-07-14T23:59:00+02:00");
+  await page.locator("#incolla").fill("Conferma inventata");
+  await page.locator("h1").first().click();
+  await page.clock.runFor(130_000);
+  await expect(page.locator("#incolla")).toHaveValue("Conferma inventata");
+  await expect(page.locator(".today")).toHaveCount(0);
+  await page.locator("#incolla").fill("");
+  await page.locator("h1").first().click();
+  await page.clock.runFor(61_000);
+  await expect(page.locator(".today")).toBeVisible();
+});

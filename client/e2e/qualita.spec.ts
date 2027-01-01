@@ -54,7 +54,7 @@ test("allo scoccare del minuto la Home cambia da sola, e il fuso si può corregg
 test("a viaggio finito la Home non cerca più il prossimo biglietto", async ({ page }) => {
   await apri(page, "panoramica", () => {}, "2027-07-25T10:00:00+09:00");
   await expect(page.locator(".finito")).toContainText("Rivedi il viaggio");
-  await expect(page.locator(".today, .homeTasks, .homeImporta")).toHaveCount(0);
+  await expect(page.locator(".today, .homeTasks, .legge")).toHaveCount(0);
 });
 
 // ---- F13, UI-12: Annulla

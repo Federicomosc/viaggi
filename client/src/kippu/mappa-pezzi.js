@@ -30,7 +30,7 @@ const MP_PEZZI={
   const strada=kmAuto>=1?mpKm(kmAuto)+' in auto, '+(inAuto.some(t=>t.stima)?'circa ':'')+mpCorto(inAuto.reduce((n,t)=>n+t.min,0)):c.piedi>=.5?mpKm(c.piedi)+' a piedi':'';
   const tappe=new Set(mpSegniGiorno(d).filter(p=>p.testo!=null).map(p=>p.testo)).size;
   const sotto=g.voci.length?[tappe?mpPlurale(tappe,'tappa','tappe'):'',strada].filter(Boolean).join(' · '):T.daysOff.includes(d)?'Giornata libera':'Niente in programma';
-  const testa=mpTitolo(dayPlace(d)||cap(long(d)),`<span class="mp-invisibile">${esc(long(d))}. </span>`+esc(sotto),ib('newact','Plus','Aggiungi un’attività','icon ink nellaBarra'));
+  const testa=mpTitolo(dayPlace(d)||cap(long(d)),`<span class="mp-invisibile">${esc(long(d))}. </span>`+esc(sotto),ib('newact','Plus','Aggiungi un’attività','icon ink'));
   if(!g.voci.length)return {testa,corpo:`<p class="mp-vuoto">${T.daysOff.includes(d)?'Hai lasciato questo giorno libero.':'Giornata ancora libera.'} ${cityAt(d)?'Sei a '+esc(cityAt(d).city)+'.':''}</p>${mpFila(mpTasto('mpvista:esplora','Compass','Esplora','ink'),mpTasto('mpvista:idee','Bookmark','Le tue idee'),mpTasto('newact','Plus','Aggiungi'))}${g.rientro?mpSezione('Stanotte',mpRigaHotel(g.rientro)):''}`};
   // Ogni cosa una volta sola: il check-out sta scritto dove ci si sveglia, il check-in è il riquadro della notte, la strada è una riga tra due posti
   const vere=g.voci.filter(v=>!v.annullata),stato=v=>conflitto.has(v.id)&&stati.get(v.id)!=='fatta'?'conflitto':stati.get(v.id),righe=[];

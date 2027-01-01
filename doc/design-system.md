@@ -13,7 +13,7 @@ Kippu in giapponese vuol dire biglietto. Dal mondo dei treni prendiamo quello ch
 ## Sei regole
 
 1. Un solo segno per «scelto»: il biglietto arancio (`--selected`).
-2. Un solo comando arancio per pagina (`--action`). Sul telefono è il + nella barra (`piu()` in base.js, che cambia con `AGGIUNGI`): non va ripetuto nella pagina. Gli altri comandi sono neri (`btn ink`) o chiari (`btn subtle`).
+2. Un solo comando arancio per pagina (`--action`). È il + in alto a destra (`.addtop`); in Mappa, Biglietti, Spese e Documenti lo sostituisce il comando della pagina. Nella barra in basso no: provato e bocciato. Gli altri comandi sono neri (`btn ink`) o chiari (`btn subtle`).
 3. I riquadri solo per gli oggetti veri: biglietti, moduli, schede con foto. Gli elenchi stanno sulla pagina.
 4. Le ore come su un tabellone: in colonna, con le cifre tutte larghe uguali (`tabular-nums`). In grassetto nel Programma, dove si cercano; normali sui biglietti, dove contano prima le sigle.
 5. Il rosso (`--error-text`) solo per errori ed eliminazioni.
@@ -113,7 +113,7 @@ Illustrazioni a stampa piatta: niente contorni neri, niente sfumature, inchiostr
 
 ## Aggiungere una pagina
 
-1. Titolo con `.pagehead`. Sul computer un comando arancio a destra; sul telefono ci pensa il + della barra.
+1. Titolo con `.pagehead`. Il comando arancio sta a destra, sul telefono e sul computer.
 2. Il file giusto: `base.js` (basi), `biglietti.js`, `programma.js`, `spese.js`, `moduli.js`, `carte.js`, `piani.js`, `kippu.js` (azioni e avvio). Condividono lo stesso spazio: un nome nuovo non deve esistere già.
 3. Per scegliere fra due o tre viste usa `.modebar`, per filtrare usa `.typeTab`. La selezione arriva da sola.
 4. Per un elenco usa `row()`. Niente riquadro se non è un oggetto vero.

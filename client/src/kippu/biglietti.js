@@ -300,7 +300,7 @@ const trovati=n=>query.q||refinements()?n+(n===1?' risultato':' risultati'):'';
 const cercaAperta=()=>cercaBiglietti||!!query.q||refinements();
 function bookPage(){
  const n=T.books.length;
- return `<header class="walletTitle"><div><h1>Biglietti</h1>${n?`<p id="reservedCount">${T.books.filter(isBooked).length} su ${n} prenotati</p>`:''}</div><div>${n?click('cercabiglietti',ico(cercaAperta()?'X':'SlidersHorizontal',19),'icon outline cercaBtn','aria-label="'+(cercaAperta()?'Chiudi e azzera la ricerca':'Cerca e filtra i biglietti')+'" title="'+(cercaAperta()?'Chiudi e azzera la ricerca':'Cerca e filtra')+'" aria-controls="cercaBiglietti" aria-expanded="'+cercaAperta()+'"'):''}${n?btn('newbook','Nuovo','Plus','btn ink nellaBarra'):''}</div></header>
+ return `<header class="walletTitle"><div><h1>Biglietti</h1>${n?`<p id="reservedCount">${T.books.filter(isBooked).length} su ${n} prenotati</p>`:''}</div><div>${n?click('cercabiglietti',ico(cercaAperta()?'X':'SlidersHorizontal',19),'icon outline cercaBtn','aria-label="'+(cercaAperta()?'Chiudi e azzera la ricerca':'Cerca e filtra i biglietti')+'" title="'+(cercaAperta()?'Chiudi e azzera la ricerca':'Cerca e filtra')+'" aria-controls="cercaBiglietti" aria-expanded="'+cercaAperta()+'"'):''}${n?btn('newbook','Nuovo','Plus','btn ink'):''}</div></header>
  ${n?`<div class="findrail" id="cercaBiglietti" ${cercaAperta()?'':'hidden'}><div class="findfield">${ico('Search',19)}<input type="search" autocomplete="off" aria-label="Cerca biglietti" id="bookfind" placeholder="Città, codice, data…" value="${esc(query.q)}"></div>${btn('refine','Filtri','SlidersHorizontal','btn '+(refinements()?'ink':'tune'))}</div><div id="bookresults">${bookingResults(true)}${noTickets()}</div>`:empty('Tickets','Qui troverai i tuoi biglietti','Aggiungi un volo, un soggiorno o un altro biglietto.',btn('newbook','Crea biglietto','Plus','btn ink'))}
  ${altrove()}<div class="walletEnd">${btn('import','Usa una mail, un PDF o una foto','Mail','textbtn')}</div>`
 }
@@ -499,7 +499,7 @@ const scollega=files=>T.docs.push(...files.map(f=>({...f,priv:false})));
 
 const taskRow=q=>row('task:'+q.k,dot(q.i,q.tone,22),q.name,q.desc,T.assign[q.k]!==undefined?avatar(T.assign[q.k],28):'','task');
 function starter(){
- return hero()+leggeUI()+ideeSezione()+`<section class="startTrip">${sectionHead('Oppure aggiungi a mano',ib('custom','Pencil','Modifica viaggio','icon outline',17))}
+ return hero()+leggeUI(true)+ideeSezione()+`<section class="startTrip">${sectionHead('Oppure aggiungi a mano',ib('custom','Pencil','Modifica viaggio','icon outline',17))}
  <div class="card starterlist">
  ${row('newstop',dot('MapPinned','red',23),'Aggiungi la prima tappa','Scegli una città e le date del soggiorno.')}
  ${row('newbook',dot('Ticket','blue',23),'Aggiungi un biglietto','Volo, treno, hotel o altro.')}

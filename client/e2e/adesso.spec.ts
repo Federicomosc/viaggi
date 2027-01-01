@@ -9,7 +9,7 @@ test("In Home le cose da sistemare chiudono la pagina, tre alla volta", async ({
   const f = await serverFinto(page);
   for (const i of [1, 2, 3, 4]) f.viaggio.bookings.push(altro(40 + i, "Ingresso " + i, "", false));
   await page.goto("/trips/7/panoramica");
-  await expect(page.locator(".homeImporta + .homeTasks:last-child .task")).toHaveCount(3);
+  await expect(page.locator("main .homeTasks:last-child .task")).toHaveCount(3);
   await expect(page.locator(".homeTasks .task").first()).toContainText("Ingresso 1");
   await page.locator('.homeTasks [data-do="tasks"]').click();
   await expect(page.locator("dialog[open] .task").nth(3)).toBeVisible();
@@ -59,5 +59,5 @@ test("Biglietti ha una lente e un bottone per aggiungere", async ({ page }) => {
   await expect(page.locator(".walletTitle")).toBeVisible();
   await expect(page.locator('.stage :is([data-do="add"],[data-do="newbook"])').filter({ visible: true })).toHaveCount(1);
   await page.locator('.tabs [data-do="go:home"]').click();
-  await expect(page.locator('.tabs [data-do="add"]')).toBeVisible();
+  await expect(page.locator('.utility [data-do="add"]')).toBeVisible();
 });

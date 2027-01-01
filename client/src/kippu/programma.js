@@ -87,7 +87,7 @@ function rinfrescaOggi(){
 function aggiornaOggi(){
  if($('.startTrip'))return;   // il viaggio vuoto non ha «Oggi»: ridisegnarlo cancellerebbe la mail incollata
  const box=$('.today'),html=oggiUI();
- if(!!box!==!!html)return render();
+ if(!!box!==!!html)return $('#incolla')?.value?undefined:render();   // se c'è una mail incollata aspetta: ridisegnando si perderebbe
  if(!box)return;
  const t=document.createElement('template');t.innerHTML=html;
  if(t.content.firstElementChild.outerHTML===box.outerHTML)return;
@@ -122,11 +122,10 @@ function homePage(){
  const citta=T.stops.length?cittaInLinea(idee,scelta):'<div class="firststop">'+row('newstop',dot('MapPinPlus'),'Da dove cominci?','Aggiungi la prima tappa del viaggio.')+'</div>';
  if(finito)return `<div class="dispatch">${hero()}${dopoViaggio()}</div>${passportButton()}${citta}`;
  const sistema=ts.length?`<section class="homeTasks">${sectionHead('Da sistemare',ts.length>3?btn('tasks','Vedi tutto','','textbtn'):'',ts.length)}<div class="taskcard">${ts.slice(0,3).map(taskRow).join('')}</div></section>`:'';
- const importa=`<section class="homeImporta">${row('import',dot('ScanText'),'Hai già prenotato?','Dalla mail, da un PDF o da una foto')}${row('video',dot('Video'),'Posti da un video','Da YouTube o da uno screenshot')}</section>`;
  if(oggi)return `<div class="dispatch ora">${hero()}${oggi}</div><div class="dispatch solo">${homeStack()}</div>
  <div class="accesspad">${[['go:docs','Files','Documenti'],['go:money','Wallet','Spese'],['go:bag','Backpack','Valigia'],['emergenze','Phone','Emergenze']].map(([k,ic,t])=>click(k,ico(ic,22)+t)).join('')}</div>
- ${citta}${scelta?altreSezione():''}${sistema}`;   // mail, PDF e video in viaggio stanno nel «+»
- return `<div class="dispatch">${hero()}${homeStack()}</div>${citta}${ideeSezione()}${altreSezione()}${importa}${sistema}`
+ ${leggeUI()}${citta}${scelta?altreSezione():''}${sistema}`;
+ return `<div class="dispatch">${hero()}${homeStack()}</div>${leggeUI()}${citta}${ideeSezione()}${altreSezione()}${sistema}`
 }
 
 const tripsPage=()=>viaggiUI();
