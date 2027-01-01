@@ -6,7 +6,7 @@ test.describe.configure({ mode: "default" });
 test.use({ viewport: { width: 390, height: 844 }, actionTimeout: 8_000 });
 daCapo();
 
-const PIENA = "Impossibile salvare la richiesta su questo dispositivo. Libera spazio e riprova";
+const PIENA = "Non c’è spazio: liberane un po’ e riprova.";
 const compila = async (page: Page, nome: string) => { await js(page, "tripForm(true)"); await datiViaggio(page, nome); };
 const bottone = (page: Page) => page.locator("dialog .redbtn").last();
 const errore = (page: Page) => page.locator("dialog [role=alert]").first();

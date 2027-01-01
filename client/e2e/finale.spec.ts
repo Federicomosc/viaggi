@@ -79,7 +79,7 @@ test("due file su tre: si vede quale manca, e poi si completa", async ({ page })
   await page.locator('dialog [data-do="rifaicopia:80"]').click();
   await expect(page.locator("dialog")).toContainText("3 su 3");
   await page.locator('dialog [data-do="toglicopia:80"]').click();
-  await expect(page.locator('dialog [data-copia="80"]')).toContainText("Da scaricare");
+  await expect(page.locator('dialog [data-copia="80"]')).toContainText("Solo con la rete");
   await expect(page.locator("dialog")).toContainText("2 su 3");
   await page.locator('dialog [data-do="salvacopia:80"]').click();
   await expect(page.locator('dialog [data-copia="80"]')).toContainText("Disponibile senza rete");

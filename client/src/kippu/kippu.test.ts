@@ -17,13 +17,14 @@ test("l'interfaccia col viaggio di esempio", async () => {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const handlers: any={};
 const salvati: any[]=[],schede: any[]=[];
-const risorse={css:'kippu.css',icons:'icons.js',atlas:'atlas.js',valigia:'valigia.js',quest:'quest.js',guida:'guida.js',salvataggi:'salvataggi.js',piani:'piani.js',kippu:'kippu.js'};
+const risorse={css:'kippu.css',icons:'icons.js',atlas:'atlas.js',valigia:'valigia.js',quest:'quest.js',guida:'guida.js',salvataggi:'salvataggi.js',piani:'piani.js',base:'base.js',biglietti:'biglietti.js',programma:'programma.js',spese:'spese.js',moduli:'moduli.js',carte:'carte.js',kippu:'kippu.js'};
 const esempio=JSON.parse(read('esempio.json')),MAPPA=['base','cartina','pannello','strada','foto','viste','pezzi','schede','cerca','consigli','ricordi','offline','comandi'].map(n=>read(`mappa-${n}.js`)).join('\n');
 const sandbox: any={
  console,assert,getComputedStyle:()=>({transform:'none'}),setTimeout:()=>0,clearTimeout(){},localStorage:{getItem:()=>null,setItem(){},removeItem(){}},salvati:()=>salvati.length,handlers,requestAnimationFrame(){},
  window:{KIPPU:{tempo,controlli,aperti,cose,marchio:'<svg></svg>',giro,mappaPezzi:()=>new Promise(()=>{}),ammesso:()=>true,annullabili: () => [], creazione: () => undefined,conflitti:()=>[],bozze:()=>[],statoDi:()=>({testo:'',quante:0}),mostraPiano(){},notificheAttive:()=>false,stato:{trips:[esempio],selected:'1',theme:'light'},io:{nome:'Federico',email:'prova@example.org',foto:null},risorse,salva(t: any){salvati.push(t)},scelto(){},async atlante(){},trattieni(){},occupato:()=>false},
   addEventListener(k: string,f: any){const altro=handlers["win"+k];handlers["win"+k]=altro?(e: any)=>{altro(e);f(e)}:f},scrollTo(){},open(){const x={document:{write(){}},close(){},set location(f: any){this.testo=f},testo:null as any};schede.push(x);return x},innerWidth:390,innerHeight:844},
  document:{
+  body:{append(){}},
   createElement:()=>({getContext:()=>({measureText:(t: string)=>({width:t.length*7})})}),
   querySelectorAll(){return []},addEventListener(event: string,fn: any){handlers[event]=fn},
   querySelector(){return {dataset:{},style:{setProperty(){}},classList:{add(){},remove(){}},contains:()=>false,addEventListener(){},close(){},getBoundingClientRect(){return {top:410}}}},
@@ -32,7 +33,7 @@ const sandbox: any={
  Blob,structuredClone,URL:Object.assign(class extends URL{},{createObjectURL:(b: Blob)=>b.text()}),Intl,AbortSignal,location:{pathname:'/trips/1/panoramica',href:'https://kippu.test/trips/1/panoramica',origin:'https://kippu.test'},history:{pushState(_: any,__: any,u: string){sandbox.location.pathname=u},replaceState(){}},
  fetch:async (p: any)=>({ok:true,text:()=>read(p),blob:()=>fs.readFileSync(typeof p==='string'?new URL(p,qui):new URL('.'+p.pathname.replace('/trips/1',''),qui))})
 };
-await vm.runInNewContext('(async()=>{'+read('quest.js')+'\n'+read('citta.js')+'\n'+read('atlas.js')+'\n'+read('icons.js')+'\n'+read('valigia.js')+'\n'+read('guida.js')+'\n'+read('salvataggi.js')+'\n'+read('piani.js')+'\n'+read('kippu.js')+'\n'+MAPPA+`
+await vm.runInNewContext('(async()=>{'+read('quest.js')+'\n'+read('citta.js')+'\n'+read('atlas.js')+'\n'+read('icons.js')+'\n'+read('valigia.js')+'\n'+read('guida.js')+'\n'+read('salvataggi.js')+'\n'+['piani','base','biglietti','programma','spese','moduli','carte','kippu'].map(f=>read(f+'.js')).join('\n')+'\n'+MAPPA+`
 // La mappa tiene a mente quello che ha calcolato finché qualcosa cambia: qui si cambia a mano
 const luoghiDi=d=>{mp.versione++;return [...new Set(mpGiornata(d).voci.map(v=>v.luogo).filter(l=>l?.xy))]},citta=()=>{mp.versione++;return mpCitta()};
 cercaIdee=cercaFoto=async()=>{};   // qui non c'è rete

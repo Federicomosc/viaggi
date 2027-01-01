@@ -73,7 +73,7 @@ function conAnnulla(k,testo,fai,fino=Date.now()+PER_ANNULLARE){annulli=[...annul
 function mostraAnnulli(){
  annulli=annulli.filter(a=>a.fino>Date.now());clearTimeout(annullaTimer);
  const box=$('#annulla'),qui=annulli.filter(a=>a.tid===T.id),chiavi=qui.map(a=>a.k).join();
- if(box&&box.dataset.chiavi!==chiavi){box.dataset.chiavi=chiavi;box.innerHTML=qui.map(a=>`<div><span>${esc(a.testo)}</span>${click('annulla:'+a.k,'Annulla','recover','aria-label="Annulla: '+esc(a.testo)+'"')}</div>`).join('');if(chiavi)posaAnnulli(box);else if(box.matches(':popover-open'))box.hidePopover()}
+ if(box&&(box.dataset.chiavi||'')!==chiavi){box.dataset.chiavi=chiavi;box.innerHTML=qui.map(a=>`<div><span>${esc(a.testo)}</span>${click('annulla:'+a.k,'Annulla','recover','aria-label="Annulla: '+esc(a.testo)+'"')}</div>`).join('');if(chiavi)posaAnnulli(box);else box.hidePopover?.()}
  if(annulli.length)annullaTimer=setTimeout(mostraAnnulli,Math.min(...annulli.map(a=>a.fino))-Date.now()+20)
 }
 function annulla(k){

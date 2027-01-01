@@ -31,6 +31,12 @@ import quest from "./kippu/quest.js?url";
 import guida from "./kippu/guida.js?url";
 import salvataggi from "./kippu/salvataggi.js?url";
 import piani from "./kippu/piani.js?url";
+import base from "./kippu/base.js?url";
+import biglietti from "./kippu/biglietti.js?url";
+import programma from "./kippu/programma.js?url";
+import spese from "./kippu/spese.js?url";
+import moduli from "./kippu/moduli.js?url";
+import carte from "./kippu/carte.js?url";
 import kippu from "./kippu/kippu.js?url";
 import mappaBase from "./kippu/mappa-base.js?url";
 import mappaCartina from "./kippu/mappa-cartina.js?url";
@@ -376,7 +382,7 @@ const K: any = {
   marchio: MARCHIO,
   ricordaTema(t: string) { try { localStorage.setItem(TEMA, t); } catch { /* memoria negata: al prossimo avvio si parte dal tema del telefono */ } },
   ricorda,
-  risorse: { icons, citta, atlas, valigia, quest, guida, salvataggi, piani, kippu, css: document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href },
+  risorse: { icons, citta, atlas, valigia, quest, guida, salvataggi, piani, base, biglietti, programma, spese, moduli, carte, kippu, css: document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href },
   salva(T: Viaggio) {
     separa(T);
     void spedisci(T.id);
@@ -652,7 +658,8 @@ function stileMappa() {
   });
 }
 // I pezzi dell'interfaccia si scaricano mentre si controlla chi sei, non dopo
-for (const href of [icons, citta, valigia, quest, guida, salvataggi, piani, kippu]) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href }));
+const INTERFACCIA = [base, biglietti, programma, spese, moduli, carte, kippu];   // in quest'ordine: l'ultimo avvia l'app
+for (const href of [icons, citta, valigia, quest, guida, salvataggi, piani, ...INTERFACCIA]) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href }));
 const FILE_MAPPA = [mappaBase, mappaCartina, mappaPannello, mappaStrada, mappaFoto, mappaViste, mappaPezzi, mappaSchede, mappaCerca, mappaConsigli, mappaRicordi, mappaOffline, mappaComandi];
 let anticipata = false;
 function anticipaMappa() {
@@ -667,6 +674,7 @@ if (/^\/trips\/\d+\/(mappa|programma)/.test(location.pathname)) anticipaMappa();
 const carica = (src: string) => new Promise<void>((ok, no) => {
   const s = document.createElement("script");
   s.src = src;
+  s.async = false;   // partono insieme ma girano nell'ordine in cui sono chiesti
   s.onload = () => ok();
   s.onerror = () => { s.remove(); no(new Error("Non riesco a caricare Kippu: controlla la connessione.")); };
   document.head.append(s);
@@ -752,7 +760,7 @@ async function avvia() {
   await Promise.all([primo && K.apri(primo.id, subito).catch((e: ErroreServer) => (e.fuori ? new Promise<never>(() => {}) : Promise.reject(e))).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(citta), carica(valigia), carica(quest), carica(guida), carica(salvataggi), carica(piani)]);
   if (primo) K.scelto(primo.id);
   (window as any).KIPPU = K;
-  await carica(kippu);
+  await Promise.all(INTERFACCIA.map(carica));
   const daDire = sessionStorage.getItem(AVVISO);
   sessionStorage.removeItem(AVVISO);
   if (daDire) avvisa(daDire);

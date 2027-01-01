@@ -615,3 +615,20 @@ test("Documenti: una modifica in ritardo dal telefono non ricondivide quello che
   expect(await comeSta(id)).toEqual({ booking_id: null, privato: true });
   await expect.poll(() => js(page, `get('docs','${id}')?.name+'|'+get('docs','${id}')?.priv`), { timeout: 10_000 }).toBe("riservato.pdf|true");
 });
+
+// ---- Archivio dei piani (gennaio 2027): col server vero, perché il nome nuovo nella tabella dei segni deve passare
+test("Archivio dei piani: Ada ne mette da parte uno, Bea lo vede in archivio, lo riprende, e nessuno perde la sua versione", async ({ browser }) => {
+  const [ca, cb] = [await browser.newContext(), await browser.newContext()];
+  const ada = await entra(ca, "ada"), bea = await entra(cb, "bea");
+  const archivio = (p: Page) => js(p, "[T.archivio||'',K.aperti(T).join('')].join('|')"), aggiorna = (p: Page) => p.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
+  await js(ada, `K.creaPiani(T,{a:'Sole',b:'Pioggia'});K.mostraPiano(T,'b');T.activities.find(a=>a.id==='${d.visita}').time='16:45';save();K.archiviaPiani(T,'b');save();render()`);
+  await tuttoInviato(ada);
+  await expect.poll(async () => { await aggiorna(bea); return archivio(bea); }, { timeout: 15_000 }).toBe("b|a");
+  await js(bea, "K.riprendiPiano(T,'b');save();render()");
+  await tuttoInviato(bea);
+  await expect.poll(async () => { await aggiorna(ada); return archivio(ada); }, { timeout: 15_000 }).toBe("|ab");
+  for (const p of [ada, bea]) expect(await js(p, `K.mostraPiano(T,'b'),T.activities.find(a=>a.id==='${d.visita}').time`)).toBe("16:45");
+  expect(await sql("SELECT chiave FROM segni WHERE chiave LIKE 'archivio%'")).toEqual([]);
+  await ca.close();
+  await cb.close();
+});
