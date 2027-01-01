@@ -27,7 +27,7 @@ const fatte = (f: Finto, metodo: string, pezzo: string) => f.arrivate.filter((a)
 
 // ---- F01, F03: che cosa succede adesso, col telefono rimasto sull'ora di Roma
 for (const [ora, titolo, testo] of [
-  ["07:50", "Colazione", "Adesso"], ["08:05", "Treno Osaka – Kyoto", "In viaggio"], ["08:20", "Treno Osaka – Kyoto", "In viaggio"], ["08:40", "Museo", "Tra 20 min"],
+  ["06:30", "Colazione", "Tra 30 min"], ["07:50", "Treno Osaka – Kyoto", "Tra 15 min"], ["08:05", "Treno Osaka – Kyoto", "In viaggio"], ["08:20", "Treno Osaka – Kyoto", "In viaggio"], ["08:40", "Museo", "Tra 20 min"],
 ]) test(`alle ${ora} di Tokyo la Home dice «${titolo}»`, async ({ page }) => {
   await apri(page, "panoramica", (f) => {
     f.viaggio.bookings = [treno()] as unknown as typeof f.viaggio.bookings;
@@ -326,7 +326,7 @@ test("nomi scritti per fare danni restano testo in ogni pagina e finestra", asyn
     v.spese.spese = [{ id: 1, titolo: m, categoria: "cibo", data: "2027-07-16", importo: 1600, valuta: "JPY", divisione: "uguale", cambio_del: "2027-07-16", creata_da: "io", pagata: true, pagatori: [{ uid: "io", importo: 1600 }], quote: [{ uid: "io", valore: 1, importo: 1600 }] }] as never;
   }, "2027-07-17T09:00:00+09:00");
   for (const p of ["home", "plan", "map", "book", "money", "bag", "docs", "quest", "trips"]) await js(page, `go('${p}',true)`);
-  for (const apre of ["stopForm(T.stops[0])", "activityForm(T.activities[0])", "bookingForm(T.books[2])", "moneyForm(T.money[0])", "spostaVisita(T.activities[0])", "selectDay('2027-07-17');spostaGiorno()", "invite()", "prontoUI()", "titoli({...T.books[0],files:[...T.books[0].files,...T.books[0].files]})", "pianiConferma(T.books[2])", "confermaPiano()", "fai({dataset:{do:'ticket:22'}})", "fai({dataset:{do:'remove:books:22'}})"]) {
+  for (const apre of ["stopForm(T.stops[0])", "activityForm(T.activities[0])", "bookingForm(T.books[2])", "moneyForm(T.money[0])", "spostaVisita(T.activities[0])", "selectDay('2027-07-17');spostaGiorno()", "invite()", "prontoUI()", "titoli({...T.books[0],files:[...T.books[0].files,...T.books[0].files]})", "pianiConferma(T.books[2])", "pianiForm()", "confrontaUI()", "fai({dataset:{do:'ticket:22'}})", "fai({dataset:{do:'remove:books:22'}})"]) {
     await js(page, `try{${apre}}catch(e){if(!/undefined|null/.test(e.message))throw e}`);
     await page.waitForTimeout(40);
     await js(page, "modal.open&&close()");

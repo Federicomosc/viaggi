@@ -26,7 +26,7 @@ test("prima di partire le indicazioni portano alla stazione di partenza", async 
 test("il treno partito resta in cima fino all'arrivo, poi se ne va", async ({ page }) => {
   await alle(page, "11:00");
   await expect(page.locator(".og-cosa")).toContainText("In viaggio");
-  await expect(page.locator(".og-cosa")).toContainText("TRENO9");   // il codice serve a bordo
+  await expect(page.locator(".og-codice")).toContainText("TRENO9");   // il codice serve a bordo
   await page.locator('.og-cosa').click();
   expect(decodeURIComponent((await page.locator("dialog .vie a").getAttribute("href"))!)).toContain("Stazione Kyoto");
   await page.clock.setFixedTime(new Date("2027-07-18T12:31:00+09:00"));

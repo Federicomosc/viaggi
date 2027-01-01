@@ -37,7 +37,7 @@ const SU_INVITO = "Kippu è su invito: chiedi il link a chi la usa già";
 // -------------------------------------------------------------
 function checkTripData(name: string, start: string, end: string, code?: string): string | null {
   if (!name || !start || !end) {
-    return "Nome e date sono obbligatori";
+    return "Scrivi il nome e le date";
   }
   const lungo = troppoLungo({ name }, ["name"]);
   const storte = dateStorte([start, end]);

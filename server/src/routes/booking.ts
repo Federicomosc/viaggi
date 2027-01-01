@@ -89,7 +89,7 @@ export function controllaPrenotazione(dati: Corpo, trip: { start: string; end: s
   }
 
   if (dati.link && !linkValido(dati.link)) return "Il link deve iniziare con https:// (o http://)";
-  if (dati.prenotato !== undefined && typeof dati.prenotato !== "boolean") return "Prenotato deve essere sì o no";
+  if (dati.prenotato !== undefined && typeof dati.prenotato !== "boolean") return "Scegli se è prenotato o no";
 
   return null;
 }
@@ -117,7 +117,7 @@ export async function contaLettura(uid: string, giorno: string) {
 // Se no risponde lui col motivo. Prima conto, poi guardo il totale: così due richieste nello stesso istante non sforano mai
 export async function puoLeggere(res: Response): Promise<boolean> {
   const no = (stato: number, error: string) => (res.status(stato).json({ error }), false);
-  if (!process.env.GEMINI_API_KEY) return no(503, "La lettura con l'intelligenza artificiale non è ancora attiva su questo server");
+  if (!process.env.GEMINI_API_KEY) return no(503, "Kippu non può ancora leggere le conferme: aggiungila a mano");
   const giorno = new Date().toISOString().slice(0, 10);
   if ((await contaLettura(res.locals.utente.uid, giorno)) > LETTURE_AL_GIORNO) return no(429, `Per oggi hai già usato le tue ${LETTURE_AL_GIORNO} letture tra mail, biglietti, video e missioni: domani si riparte. Intanto puoi aggiungere a mano`);
   if ((await lettureInTutto(giorno)) > LETTURE_IN_TUTTO) return no(429, "Per oggi Kippu ha finito le letture tra mail, biglietti, video e missioni: domani si riparte. Intanto puoi aggiungere a mano");
@@ -153,7 +153,7 @@ bookingsRouter.post("/trips/:id/bookings/leggi", corpoFile, async (req, res) => 
   } catch (err) {
     console.error("Lettura della prenotazione:", guasto(err));
     const fuori = [401, 403].includes((err as { status?: number }).status ?? 0);   // la chiave di Gemini non va
-    res.status(502).json({ error: fuori ? "La lettura delle mail non è ancora attiva su questo server" : "Non sono riuscito a leggerla. Riprova tra poco, o compila a mano" });
+    res.status(502).json({ error: fuori ? "Kippu non può ancora leggere le conferme: aggiungila a mano" : "Non sono riuscito a leggerla. Riprova tra poco, o compila a mano" });
   }
 });
 

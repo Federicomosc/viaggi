@@ -44,7 +44,7 @@ test("l'ora d'arrivo vuole quella di partenza, tranne per gli hotel", () => {
 
 test("link, prenotato e testi troppo lunghi", () => {
   assert.equal(prova({ link: "javascript:alert(1)" }), "Il link deve iniziare con https:// (o http://)");
-  assert.equal(prova({ prenotato: "sì" }), "Prenotato deve essere sì o no");
+  assert.equal(prova({ prenotato: "sì" }), "Scegli se è prenotato o no");
   assert.equal(prova({ title: "a".repeat(200) }), null);
   assert.equal(prova({ title: "a".repeat(201) }), "Il testo è troppo lungo: al massimo 200 caratteri");
   assert.equal(prova({ place: "a".repeat(5000) }), "Il testo è troppo lungo: al massimo 200 caratteri");

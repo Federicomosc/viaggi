@@ -71,13 +71,14 @@ for (const larga of [390, 360])
     console.log("AZIONI C: 0 per il treno, 1 per il titolo, 1 per il percorso");
     // dopo l'arrivo non c'è più
     await page.clock.runFor(50 * 60_000);
-    await expect(page.locator(".og-cosa")).not.toContainText("Haruka");
+    await expect(page.locator(".og-cosa", { hasText: "Haruka" })).toHaveCount(0);
   });
 
 test("E: treno saltato, due visite insieme a un altro giorno; gli acquisti restano fermi", async ({ page }) => {
   await apri(page, "2027-07-17T08:00:00+09:00", (f) => { f.viaggio.bookings.push({ ...treno, date: "2027-07-17", end_date: "2027-07-17" } as never); });
   const io = conta(page), prima = await js(page, "JSON.stringify(T.books.map(b=>[b.id,b.date]))");
   await io.tocca(".og-giorno");
+  await io.tocca('[data-do="giornata"]');
   await io.tocca('[data-do="spostagiorno"]');
   await io.scrivi("dialog [name=a]", "2027-07-19");
   await io.tocca('dialog label:has-text("Sposto queste attività")');

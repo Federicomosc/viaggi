@@ -24,7 +24,7 @@ async function mpFai(act,id,x,el){
  case 'mpideequali':mpFiltriIdee().quali=id;mpAggiorna();return mpInquadraVista();
  case 'mpideevista':mpPreferisci({idee:id});mpAggiorna();if(id==='mappa'){if(!mpLargo())mpAltezza(1,{insegui:false});mpInquadraVista()}return;
  case 'mpvista':return mpVista(id);
- case 'mpaltezza':return mpAltezza(mp.altezza===0?1:mp.altezza===1?2:1);
+ case 'mpaltezza':return mpAltezza((mp.altezza+1)%3);
  case 'mpindietro':if(mp.scelto||mp.foglio)return mpTorna();if(mp.cerca){mp.cerca=null;mp.centro=null;mpGiroRicerca++;mpZonaCambiata(false);$('.mp-corpo').scrollTop=0;return mpAggiorna()}return;
  case 'mpnord':return mpMappa?.easeTo({bearing:0,pitch:mpPreferenze().tre?mpMappa.getPitch():0,duration:mpAnima(350)});
  case 'mptre':{const su=!mpPreferenze().tre;if(su&&mpCarta?.atlante)return toast('Per il 3D serve la connessione.');mpPreferisci({tre:su});return mpAggiorna()}
@@ -122,6 +122,6 @@ function mpApri(vista,d,scegli){
 }
 // Gli strumenti che si aprono da Programma, da Altro e dalle Impostazioni: si vedono sulla cartina, e chiudendoli si torna alla pagina da cui sei partito
 function mpStrumento(k){
- const f={ottimizza:()=>mpOttimizza(),pianob:()=>mpPianoB(),ricordi:mpRicordi,riproduci:mpRiproduci,scarica:mpApriScarica,aspetto:()=>mpApriFoglio('aspetto')}[k],da=nav==='map'?'':nav,giorno=k==='ottimizza'||k==='pianob';
+ const f={ottimizza:()=>mpOttimizza(),pianob:()=>mpPianoB(),pioggia:()=>mpPianoB('pioggia'),segnali:()=>mpFai('mpsegnali'),ricordi:mpRicordi,riproduci:mpRiproduci,scarica:mpApriScarica,aspetto:()=>mpApriFoglio('aspetto')}[k],da=nav==='map'?'':nav,giorno=['ottimizza','pianob','pioggia','segnali'].includes(k);
  mpApri(giorno?'giorno':'viaggio',giorno?day:null,()=>{mp.ritorno=da;return Promise.resolve(f()).finally(()=>{mp.ritorno=''})})
 }

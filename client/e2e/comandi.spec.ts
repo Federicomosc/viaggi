@@ -7,67 +7,81 @@ import { riempi, serverFinto } from "./finto.ts";
 
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", acceptDownloads: true } as object);
 const TUTTO = !!process.env.TUTTI_I_COMANDI;   // anche al terzo livello: due minuti invece di pochi secondi
+const CORSIE = process.env.CI ? 1 : 3;
+// Le finestre uguali dappertutto: si aprono da ogni sezione, ma quello che c'è dentro si prova una volta sola, dalla Home
+const COMUNI = /^(more|trips|add|search|tasks|settings)$/;
 const DOVE = { home: "panoramica", plan: "programma", map: "mappa", book: "prenotazioni", money: "spese", bag: "valigia", docs: "documenti", quest: "sidequest", impostazioni: "panoramica", tappa: "panoramica" };
 const APRE: Record<string, string> = { impostazioni: "settings('tu')", tappa: "fai({dataset:{do:'stop:10'}})" };
 
 type Visto = { comando: string; via: string[] };
 
 for (const [sezione, pagina] of Object.entries(DOVE))
-  test(`i comandi di ${sezione} si raggiungono, fanno qualcosa e non danno errori`, async ({ page, context }) => {
+  test(`i comandi di ${sezione} si raggiungono, fanno qualcosa e non danno errori`, async ({ browser }) => {
     test.setTimeout(process.env.CI ? 600_000 : 240_000);
-    const guai: string[] = [], muti: string[] = [], coperti: string[] = [], provati = new Set<string>();
-    let adesso = "", rumore = 0;
-    page.on("pageerror", (e) => guai.push(`${adesso}: ${e.message}`));
-    context.on("page", (p) => { rumore++; void p.close().catch(() => {}); });
-    page.on("download", () => rumore++);
-    page.on("request", () => rumore++);
-    page.on("filechooser", () => rumore++);
-    const f = await serverFinto(page);
-    riempi(f.viaggio);
-    const partenza = JSON.stringify(f.viaggio);
-    await page.clock.setFixedTime(new Date("2027-07-17T09:00:00+09:00"));
-    const parti = async () => {
-      f.viaggio = JSON.parse(partenza);
-      f.quest = null;
-      await page.evaluate(() => localStorage.removeItem("kippu-calendario-7")).catch(() => {});   // la vista del calendario scelta prima nasconderebbe comandi
-      // «Esci» ricarica la pagina con calma, anche mentre si apre questa: allora si riapre
-      await expect(() => page.goto(`/trips/7/${pagina}`)).toPass({ timeout: 30_000 });
-      await page.locator(".tabs").waitFor();
-      if (APRE[sezione]) await page.evaluate((c) => (0, eval)(c), APRE[sezione]);
-      await page.waitForTimeout(120);
-    };
-    // Quello che si può premere adesso: nella finestra, se ce n'è una aperta. Uno per nome: «apri la spesa 1» vale per tutte le spese
-    const visibili = () => page.evaluate(() => {
-      const dove = document.querySelector("dialog[open]") ?? document.body, nomi: Record<string, string> = {};
-      for (const e of dove.querySelectorAll<HTMLElement>("[data-do]")) {
-        if (e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !(e as HTMLButtonElement).disabled) nomi[e.dataset.do!] = "";
+    const guai: string[] = [], muti: string[] = [], coperti: string[] = [], provati = new Set<string>(), coda: Visto[] = [];
+    let alLavoro = 1;   // la prima pagina, che guarda da dove si parte
+    // Più pagine, ognuna col suo server finto, prendono i comandi dalla stessa coda
+    const corsia = async (apre: boolean) => {
+      const context = await browser.newContext(), page = await context.newPage();
+      let adesso = "", rumore = 0;
+      page.on("pageerror", (e) => guai.push(`${adesso}: ${e.message}`));
+      context.on("page", (p) => { if (p === page) return; rumore++; void p.close().catch(() => {}); });
+      page.on("download", () => rumore++);
+      page.on("request", () => rumore++);
+      page.on("filechooser", () => rumore++);
+      const f = await serverFinto(page);
+      riempi(f.viaggio);
+      const partenza = JSON.stringify(f.viaggio);
+      await page.clock.setFixedTime(new Date("2027-07-17T09:00:00+09:00"));
+      const parti = async () => {
+        f.viaggio = JSON.parse(partenza);
+        f.quest = null;
+        await page.evaluate(() => localStorage.removeItem("kippu-calendario-7")).catch(() => {});   // la vista del calendario scelta prima nasconderebbe comandi
+        // «Esci» ricarica la pagina con calma, anche mentre si apre questa: allora si riapre
+        await expect(() => page.goto(`/trips/7/${pagina}`)).toPass({ timeout: 30_000 });
+        await page.locator(".tabs").waitFor();
+        if (APRE[sezione]) await page.evaluate((c) => (0, eval)(c), APRE[sezione]);
+        await page.waitForTimeout(120);
+      };
+      // Quello che si può premere adesso: nella finestra, se ce n'è una aperta. Uno per nome: «apri la spesa 1» vale per tutte le spese
+      const visibili = () => page.evaluate(() => {
+        const dove = document.querySelector("dialog[open]") ?? document.body, nomi: Record<string, string> = {};
+        for (const e of dove.querySelectorAll<HTMLElement>("[data-do]")) {
+          if (e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !(e as HTMLButtonElement).disabled) nomi[e.dataset.do!] = "";
+        }
+        return Object.keys(nomi);
+      });
+      // Le altre sezioni (go) hanno la loro prova; le righe della Valigia (toggle, pack) hanno un codice nuovo a ogni caricamento
+      const nome = (c: string) => { const [a, b = ""] = c.split(":"); return /^[a-z]{3,}$/i.test(b) && !/^(toggle|pack|vsi|vno)$/.test(a) ? `${a}:${b}` : a; };
+      const daProvare = async (via: string[]) => { const nuovi = new Map<string, string>(); for (const c of await visibili()) if (!c.startsWith("go:") && !(via.length && /^(toggle|pack):/.test(c)) && !provati.has(nome(c)) && !nuovi.has(nome(c))) nuovi.set(nome(c), c); return [...nuovi.values()].map((comando) => ({ comando, via })); };
+      const premi = async (c: string) => page.locator(`dialog[open] [data-do="${CSS_(c)}"], body:not(:has(dialog[open])) [data-do="${CSS_(c)}"]`).filter({ visible: true }).first().click({ timeout: 1500 });
+      const firma = () => page.evaluate(() => document.body.innerHTML.length + "|" + document.body.innerText + "|" + scrollY + "|" + location.href + "|" + [...document.querySelectorAll("[class]")].map((e) => e.getAttribute("class")).join() + "|" + (document.activeElement as HTMLElement)?.outerHTML.slice(0, 80));
+      // «Esci» ricarica la pagina, e la lettura può cadere a metà: null vuol dire che il comando ha portato via
+      const seResta = <R>(lettura: Promise<R>) => lettura.catch(async (e: Error) => { if (!/context was destroyed/.test(e.message)) throw e; await page.waitForLoadState(); return null; });
+      if (apre) try { await parti(); coda.push(...await daProvare([])); } finally { alLavoro--; }
+      while (coda.length || alLavoro) {
+        const turno = coda.shift();
+        if (!turno) { await new Promise((ok) => setTimeout(ok, 20)); continue; }   // un'altra pagina può ancora trovarne
+        const { comando, via } = turno;
+        if (provati.has(nome(comando))) continue;
+        provati.add(nome(comando));
+        alLavoro++;
+        try {
+          adesso = [...via, comando].join(" → ");
+          await parti();
+          try { for (const p of via) { await premi(p); await page.waitForTimeout(60); } } catch { coperti.push(adesso + " (strada)"); continue; }
+          const prima = await firma(), r = rumore;
+          try { await premi(comando); } catch { coperti.push(adesso); continue; }
+          await page.waitForTimeout(120);
+          const dopo = await seResta(firma());
+          if (dopo === null) continue;
+          if (prima === dopo && r === rumore) muti.push(adesso);
+          if (via.length < (TUTTO ? 2 : 1) && (TUTTO || sezione === "home" || !COMUNI.test(comando)) && !page.isClosed() && page.url().includes("/trips/7")) coda.push(...((await seResta(daProvare([...via, comando]))) ?? []));
+        } finally { alLavoro--; }
       }
-      return Object.keys(nomi);
-    });
-    // Le altre sezioni (go) hanno la loro prova; le righe della Valigia (toggle, pack) hanno un codice nuovo a ogni caricamento
-    const nome = (c: string) => { const [a, b = ""] = c.split(":"); return /^[a-z]{3,}$/i.test(b) && !/^(toggle|pack|vsi|vno)$/.test(a) ? `${a}:${b}` : a; };
-    const daProvare = async (via: string[]) => { const nuovi = new Map<string, string>(); for (const c of await visibili()) if (!c.startsWith("go:") && !(via.length && /^(toggle|pack):/.test(c)) && !provati.has(nome(c)) && !nuovi.has(nome(c))) nuovi.set(nome(c), c); return [...nuovi.values()].map((comando) => ({ comando, via })); };
-    const premi = async (c: string) => page.locator(`dialog[open] [data-do="${CSS_(c)}"], body:not(:has(dialog[open])) [data-do="${CSS_(c)}"]`).filter({ visible: true }).first().click({ timeout: 1500 });
-    const firma = () => page.evaluate(() => document.body.innerHTML.length + "|" + document.body.innerText + "|" + scrollY + "|" + location.href + "|" + [...document.querySelectorAll("[class]")].map((e) => e.getAttribute("class")).join() + "|" + (document.activeElement as HTMLElement)?.outerHTML.slice(0, 80));
-    // «Esci» ricarica la pagina, e la lettura può cadere a metà: null vuol dire che il comando ha portato via
-    const seResta = <R>(lettura: Promise<R>) => lettura.catch(async (e: Error) => { if (!/context was destroyed/.test(e.message)) throw e; await page.waitForLoadState(); return null; });
-    await parti();
-    const coda: Visto[] = await daProvare([]);
-    while (coda.length) {
-      const { comando, via } = coda.shift()!;
-      if (provati.has(nome(comando))) continue;
-      provati.add(nome(comando));
-      adesso = [...via, comando].join(" → ");
-      await parti();
-      try { for (const p of via) { await premi(p); await page.waitForTimeout(60); } } catch { coperti.push(adesso + " (strada)"); continue; }
-      const prima = await firma(), r = rumore;
-      try { await premi(comando); } catch { coperti.push(adesso); continue; }
-      await page.waitForTimeout(120);
-      const dopo = await seResta(firma());
-      if (dopo === null) continue;
-      if (prima === dopo && r === rumore) muti.push(adesso);
-      if (via.length < (TUTTO ? 2 : 1) && !page.isClosed() && page.url().includes("/trips/7")) coda.push(...((await seResta(daProvare([...via, comando]))) ?? []));
-    }
+      await context.close();
+    };
+    await Promise.all(Array.from({ length: CORSIE }, (_, i) => corsia(!i)));
     mkdirSync("test-results/comandi", { recursive: true });
     writeFileSync(`test-results/comandi/${sezione}.json`, JSON.stringify({ provati: [...provati].sort(), muti, coperti, guai }, null, 1));
     expect(guai).toEqual([]);
@@ -91,10 +105,14 @@ const CASI: { nome: string; pagina: string; largo?: number; cambia?: (f: Finto) 
   { nome: "spese di una categoria", pagina: "spese", premi: ["spcat:"], vedi: (p) => expect(p.locator('[data-do^="spcat:"][aria-pressed="true"]')).toHaveCount(1) },
   { nome: "spese in un'altra valuta", pagina: "spese", premi: ["spval:JPY"], vedi: (p) => expect(p.locator('[data-do="spval:JPY"]')).toHaveAttribute("aria-pressed", "true") },
   { nome: "valigia vuota: la prepara Kippu", pagina: "valigia", cambia: (f) => { f.viaggio.checklist = []; }, premi: ["vprepara"], vedi: (p) => expect.poll(() => p.locator('[data-do^="toggle:"]').count()).toBeGreaterThan(5) },
-  { nome: "da sistemare: già organizzato, e si riapre", pagina: "panoramica", cambia: (f) => { f.viaggio.bookings.splice(1, 1); }, prima: "tasks().length||null;fai({dataset:{do:'task:'+tasks().find(q=>q.kind==='stay').k}})", premi: ["resolve:"], vedi: async (p) => { await expect(p.locator("#status")).toContainText("Segnato come organizzato"); await p.waitForTimeout(420); await p.evaluate(() => (0, eval)("fai({dataset:{do:'tasks'}})")); await p.locator('[data-do^="undo:"]').click(); await expect(p.locator("#status")).toContainText("Promemoria riaperto"); } },
+  { nome: "da sistemare: già organizzato, e si riapre", pagina: "panoramica", cambia: (f) => { f.viaggio.bookings.splice(1, 1); }, prima: "tasks().length||null;fai({dataset:{do:'task:'+tasks().find(q=>q.kind==='stay').k}})", premi: ["resolve:"], vedi: async (p) => { await expect(p.locator("#status")).toContainText("Fatto"); await p.waitForTimeout(420); await p.evaluate(() => (0, eval)("fai({dataset:{do:'tasks'}})")); await p.locator('[data-do^="undo:"]').click(); await expect(p.locator("#status")).toContainText("Rimesso in lista"); } },
   { nome: "da sistemare: manca la notte, si aggiunge l'hotel", pagina: "panoramica", cambia: (f) => { f.viaggio.bookings.splice(1, 1); }, prima: "fai({dataset:{do:'task:'+tasks().find(q=>q.kind==='stay').k}})", premi: ["fix:"], vedi: (p) => expect(p.locator("dialog[open] form")).toBeVisible() },
   { nome: "chi non ha creato il viaggio può uscirne", pagina: "panoramica", cambia: (f) => { f.viaggio.trip.sei_creatore = false; }, prima: "settings('viaggio')", premi: ["lasciaviaggio", "toglisi:"], vedi: (_, f) => expect.poll(() => f.arrivate.some((a) => a.metodo === "DELETE" && /members/.test(a.url))).toBe(true) },
-  { nome: "tieni un piano solo", pagina: "programma", prima: "fai({dataset:{do:'tienipiano'}})", premi: ["pianoscelto"], vedi: /Hai scelto il piano/ },
+  { nome: "tieni un piano solo, e c'è già un treno comprato nell'altro", pagina: "programma", cambia: (f) => { f.viaggio.segni.push({ tipo: "piano", chiave: "bookings22", valore: "b", uid: null }); Object.assign(f.viaggio.bookings.find((b) => b.id === 22)!, { prenotato: true }); }, prima: "fai({dataset:{do:'tienipiano'}})", premi: ["pianoscelto"], vedi: /Hai scelto «Primo»/ },
+  { nome: "un piano in archivio si riprende", pagina: "programma", prima: "K.archiviaPiani(T,'b');render();pianiForm()", premi: ["riprendipiano:b"], vedi: async (p) => expect(await p.evaluate(() => (0, eval)("T.piano+T.archivio+lettereAperte().join()"))).toBe("ba,b") },
+  { nome: "un piano in archivio si elimina, dopo una domanda", pagina: "programma", prima: "K.archiviaPiani(T,'b');render();pianiForm()", premi: ["eliminapiano:b", "eliminapianosi:b"], vedi: /«Con pioggia» eliminato/ },
+  { nome: "con tre piani aperti, riprenderne uno fa scegliere quale mettere da parte", pagina: "programma", cambia: (f) => { f.viaggio.segni.push(...[["c", "Terzo"], ["d", "Vecchio"], ["archivio-d", "1"]].map(([chiave, valore]) => ({ tipo: "piano", chiave, valore, uid: null }))); }, prima: "pianiForm()", premi: ["riprendipiano:d", "scambiapiano:c:d"], vedi: async (p) => expect(await p.evaluate(() => (0, eval)("lettereAperte().join()+T.piano"))).toBe("a,b,dd") },
+  { nome: "prima di partire, senza copia per la rete: lo dice, e si può togliere", pagina: "panoramica", prima: "senzaRete={id:T.id,manca:true};render()", premi: ["task:rete", "retebasta"], vedi: (p) => expect(p.locator('[data-do="task:rete"]')).toHaveCount(0) },
   { nome: "da una mail escono due prenotazioni: una si scarta, l'altra si apre", pagina: "prenotazioni", rotta: ["/leggi", 200, { prenotazioni: [{ ...mare, id: undefined, title: "Primo letto" }, { ...mare, id: undefined, title: "Secondo letto", date: "2027-07-19" }] }],
     prima: "importBox('Conferma inventata di due hotel')", premi: ["=Leggi", "scartaletta:0", "letta:0"], vedi: (p) => expect(p.locator("dialog[open] form")).toHaveCount(1) },
   { nome: "in dogana, le cose da avere in mano si spuntano", pagina: "programma", cambia: (f) => { f.viaggio.activities[0].title = "Immigrazione con passaporto, codice QR"; }, prima: "selectDay('2027-07-17')", premi: ["porta:"], vedi: (p) => expect(p.locator('[data-do^="porta:"][aria-pressed="true"]')).toHaveCount(1) },

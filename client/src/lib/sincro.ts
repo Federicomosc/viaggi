@@ -531,6 +531,8 @@ export function riporta(nuovo: Viaggio, r: Ripresa): Ripresa {
     } else if (k.length === 1) {
       if (valore != null) (nuovo.piani ??= {})[k] = valore;
       else if (nuovo.piani) { delete nuovo.piani[k]; if (Object.keys(nuovo.piani).length < 2) delete nuovo.piani; }
+    } else if (k.startsWith("archivio-")) {
+      nuovo.archivio = [...new Set((nuovo.archivio ?? "").replace(k.at(-1)!, "") + (valore == null ? "" : k.at(-1)))].sort().join("");
     } else {
       const [, tabella, id] = k.match(/^([a-z]+)(.+)$/)!, x = nuovo[COLLEZIONI[tabella]]?.find((y: Cosa) => y.id === id);
       if (x) { if (valore == null) delete x.piano; else x.piano = valore; }

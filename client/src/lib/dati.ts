@@ -45,9 +45,11 @@ export function daServer(t: Dati, io: string): Viaggio {
   for (const p of t.spese.persone) if (!persone.some((q) => q.uid === p.uid)) persone.push({ id: "", uid: p.uid, nome: p.name, foto: p.foto, ex: true });
   const chi = (uid: string) => persone.findIndex((p) => p.uid === uid);
   const segni = (tipo: string) => t.segni.filter((s: Dati) => s.tipo === tipo);
-  // Più piani per lo stesso viaggio (piani.ts): i nomi stanno sotto "a", "b" e "c", poi una riga per ogni cosa che non sta in tutti ("stops12" → "bc")
+  // Più piani per lo stesso viaggio (piani.ts): i nomi stanno sotto "a", "b", "c"..., poi una riga per ogni cosa che non sta in tutti ("stops12" → "bc") e una per ogni piano messo in archivio ("archivio-b")
   const segnati = Object.fromEntries(segni("piano").map((s: Dati) => [s.chiave, s.valore]));
-  const piani = segnati.a && segnati.b ? { a: segnati.a, b: segnati.b, ...(segnati.c ? { c: segnati.c } : {}) } : undefined;
+  const lettere = Object.keys(segnati).filter((k) => k.length === 1 && segnati[k]).sort();
+  const piani = lettere.length > 1 ? Object.fromEntries(lettere.map((k) => [k, segnati[k]])) : undefined;
+  const archivio = lettere.filter((k) => segnati[`archivio-${k}`]).join("");
   const piano = (tabella: string, id: number) => (piani && segnati[tabella + id] ? { piano: segnati[tabella + id] } : {});
   const tasso = (giorno: string, valuta: string) => (valuta === "EUR" ? 1 : t.spese.cambi[giorno]?.[valuta] ?? t.spese.cambi.oggi?.[valuta] ?? 0);   // 0 = non si sa: resta fuori dai totali, e si dice
   const file = (a: Dati) => ({
@@ -56,7 +58,7 @@ export function daServer(t: Dati, io: string): Viaggio {
   });
 
   return {
-    ...(piani ? { piani } : {}),
+    ...(piani ? { piani, ...(archivio ? { archivio } : {}) } : {}),
     id: String(t.trip.id), caricato: true, name: t.trip.name, start: t.trip.start, end: t.trip.end, code: t.trip.code,
     design: t.trip.design ?? "auto", target: t.trip.budget ?? 0, invito: t.trip.invito, invitoScade: t.trip.invito_scade, creatore: t.trip.sei_creatore, fotoV: t.trip.foto_v,
     members: persone.map((p) => p.nome), people: persone, cambi: t.spese.cambi,
@@ -156,6 +158,7 @@ export function righe(T: Dati, idServer: (tabella: string, id: string) => string
     ...T.daysOff.map((d: string) => segno("libero", d)),
     ...T.fav.map((id: string) => segno("preferito", idServer("stops", id))),
     ...(T.piani ? Object.entries(T.piani).map(([k, nome]) => segno("piano", k, nome as string)) : []),
+    ...[...(T.archivio ?? "")].map((k) => segno("piano", `archivio-${k}`, "1")),
     ...nelPiano("stops", "stops"), ...nelPiano("books", "bookings"), ...nelPiano("activities", "activities"),
     ...(T.design === "own" && T.picture ? [{ tabella: "copertina", id: "", corpo: { dati: T.picture } }] : []),
   ];

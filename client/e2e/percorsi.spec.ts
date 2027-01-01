@@ -34,8 +34,8 @@ test("Il cambio di tipo protegge il codice e ripristina la bozza anche dopo due 
 for (const [azione, valore] of [["newact", "food"], ["newpack", "mano"]]) {
   test("Anche la sola scelta della categoria è una modifica · " + azione, async ({ page }) => {
     await apri(page);
-    await page.locator('.tabs [data-do="go:home"]').press("Enter");   // in Biglietti il «+» è «Nuovo»
-    await page.locator(".utility [data-do=add]").press("Enter");
+    await page.locator('.tabs [data-do="go:home"]').press("Enter");   // in Biglietti il «+» apre subito il biglietto
+    await page.locator(".tabs [data-do=add]").press("Enter");
     await page.locator('dialog [data-do="' + azione + '"]').press("Enter");
     await page.locator('dialog .tipi [data-k="' + valore + '"]').press("Enter");
     await page.reload();
@@ -123,6 +123,6 @@ test("Chiudere un caricamento non chiude il modulo aperto nel frattempo", async 
   await page.keyboard.press("Control+k");
   await page.locator("#query").fill("Osaka");
   await js(page, "window.fine()");
-  await expect(page.locator("#status")).toContainText("File privato salvato");
+  await expect(page.locator("#status")).toContainText("Salvato, lo vedi solo tu");
   await expect(page.locator("#query")).toHaveValue("Osaka");
 });

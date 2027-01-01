@@ -342,7 +342,7 @@ test("Q08: salvato online ma telefono pieno: lo dice, e quando c'è spazio l'avv
   await postino(page, { pieno: true });
   await cambia(page, { place: "Nara" });
   await tuttoInviato(page);
-  await expect(page.locator("#offline")).toContainText("Salvato online. Copia offline non aggiornata", { timeout: 10_000 });
+  await expect(page.locator("#offline")).toContainText("Salvato. Senza rete vedi la versione di prima", { timeout: 10_000 });
   await postino(page, { pieno: false });
   await page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
   await expect(page.locator("#offline")).toBeHidden({ timeout: 15_000 });
@@ -484,7 +484,7 @@ test("Q05: conta le modifiche non partite, la bozza rifiutata e quelle di una sc
   expect((await banco({})).arrivate.filter((a) => a.includes("esci-ovunque"))).toEqual([]);
 });
 
-test("Q05: «Sincronizza prima» manda tutto tranne il conflitto rimandato, e quello resta da scegliere", async ({ context }) => {
+test("Q05: «Invia prima» manda tutto tranne il conflitto rimandato, e quello resta da scegliere", async ({ context }) => {
   const page = await entra(context);
   await banco({ guasto: { metodo: "PUT", indirizzo: "^/api/activities/", stato: 503, corpo: "{}" } });
   await cambia(page, { place: "Nara" });

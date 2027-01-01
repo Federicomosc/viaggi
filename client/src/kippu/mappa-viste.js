@@ -2,7 +2,6 @@
    Sopra una vista si può aprire un luogo (mp.scelto) o un foglio (mp.foglio: un percorso, un confronto…); chiudendolo si torna dov'eri */
 let mpPagina=null,mpAtteso=0,mpOrologio=0;
 const mpFraPoco=()=>{if(!mpAtteso)mpAtteso=setTimeout(()=>{mpAtteso=0;if(mpMappa&&nav==='map')mpAggiorna()},70)};
-const mpPlurale=(n,uno,tanti)=>n+' '+(n===1?uno:tanti);
 const mpCifre0=new Intl.NumberFormat('it-IT',{maximumFractionDigits:0}),mpCifre1=new Intl.NumberFormat('it-IT',{maximumFractionDigits:1});
 const mpKm=n=>n<1?Math.max(10,Math.round(n*100)*10)+' m':(n<20?mpCifre1:mpCifre0).format(n)+' km';
 const mpTitolo=(titolo,sotto,azioni='',prima='')=>`<div class="mp-titolo">${prima}<div class="mp-parole"><h2>${esc(titolo)}</h2><small>${sotto}</small></div>${azioni?'<div class="mp-azioni">'+azioni+'</div>':''}</div>`;
@@ -75,7 +74,7 @@ const mpRigheDi=id=>[...document.querySelectorAll('.mp-elenco.giorno [data-do="m
 const mpAccendi=()=>{for(const e of document.querySelectorAll('.mp-elenco.giorno>.accesa'))e.classList.remove('accesa');if(mp.acceso)mpRigheDi(mp.acceso).forEach(e=>e.classList.add('accesa'))};
 function mpMostraRiga(id){
  mp.acceso=id;mpAccendi();mpDisegnaSegni();
- if(!mpLargo())mpAltezza(1,{insegui:false});
+ if(!mpLargo())mpAltezza(1);
  const c=$('.mp-corpo'),r=mpRigheDi(id)[0],alto=mpLargo()||mpFianco()?c.clientHeight:c.clientHeight-(mpMisure.livelli[2]-mpMisure.livelli[1]);
  c.scrollTo({top:r.offsetTop-c.offsetTop-Math.max(0,(alto-r.offsetHeight)/2),behavior:reduced()?'instant':'smooth'})
 }
@@ -92,7 +91,7 @@ function mpRiscrivi(segni){
  const centra=mpAggiornaGiorni();
  const foglio=mp.foglio&&MP_FOGLI[mp.foglio.tipo],chi=foglio?foglio(mp.foglio):mp.scelto?mpScheda(mpLuogo(mp.scelto)):mpVoceDi()();
  mpScrivi('.mp-testa',chi.testa);mpScrivi('.mp-corpo',chi.corpo);mpAccendi();
- $('.mp-casa').hidden=!mpCasa();
+ $('.mp-casa').hidden=!during()||!mpCasa();
  if(centra)mpCentraGiorno();
  const prima=mpMisure.livelli[mp.altezza];
  if(!mpLargo()){
@@ -113,12 +112,12 @@ const mpPosizioneFine=()=>{if(mpIo.ascolto!=null&&mpIo.fine!==mpServeFine())mpAs
 function mpVista(v,{inquadra=true}={}){
  if(v==='esplora'&&mp.vista!==v){const c=mpCentro();if(mp.sugg&&validXY(c)&&distance(c,mp.sugg.xy)>2)mp.sugg=null}   // si entra guardando un'altra zona
  mpPulisci();Object.assign(mp,{vista:v,scelto:null,ventaglio:null,verso:null});if(v!=='esplora')mp.cerca=null;if(v!=='idee')mp.citta='';
- $('.mp-corpo').scrollTop=0;mpAltezza(v==='esplora'||v==='idee'?1:Math.min(mp.altezza,1),{insegui:false});
+ $('.mp-corpo').scrollTop=0;mpAltezza(v==='esplora'||v==='idee'?Math.max(mp.altezza,1):mp.altezza,{insegui:false});
  mpAggiorna();if(inquadra)mpInquadraVista();
  mpPosizioneFine()
 }
 function mpInquadraVista(anima=true,ms){
- if(!mpMappa)return;const t=anima?ms||(mp.vista==='giorno'?400:600):0;
+ if(!mpMappa)return;if(anima)mp.mossa=false;const t=anima?ms||(mp.vista==='giorno'?400:600):0;
  if(!anima&&mp.camera&&!mpCarta.piccola&&mp.camera.k===mpDoveGuardo())return mpMappa.jumpTo(mp.camera.c);   // tornando dalle altre pagine, dov'eri
  let punti=[],max=15;
  if(mpCarta.piccola||mp.vista==='giorno'){
@@ -243,6 +242,8 @@ function mpCalcolaSegniGiorno(d){
  // Dove porta una strada c'è già il posto dove si va: il suo segno, senza numero, serve solo se lì non c'è altro
  for(const [v,s] of strade)if(![...out.values(),g.partenza,g.rientro].some(o=>o?.xy&&distance(o.xy,v.xy)<.1))out.set(v.luogo.id,mpSegnoDi(v.luogo,{stato:s,icona:v.x.icona,peso:3}));
  for(const c of [g.partenza,g.rientro])if(c?.xy&&c.luogo&&!out.has(c.luogo.id))out.set(c.luogo.id,mpSegnoDi(c.luogo,{peso:6,solo:!c.vago&&!numeri,stato:''}));
+ // Si cambia albergo: i due hanno la stessa icona, allora si dice quale è quale
+ if(g.partenza?.luogo&&g.rientro?.luogo&&g.partenza.luogo!==g.rientro.luogo)for(const [c,nome] of [[g.partenza,'Partenza'],[g.rientro,'Arrivo']]){const s=out.get(c.luogo.id);if(s?.tipo==='hotel')Object.assign(s,{detto:nome+' · '+s.nome,nome,capoGiorno:true})}
  // Davanti quello che conta adesso: una cosa finita non deve coprire la prossima
  for(const s of out.values())if(s.stato==='prossima'||s.stato==='adesso')s.peso=95;else if(s.stato==='fatta'&&s.tipo!=='hotel')s.peso=1;
  return [...out.values()]
@@ -252,9 +253,9 @@ function mpSegni(fascia){
  if(mpCarta.piccola)return mpSegniGiorno(day);
  const v=mp.vista,luoghi=[...mpLuoghi().values()].filter(l=>l.xy&&!(l.vago&&['biglietto','prenotazione'].includes(l.tipo))),scelto=mp.scelto&&mpLuogo(mp.scelto),out=[];
  if(v==='giorno'){
-  // Oltre le dodici tappe non c'è posto per scostarle tutte: lì tornano i gruppi
-  const l=mpSegniGiorno(mp.giorno),pochi=l.filter(s=>s.testo!=null).length<=12;
-  out.push(...l.map(s=>({...s,sparso:pochi&&s.testo!=null})),...mpSegniNote().filter(n=>fascia==='vicino'))
+  // Oltre le dodici tappe non c'è posto per scostarle tutte: restano col loro numero le prossime otto, le altre si raggruppano
+  const l=mpSegniGiorno(mp.giorno),tappe=l.filter(s=>s.testo!=null),n=tappe.length,ora=tappe.findIndex(s=>s.stato==='adesso'||s.stato==='prossima'),da=Math.max(0,Math.min(ora,n-8)),vicine=new Set(n>12?tappe.slice(da,da+8):tappe);
+  out.push(...l.map(s=>({...s,sparso:vicine.has(s)})),...mpSegniNote().filter(n=>fascia==='vicino'))
  }else if(v==='esplora'){
   out.push(...((mp.cerca||mp.sugg)?.segue?mpInEvidenza():mp.cerca?mpTrovatiVisti():mpSuggeritiVisti()).map((l,i)=>({id:l.id,xy:l.xy,nome:l.muto?'':l.nome,detto:l.nome,tipo:'trovato',icona:l.icona,peso:40-i-(l.muto?30:0),stato:l.visitato?'fatta':''})));
   const g=mpGiornata(mp.giorno);out.push(...luoghi.filter(l=>l.tipo==='hotel'&&!l.vago||g.voci.some(v=>v.luogo===l&&!v.vago)).map(l=>mpSegnoDi(l,{spento:true,mostra:true,peso:l.tipo==='hotel'?6:1})))

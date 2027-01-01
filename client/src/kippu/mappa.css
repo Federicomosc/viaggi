@@ -1,7 +1,7 @@
 /* La mappa. La cartina riempie la pagina e non cambia mai misura: il pannello le scorre sopra, così trascinarlo non la fa ridisegnare */
 .mp-posto,.mp{position:relative;isolation:isolate;overflow:hidden;height:calc(100dvh - var(--top) - 25px - var(--striscia,0px));min-height:435px;border-radius:var(--r5);border:1px solid var(--line);background:var(--page)}
 .mp-posto{display:grid;place-items:center;color:var(--muted)}
-.mp{--mp-forte:#c24410;--mp-notte:#202321;--mp-ombra:0 1px 2px #1a1a1a1f,0 3px 10px #1a1a1a1a;user-select:none;-webkit-user-select:none}
+.mp{--pasto:#35608a;--mp-forte:#c24410;--mp-notte:#202321;--mp-ombra:0 1px 2px #1a1a1a1f,0 3px 10px #1a1a1a1a;user-select:none;-webkit-user-select:none}
 [data-theme=dark] .mp{--mp-forte:#ff8a70;--mp-notte:#fff9ee;--mp-ombra:0 1px 2px #0006,0 3px 10px #0004}
 .mp button{touch-action:manipulation}
 .mp #geo{position:absolute;inset:0;background:var(--page);touch-action:none}
@@ -13,6 +13,8 @@
 .mp-alto>*{pointer-events:auto}
 .mp-cerca{width:100%;max-width:460px;min-height:46px;padding:0 16px;justify-content:flex-start;gap:10px;border-radius:var(--r3);border:1px solid var(--line);background:var(--panel);color:var(--muted);box-shadow:var(--mp-ombra);font-weight:500}
 .mp-avviso:empty{display:none}
+/* Poca cartina libera: la ricerca diventa un bottone nell'angolo */
+@media(max-width:860px){.mp-alto[data-stretto]{grid-template-columns:44px 1fr}.mp-alto[data-stretto] .mp-cerca{width:44px;min-height:44px;padding:0;justify-content:center}.mp-alto[data-stretto] .mp-cerca span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
 .mp-quizona{min-height:40px;padding:0 16px;border-radius:var(--r5);background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--mp-ombra);font-weight:700;font-size:var(--f2);animation:mpEntra var(--t2) ease-out}
 .mp-sopra{position:absolute;z-index:2;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;will-change:transform}
 .mp-sopra.via{opacity:0;visibility:hidden}
@@ -297,7 +299,7 @@
 .mp-nodo{position:relative;display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--segnale);color:white;font:700 var(--f2)/1 DM,sans-serif;box-shadow:0 0 0 3px var(--panel)}
 .mp-specie{font-size:var(--f1);line-height:1.3;font-weight:700;color:var(--cat,#414548)}
 .mp-specie svg{display:inline-block;vertical-align:-2px;margin-right:4px}
-.mp-elenco.giorno .g-pasto{--segnale:#ad450d;--cat:#a83d0a}
+.mp-elenco.giorno .g-pasto{--segnale:var(--pasto);--cat:var(--pasto)}
 .mp-elenco.giorno .g-hotel{--segnale:#2f524c;--cat:#2f524c}
 .mp-elenco.giorno .g-mezzo,.mp-elenco.giorno .mp-strada{--segnale:#146764;--cat:#116763}
 .mp-elenco.giorno .acquisti{--segnale:#754785;--cat:#754785}
@@ -325,7 +327,7 @@
 @media(hover:hover){.mp-elenco.giorno>button:hover{background:var(--faint)}}
 @media(max-width:350px){.mp-elenco.giorno .mp-voce>.mp-f{--l:36px}.mp-elenco.giorno .mp-voce>.rowtext b{font-size:var(--f2)}}
 .mp[data-vista=giorno] .mp-segno:is(.t-ristorante,.t-biglietto,.t-prenotazione):not(.s-prossima,.s-adesso,.s-facoltativa) .mp-bollo{--b:#202321}.mp[data-vista=giorno] .mp-bollo>i.che{display:none}
-.mp[data-vista=giorno] .mp-segno.tappa-pasto:not(.s-prossima,.s-adesso,.s-facoltativa) .mp-bollo{--b:#ad450d;--t:white}
+.mp[data-vista=giorno] .mp-segno.tappa-pasto:not(.s-prossima,.s-adesso,.s-facoltativa) .mp-bollo{--b:var(--pasto);--t:white}
 .mp[data-vista=giorno] .mp-segno.tappa-acquisti:not(.s-prossima,.s-adesso,.s-facoltativa) .mp-bollo{--b:#754785;--t:white}
 .mp-libero{width:100%;min-height:46px;justify-content:flex-start;gap:10px;margin:4px 0;padding:6px 12px;border:1px dashed var(--control-border);border-radius:var(--r3);text-align:left;font-size:var(--f2);color:var(--muted)}.mp-libero b{color:var(--ink)}
 .mp-riga.s-fatta .mp-f{opacity:.6}
@@ -370,7 +372,7 @@
 .mp-provini{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.mp-provini p{grid-column:1/-1;margin:0}.mp-provini button{aspect-ratio:3/2;border-radius:var(--r3);overflow:hidden;background:var(--faint)}.mp-provini img{width:100%;height:100%;object-fit:cover}.mp-provini .on{box-shadow:0 0 0 3px var(--action)}
 /* ---- I crediti della cartina stanno tra i pulsanti, mai sopra ai luoghi */
 .mp-crediti{flex:1;min-width:0;align-self:flex-end;display:flex;justify-content:flex-end;padding:0 2px}
-.mp .mp-crediti .credits{position:static;pointer-events:auto;max-width:100%;text-align:right;line-height:1.35}
+.mp .mp-crediti .credits{white-space:nowrap;position:static;pointer-events:auto;max-width:100%;text-align:right;line-height:1.35}
 .mp :is(.mp-bordo,.mp-linguetta,.mp-espandi){display:none}
 
 @keyframes mpGal{from{opacity:0;scale:.97}}
@@ -387,12 +389,13 @@
  .mp[data-altezza="0"] .mp-sebasso.mp-sebasso{display:grid}
 }
 /* Tablet in piedi: il pannello sta a sinistra, la cartina resta tutta alla sua destra */
-@media(min-width:640px) and (max-width:860px) and (min-height:500px){
+@media(min-width:640px) and (max-width:860px){
  .mp-pannello{right:auto;width:min(440px,56%);border-radius:0 var(--r5) 0 0;box-shadow:0 0 0 1px var(--line),0 -6px 20px #1a1a1a14}
  .mp-sopra{left:auto;right:12px;width:calc(44% - 24px)}.mp[data-altezza="0"] .mp-sopra{width:auto;left:min(452px,57%)}
  .mp-alto{justify-items:end}.mp-cerca{max-width:calc(44% - 24px);min-width:240px}.mp-sopra{flex-wrap:wrap}
 }
 /* Sul computer il pannello è una colonna a sinistra, larga quanto vuoi */
+@media(min-width:640px) and (max-width:860px) and (max-height:600px){.mp-pannello{height:calc(100% - 8px)}.mp:not([data-scelto])[data-foglio=""] .mp-maniglia{height:30px;margin-bottom:-8px}}
 @media(min-width:861px){
  .mp{display:grid;grid-template-columns:var(--pan,400px) minmax(0,1fr);--sx:calc(var(--pan,400px) + 16px)}
  .mp-pannello{position:relative;grid-column:1;grid-row:1;height:auto;min-height:0;border-radius:0;box-shadow:1px 0 0 var(--line);transform:none!important}
@@ -427,7 +430,7 @@
  .mp-sopra[data-stretto] .mp-crediti .credits a{font-size:var(--f1)}
  .mp-sopra[data-stretto] .mp-crediti .credits a:not(:last-child){display:none}
 }
-@media(max-width:860px) and (max-height:460px){
+@media(max-width:639px) and (max-height:460px){
  /* Telefono di traverso: maniglia e sezioni sulla stessa riga, se no non resta posto per l'elenco */
  .mp .mp-pannello .mp-maniglia.mp-maniglia{width:84px;height:48px;margin:4px 0 0}.mp .mp-pannello .mp-maniglia.mp-maniglia::before,.mp .mp-pannello .mp-maniglia.mp-maniglia span{display:none!important}
  .mp-viste{margin:-48px 16px 6px 92px}

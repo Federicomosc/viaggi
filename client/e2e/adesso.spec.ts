@@ -59,5 +59,5 @@ test("Biglietti ha una lente e un bottone per aggiungere", async ({ page }) => {
   await expect(page.locator(".walletTitle")).toBeVisible();
   await expect(page.locator('.stage :is([data-do="add"],[data-do="newbook"])').filter({ visible: true })).toHaveCount(1);
   await page.locator('.tabs [data-do="go:home"]').click();
-  await expect(page.locator('.utility [data-do="add"]')).toBeVisible();
+  await expect(page.locator('.tabs [data-do="add"]')).toBeVisible();
 });

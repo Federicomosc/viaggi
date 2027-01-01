@@ -26,7 +26,7 @@ function disegna(modo: Modo, avviso: string, dentro: () => void) {
   const precedente = app().querySelector<HTMLInputElement>('.accesso [name="email"]')?.value;
   app().innerHTML = `<main class="accesso">${LOGO}<p>Programma, biglietti e documenti di viaggio.</p>
     <form><h1>${TITOLI[modo]}</h1>
-      ${modo === "recupera" ? "<small>Inserisci la tua email per ricevere il link di reimpostazione.</small>" : ""}
+      ${modo === "recupera" ? "<small>Scrivi la tua email: ti mando il link.</small>" : ""}
       ${modo !== "crea" ? "" : location.pathname.startsWith("/invito/") ? "<small>Dopo l'accesso torni all'invito: lì decidi se entrare.</small>" : "<small>Per creare viaggi serve un invito. Se hai già il link, aprilo per continuare.</small>"}
       ${modo === "crea" ? campo("nome", "Come ti chiami?", 'autocomplete="name" maxlength="40"') : ""}
       ${campo("email", "Email", 'type="email" autocomplete="email"')}
@@ -49,7 +49,7 @@ function disegna(modo: Modo, avviso: string, dentro: () => void) {
     form.setAttribute("aria-busy", String(!!operazione));
     app().querySelectorAll<HTMLButtonElement>(".accesso button").forEach(b => { b.disabled = !!operazione; });
     bottone.textContent = operazione && operazione !== "google" ? operazione : BOTTONI[modo];
-    google.textContent = operazione === "google" ? "Accesso in corso…" : "Entra con Google";
+    google.textContent = operazione === "google" ? "Un attimo…" : "Entra con Google";
   }
   const errore = (t: string) => (form.querySelector("[role=alert]")!.textContent = t);
   const spegni = form.querySelector<HTMLButtonElement>("[data-spegni]");
@@ -73,7 +73,7 @@ function disegna(modo: Modo, avviso: string, dentro: () => void) {
     if (bottone.disabled) return;
     const dati = new FormData(form), email = String(dati.get("email")), password = String(dati.get("password"));
     errore("");
-    attesa(modo === "recupera" ? "Invio in corso…" : modo === "crea" ? "Creazione in corso…" : "Accesso in corso…");
+    attesa(modo === "recupera" ? "Invio in corso…" : modo === "crea" ? "Creazione in corso…" : "Un attimo…");
     try {
       if (modo === "recupera") {
         await recuperaPassword(email);
@@ -122,7 +122,7 @@ export async function invito(codice: string): Promise<string | null> {
     const invia = app().querySelector<HTMLButtonElement>("form button")!;
     const scritta = invia.textContent;
     invia.disabled = true;
-    invia.textContent = "Accesso in corso…";
+    invia.textContent = "Un attimo…";
     try {
       const { trip_id } = await chiedi<{ trip_id: number | null }>(`/api/inviti/${encodeURIComponent(codice)}`, "POST", {});
       return trip_id === null ? null : String(trip_id);

@@ -12,7 +12,7 @@ test("Il biglietto apre il file. Se manca si apre la prenotazione", async ({ pag
   const box = page.locator(".nextdeck");
   await expect(box.getByRole("button", { name: "Apri biglietto" })).toHaveAttribute("data-do", "getfile:20:80");
   await box.locator('[data-do="deck:1"]').click();
-  await box.getByRole("button", { name: "Vedi prenotazione" }).click();
+  await box.getByRole("button", { name: "Apri prenotazione" }).click();
   await expect(page.locator("dialog h2")).toContainText("Hotel");
 });
 

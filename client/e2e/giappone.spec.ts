@@ -23,6 +23,7 @@ test("una giornata si scambia con un'altra, e si torna indietro", async ({ page 
   const finto = await apri(page);
   await page.locator('.tabs [data-do="go:plan"]').click();
   await page.locator('[data-do="day:2027-07-17"]').first().click();
+  await page.locator('[data-do="giornata"]').click();
   await page.locator('[data-do="spostagiorno"]').click();
   await page.locator('dialog select[name="a"]').selectOption("2027-07-19");
   await page.waitForTimeout(400).then(() => page.screenshot({ path: "test-results/sposta.png" }));

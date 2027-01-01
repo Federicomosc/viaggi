@@ -8,7 +8,7 @@ const server = async (page: Page, corpo: object = {}) => (await (await page.requ
 const copie = (page: Page) => page.evaluate(async () => ((await caches.has("kippu-dati-io")) ? (await (await caches.open("kippu-dati-io")).keys()).map((r) => new URL(r.url).pathname) : []));
 const cambia = (page: Page, nome: string) => page.evaluate((n) => {
   const w = window as unknown as { upsert(dove: string, x: object, m: string): void; KIPPU: { stato: { trips: { activities: { id: string }[] }[] } } };
-  w.upsert("activities", { ...w.KIPPU.stato.trips[0].activities.find((a) => a.id === "30"), name: n }, "Programma aggiornato");
+  w.upsert("activities", { ...w.KIPPU.stato.trips[0].activities.find((a) => a.id === "30"), name: n }, "Salvato");
 }, nome);
 
 test.beforeEach(async ({ page }) => { await server(page, { daCapo: true }); });

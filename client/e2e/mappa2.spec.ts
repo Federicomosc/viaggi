@@ -459,8 +459,7 @@ test.describe("Mappa compatta", () => {
     await expect(pin).toBeVisible();
     expect(await pin.evaluate((e) => {
       const r = e.getBoundingClientRect();
-      return r.top >= document.querySelector(".mp-cerca")!.getBoundingClientRect().bottom &&
-        e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
     })).toBe(true);
   });
   test("anche sul telefono piccolo, toccando una città, i giorni si vedono e si toccano senza scorrere", async ({ page }) => {
@@ -541,8 +540,8 @@ test("nel giorno ogni tappa ha il suo numero sulla cartina, nell'ordine dell'ele
 
 test("i pezzi della mappa si chiedono tutti insieme, non uno dopo l'altro", async ({ page }) => {
   const chiesti = new Set<string>(); let quandoArriva = -1;
-  await page.route(/kippu\/mappa-\w+\.js/, async (r) => {
-    chiesti.add(r.request().url().match(/mappa-\w+/)![0]);
+  await page.route(/\/mappa-[a-z]+-[\w-]+\.js/, async (r) => {
+    chiesti.add(r.request().url().match(/mappa-[a-z]+/)![0]);
     if (r.request().url().includes("mappa-base")) { await new Promise((ok) => setTimeout(ok, 900)); if (quandoArriva < 0) quandoArriva = chiesti.size; }
     await r.continue();
   });

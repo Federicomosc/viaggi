@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { daServer } from "./dati.ts";
-import { creaPiani, mostraPiano, separa, tieniPiano } from "./piani.ts";
+import { aperti, archivia, cose, creaPiani, eliminaPiano, mostraPiano, riprendi, separa } from "./piani.ts";
 import { ErroreServer } from "./errore.ts";
 import { Sincro } from "./sincro.ts";
 
@@ -79,13 +79,50 @@ test("tolta e rimessa con Annulla: torna in comune", async () => {
   assert.equal(db.bookings.length, 2);
 });
 
-test("scelto un piano, l'altro sparisce ma i suoi file restano", async () => {
+test("un piano in archivio non si vede, tiene la sua versione, e torna com'era", async () => {
+  const { T, db, apri, salva } = prova();
+  creaPiani(T, { a: "A", b: "B" });
+  T.stops = T.stops.filter((s: any) => s.city !== "Nagoya");
+  T.activities.push({ id: "tmp", name: "Mare", date: "2027-07-27", time: "", until: "", kind: "other", via: "", reserve: "" });
+  await salva();
+  const a = vede(apri("a")), b = vede(apri("b"));
+  mostraPiano(T, "a");
+  archivia(T, "b");
+  await salva();
+  assert.deepEqual([aperti(apri("b")), apri("b").piano], [["a"], "a"]);   // chi lo stava guardando passa a quello aperto
+  T.activities[0].name = "Castello di sera";
+  T.books[0].code = "X9";                       // già prenotato: vale anche per chi è in archivio
+  await salva();
+  assert.deepEqual(cose(apri("a"), "b").activities.map((x: any) => x.name).sort(), ["Castello", "Mare"]);
+  riprendi(T, "b");
+  await salva();
+  assert.deepEqual(vede(apri("b")), [b[0], ["ibis X9", "Fuji"], b[2]]);
+  assert.deepEqual(vede(apri("a")), [a[0], ["ibis X9", "Fuji"], ["Castello di sera"]]);
+  assert.equal(db.segni.some((s: any) => s.chiave.startsWith("archivio")), false);
+});
+
+test("con un piano in archivio se ne crea un altro, e si elimina quello di partenza", async () => {
+  const { T, apri, salva } = prova();
+  creaPiani(T, { a: "A", b: "B" });
+  T.activities.push({ id: "tmp", name: "Mare", date: "2027-07-27", time: "", until: "", kind: "other", via: "", reserve: "" });
+  await salva();
+  archivia(T, "a");
+  creaPiani(T, { ...T.piani, c: "C" });
+  await salva();
+  const c = vede(apri("c"));
+  assert.deepEqual([aperti(T), T.piano], [["b", "c"], "c"]);
+  eliminaPiano(T, "a");
+  await salva();
+  assert.deepEqual([Object.keys(apri("b").piani), vede(apri("b")), vede(apri("c"))], [["b", "c"], c, c]);
+});
+
+test("eliminato l'altro piano, i suoi file restano", async () => {
   const { T, db, salva } = prova();
   creaPiani(T, { a: "A", b: "B" });
   T.books.splice(0, 1);
   T.stops[1].end = "2027-07-29";
   await salva();
-  tieniPiano(T);
+  eliminaPiano(T, "a");
   await salva();
   assert.deepEqual([db.segni, db.bookings.map((b: any) => b.title), db.stops.map((s: any) => s.end)], [[], ["Fuji"], ["2027-07-25", "2027-07-29"]]);
   assert.deepEqual(db.allegati.map((a: any) => a.booking_id), [null]);

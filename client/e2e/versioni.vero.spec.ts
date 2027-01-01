@@ -60,7 +60,7 @@ test("Q13: «Prepara» mentre la B è incompleta: resta la A e lo dice; riprovan
   const prepara = async () => { await page.locator('dialog [data-do="preparatutto"]').click(); await expect(page.locator('dialog [data-do="preparatutto"]')).toBeEnabled({ timeout: 30_000 }); };
   await prepara();
   expect(versione(await inCopia(page))).toBe("A");
-  await expect(page.locator('[data-voce="app"]')).toContainText("Aggiornamento incompleto. La versione precedente è ancora disponibile senza rete");
+  await expect(page.locator('[data-voce="app"]')).toContainText("Aggiornamento a metà: senza rete si apre la versione di prima");
   await siApreSenzaRete(context, "A").then((p) => p.close());
   await banco({ giu: false });
   const di = await riapri(context);
@@ -175,7 +175,7 @@ test("Q13: la prima installazione si interrompe: lo dice, e con la rete «Prepar
   await js(page, "prontoUI()");
   await expect(page.locator('[data-voce="app"]')).toHaveAttribute("data-stato", "manca");
   await prepara();
-  await expect(page.locator('[data-voce="app"]')).toContainText("Preparazione incompleta. Riprova con la rete prima di partire");
+  await expect(page.locator('[data-voce="app"]')).toContainText("Non è finito: riprova con la rete prima di partire");
   await expect(page.locator("#prontoDati")).toContainText("Non è pronto");
   await banco({ guasto: null });
   await prepara();

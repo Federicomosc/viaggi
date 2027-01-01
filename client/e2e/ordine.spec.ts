@@ -29,7 +29,7 @@ test("La ricerca nei documenti conserva filtri, posizione e focus", async ({ pag
 
 test("Il dettaglio del grafico resta sulla colonna e sparisce uscendo", async ({ page }) => {
   await page.goto("/trips/7/spese");
-  await page.locator('[data-do="newmoney"]').first().waitFor();
+  await page.locator('[data-do="newmoney"]').first().waitFor({ state: "attached" });
   await page.evaluate(`T.money=[{id:'1',name:'Ramen',cat:'Cibo',data:'2027-07-16',paid:true,value:1600,cur:'JPY',rate:160,who:0,parts:[0]}];render()`);
   const colonna=page.locator('[data-fumetto*="Ramen"]').first();
   await colonna.hover();

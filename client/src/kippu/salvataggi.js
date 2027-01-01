@@ -108,7 +108,7 @@ async function uscita(ovunque,provato){
  if(!n&&!ovunque)return K.esci();
  const altri=ovunque?'<p>Gli altri dispositivi si chiudono entro un’ora, se sono collegati. Uno spento o senza rete se ne accorge solo quando si ricollega: fino ad allora le copie restano lì, e Kippu non può dirti se sono state cancellate. Se qualcuno può conoscere la tua password, cambiala.</p>':'';
  show(ovunque?'Uscire da tutti i dispositivi?':'Uscire da questo dispositivo?',(n?`<p><b>${nMod(n)} ${n===1?'sta':'stanno'} solo su questo dispositivo.</b> Se esci adesso ${n===1?'si perde':'si perdono'} e il gruppo non ${n===1?'la':'le'} vedrà.${scelte?' '+(scelte===1?'Una aspetta':scelte+' aspettano')+' una tua scelta: la trovi nel viaggio, in alto.':''}</p>`:'<p>Vale anche per questo: poi rientri. Qui è già tutto inviato.</p>')+altri+`<div class="formerr" role="alert"></div>
- <div class="actions scelte">${btn('close','Annulla','','btn subtle')}${n>scelte?btn('sincronizzaprima:'+(ovunque?1:''),'Sincronizza prima','RefreshCw','btn subtle'):''}${btn('uscitasi:'+(ovunque?1:'')+':'+n,n?'Esci subito e scarta '+nMod(n):'Esci ovunque','','btn redbtn')}</div>`)
+ <div class="actions scelte">${btn('close','Annulla','','btn subtle')}${n>scelte?btn('sincronizzaprima:'+(ovunque?1:''),'Invia prima','RefreshCw','btn subtle'):''}${btn('uscitasi:'+(ovunque?1:'')+':'+n,n?'Esci subito e scarta '+nMod(n):'Esci ovunque','','btn redbtn')}</div>`)
 }
 const fermaUscita=si=>modal.querySelectorAll('.actions button').forEach(b=>b.disabled=si);
 async function sincronizzaPrima(ovunque){fermaUscita(true);toast('Mando le modifiche…');await K.sincronizza();return uscita(ovunque,true)}
@@ -131,7 +131,7 @@ const datiUI=()=>show('Dove vanno i tuoi dati',`<div class="datiUI">${[
 ].map(([t,l])=>`<h3>${t}</h3>${l.map(x=>`<p>${x}</p>`).join('')}`).join('')}</div><div class="actions">${btn('close','Ho capito','','btn ink')}</div>`);
 
 // ---- Pronto senza rete: i dati del viaggio e i file, uno per uno. Un segno verde solo dopo aver riletto la copia
-const STATIFILE={controllo:['Clock3','Controllo…','sand'],pronto:['CircleCheck','Disponibile senza rete','green'],manca:['Download','Da scaricare','sand'],carico:['RefreshCw','Download in corso…','blue'],spazio:['CircleAlert','Spazio insufficiente: la copia non c’è','red'],tolto:['CircleAlert','File non disponibile','red'],rete:['CircleAlert','Non scaricato: serve la rete','red']};
+const STATIFILE={controllo:['Clock3','Controllo…','sand'],pronto:['CircleCheck','Disponibile senza rete','green'],manca:['Download','Solo con la rete','sand'],carico:['RefreshCw','Download in corso…','blue'],spazio:['CircleAlert','Spazio finito: file non salvato','red'],tolto:['CircleAlert','Il file non c’è più','red'],rete:['CircleAlert','Non scaricato: serve la rete','red']};
 const quandoCopia=ms=>ms?new Date(ms).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 const statoFile=(stato,quando)=>{const [i,t]=STATIFILE[stato];return ico(i,15)+'<span>'+t+(stato==='pronto'&&quando?' · scaricato il '+quandoCopia(quando):'')+'</span>'};
 const titoliViaggio=()=>sortedBooks().flatMap(b=>(b.files||[]).map(f=>({f,b})));
@@ -141,7 +141,7 @@ const righeCopia=new Map();
 function rigaCopia(v,stato='controllo',quando){
  const {f,b,apri='apricopia:'+f.id,senzaNome,extra=''}=v;righeCopia.set(f.id,v);
  return `<div class="copia" data-copia="${esc(f.id)}"><div>${senzaNome?'':btn(apri,f.name,'FileText','textbtn')}${b?'<small>'+esc(bookLabel(b))+' · '+short(b.date)+'</small>':''}<small class="copiaStato" data-stato="${stato}">${statoFile(stato,quando)}</small></div>
- <div class="copiaFai">${stato==='pronto'?ib('rifaicopia:'+f.id,'RefreshCw','Aggiorna la copia di '+f.name,'icon',18)+ib('toglicopia:'+f.id,'Trash2','Rimuovi la copia locale di '+f.name,'icon',18):['carico','tolto','controllo'].includes(stato)?'':btn('salvacopia:'+f.id,'Salva su questo dispositivo','Download','btn subtle')}${extra}</div></div>`
+ <div class="copiaFai">${stato==='pronto'?ib('rifaicopia:'+f.id,'RefreshCw','Aggiorna la copia di '+f.name,'icon',18)+ib('toglicopia:'+f.id,'Trash2','Rimuovi la copia locale di '+f.name,'icon',18):['carico','tolto','controllo'].includes(stato)?'':btn('salvacopia:'+f.id,'Tieni senza rete','Download','btn subtle')}${extra}</div></div>`
 }
 // Rilegge davvero ogni copia mostrata nella finestra, e lo scrive accanto al file
 async function segnaOffline(){
@@ -154,15 +154,15 @@ async function segnaOffline(){
 async function prontoUI(){
  const titoli=titoliViaggio(),docs=T.docs.map(f=>({f}));
  show('Pronto senza rete',`<p id="prontoDati" role="status">Controllo le copie…</p><div id="prontoVoci" class="copie"></div>${titoli.length?`<h3 id="prontoTitoli">I tuoi biglietti</h3>`:'<p>Non hai ancora allegato file ai biglietti.</p>'}<div id="copieTitoli" class="copie">${titoli.map(v=>rigaCopia(v)).join('')}</div>${docs.length?'<h3>Documenti</h3><small>Questi non si scaricano da soli: scegli tu quali tenere su questo dispositivo.</small><div class="copie">'+docs.map(v=>rigaCopia(v)).join('')+'</div>':''}
- ${info('Le copie servono quando non c’è rete. La mappa di riserva ha i contorni e le tue tappe: per avere anche le strade, scarica le città da Mappa → «Usa senza rete». Il browser può comunque cancellarle se manca spazio: ricontrolla prima di partire. Un biglietto che la compagnia vuole nella sua app resta solo lì.')}
- <div class="actions">${btn('preparatutto','Prepara per l’uso offline','Download','btn redbtn')}</div>`);
+ ${info('Le copie servono quando non c’è rete. La mappa di riserva ha i contorni e le tue tappe: per avere anche le strade, scarica le città da Altro → «Mappa senza rete». Il browser può comunque cancellarle se manca spazio: ricontrolla prima di partire. Un biglietto che la compagnia vuole nella sua app resta solo lì.')}
+ <div class="actions">${btn('preparatutto','Prepara senza rete','Download','btn redbtn')}</div>`);
  await segnaOffline();disegnaDati(await K.prontezza(T))
 }
 // Che cosa serve per riaprire l'app su questo viaggio, voce per voce. La mappa è un di più: se manca lo si dice, ma il resto è pronto lo stesso
 const VOCI={app:'L’app',profilo:'Il tuo profilo',elenco:'L’elenco dei viaggi',dettaglio:'Questo viaggio',mappa:'Mappa di riserva'};
-const STATIVOCE={disponibile:['CircleCheck','pronto',q=>'Disponibile'+(q?' · scaricato il '+q:'')],vecchia:['CircleAlert','rete',q=>'Aggiornamento non riuscito: resta la copia del '+q],manca:['CircleAlert','rete',()=>'Manca'],ignoto:['CircleAlert','rete',()=>'Controllo impossibile']};
+const STATIVOCE={disponibile:['CircleCheck','pronto',q=>'Disponibile'+(q?' · scaricato il '+q:'')],vecchia:['CircleAlert','rete',q=>'Aggiornamento non riuscito: resta la copia del '+q],manca:['CircleAlert','rete',()=>'Manca'],ignoto:['CircleAlert','rete',()=>'Non riesco a controllare']};
 // L'app ha parole sue: la versione nuova può non essere arrivata intera, e allora si apre quella di prima
-const VOCEAPP={vecchia:'Aggiornamento incompleto. La versione precedente è ancora disponibile senza rete',manca:'Preparazione incompleta. Riprova con la rete prima di partire'};
+const VOCEAPP={vecchia:'Aggiornamento a metà: senza rete si apre la versione di prima',manca:'Non è finito: riprova con la rete prima di partire'};
 function disegnaDati(p){
  if(!$('#prontoDati'))return;
  const st=Object.keys(VOCI).filter(k=>k!=='mappa').map(k=>p[k].stato),{quante:n,scoperte}=K.statoDi(T);

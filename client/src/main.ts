@@ -16,10 +16,11 @@ import { ricorda } from "./lib/ricorda";
 import { riporta, Sincro, temporaneo, type Ripresa } from "./lib/sincro";
 import { entro, INCERTE, scollegaNotifiche, spegniDaFuori } from "./lib/scollega";
 import * as tempo from "./lib/tempo";
+import * as controlli from "./lib/controlli";
 import { delMany, get, keys, set } from "idb-keyval";
 import { ancoraMio, apriSessione, conosci, riprendi, scorda, scordaTutto, scordaViaggio, segnaVia, sospesiAltrove, tieni, viaggiSospesi } from "./lib/sospesi";
 import { fotogrammi, prepara } from "./lib/file";
-import { creaPiani, fotografa, mostraPiano, separa, tieniPiano, type Nomi, type Piano } from "./lib/piani";
+import { aperti, archivia as archiviaPiano, cose, creaPiani, eliminaPiano, fotografa, mostraPiano, riprendi as riprendiPiano, separa, type Nomi, type Piano } from "./lib/piani";
 import { accesso, invito, testo } from "./accesso";
 import { MARCHIO } from "./marchio";
 import icons from "./kippu/icons.js?url";
@@ -29,6 +30,7 @@ import valigia from "./kippu/valigia.js?url";
 import quest from "./kippu/quest.js?url";
 import guida from "./kippu/guida.js?url";
 import salvataggi from "./kippu/salvataggi.js?url";
+import piani from "./kippu/piani.js?url";
 import kippu from "./kippu/kippu.js?url";
 import mappaBase from "./kippu/mappa-base.js?url";
 import mappaCartina from "./kippu/mappa-cartina.js?url";
@@ -230,7 +232,7 @@ function statoDi(id: string) {
   if (s.conflitti.size) return "Ci sono due versioni di questa modifica";
   if (s.bozze.size) return "Correggi la modifica";
   if (s.fermo !== null && s.quante) return "Salvato su questo dispositivo · Da inviare";
-  return s.quante ? (alSicuro.has(id) ? "In sincronizzazione" : "Salvataggio in corso") : copia.quando || daVerificare.has(id) ? "Dati salvati su questo dispositivo" : "Sincronizzato";
+  return s.quante ? (alSicuro.has(id) ? "Sto salvando" : "Salvataggio in corso") : copia.quando || daVerificare.has(id) ? "Dati salvati su questo dispositivo" : "Sincronizzato";
 }
 // La striscia in alto c'è solo se c'è qualcosa da sapere: una copia, modifiche ferme, una scelta da fare
 function striscia() {
@@ -245,7 +247,7 @@ function striscia() {
   const pezzi = [
     quando || ((!navigator.onLine || (ferme && tutti.some(([, s]) => s.fermo === 0))) && "Offline"),
     nonSalvate ? "Modifica non salvata · Tieni aperta questa pagina" : ferme > 0 && (ferme === 1 ? "1 modifica da inviare" : `${ferme} modifiche da inviare`),
-    senzaCopia.has(`/api/trips/${stato.selected}/tutto`) ? (daRiconciliare.has(stato.selected) ? "Salvato online. Copia offline non aggiornata" : "Memoria piena: il viaggio non è stato salvato per l'uso senza rete")
+    senzaCopia.has(`/api/trips/${stato.selected}/tutto`) ? (daRiconciliare.has(stato.selected) ? "Salvato. Senza rete vedi la versione di prima" : "Memoria piena: il viaggio non è stato salvato per l'uso senza rete")
       : ["/api/me", "/api/trips"].some((u) => senzaCopia.has(u)) && "Memoria piena: senza rete Kippu potrebbe non aprirsi",
     scelte > 0 && "Ci sono due versioni di una modifica", bozze > 0 && (bozze === 1 ? "Una modifica da correggere" : `${bozze} modifiche da correggere`),
   ].filter(Boolean).join(" · ");
@@ -370,10 +372,11 @@ let modulo: { chi: unknown; codice: string; foto: string } | undefined;
 const K: any = {
   stato,
   tempo,
+  controlli,
   marchio: MARCHIO,
   ricordaTema(t: string) { try { localStorage.setItem(TEMA, t); } catch { /* memoria negata: al prossimo avvio si parte dal tema del telefono */ } },
   ricorda,
-  risorse: { icons, citta, atlas, valigia, quest, guida, salvataggi, kippu, css: document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href },
+  risorse: { icons, citta, atlas, valigia, quest, guida, salvataggi, piani, kippu, css: document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href },
   salva(T: Viaggio) {
     separa(T);
     void spedisci(T.id);
@@ -430,7 +433,7 @@ const K: any = {
     const prima = creazioni(mio).find((c) => c.codice === modulo!.codice);
     if (!segna(mio, modulo.codice, { name: d.name, start: d.start, end: d.end }, d.design) && !prima?.id) {
       if (!prima) finita(mio, modulo.codice);
-      throw new ErroreServer("Impossibile salvare la richiesta su questo dispositivo. Libera spazio e riprova.", 0);
+      throw new ErroreServer("Non c’è spazio: liberane un po’ e riprova.", 0);
     }
     return K.riprendiCreazione(modulo.codice);
   },
@@ -459,7 +462,9 @@ const K: any = {
     creaPiani(T, nomi);
     ricorda(PIANO + T.id, T.piano);
   },
-  tieniPiano,
+  aperti, cose, archiviaPiani: (T: Viaggio, quali: Piano) => { archiviaPiano(T, quali); ricorda(PIANO + T.id, T.piano); },
+  riprendiPiano: (T: Viaggio, piano: Piano) => { riprendiPiano(T, piano); ricorda(PIANO + T.id, T.piano); },
+  eliminaPiano,
   async documento(T: Viaggio, d: any, file: File) {
     const f = await manda(T, file, { categoria: d.cat ?? "", titolare: d.holder === "group" ? "gruppo" : T.people[Number(d.holder)]?.uid ?? "", privato: "1" });
     T.docs.push({ ...f, holder: d.holder });
@@ -647,7 +652,7 @@ function stileMappa() {
   });
 }
 // I pezzi dell'interfaccia si scaricano mentre si controlla chi sei, non dopo
-for (const href of [icons, citta, valigia, quest, guida, salvataggi, kippu]) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href }));
+for (const href of [icons, citta, valigia, quest, guida, salvataggi, piani, kippu]) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href }));
 const FILE_MAPPA = [mappaBase, mappaCartina, mappaPannello, mappaStrada, mappaFoto, mappaViste, mappaPezzi, mappaSchede, mappaCerca, mappaConsigli, mappaRicordi, mappaOffline, mappaComandi];
 let anticipata = false;
 function anticipaMappa() {
@@ -744,7 +749,7 @@ async function avvia() {
   }
   if (!vecchio) await togliIPersi(dati);
   const primo = primoDaAprire(daInvito);
-  await Promise.all([primo && K.apri(primo.id, subito).catch((e: ErroreServer) => (e.fuori ? new Promise<never>(() => {}) : Promise.reject(e))).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(citta), carica(valigia), carica(quest), carica(guida), carica(salvataggi)]);
+  await Promise.all([primo && K.apri(primo.id, subito).catch((e: ErroreServer) => (e.fuori ? new Promise<never>(() => {}) : Promise.reject(e))).then((T: Viaggio) => (stato.selected = T.id)), carica(icons), carica(citta), carica(valigia), carica(quest), carica(guida), carica(salvataggi), carica(piani)]);
   if (primo) K.scelto(primo.id);
   (window as any).KIPPU = K;
   await carica(kippu);

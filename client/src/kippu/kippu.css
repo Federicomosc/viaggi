@@ -54,6 +54,7 @@ label,legend{font-size:var(--f2);display:block;font-weight:700;min-width:0}input
 @media(min-width:1800px){.stage{margin-inline:auto;padding-left:calc(var(--side) + var(--g))}}
 @media(max-width:1240px){:root{--side:206px;--g:28px;--gap:19px}.sidebar{padding:0 12px}.navitem{padding:0 12px;gap:12px}.taskcard{padding:0 16px}.task{gap:12px}.cityrail{gap:14px}.citycard{flex-basis:calc((100% - 42px)/4)}}
 @media(max-width:1050px){:root{--side:80px;--g:23px}.navitem{font-size:0}.sidebar .navitem{justify-content:center;padding:0;gap:0}.sidebar .navitem span,.sidebar .profile span:not(.avatar),.sidebar .profile svg,.eyebrow{display:none}.sidebar .navitem:hover:after{content:attr(aria-label);position:fixed;left:75px;border-radius:var(--r3);padding:8px 12px;color:var(--panel);background:var(--ink);font-size:var(--f2);z-index:9}.sidebar nav>.navitem:nth-of-type(5){margin-top:30px}.sidebar .profile{padding:20px 0;justify-content:center}.quick{grid-template-columns:1fr 1fr}.quick .row:last-child{display:none}.rowtext b{font-size:var(--f3)}.shead h2{font-size:var(--f4)}.row{gap:10px}}
+.piu{display:none}
 @media(max-width:860px){.sidebar{display:none}.mobprof{display:flex}.mobprof{margin-left:4px}.crumb,.vsep{display:none}:root{--side:0px;--g:19px;--gap:17px}.topbar{height:71px}.tabs{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel);padding:8px 6px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:5;box-shadow:0 -4px 15px #10192405}.tabs .navitem{display:flex;flex-direction:column;justify-content:center;padding:0;gap:4px;margin:0;min-width:0;font-size:.76rem;letter-spacing:-.015em;height:51px;background:none}.tabs .navitem.active svg{stroke-width:2.4}.tabs .navitem.active{color:var(--accentText)}main{padding-bottom:105px}#status{bottom:94px}.group{margin-top:16px}.taskcard .row{gap:8px}.taskcard{padding:0 12px}.shead h2{font-size:var(--f4)}.shead .textbtn{font-size:var(--f2)}.addtop{margin-left:8px}}
 @media(max-width:750px){.trips{grid-template-columns:1fr;gap:24px}.pagehead{gap:12px;margin:12px 0 16px;flex-wrap:wrap}.pagehead p{font-size:var(--f2)}.pagehead .btn{min-height:39px}.taskcard{padding:0 16px}.taskcard .row{gap:12px}.citycard{flex-basis:calc((100% - 28px)/3)}.group{margin-top:16px}.quick{grid-template-columns:1fr}.quick .row:last-child{display:flex}.routeblock{margin-top:24px}.shead{margin-bottom:10px}.profile{margin-top:0}.filters{margin:12px 0}.cityrail{margin-right:calc(-1 * var(--g));padding-right:var(--g)}}
 @media(max-width:540px){:root{--g:16px}.topbar{height:66px}.addtop{font-size:0;gap:0;padding:0;width:35px;height:35px;min-height:35px;border-radius:50%;margin:0 4px}.utility{gap:0}.utility .icon{width:36px}.utility .icon svg{width:19px}.group{margin-top:24px;gap:12px}.facepile .avatar{width:29px;height:29px;border-width:1.75px}.invite{min-height:32px;font-size:var(--f1);padding:0 10px}.citycard{flex-basis:46%;height:177px}.cityrail{gap:12px}.citylabel{bottom:14px;left:13px}.citylabel b{font-size:var(--f4)}.routeblock .outline{display:none}.routeblock .textbtn{margin-right:0}.taskcard .row{padding-block:16px}.tabs .navitem{font-size:clamp(.65rem,2.87vw,.8rem)}.task .rowtext small{font-size:var(--f2)}.row{padding:16px 12px}.cols,.choices{gap:8px}.actions{gap:8px}.actions .btn{padding:0 12px;font-size:var(--f2)}.actions>a{font-size:var(--f1)}.pagehead .btn{margin-top:1px}dialog{border-radius:var(--r5) var(--r5) 0 0;width:100%;max-width:100%;max-height:92dvh;margin:auto 0 0}.dhead{padding:14px 16px 12px 20px}.dhead h2{font-size:var(--f4)}.dbody{padding:16px 16px calc(24px + env(safe-area-inset-bottom))}.tripinfo b,.tripinfo small{font-size:var(--f1)}input[type=date],input[type=time]{padding:10px 6px}.actions .icon{width:33px}}
@@ -242,10 +243,11 @@ h1,h2{font-weight:700;-webkit-text-stroke:0}
  #edit{scroll-padding-bottom:85px}
  .dbody #edit input,.dbody #edit select{scroll-margin-bottom:90px;scroll-margin-top:85px}
  .tabs .navitem.active:hover{background:transparent}
- /* Mai sotto i 12 px, e cresce col testo: quando le cinque voci non ci stanno più (19rem) vanno su due righe, tre e due, e la barra si alza di una */
- :root{--voce:max(56px,calc(33px + .87rem));--troppo:calc((19rem - 100vw + 12px)*999);--navh:calc(var(--voce) + 12px + clamp(0px,var(--troppo),calc(var(--voce) + 8px)) + env(safe-area-inset-bottom))}
+ /* Mai sotto i 12 px, e cresce col testo: quando le cinque voci e il «+» non ci stanno più vanno su due righe da tre, e la barra si alza di una */
+ :root{--voce:max(56px,calc(33px + .87rem));--troppo:calc((15rem + 72px - 100vw)*999);--navh:calc(var(--voce) + 12px + clamp(0px,var(--troppo),calc(var(--voce) + 8px)) + env(safe-area-inset-bottom))}
  .tabs{display:flex;flex-wrap:wrap;gap:8px 0}
- .tabs .navitem{flex:1 1 max(19%,min(26%,var(--troppo)));width:auto;min-width:min-content;height:var(--voce);font-size:max(12px,.79rem)}
+ .tabs .navitem{flex:1 1 max(0px,min(26%,var(--troppo)));width:auto;min-width:min-content;height:var(--voce);font-size:max(12px,.79rem)}
+ .nellaBarra{display:none}
  .starterlist .row{padding:16px 12px}
  .starterlist .rowtext small{font-size:var(--f1);margin-top:3px}
  .dbody form .formerr{scroll-margin-bottom:97px}
@@ -591,7 +593,7 @@ dialog .tripinfo small{font-size:var(--f1)}
 .og-cosa small{color:var(--accentText);font-weight:700}
 .og-cosa b{font:400 var(--f5)/1.2 Kippu,DM,sans-serif;letter-spacing:-.015em;overflow-wrap:anywhere}
 .og-cosa span{color:var(--muted);overflow-wrap:anywhere}
-.og-fai{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.og-fai+.og-notte{margin-top:16px}.og-cosa+small{display:block;padding-bottom:12px}
+.og-fai{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px}.og-fai+.og-vai{margin-top:16px}.og-codice{min-height:48px;padding:0 8px;font-variant-numeric:tabular-nums}.og-fai+.og-notte{margin-top:16px}.og-cosa+small{display:block;padding-bottom:12px}
 .og-fai :is(a,.btn){min-height:48px;padding:0 16px;border-radius:var(--r3);background:var(--faint);font-size:var(--f2)}.og-fai>:first-child{background:var(--nero);color:#fff}.og-fai .secondo{background:none;padding:0 8px}
 /* Le altre fermate di oggi, sulla linea della città */
 .og-poi{display:grid;margin:12px 0 8px}
@@ -1235,8 +1237,8 @@ html{overscroll-behavior-y:contain;scroll-behavior:auto}
 .agendaAdd svg{position:relative;box-sizing:border-box;width:var(--nodo);height:var(--nodo);padding:4px;border:2px dashed var(--filo);border-radius:50%;background:var(--page);box-shadow:0 0 0 3px var(--page)}
 .datehead+.agendaAdd::before{content:none}
 .agendaAdd+.btn{margin-top:8px}
-.dayStrumenti{display:flex;flex-wrap:wrap;gap:0 16px;margin:12px 0 8px}
-.dayStrumenti .textbtn{min-height:44px;color:var(--ink);font-weight:600}.dayStrumenti svg{color:var(--muted)}
+/* Un avviso sul giorno: una riga che porta alla soluzione */
+.avviso{border-block:1px solid var(--line);padding:8px 0;min-height:56px;margin-bottom:12px}.avviso+.avviso{margin-top:-13px}.avviso>svg:first-child{color:var(--avviso)}.cambiaGiorno{width:44px;height:44px}
 
 /* Il capolinea: dove si dorme */
 .dayAgenda>.btn.full{margin-block:12px}
@@ -1366,7 +1368,22 @@ html{overscroll-behavior-y:contain;scroll-behavior:auto}
 .piani>div button{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:var(--r3);font-weight:700;color:var(--muted)}
 .piani>div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-.tripswitch span{max-width:28vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Il confronto: una riga per giorno, una colonna per piano. In tre sul telefono i piani vanno uno sotto l'altro, col nome */
+@media(min-width:861px){dialog.wide{width:980px}}
+.archivio{list-style:none;margin:8px 0 0;padding:0}.archivio li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;padding:4px 0;border-top:1px solid var(--line)}.archivio b{overflow-wrap:anywhere;min-width:0;flex:1 1 40%}.archivio span{display:flex;align-items:center;gap:16px}.archivio .textbtn{min-height:44px}
+.cf-riga{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px 24px;padding:16px 0;border-top:1px solid var(--line)}
+.cf-riga>h3{grid-column:1/-1;font-size:var(--f2);letter-spacing:0;color:var(--muted)}
+.cf section{overflow-wrap:anywhere}.cf-testa{border:0}.cf-testa h3 small,.cf-nome,.cf-comune{font-size:var(--f1)}.cf-testa p{margin-top:4px;font-size:var(--f2)}.cf-testa .cf-giro{color:var(--ink)}.cf-testa .btn{margin-top:12px;min-height:44px}
+.cf .cf-guaio{display:flex;gap:6px;color:var(--error-text)}.cf-guaio svg{margin-top:3px}
+.cf-tutti{display:flex;align-items:center;gap:10px;min-height:44px;font-size:var(--f2)}.cf-tutti input{width:20px;height:20px;accent-color:var(--action)}
+.cf-nomi{position:sticky;top:var(--testa,65px);z-index:1;background:var(--panel);padding:10px 0}.cf-nome{display:none}
+.cf-cambia{text-decoration:underline 2px var(--brand);text-underline-offset:4px}
+.cf ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.cf li{display:flex;gap:6px;font-size:var(--f2);line-height:1.35}.cf li svg{margin-top:2px;color:var(--muted)}.cf-comune{margin-top:6px}
+.cf:not([data-tutto]) [data-uguale]{display:none}
+@media(min-width:861px){.cf-riga:not(.cf-testa,.cf-nomi){grid-template-columns:104px repeat(var(--n),minmax(0,1fr))}.cf-riga>h3{grid-column:auto}.cf-testa,.cf-nomi{padding-left:128px}}
+@media(max-width:640px){.cf-riga{column-gap:16px}.cf[style*="--n:3"] .cf-riga{grid-template-columns:minmax(0,1fr);row-gap:12px}.cf[style*="--n:3"] .cf-nomi{display:none}.cf[style*="--n:3"] .cf-nome{display:block}.cf[style*="--n:3"] .cf-testa section{position:relative;padding-right:112px}.cf[style*="--n:3"] .cf-testa .btn{position:absolute;right:0;top:0;margin:0}}
+
+.mobileBrand,.tripswitch{min-width:0}.mobileBrand>.logo{flex:none}.tripswitch span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 dialog .row+.piani{margin:10px 0 12px}
 
 /* ---- Leggere e toccare (misurato da e2e/misure.spec.ts) */
@@ -1609,7 +1626,6 @@ dialog[open]::backdrop{background:#13192169}
 @media(hover:hover){
  .walletTitle .btn.ink:hover{background:var(--action-hover);color:var(--on-action)}
 }
-/* Gli strumenti della giornata, in fondo all'agenda */
 
 /* Ritocchi: sei misure di testo (.8125 .9 1 1.2 1.5 2rem), il rosso solo al comando principale, foto più grandi */
 :is(p,small,.hint) a{text-decoration:underline;text-underline-offset:3px}
@@ -1685,3 +1701,10 @@ dialog[open]::backdrop{background:#13192169}
 @media(max-width:340px){dialog input[type=date]{padding-inline:6px;letter-spacing:-.03em}dialog input[type=date]::-webkit-calendar-picker-indicator{margin-left:0;padding:0;width:16px}}
 /* Le foto vengono da mani diverse: un tono solo le avvicina */
 :is(.viewpic>*,.ci-foto img){filter:saturate(.82) contrast(.96) sepia(.08)}.viewpic>svg{filter:none}
+
+/* ---- Il «+» nella barra: 48 px al centro, sotto il pollice di entrambe le mani */
+@media(max-width:860px){
+ .tabs .piu{display:flex;flex:0 0 48px;height:48px;margin:2px 4px 0;align-self:center;border-radius:var(--r3);background:var(--action);color:var(--on-action);position:relative}
+ .tabs .piu:after{content:'';position:absolute;inset:-6px -4px}
+ .tabs .piu:active{background:var(--action-pressed)}
+}

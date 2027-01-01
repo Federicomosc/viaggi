@@ -2,10 +2,13 @@
    Segue il dito mentre lo tiri; quando lo lasci va all'altezza più vicina a dove stava andando.
    Sul computer è una colonna ferma a sinistra e qui non si muove niente */
 let mpTirata=null,mpMisure={h:0,livelli:[96,300,600]},mpGesto=false,mpDito=-1e4;   // mpDito: quando un dito ha toccato il pannello l'ultima volta
+const MP_STRETTO=286;   // sotto questi pixel liberi la cartina tiene solo i comandi indispensabili
 const mpEl=()=>$('.mp-pannello');
 const mpElencoAperto=()=>!mp.scelto&&!mp.foglio,mpListaDelGiorno=()=>mp.vista==='giorno'&&mpElencoAperto();
 function mpMisura(){
  const p=mpEl(),h=$('.mp')?.clientHeight||0;if(!p||!h)return mpMisure;
+ // Telefono di traverso: il pannello è una colonna intera, a metà non resterebbe niente da leggere
+ if(mpFianco()&&h<500)return mpMisure={h,livelli:[84,h-8,h-8]};
  const testa=$('.mp-testa'),intera=testa.offsetTop+testa.offsetHeight,cima=[...testa.querySelectorAll('.mp-cima,.mp-credito')].reduce((n,e)=>n+(e.closest('.mp-cima')&&!e.matches('.mp-cima')?0:e.offsetHeight),0),basso=Math.round(Math.min(h*(h<520?.48:.34),Math.max(h*.12,intera-cima))),alto=Math.round(Math.min(h*.9,h-66));   // tutto giù la copertina non c'è
  // Scelta una città, a metà si devono vedere i suoi giorni
  const gg=p.querySelector('.mp-fermata+.mp-fila'),giorni=gg?Math.min(h*.66,gg.getBoundingClientRect().bottom-p.getBoundingClientRect().top+$('.mp-corpo').scrollTop+10):0;
@@ -16,8 +19,8 @@ const mpAltoPannello=()=>mpLargo()||mpFianco()?0:mpMisure.livelli[mp.altezza];
 const mpAltoVero=()=>{const m=getComputedStyle(mpEl()).transform;return mpMisure.livelli[2]-(m==='none'?0:new DOMMatrixReadOnly(m).m42)};
 // Lascia libera la ricerca anche con la bussola, l'hotel e il pannello aperto.
 function mpDisponiTasti(alto){
- const s=$('.mp-sopra'),libero=mpMisure.h-alto;
- s.toggleAttribute('data-stretto',libero<286);
+ const stretto=mpMisure.h-alto<MP_STRETTO;
+ $('.mp-sopra').toggleAttribute('data-stretto',stretto);$('.mp-alto').toggleAttribute('data-stretto',stretto&&!mpFianco())
 }
 function mpPosa(alto,ms=0){
  const p=mpEl(),s=$('.mp-sopra'),y=mpMisure.livelli[2]-alto,curva=ms?`transform ${ms}ms cubic-bezier(.22,.9,.32,1)`:'none';
@@ -33,10 +36,10 @@ function mpPosa(alto,ms=0){
  s.classList.toggle('via',fuori)
 }
 function mpAltezza(n,{v=0,anima=true,insegui=true}={}){
- const p=mpEl();if(!p)return;
+ const p=mpEl(),prima=mp.altezza;if(!p)return;
  mp.altezza=Math.max(0,Math.min(2,n));
  const page=$('.mp');page.dataset.altezza=mp.altezza;
- const g=$('.mp-maniglia');g?.setAttribute('aria-label',['Apri il pannello','Allarga il pannello','Abbassa il pannello'][mp.altezza]);
+ const g=$('.mp-maniglia');g?.setAttribute('aria-label',['Apri il pannello','Allarga il pannello','Abbassa il pannello'][mp.altezza]);g?.setAttribute('aria-expanded',mp.altezza>0);
  const invito=g?.querySelector('span');
  if(invito&&invito.dataset.livello!==String(mp.altezza)){
   invito.dataset.livello=mp.altezza;
@@ -45,10 +48,13 @@ function mpAltezza(n,{v=0,anima=true,insegui=true}={}){
  if(mpLargo()){p.style.transform=p.style.transition=$('.mp-sopra').style.transform='';$('.mp-sopra').classList.remove('via');return}
  const da=mpMisura().h&&mpAltoVero(),a=mpMisure.livelli[mp.altezza];
  // Il tempo dipende dalla strada che resta e da quanto forte l'hai lanciato: sempre fra 240 e 320 ms
- const ms=anima&&!reduced()?Math.round(Math.max(240,Math.min(320,Math.abs(a-da)/Math.max(.9,Math.abs(v))))):0;
+ const ms=anima&&!reduced()?Math.round(Math.max(220,Math.min(300,Math.abs(a-da)/Math.max(.9,Math.abs(v))))):0;
  mpPosa(a,ms);
  if(mp.altezza<2&&!mpElencoAperto())$('.mp-corpo').scrollTop=0;
- if(insegui&&mp.altezza<2)mpTieniInVista(ms||0)
+ if(insegui&&mp.altezza<2){
+  // Con più o meno cartina libera si rifà l'inquadratura, ma solo se non l'hai spostata tu
+  if(prima!==mp.altezza&&mpElencoAperto()&&!mp.acceso&&!mp.mossa&&mp.vista!=='esplora'&&!mpVola())mpInquadraVista(true,ms||1);else mpTieniInVista(ms||0)
+ }
 }
 // ---- Il dito sul pannello. Prima si capisce dove va: di lato cambia luogo, su e giù muove il pannello, dentro l'elenco aperto scorre
 function mpGesti(){
@@ -72,7 +78,7 @@ function mpGesti(){
    const ax=Math.abs(dx),ay=Math.abs(dy);
    if(Math.hypot(dx,dy)<(g.maniglia?8:10))return false;
    // Una diagonale fra le tappe non deve mai cambiare la data.
-   if(g.fila&&(ax>ay||!g.corpo))g.via='libero';
+   if(g.fila&&ax>ay)g.via='libero';
    else if(ax>ay*1.35)g.via=g.cambia&&mpPuoCambiare()?'lato':'niente';
    else if(mpLargo()||g.lista&&mp.altezza===1||mp.altezza===2&&g.corpo&&(g.su>0||dy<0))g.via='libero';
    else if(!g.maniglia&&ay<ax*1.12)g.via='niente';

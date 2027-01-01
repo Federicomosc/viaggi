@@ -206,7 +206,7 @@ const metti=(nome,d,uno)=>{
 async function arricchisci(){
  const tappe=T.stops.map(s=>[s,stopXY(s)]).filter(([,p])=>validXY(p)).slice(0,20),chiave=JSON.stringify([T.id,T.start,T.end,tappe.map(([s,p])=>[s.start,s.end,p])]),io=T.id;
  const viaggi=state.trips.filter(t=>t.id!==T.id&&t.end<oggiQui()).sort((a,b)=>b.end.localeCompare(a.end)).slice(0,3);
- const aggiorna=()=>{if(nav==='bag'&&T.id===io)ridisegnaValigia()};
+ const aggiorna=()=>{if(T.id!==io)return;if(nav==='bag')ridisegnaValigia();else if(nav==='plan'&&!modal.open&&avvisoPioggia(day)&&!$('.dayAgenda .avviso[data-do$=pioggia]'))aggiornaGiorno()};
  if(ricordiDi!==T.id){
   ricordiDi=T.id;ricordi=[];
   Promise.all(viaggi.map(async t=>(await K.valigia(t.id)).map(v=>[v.text,t.name]))).then(l=>{if(T.id!==io)return;ricordi=l.flat();if(ricordi.length)aggiorna()}).catch(()=>{})

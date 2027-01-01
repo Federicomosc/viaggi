@@ -236,7 +236,7 @@ const mpCollegamenti=()=>mpUnaVolta('collegamenti',()=>{
 const MP_MEZZI={volo:['Plane','Volo'],treno:['TrainFront','Treno'],auto:['Car','Strada'],traghetto:['Ship','Traghetto'],piedi:['Footprints','A piedi'],mezzi:['TramFront','Mezzi'],boh:['Route','Da decidere']};
 // Quello che non torna nel viaggio: lo sa già «Da sistemare», qui si aggiungono le date che si pestano i piedi
 const mpGuaiViaggio=()=>mpUnaVolta('guaiViaggio',()=>[
- ...tasks().filter(q=>['ride','stay'].includes(q.kind)||q.kind==='pending'&&get('books',q.id)?.type!=='other').map(q=>({ico:q.i,testo:q.name,sotto:q.desc,fai:'task:'+q.k})),
+ ...tasks().filter(q=>['ride','stay','guaio'].includes(q.kind)||q.kind==='pending'&&get('books',q.id)?.type!=='other').map(q=>({ico:q.i,testo:q.name,sotto:q.desc,fai:'task:'+q.k})),
  ...T.stops.slice(1).flatMap((s,i)=>s.start>plus(T.stops[i].end,1)?[{ico:'CalendarClock',testo:'Giorni senza città',sotto:range(plus(T.stops[i].end,1),plus(s.start,-1)),fai:'newstop'}]:s.start<T.stops[i].end?[{ico:'CalendarClock',testo:T.stops[i].city+' e '+s.city+' si accavallano',sotto:range(s.start,T.stops[i].end),fai:'city:'+(i+1)}]:[]),
  ...mpCitta().filter(c=>!c.xy).map(c=>({ico:'MapPin',testo:c.s.city+' non è sulla mappa',sotto:'Manca la posizione',fai:'city:'+c.n}))
 ]);

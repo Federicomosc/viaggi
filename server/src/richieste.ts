@@ -20,7 +20,7 @@ export async function nienteDoppioni(req: Request, res: Response, next: NextFunc
   const codice = req.get("X-Richiesta"), viaggio = res.locals.viaggio?.id;
   if (req.method !== "POST" || !codice || !viaggio) return next();
   if (!/^[\w:-]{1,100}$/.test(codice)) {
-    res.status(400).json({ error: "Codice della richiesta non valido" });
+    res.status(400).json({ error: "Non sono riuscito a salvare: riprova" });
     return;
   }
   const chiave = `${res.locals.utente.uid}:${codice}`, segno = impronta(req.path, req.body);

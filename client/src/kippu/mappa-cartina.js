@@ -4,7 +4,7 @@ const lngLat=p=>[p[1],p[0]];
 // Le misure della finestra si tengono qui: chiederle al browser dopo aver scritto nella pagina lo obbliga a impaginare tutto da capo, e queste si chiedono decine di volte per tocco
 let mpFinestra=[window.innerWidth,window.innerHeight];
 window.addEventListener('resize',()=>{mpFinestra=[window.innerWidth,window.innerHeight]},true);   // prima di chi ridisegna
-const mpLargo=()=>mpFinestra[0]>860,mpFianco=()=>!mpLargo()&&mpFinestra[0]>=640&&mpFinestra[1]>=500;   // tablet in piedi: il pannello sta a sinistra e lascia libera la cartina
+const mpLargo=()=>mpFinestra[0]>860,mpFianco=()=>!mpLargo()&&mpFinestra[0]>=640;   // tablet in piedi e telefono di traverso: il pannello sta a sinistra e lascia libera la cartina
 let mpMappa=null,mpCarta=null,mpGiro=0,mpNodi=new Map(),mpFigli=[],mpTocchi=[],mpFermo=0;
 
 // ---- I colori. Lo stile è quello a colori di OpenFreeMap (gratis e senza chiave): qui si smorza, e se ne fa una versione disegnata per il buio
@@ -215,7 +215,7 @@ function mpAscolta(map,piccola){
  mpTocchi.push(()=>{cancelAnimationFrame(attesa);clearTimeout(lungo)});
  if(piccola){su('click',()=>mpApri('giorno',day));return}
  // Chi muove la mappa con le dita la comanda: «Seguimi» si mette in pausa
- su('dragstart',()=>mpSospendi());su('zoomstart',e=>{if(e.originalEvent)mpSospendi()});
+ su('dragstart',()=>{mp.mossa=true;mpSospendi()});su('zoomstart',e=>{if(e.originalEvent){mp.mossa=true;mpSospendi()}});
  su('click',e=>{if(preso){preso=false;return}const posto=mpPostoSotto(e.point);if(posto)return mpApriPosto(posto);const apri=mpLineaSotto(e.point);if(apri)return void mpFai(...apri.split(':'));mpToccoVuoto(e)});
  // I posti nuovi entrano appena arriva il loro pezzo di cartina
  su('sourcedata',e=>{if(e.sourceId==='openmaptiles'&&e.tile&&mp.vista==='esplora')mpRinfrescaFra(140)});
@@ -296,10 +296,12 @@ function mpSpazio(){
  const {h}=mpCarta,foto=mpRisparmio()==='mai'||mp.vista==='giorno'?0:36;   // un segnaposto con la foto sta sopra al suo punto
  if(mpCarta.piccola)return {top:44,right:36,bottom:34,left:36};
  if(mpLargo())return {top:96+foto,right:78,bottom:66,left:56+(mpPannelloSopra()?mpPanLargo()+12:0)};
- if(mpFianco())return {top:96+foto,right:70,bottom:56,left:(mp.altezza?mpEl()?.offsetWidth||Math.min(440,mpCarta.w*.56):0)+44};
+ if(mpFianco())return {top:h<500?56:96+foto,right:70,bottom:mp.altezza||h>=500?h<500?44:56:112,left:(mp.altezza?mpEl()?.offsetWidth||Math.min(440,mpCarta.w*.56):0)+44};
  const pannello=Math.min(mpAltoPannello(),h*.62),libero=h-pannello;
- const top=Math.min(96+foto,Math.max(58,libero-72)),bottom=Math.min(76,Math.max(24,libero-top-12));
- return {top,right:libero<286?104:84,bottom:pannello+bottom,left:46}   // sopra al pannello c'è anche il bottone della vista
+ // Poco posto: la ricerca è un bottone nell'angolo e i margini si stringono, se no una giornata in città si vede da mezza regione
+ if(libero<MP_STRETTO)return {top:44,right:70,bottom:pannello+30,left:30};
+ const top=Math.min(96+foto,Math.max(58,libero-72)),bottom=Math.min(64,Math.max(24,libero-top-12));
+ return {top,right:72,bottom:pannello+bottom,left:36}
 }
 const mpAnima=ms=>reduced()?0:ms;
 let mpVolo=null;   // dove si sta andando: chi tocca il pannello intanto non deve fermare la cartina a metà strada
@@ -321,7 +323,7 @@ function mpInquadra(punti,{ms=450,max=15}={}){
 }
 // Il punto scelto non resta mai sotto il pannello. Se si vede già, la mappa non si muove
 function mpTieniInVista(ms=260){
- const l=mp.scelto&&mpLuogo(mp.scelto);if(!mpMappa||!l?.xy)return;
+ const id=mp.scelto||mp.acceso,l=id&&mpLuogo(id);if(!mpMappa||!l?.xy)return;
  if(mpVola()&&mpVolo.xy+''===l.xy+'')return mpVai(l.xy,mpVolo.zoom,Math.max(ms,mpVolo.fino-performance.now()));
  const p=mpMappa.project(lngLat(l.xy)),s=mpSpazio(),{w,h}=mpCarta;
  const dx=p.x<s.left?p.x-s.left:p.x>w-s.right?p.x-w+s.right:0,dy=p.y<s.top?p.y-s.top:p.y>h-s.bottom?p.y-h+s.bottom:0;
@@ -406,7 +408,7 @@ function mpScosta(segni){
  const out=new Map(),l=segni.map((s,indice)=>{
   const q=mpMappa.project(lngLat(s.xy)),foto=mpConFoto.get(s.id);
   return {s,indice,q,x:q.x,y:q.y-(foto?foto/2+8:0),libero:!foto&&!s.n&&(s.tipo==='citta'||s.tipo==='hotel'||s.sparso),r:foto?foto/2+5:s.n?20:16}
- }),liberi=l.filter(o=>o.libero);if(!liberi.length)return out;
+ }),liberi=l.filter(o=>o.libero),fondo=mpLibera[1]-(mpCarta.piccola?0:mpAltoPannello());if(!liberi.length)return out;
  for(let giro=0;giro<24;giro++){
   let mosso=false;
   for(const a of liberi)for(const b of l){
@@ -432,6 +434,12 @@ function mpScosta(segni){
     .sort((u,v)=>distanza(u)-distanza(v))[0];
    if(p&&distanza(p)<68){[a.x,a.y]=p;mosso=true}
   }
+  // Scostandosi non si esce dal pezzo di cartina che si vede
+  for(const a of liberi){
+   if(a.q.x<0||a.q.y<0||a.q.x>mpLibera[0]||a.q.y>fondo)continue;
+   const x=Math.max(21,Math.min(mpLibera[0]-21,a.x)),y=Math.max(21,Math.min(fondo-21,a.y));
+   if(x!==a.x||y!==a.y){a.x=x;a.y=y;mosso=true}
+  }
   if(!mosso)break
  }
  for(const {s,q,x,y} of liberi)if(Math.hypot(x-q.x,y-q.y)>5)out.set(s.id,[Math.round(x-q.x),Math.round(y-q.y)]);
@@ -449,7 +457,7 @@ function mpDisegnaSegni(muove=false){
  let gruppi;for(const raggio of mpCarta.piccola?[34]:[42,60,84]){gruppi=mpRaggruppa(segni,passo,raggio).filter(g=>visto(g.xy));if(gruppi.length<=(mpLargo()?140:70))break}
  for(const g of gruppi.slice(0,140)){
   const s=perId.get(g.ids[0]);if(!s)continue;vivi.add(s.id);
-  l.push(g.ids.length>1?{...s,n:g.ids.length,ids:g.ids,numeri:mpNumeriDi(g.ids.map(i=>perId.get(i)?.testo)),nome:mpNomeGruppo(s,g.ids.length)}:s)
+  l.push(g.ids.length>1?{...s,coloreTappa:'',n:g.ids.length,ids:g.ids,numeri:mpNumeriDi(g.ids.map(i=>perId.get(i)?.testo)),nome:mpNomeGruppo(s,g.ids.length)}:s)
  }
  if(!muove){mpDisegnaPosti();mpGuardaOccupati();mpScegliFoto(l)}const scosta=mpScosta(l);   // mentre la cartina si muove le foto restano quelle di prima
  const {w,h}=mpCarta;   // le misure della cartina si ricordano: chiederle dopo aver scritto farebbe impaginare un’altra volta
@@ -463,7 +471,7 @@ function mpDisegnaSegni(muove=false){
 const mpNumeriDi=l=>{const n=[...new Set(l.filter(x=>x!=null).map(Number))].sort((a,b)=>a-b);return n.length<2?'':n.length===2?n.join(', '):n.at(-1)-n[0]===n.length-1?n[0]+'–'+n.at(-1):n.length+' tappe'};
 const MP_TANTI={idea:'idee',trovato:'posti'};
 const mpNomeGruppo=(s,n)=>MP_TANTI[s.tipo]&&mpFasciaOra!=='vicino'&&mpLuogo(s.id)&&mpTappaDi(mpLuogo(s.id))?.city||s.nome&&s.nome+' +'+(n-1)||n+' '+(MP_TANTI[s.tipo]||'luoghi');
-const mpMuto=s=>s.n&&s.tipo==='trovato';   // dodici posti trovati: il numero dice già tutto
+const mpMuto=s=>s.n&&(s.tipo==='trovato'||s.testo!=null&&s.tipo!=='citta');   // dodici posti trovati: il numero dice già tutto
 const mpBollo=s=>s.n?`<b>${s.numeri||s.n}</b>`:s.testo!=null&&mpPreferenze().numeri?`<b>${esc(s.testo)}</b>`:ico(s.icona||'MapPin',16);
 const MP_SIGLE={ristorante:'Utensils',biglietto:'Ticket',prenotazione:'CalendarCheck2'};
 // Un segno solo, in basso a destra: prima quello che non va, poi se è fatta, poi il biglietto, poi che cos'è
@@ -489,7 +497,7 @@ function mpNodo(k,s,lato=0,scosta=null){
  if(verso)el.dataset.lato=verso;
  const colore=s.colore||'';if(n.colore!==colore){el.style.setProperty('--tinta',colore||'initial');if(!colore)el.style.removeProperty('--tinta');n.colore=colore}
  const z=s.id===mp.scelto||s.id===mp.acceso?'6':s.stato==='prossima'||s.stato==='adesso'?'4':l?'3':s.n?'2':s.peso>5?'3':'1';if(el.style.zIndex!==z)el.style.zIndex=z;
- const nome=s.n?s.n+' luoghi vicini: '+s.nome:[s.nome||s.detto,s.testo!=null?'tappa '+s.testo:'',MP_STATI[s.stato]||'',s.vago?'posizione indicativa':''].filter(Boolean).join(' · ');
+ const nome=s.n?s.n+' luoghi vicini: '+s.nome:[s.detto||s.nome,s.testo!=null?'tappa '+s.testo:'',MP_STATI[s.stato]||'',s.vago?'posizione indicativa':''].filter(Boolean).join(' · ');
  if(n.nome!==nome){el.setAttribute('aria-label',n.nome=nome)}
 }
 function mpTocco(s){
@@ -536,7 +544,7 @@ function mpEtichette(w,h,carattere){
  l.sort((a,b)=>conta(b)-conta(a));let messi=0;
  for(const {n,p,r} of l){
   const s=n.s,t=mpMuto(s)?'':s.nome;if(!t)continue;
-  const deve=s.id===mp.scelto,puo=deve||p0.nomi&&messi<quanti&&p.x>0&&p.x<w&&p.y>0&&p.y<h&&(!s.spento||s.mostra)&&(n.lato||s.tipo==='citta'||s.sempre||s.sparso||s.stato==='prossima'||s.stato==='adesso'||(mpCarta.piccola?false:s.tipo==='hotel'?z>=12.5:s.n?s.nome&&z>=6:s.capo||z>=13.2));
+  const deve=s.id===mp.scelto,puo=deve||p0.nomi&&messi<quanti&&p.x>0&&p.x<w&&p.y>0&&p.y<h&&(!s.spento||s.mostra)&&(n.lato||s.tipo==='citta'||s.sempre||s.sparso||s.capoGiorno||s.stato==='prossima'||s.stato==='adesso'||(mpCarta.piccola?false:s.tipo==='hotel'?z>=12.5:s.n?s.nome&&z>=6:s.capo||z>=13.2));
   let lato='';
   if(puo){
    const largo=Math.min(max,mpLargoNome(t,px)+18),sotto=n.lato?r+9:r+3,lati={destra:[p.x+r+4,p.y-alto/2],sinistra:[p.x-r-4-largo,p.y-alto/2],sotto:[p.x-largo/2,p.y+sotto],sopra:[p.x-largo/2,p.y-r-3-alto]};

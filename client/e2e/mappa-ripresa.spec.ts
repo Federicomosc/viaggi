@@ -34,7 +34,7 @@ test("Caricamento interrotto. Riprova prosegue senza dichiarare due volte gli sc
   await serverFinto(page);
   await cartinaFinta(page);
   let guasto = true;
-  await page.route(u => u.pathname.endsWith("/mappa-viste.js") && !u.searchParams.has("url"), r => guasto ? r.abort() : r.fallback());
+  await page.route(u => /\/mappa-viste-[\w-]+\.js$/.test(u.pathname), r => guasto ? r.abort() : r.fallback());
   await page.goto("/trips/7/mappa");
   const riprova = page.getByRole("button", { name: "Riprova", exact: true });
   await expect(riprova).toBeVisible();

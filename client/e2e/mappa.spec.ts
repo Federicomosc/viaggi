@@ -251,9 +251,9 @@ for (const [nome, cambia] of casi) test(`viaggio difficile: ${nome}`, async ({ p
   if (nome === "caratteri grandi") { const t = (await page.locator(".mp-testa h2").boundingBox())!, b = (await page.locator(".tabs").boundingBox())!; expect(t.y + t.height).toBeLessThan(b.y); }
 });
 
-test("venti cose nello stesso palazzo: un segno solo, e si sceglie da un elenco", async ({ page }) => {
+test("venti cose nello stesso palazzo: otto coi numeri, le altre in un segno solo da cui si sceglie", async ({ page }) => {
   await apri(page, { cambia: (f) => { f.viaggio.activities = lista(20, () => [34.687, 135.526], () => "2027-07-17").map((x, i) => ({ ...x, title: String.fromCharCode(65 + i).repeat(5) })); }, vista: "giorno" });
-  const segno = page.locator("#geo .maplibregl-marker").filter({ hasText: /\d/ }).first();
+  const segno = page.locator("#geo .mp-segno.gruppo").first();
   await segno.tap();
   await expect.poll(async () => (await js<boolean>(page, "!!mp.ventaglio||mp.foglio?.tipo==='vicini'"))).toBe(true);
 });
