@@ -32,7 +32,36 @@ test("Home e Mappa dicono la stessa ora di partenza, e la Home dice se sei in ri
 test("a viaggio finito la mappa non chiede più di prenotare o di scegliere la strada", async ({ page }) => {
   await apri(page, "mappa", "2027-09-20T09:00:00+02:00");
   await page.locator(".mp-tappa").first().waitFor();
-  await expect(page.locator(".mp-corpo")).not.toContainText(/Scegli come|Manca l’hotel|da prenotare|da controllare/);
+  const pulita = () => expect(page.locator("main")).not.toContainText(/Scegli come|Manca l’hotel|da prenotare|da controllare|Nel programma/i);
+  await pulita();
+  await page.locator(".mp-tappa").first().click();
+  await pulita();
+  await nellApp(page, "mpApri('giorno','2027-07-16')");
+  await pulita();
+  await nellApp(page, "go('plan')");
+  await pulita();
+});
+
+test("chiudendo un posto la mappa torna dov'era, anche nel giorno del volo", async ({ page }) => {
+  await apri(page, "mappa");
+  await expect.poll(() => nellApp(page, "!!(typeof mpMappa!=='undefined'&&mpMappa&&mp.stradeDi)"), { timeout: 20000 }).toBe(true);
+  await nellApp(page, "mpApri('giorno',T.books.find(b=>b.type==='flight').date)");
+  const dove = () => nellApp<number[]>(page, "[mpMappa.getCenter().lat,mpMappa.getCenter().lng,mpMappa.getZoom()].map(x=>Math.round(x*10)/10+0)");
+  await expect.poll(() => nellApp(page, "mpVola()")).toBe(false);
+  const prima = await dove();
+  await page.locator(".mp-corpo .mp-voce").first().click();
+  await expect.poll(async () => (await dove())[2]).toBeGreaterThan(5);
+  await nellApp(page, "mpTorna()");
+  await expect.poll(dove).toEqual(prima);
+});
+
+for (const [largo, alto] of [[844, 390], [874, 402], [932, 430]] as const) test(`di traverso a ${largo}×${alto} il menu non copre la pagina`, async ({ page }) => {
+  await page.setViewportSize({ width: largo, height: alto });
+  await serverFinto(page);
+  await page.goto("/trips/7/prenotazioni");
+  await page.locator("main h1,main h2").first().waitFor();
+  const [menu, pagina] = await nellApp<number[]>(page, "[$('.sidebar').getBoundingClientRect().right,$('main').getBoundingClientRect().left]");
+  expect(pagina).toBeGreaterThanOrEqual(menu!);
 });
 
 test("in viaggio il primo gruppo dei biglietti è quello della prossima partenza", async ({ page }) => {

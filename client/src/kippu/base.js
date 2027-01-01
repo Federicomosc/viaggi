@@ -68,6 +68,8 @@ const aiutiTempo=t=>unaVolta('aiuti'+t.id,()=>({fusoDi,telefono:fusoTelefono,sce
 const doveSei=(t=T)=>unaVolta('dove'+t.id,()=>K.tempo.doveSei(t,Date.now(),aiutiTempo(t)));
 const oggiLi=(t=T)=>unaVolta('oggi'+t.id,()=>K.tempo.giornoIn(Date.now(),doveSei(t).zona));
 const finito=()=>oggiLi()>T.end;
+// Ancora da prenotare: di una cosa già passata non si chiede più
+const mancante=b=>!isBooked(b)&&(b.end||b.date)>=oggiLi();
 const during=()=>{const today=oggiLi();return today>=T.start&&today<=T.end?today:''}
 const get=(coll,id)=>inDisegno?.get('indiceAgenda')&&coll==='books'?inDisegno.get('indiceAgenda').libri.get(id):T[coll].find(x=>x.id===id);
 // Le persone sono numeri: la posizione in T.members (0 sei sempre tu). Chi è uscito dal viaggio resta in fondo,

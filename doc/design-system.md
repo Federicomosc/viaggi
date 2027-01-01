@@ -58,6 +58,7 @@ Due caratteri: **Kippu** (Gabarito Black) per titoli, sigle e numeri grandi, **D
 
 | Nome | Misura | Dove |
 |---|---|---|
+| `--f0` | 12,6 px | solo le voci della barra in basso |
 | `--f1` | 13 px | dettagli, etichette |
 | `--f2` | 14,4 px | pulsanti, testo secondario |
 | `--f3` | 16 px | testo e nomi |

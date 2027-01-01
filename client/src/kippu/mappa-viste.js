@@ -132,13 +132,14 @@ function mpInquadraVista(anima=true,ms){
  if(!mpInquadra(punti,{ms:t,max})&&geo(T.name))mpVai(geo(T.name),5,t)
 }
 const mpDoveGuardo=()=>[T.id,T.piano,mp.vista,mp.vista==='giorno'?mp.giorno:'',mp.scelto].join();
+const mpCameraOra=()=>{if(!mpMappa||mpVola())return {};mp.mossa=false;return {dove:mpDoveGuardo(),camera:{center:mpMappa.getCenter(),zoom:mpMappa.getZoom(),bearing:mpMappa.getBearing(),pitch:mpMappa.getPitch(),padding:mpMappa.getPadding()}}};
 const mpRicordaCamera=()=>{if(mpMappa&&mpCarta&&!mpCarta.piccola)mp.camera={k:mpDoveGuardo(),c:{center:mpMappa.getCenter(),zoom:mpMappa.getZoom(),bearing:mpMappa.getBearing(),pitch:mpMappa.getPitch()}}};
 
 // ---- Scegliere un luogo, e tornare indietro
 function mpScegli(id,{vola=true,altezza=1,centra=false}={}){
  const l=mpLuogo(id);if(!l)return;
  if(l.nota)return mpNotaForm(l);
- if(!mp.scelto&&!mp.foglio)mp.prima={altezza:mp.altezza,su:$('.mp-corpo')?.scrollTop||0,fuoco:mpFuocoOra()};
+ if(!mp.scelto&&!mp.foglio)mp.prima={altezza:mp.altezza,su:$('.mp-corpo')?.scrollTop||0,fuoco:mpFuocoOra(),...mpCameraOra()};
  mpPulisci();mp.scelto=id;mp.copertina=mpRisparmio()!=='mai'&&mpFotoDi(l)!==null;if(l.tipo!=='citta')mpChiediFoto(l,()=>mp.scelto===id,true);if(mp.ventaglio&&!mp.ventaglio.ids.includes(id))mp.ventaglio=null;
  $('.mp-corpo').scrollTop=0;
  mpAggiorna();mpAltezza(Math.max(1,Math.min(altezza,mp.altezza===2?1:mp.altezza)),{insegui:false});

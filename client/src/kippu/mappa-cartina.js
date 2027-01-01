@@ -306,13 +306,15 @@ function mpSpazio(){
 const mpAnima=ms=>reduced()?0:ms;
 let mpVolo=null;   // dove si sta andando: chi tocca il pannello intanto non deve fermare la cartina a metà strada
 const mpVola=()=>!!mpVolo&&performance.now()<mpVolo.fino;
+// Da una strada al mappamondo intero: prima ci si alza sul posto giusto, poi si va. In un passo solo MapLibre si fermava col centro troppo a sud
+function mpMuovi(c){if(c.zoom<3&&mpMappa.getZoom()>5)mpMappa.jumpTo({center:c.center,zoom:2,padding:c.padding});mpMappa.easeTo({...c,essential:true})}
 const MP_SENZA={top:0,right:0,bottom:0,left:0};
 // `margini`: il mappamondo non scorre, gira. Per metterlo nella parte libera si sposta il centro dello schermo, non la cartina
 function mpVai(xy,zoom,ms=450,margini){
  if(!mpMappa||!validXY(xy))return;
  mpVolo={xy,zoom,fino:performance.now()+ms};
  const s=mpSpazio(),tre=mpPreferenze().tre&&!mpCarta.piccola;
- mpMappa.easeTo({center:lngLat(xy),zoom:Math.max(zoom??mpMappa.getZoom(),0),padding:margini||MP_SENZA,offset:margini?[0,0]:[(s.left-s.right)/2,(s.top-s.bottom)/2],pitch:tre?55:mpMappa.getPitch(),duration:mpAnima(ms),essential:true,easing:t=>1-(1-t)**3})
+ mpMuovi({center:lngLat(xy),zoom:Math.max(zoom??mpMappa.getZoom(),0),padding:margini||MP_SENZA,offset:margini?[0,0]:[(s.left-s.right)/2,(s.top-s.bottom)/2],pitch:tre?55:mpMappa.getPitch(),duration:mpAnima(ms),easing:t=>1-(1-t)**3})
 }
 function mpInquadra(punti,{ms=450,max=15}={}){
  mpVolo={fino:performance.now()+ms};

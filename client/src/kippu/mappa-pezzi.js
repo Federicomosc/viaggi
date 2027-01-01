@@ -9,9 +9,9 @@ const mpPeriodo=(a,b)=>a.slice(0,7)===b.slice(0,7)&&a!==b?Number(a.slice(-2))+'�
 // Il filo tra due città: come ci si va, quanto dura, quanto è lungo
 const mpFilo=c=>{
  const [i,n]=MP_MEZZI[c.tipo],s=c.tipo==='auto'&&mpStradaPronta(c.da.xy,c.a.xy,'Auto o taxi'),min=c.min||s?.min;
- return click('mptratta:'+c.k,ico(c.manca?'HelpCircle':i,16)+`<span>${c.manca&&!finito()?'<em>Scegli come andarci</em> · '+mpKm(c.km):[c.b&&!isBooked(c.b)&&!finito()?'<em>'+n+' da prenotare</em>':c.come&&!c.b?c.come:c.b||c.tipo!=='boh'?n:'Nel programma',min?inOre(min):'',(s?'':c.b?'':'circa ')+mpKm(s?s.km:c.km)].filter(Boolean).join(' · ')}</span>`,'mp-tra citta','style="--mezzo:'+mpColore(c.tipo)+'"')
+ return click('mptratta:'+c.k,ico(c.manca?'HelpCircle':i,16)+`<span>${c.manca&&!finito()?'<em>Scegli come andarci</em> · '+mpKm(c.km):[c.b&&mancante(c.b)?'<em>'+n+' da prenotare</em>':c.come&&!c.b?c.come:c.b||c.tipo!=='boh'?n:c.manca?'':'Nel programma',min?inOre(min):'',(s?'':c.b?'':'circa ')+mpKm(s?s.km:c.km)].filter(Boolean).join(' · ')}</span>`,'mp-tra citta','style="--mezzo:'+mpColore(c.tipo)+'"')
 };
-const mpRigaCitta=(c,scelta)=>click('mpscegli:s'+c.s.id,`<span class="mp-con">${mpPosto(mpLuogo('s'+c.s.id),'citta')}<u class="mp-n" style="--tinta:${stopInk(c.s)}">${c.n+1}</u></span><span class="rowtext"><b>${esc(c.s.city)}</b><small>${esc([mpPeriodo(c.s.start,c.s.end),nights(c.s),c.attivita?mpPlurale(c.attivita,'attività','attività'):''].filter(Boolean).join(' · '))}</small><small>${c.scoperte.length&&!finito()?'<em>Manca l’hotel</em>':c.hotel[0]?ico('BedDouble',14)+' '+esc(c.hotel[0].name)+(isBooked(c.hotel[0])||finito()?'':' · <em>da prenotare</em>'):''}</small></span>${ico('ChevronRight',16)}`,'mp-riga mp-tappa'+(scelta?' on':''),scelta?'aria-current="true"':'');
+const mpRigaCitta=(c,scelta)=>click('mpscegli:s'+c.s.id,`<span class="mp-con">${mpPosto(mpLuogo('s'+c.s.id),'citta')}<u class="mp-n" style="--tinta:${stopInk(c.s)}">${c.n+1}</u></span><span class="rowtext"><b>${esc(c.s.city)}</b><small>${esc([mpPeriodo(c.s.start,c.s.end),nights(c.s),c.attivita?mpPlurale(c.attivita,'attività','attività'):''].filter(Boolean).join(' · '))}</small><small>${c.scoperte.length&&!finito()?'<em>Manca l’hotel</em>':c.hotel[0]?ico('BedDouble',14)+' '+esc(c.hotel[0].name)+(!mancante(c.hotel[0])?'':' · <em>da prenotare</em>'):''}</small></span>${ico('ChevronRight',16)}`,'mp-riga mp-tappa'+(scelta?' on':''),scelta?'aria-current="true"':'');
 const MP_PEZZI={
  viaggio(){
   const citta=mpCitta(),col=mpCollegamenti(),guai=mpGuaiViaggio();
@@ -89,7 +89,7 @@ const mpInterruttore=(a,nome,su)=>click(a,`<span class="rowtext"><b>${esc(nome)}
 // ---- Una riga di programma nelle altre viste: a sinistra l'ora, poi la foto (o l'icona, per quello che non è un posto da guardare), poi che cos'è
 const mpDurataDi=v=>v.inizio&&v.fine>v.inizio&&!v.stimata&&!v.limite?inOre(Math.round((v.fine-v.inizio)/60000)):'';
 const mpDetto=s=>({conflitto:'<em>Orario da sistemare</em>',adesso:'<em>In corso</em>',prossima:'<em>Prossima</em>',fatta:'<em class="si">Fatta</em>',facoltativa:'Facoltativa'})[s]||'';
-const mpPrenota=(v,s)=>s==='conflitto'?'':v.b&&!isBooked(v.b)?'<em>Da prenotare</em>':v.fissa?'Prenotato':'';
+const mpPrenota=(v,s)=>s==='conflitto'?'':v.b&&mancante(v.b)?'<em>Da prenotare</em>':v.fissa&&!(v.b&&!isBooked(v.b))?'Prenotato':'';
 const mpNomeMezzo=v=>{const x=v.x||{};return v.mezzo&&!v.soloArrivo&&v.da.nome&&v.a.nome?cap(v.da.nome)+' → '+cap(v.a.nome):x.tipo==='volo'&&x.da?/→/.test(v.nome)?v.nome.replace(/^[A-Z\d]{2} ?\d{1,4} +/,''):x.da+' → '+x.a:v.nome};
 const mpSenzaDove=v=>!v.luogo?.xy&&!v.r.booking&&v.r.place&&!T.stops.some(c=>clean(c.city)===clean(v.r.place))?'<em class="no">Indica dov’è</em>':'';
 const mpBigl=v=>v.b?.files?.length?`<span class="mp-bigl" title="Ha un biglietto">${ico('Ticket',15)}</span>`:'';
@@ -136,7 +136,7 @@ function mpRigaStrada(v,t,s){
 }
 const mpRigaCasa=(h,sotto)=>click(h.luogo?'mpscegli:'+h.luogo.id:'ticket:'+h.b.id,mpSulFilo('',`<b>${esc(h.nome)}</b>${mpSottoriga(esc(sotto))}`,'',ico('BedDouble',17)),'mp-riga mp-voce g-hotel');
 // Dove si dorme: il punto fermo della giornata. All'arrivo sta alla sua ora, le altre sere in fondo
-const mpRigaNotte=(h,v,s)=>click(h.luogo?'mpscegli:'+h.luogo.id:'ticket:'+h.b.id,mpSulFilo(v?.r.time,`<span class="mp-notte"><small>${ico('Moon',15)}Stanotte si dorme qui</small><b>${esc(h.nome)}</b>${mpSottoriga(v&&!v.r.booking&&!clean(h.nome).includes(clean(v.r.name.replace(/^check-in( (al|allo|alla|all['’]|in|a))?/i,'')))?esc(v.r.name):'')}${mpSottoriga(h.vago&&'posizione indicativa',mpDetto(s),!isBooked(h.b)&&'<em>Da prenotare</em>'+(h.b.note?' · vedi le note':''))}</span>`,'',ico('Moon',16)),'mp-riga mp-voce g-hotel s-'+(s||'futura'));
+const mpRigaNotte=(h,v,s)=>click(h.luogo?'mpscegli:'+h.luogo.id:'ticket:'+h.b.id,mpSulFilo(v?.r.time,`<span class="mp-notte"><small>${ico('Moon',15)}Stanotte si dorme qui</small><b>${esc(h.nome)}</b>${mpSottoriga(v&&!v.r.booking&&!clean(h.nome).includes(clean(v.r.name.replace(/^check-in( (al|allo|alla|all['’]|in|a))?/i,'')))?esc(v.r.name):'')}${mpSottoriga(h.vago&&'posizione indicativa',mpDetto(s),mancante(h.b)&&'<em>Da prenotare</em>'+(h.b.note?' · vedi le note':''))}</span>`,'',ico('Moon',16)),'mp-riga mp-voce g-hotel s-'+(s||'futura'));
 const mpRigaHotel=(h,sotto='')=>click(h.luogo?'mpscegli:'+h.luogo.id:'ticket:'+h.b.id,`<span class="mp-quando"></span><span class="mp-con">${mpNumero(ico('BedDouble',17),'icona casa')}</span><span class="rowtext"><b>${esc(h.nome)}</b><small>${esc([sotto,h.vago?'posizione indicativa':''].filter(Boolean).join(' · '))}</small></span>`,'mp-riga mp-voce g-hotel');
 function mpTrattoNelGiorno(t,ritorno=false){
  const mezzo=t.mezzo==='Mezzi'?'Mezzi pubblici':t.mezzo;
