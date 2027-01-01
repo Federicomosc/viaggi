@@ -81,3 +81,21 @@ test("da tastiera si salta al contenuto; aprendo uno strumento non si tocca quel
   await expect(page.locator(".mp-corpo")).toContainText("Satellite");
   expect(await nellApp(page, "window.lampo")).toBeUndefined();
 });
+
+for (const dove of ["panoramica", "programma", "mappa", "prenotazioni", "spese", "valigia", "documenti", "sidequest"]) test(`${dove}: a tutte le larghezze niente esce di lato né finisce sotto i menu`, async ({ page }) => {
+  await apri(page, dove);
+  const storte: string[] = [];
+  for (const largo of [320, 360, 375, 390, 393, 414, 430, 768, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width: largo, height: largo < 700 ? 800 : 900 });
+    await page.waitForTimeout(150);
+    storte.push(...await page.evaluate((l) => {
+      const r = (s: string) => document.querySelector(s)!.getBoundingClientRect(), no: string[] = [], m = r("main"), lato = r(".sidebar");
+      if (document.documentElement.scrollWidth > innerWidth) no.push(l + ": la pagina scorre di lato");
+      if (lato.width && m.left < lato.right) no.push(l + ": il menu copre la pagina");
+      const voci = [...document.querySelectorAll(".tabs button,.topbar button,.topbar a")].filter((e) => e.checkVisibility()).map((e) => ({ n: e.textContent!.trim() || e.getAttribute("aria-label"), r: e.getBoundingClientRect() }));
+      for (const v of voci) if (v.r.left < -1 || v.r.right > innerWidth + 1) no.push(l + ": fuori " + v.n);
+      return no;
+    }, largo));
+  }
+  expect(storte).toEqual([]);
+});

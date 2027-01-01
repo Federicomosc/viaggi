@@ -137,7 +137,7 @@ function mpTorna(){
  if(era&&mp.dietro&&mpLuogo(mp.dietro)){mpPulisci();mp.scelto=mp.dietro;mp.dietro=null;return mpAggiorna()}
  // La scheda aveva spostato la cartina: chiudendola si torna a guardare quello che si vedeva, se intanto non l'hai mossa tu
  const p=mp.prima;mp.dietro=null;mpDeseleziona();
- if(p?.camera&&!mp.mossa&&p.dove===mpDoveGuardo())mpMuovi({...p.camera,duration:mpAnima(450)})
+ if(p?.camera&&!mp.mossa&&p.dove===mpDoveGuardo())mpMuovi({...p.camera,duration:mpAnima(300)})
 }
 // Uno strumento aperto da un'altra pagina: quando ha finito, si torna lì
 function mpFinito(){const r=mp.foglio?.ritorno;if(r){mpPulisci();go(r)}else mp.foglio=null}

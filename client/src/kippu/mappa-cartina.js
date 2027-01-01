@@ -329,7 +329,8 @@ function mpInquadra(punti,{ms=450,max=15}={}){
   const s=mpSpazio(),{w,h}=mpCarta,lato=Math.max(80,Math.min(w-s.left-s.right,h-s.top-s.bottom)),la=(b.getNorth()+b.getSouth())/2;
   mpVai([Math.max(-60,Math.min(60,la+Math.min(12,o/12))),(b.getEast()+b.getWest())/2],Math.min(max,Math.log2(lato*Math.PI/512*Math.cos(la*Math.PI/180)/Math.sin(Math.min(90,o/2+12)*Math.PI/180))),ms,s);return true
  }
- mpMappa.setPadding(MP_SENZA);mpMappa.fitBounds(b,{padding:mpSpazio(),maxZoom:max,duration:mpAnima(ms),linear:true,essential:true,pitch:mpMappa.getPitch(),bearing:mpMappa.getBearing()});return true
+ if(Object.values(mpMappa.getPadding()).some(Boolean))mpMappa.setPadding(MP_SENZA);   // solo dopo il mappamondo: ridisegna tutto, e a ogni cambio di giorno si sentiva
+ mpMappa.fitBounds(b,{padding:mpSpazio(),maxZoom:max,duration:mpAnima(ms),linear:true,essential:true,pitch:mpMappa.getPitch(),bearing:mpMappa.getBearing()});return true
 }
 // Il punto scelto non resta mai sotto il pannello. Se si vede già, la mappa non si muove
 function mpTieniInVista(ms=260){
