@@ -364,7 +364,7 @@ function bookingForm(b={},kind='flight',cambia=false){
   }
   if(nome==='date')previousDate=start;
   // Dalla sigla dell'aeroporto si sa anche la città, finché non la scrivi tu
-  if(fl&&(nome==='from'||nome==='to')){const c=el[nome==='from'?'a':'b'];if(cittaDi(el[nome].value)&&!dirty.has(c.name))c.value=cittaDi(el[nome].value)}
+  if(fl&&(nome==='from'||nome==='to')){const c=el[nome==='from'?'a':'b'];if(cittaDi(el[nome].value)&&!dirty.has(c.name)){c.value=cittaDi(el[nome].value);togliErrore(c)}}
   // E dalla città la sigla: se gli aeroporti sono più d'uno, si scelgono da un elenco
  if(fl&&(nome==='a'||nome==='b')){
   const s=el[nome==='a'?'from':'to'],l=sigleDi(el[nome].value);

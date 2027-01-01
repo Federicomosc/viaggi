@@ -390,6 +390,7 @@
 }
 /* Tablet in piedi: il pannello sta a sinistra, la cartina resta tutta alla sua destra */
 @media(min-width:640px) and (max-width:860px){
+ .mp .mp-crediti .credits{white-space:normal}   /* accanto al pannello una riga sola finirebbe sotto i pulsanti */
  .mp-pannello{right:auto;width:min(440px,56%);border-radius:0 var(--r5) 0 0;box-shadow:0 0 0 1px var(--line),0 -6px 20px #1a1a1a14}
  .mp-sopra{left:auto;right:12px;width:calc(44% - 24px)}.mp[data-altezza="0"] .mp-sopra{width:auto;left:min(452px,57%)}
  .mp-alto{justify-items:end}.mp-cerca{max-width:calc(44% - 24px);min-width:240px}.mp-sopra{flex-wrap:wrap}
@@ -470,3 +471,6 @@
 
 .mp-f>.photo{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
 .mp-adesso .mp-nota{margin-top:8px;padding:0;border:0;background:none}
+
+/* Mentre si apre uno strumento; dopo un secondo si mostra comunque, se la cartina tarda */
+.mp-pannello.attende :is(.mp-testa,.mp-corpo){visibility:hidden;animation:mpattende 0s 1s forwards}@keyframes mpattende{to{visibility:visible}}

@@ -282,6 +282,8 @@ function bookingResults(mount=false){
  const selezione=!!query.q||refinements();
  const groups=Object.keys(booklet).map(k=>[k,filtered.filter(b=>b.type===k)]).filter(([k])=>T.books.some(b=>b.type===k));
  if(!groups.some(([k])=>k===bookFilter))bookFilter='all';
+ const prima=([,a])=>Math.min(...a.map(b=>instant(b.date,b.dep,b.zone)).filter(t=>t>=ora));
+ const inOrdine=ora===null?groups:[...groups].sort((p,q)=>prima(p)-prima(q));   // in viaggio la prossima partenza sta in cima
  const match=mount?all:filtered.filter(b=>bookFilter==='all'||b.type===bookFilter);
  const chips=[['all','Tutti',filtered.length],...groups.map(([k,a])=>[k,booklet[k],a.length])];
  const rail=chips.map(([k,n,c])=>click('bookfilter:'+k,n+' <span>'+c+'</span>','typeTab '+(k===bookFilter?'current':''),'aria-pressed="'+(k===bookFilter)+'"')).join('');
@@ -290,7 +292,7 @@ function bookingResults(mount=false){
  const gaps=tasks().filter(q=>q.kind==='stay');
  const showGaps=mount||(!query.q&&!refinements()&&['all','hotel'].includes(bookFilter));
  if(!match.length)return header+noTickets();
- return header+`<div class="walletBody" data-filtro="${bookFilter}">${groups.filter(([k,a])=>a.length&&(mount||k===bookFilter||bookFilter==='all')).map(([k,a])=>`<section class="passGroup${a.length===1?' singolo':a.length===2?' doppio':''}" data-kind="${k}"><header class="passGroupHead">${ico(types[k][0],21)}<h2>${booklet[k]}</h2></header><div class="couponGrid">${a.map(b=>mount&&(bookFilter!=='all'||selezione||scritti++>=SUBITO)?guscio(b):ticket(b)).join('')}</div>
+ return header+`<div class="walletBody" data-filtro="${bookFilter}">${inOrdine.filter(([k,a])=>a.length&&(mount||k===bookFilter||bookFilter==='all')).map(([k,a])=>`<section class="passGroup${a.length===1?' singolo':a.length===2?' doppio':''}" data-kind="${k}"><header class="passGroupHead">${ico(types[k][0],21)}<h2>${booklet[k]}</h2></header><div class="couponGrid">${a.map(b=>mount&&(bookFilter!=='all'||selezione||scritti++>=SUBITO)?guscio(b):ticket(b)).join('')}</div>
  ${k==='hotel'&&showGaps?hotelGaps(gaps):''}</section>`).join('')}${showGaps&&!T.books.some(b=>b.type==='hotel')?hotelGaps(gaps):''}</div>`
 }
 // Il conto serve solo mentre si cerca: negli altri casi sta già nei tipi

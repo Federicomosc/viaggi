@@ -67,6 +67,7 @@ const unaVolta=(k,fn)=>{if(!inDisegno)return fn();if(!inDisegno.has(k))inDisegno
 const aiutiTempo=t=>unaVolta('aiuti'+t.id,()=>({fusoDi,telefono:fusoTelefono,scelta:JSON.parse(localStorage.getItem('kippu-fuso-'+t.id)||'null'),gia:{}}));
 const doveSei=(t=T)=>unaVolta('dove'+t.id,()=>K.tempo.doveSei(t,Date.now(),aiutiTempo(t)));
 const oggiLi=(t=T)=>unaVolta('oggi'+t.id,()=>K.tempo.giornoIn(Date.now(),doveSei(t).zona));
+const finito=()=>oggiLi()>T.end;
 const during=()=>{const today=oggiLi();return today>=T.start&&today<=T.end?today:''}
 const get=(coll,id)=>inDisegno?.get('indiceAgenda')&&coll==='books'?inDisegno.get('indiceAgenda').libri.get(id):T[coll].find(x=>x.id===id);
 // Le persone sono numeri: la posizione in T.members (0 sei sempre tu). Chi è uscito dal viaggio resta in fondo,
@@ -81,7 +82,7 @@ const sortedBooks=()=>T.books.map(b=>({b,time:instant(b.date,b.dep,b.zone)})).so
 const tasks=()=>unaVolta('tasks',daSistemare);
 function daSistemare(){
  let ls=[];
- const oggi=oggiLi();if(oggi>T.end)return ls;   // a viaggio finito non c'è più niente da prenotare
+ const oggi=oggiLi();if(finito())return ls;   // a viaggio finito non c'è più niente da prenotare
  // Arrivi e giorni pieni si segnano prima: cercarli per ogni tappa e per ogni giorno, in un viaggio lungo, rallentava ogni pagina
  const arrivi=new Set(T.books.filter(isTransport).map(b=>clean(b.b)+'|'+b.end)),pieni=new Set([...T.daysOff,...T.activities.map(a=>a.date),...T.books.flatMap(b=>[b.date,b.end])]);
  T.stops.forEach((s,i)=>{

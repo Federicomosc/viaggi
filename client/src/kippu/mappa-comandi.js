@@ -39,7 +39,7 @@ async function mpFai(act,id,x,el){
  case 'mpgiornodi':{const a=get('activities',id);return a&&mpGiornoVai(a.date)}
  case 'mpguai':return mpApriFoglio('guai');
  case 'mptratta':{const c=mpCollegamenti().find(c=>c.k===id);if(!c)return;mpApriFoglio('tratta',{k:id});return mpInquadra(c.tipo==='volo'?K.giro.arco(c.da.xy,c.a.xy,12):[c.da.xy,c.a.xy],{ms:700,max:11})}
- case 'mptratto':{const t=mpTratti(mp.giorno).find(t=>t.k===id);return t&&mpPercorso(t.da,t.a,{mezzo:t.mezzo,entro:t.v?.inizio||0,margine:t.v?.fissa?10:5})}
+ case 'mptratto':{const t=mpTratti(mp.giorno).find(t=>t.k===id);return t&&mpPercorso(t.da,t.a,{mezzo:t.mezzo,entro:t.v?.inizio||0,margine:anticipo(t.v?.fissa)})}
  case 'mpstrada':mp.foglio.via=+id;return mpAggiorna();
  case 'mpcome':mp.foglio.mezzo=id;mp.foglio.via=0;mpAggiorna();return mpCercaStrada();
  case 'mpverso':{const l=mpLuogo(id);return l&&mpVerso(l)}

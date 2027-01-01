@@ -11,8 +11,14 @@ const accendi = (p, uid) => spawn("node", ["node_modules/vite/bin/vite.js", "--c
 const server = accendi(porta, "io"), testi = {};
 const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu"] });
 
-async function pagina(largo, alto, tema = "chiaro", p = porta) {
-  const c = await browser.newContext({ viewport: { width: largo, height: alto }, deviceScaleFactor: 2, locale: "it-IT", timezoneId: "Europe/Rome", hasTouch: largo < 800 });
+// I documenti inventati sono file veri: così l'anteprima è quella dell'app, non un disegno
+const carte = {};
+{ const p = await browser.newPage(), foglio = (titolo, righe) => `<body style="font:17px system-ui;margin:60px;color:#202321"><small style="letter-spacing:.1em">DOCUMENTO INVENTATO PER LA GUIDA</small><h1 style="font-size:40px">${titolo}</h1>${righe.map((r) => `<p style="border-top:1px solid #ccc;padding-top:14px">${r}</p>`).join("")}`;
+  await p.setContent(foglio("Assicurazione viaggio", ["Assicurata: Ada Prova", "Validità: 3 – 12 aprile 2027", "Paese: Giappone", "Polizza: ESEMPIO 000"])); carte.polizza = await p.pdf({ format: "A4" });
+  await p.setContent(foglio("MXP → KIX", ["Volo KP 101 · sabato 3 aprile", "Imbarco 10:35 · Posto 22A", "Ada Prova"])); carte.volo = await p.pdf({ format: "A4" }); await p.close(); }
+
+async function pagina(largo, alto, tema = "chiaro", p = porta, densita = 2) {
+  const c = await browser.newContext({ viewport: { width: largo, height: alto }, deviceScaleFactor: densita, locale: "it-IT", timezoneId: "Europe/Rome", hasTouch: largo < 800 });
   const pg = await c.newPage();
   await pg.route((u) => u.pathname.startsWith("/api/"), (vera) => {
     const r = { request: () => vera.request(), abort: () => vera.abort(), fulfill: (f) => vera.fulfill({ headers: { "x-kippu": "1" }, ...f }) };   // firmate come quelle del server vero
@@ -24,6 +30,7 @@ async function pagina(largo, alto, tema = "chiaro", p = porta) {
     if (url.startsWith("/api/inviti/")) return r.fulfill({ json: { trip: viaggi[0].trip, persone: [{ name: "Ada" }], ci_sei: false } });
     if (url.endsWith("/tutto")) return r.fulfill({ json: viaggi.find((v) => v.trip.id === id) });
     if (url.endsWith("/cambiato")) return r.fulfill({ json: { cambiato: "1", tu: true, nome: "Ada" } });
+    if (/\/allegati\/\d+/.test(url)) return r.fulfill({ contentType: "application/pdf", body: url.endsWith("/1") ? carte.volo : carte.polizza });
     if (url.endsWith("/copertina")) return r.fulfill({ json: { dati: null } });
     return r.fulfill({ json: [] });
   });
@@ -108,6 +115,19 @@ const passi = {
     }
     const cp = await pagina(1440, 900); await vai(cp, T1 + "programma");
     await cp.evaluate(() => { KIPPU.creaPiani(T, { a: "Classico", b: "Con Nara", c: "Hiroshima" }); go("plan"); selectDay("2027-04-07"); scrollTo(0, 0); }); await foto(cp, "computer-piani", 4000);
+  },
+  // Quello che è arrivato col terzo giro: la giornata da cambiare, i piani a confronto e in archivio, i controlli, le copie, l'anteprima
+  async g() {
+    const pg = await pagina(390, 844);
+    await vai(pg, T1 + "programma"); await pg.evaluate(() => { selectDay("2027-04-07"); scrollTo(0, 0); }); await tocca(pg, "giornata"); await foto(pg, "giorno-strumenti"); await tocca(pg, "close");
+    await pg.evaluate(() => { K.creaPiani(T, { a: "Classico", b: "Con Hiroshima" }); const s = T.stops[1]; s.city = "Hiroshima"; s.xy = [34.39, 132.45]; T.activities.splice(0, 2); T.activities[0].time = "17:00"; K.salva(T); K.creaPiani(T, { ...T.piani, c: "Più lento" }); T.activities.splice(1, 1); K.salva(T); render(); });
+    await tocca(pg, "confronta"); await foto(pg, "piani-confronto"); await tocca(pg, "close");
+    await pg.evaluate(() => { K.archiviaPiani(T, "a"); render(); }); await tocca(pg, "piani"); await foto(pg, "piani-archivio");
+    const dc = await pagina(390, 844, "chiaro", porta, 1);   // a densità doppia Chrome rimpicciolisce il lettore PDF: succede solo nelle foto
+    await vai(dc, T1 + "documenti"); await dc.evaluate(() => document.querySelector(".docitem").click()); await foto(dc, "documento", 2500);
+    for (const [nome, ora, dopo] of [["home-treno", "2027-04-09T09:40:00+09:00"], ["controlli", "2027-03-30T10:00:00+02:00", async (p) => { await p.evaluate(() => { T.stops[1].city = "Hiroshima"; T.stops[1].xy = [34.39, 132.45]; render(); }); await tocca(p, "tasks"); }], ["biglietti-usati", "2027-04-07T10:50:00+09:00", (p) => p.evaluate(() => go("book"))]]) {
+      const p = await pagina(390, 844); await p.clock.install({ time: new Date(ora) }); await vai(p, T1 + "panoramica"); await p.clock.runFor(2500); if (dopo) { await dopo(p); await p.clock.runFor(1500); } await foto(p, nome, 1200);
+    }
   },
   async d() {
     const pg = await pagina(1440, 900);

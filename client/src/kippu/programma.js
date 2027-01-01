@@ -44,11 +44,13 @@ function primaCosa({inCorso,dopo}=adessoDopo()){
  const ora=Date.now(),qui=inCorso.find(x=>!x.finestra),parte=dopo.find(x=>x.mezzo&&x.inizio-ora<90*60000),poi=dopo.find(x=>!x.primaDelle)||dopo[0];
  return qui?.mezzo?qui:parte||(qui?.stimata&&poi?.inizio-ora<=30*60000?poi:qui||poi||inCorso[0])
 }
+// Quanto prima si parte: dieci minuti con un biglietto a orario, se no cinque. Vale per la Home e per la mappa
+const anticipo=fissa=>fissa?10:5;
 // Quando muoversi: dal posto di prima, col mezzo scelto o quello più probabile. È una stima e lo dice
 function quandoParti(e){
  const da=!e.b&&postoPrima(e.r),qui=da&&postoDi(e.r);if(!qui||distance(da.xy,qui)<.1||lontano(da.xy,qui))return '';
- const mezzo=leggiVia(e.r.via).mezzo||(distance(da.xy,qui)<1.3?'A piedi':'Mezzi'),m=minutiDi(mezzo,da.xy,qui),alle=e.inizio-m*60000;
- return 'Circa '+inOre(m)+' '+({'A piedi':'a piedi','Mezzi':'coi mezzi'}[mezzo]||'in auto')+(alle>Date.now()?' · parti alle '+K.tempo.oraIn(alle,doveSei().zona):' · parti adesso')
+ const mezzo=leggiVia(e.r.via).mezzo||(distance(da.xy,qui)<1.3?'A piedi':'Mezzi'),m=minutiDi(mezzo,da.xy,qui),alle=e.inizio-(m+anticipo(e.r.booking||e.r.libro||e.r.reserve))*60000,tardi=Math.ceil((Date.now()-e.inizio)/60000+m);
+ return 'Circa '+inOre(m)+' '+({'A piedi':'a piedi','Mezzi':'coi mezzi'}[mezzo]||'in auto')+(alle>Date.now()?' · parti alle '+K.tempo.oraIn(alle,doveSei().zona):' · parti adesso'+(tardi>3?': arrivi con '+inOre(tardi)+' di ritardo':''))
 }
 function oggiUI(){
  const oggi=during();if(!oggi)return '';

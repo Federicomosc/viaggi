@@ -68,12 +68,13 @@ for (const [sezione, pagina] of Object.entries(DOVE))
         alLavoro++;
         try {
           adesso = [...via, comando].join(" → ");
-          await parti();
-          try { for (const p of via) { await premi(p); await page.waitForTimeout(60); } } catch { coperti.push(adesso + " (strada)"); continue; }
+          const strada = async () => { await parti(); try { for (const p of via) { await premi(p); await page.waitForTimeout(60); } return true; } catch { return false; } };
+          if (!(await strada()) && !(await strada())) { coperti.push(adesso + " (strada)"); continue; }   // due volte: col computer carico la prima può arrivare tardi
           const prima = await firma(), r = rumore;
           try { await premi(comando); } catch { coperti.push(adesso); continue; }
           await page.waitForTimeout(120);
-          const dopo = await seResta(firma());
+          let dopo = await seResta(firma());
+          for (let k = 0; k < 8 && dopo === prima && r === rumore; k++) { await page.waitForTimeout(120); dopo = await seResta(firma()); }   // con il computer carico l'effetto può tardare
           if (dopo === null) continue;
           if (prima === dopo && r === rumore) muti.push(adesso);
           if (via.length < (TUTTO ? 2 : 1) && (TUTTO || sezione === "home" || !COMUNI.test(comando)) && !page.isClosed() && page.url().includes("/trips/7")) coda.push(...((await seResta(daProvare([...via, comando]))) ?? []));

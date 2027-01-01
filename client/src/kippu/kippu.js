@@ -139,6 +139,7 @@ async function apriFile(f){
   },10000)
  }catch(x){scheda.close();toast(x.message||'Non sono riuscito ad aprirlo. Riprova.')}
 }
+$('.salta')?.addEventListener('click',()=>{const m=$('main');if(m){m.tabIndex=-1;m.focus()}});
 // Un'azione che aspetta il server: se dice di no, mostra il motivo
 const chiediServer=async fn=>{try{return await fn()}catch(x){toast(x.message)}};
 document.addEventListener('click',async e=>{

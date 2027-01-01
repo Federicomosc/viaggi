@@ -154,5 +154,5 @@ function mpVerso(l){
  const v=mpGiornata(mp.giorno).voci.find(v=>v.luogo===l),t=v&&mpTratti(mp.giorno).find(t=>!t.libro&&t.v===v),oggi=mp.giorno===during(),casa=mpCasa();
  const da=mpFresca()&&(oggi||!t)&&distance(mpIo.xy,l.xy)<400?{nome:'dove sei',xy:mpIo.xy,vivo:true}:t?t.da:casa&&casa.l!==l?{nome:casa.b.name,xy:casa.l.xy}:null;
  if(!da||lontano(da.xy,l.xy))return window.open(`https://www.google.com/maps/dir/?api=1&destination=${l.xy}`,'_blank','noopener');
- mpPercorso(da,{nome:l.nome,xy:l.xy},{mezzo:t&&t.da===da?t.mezzo:undefined,entro:!da.vivo&&v?.inizio||0,margine:v?.fissa?10:5,dopo:da.vivo&&v?.inizio||0})
+ mpPercorso(da,{nome:l.nome,xy:l.xy},{mezzo:t&&t.da===da?t.mezzo:undefined,entro:!da.vivo&&v?.inizio||0,margine:anticipo(v?.fissa),dopo:da.vivo&&v?.inizio||0})
 }

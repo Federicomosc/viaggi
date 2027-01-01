@@ -153,8 +153,7 @@ function mpAdesso(){
   const via=mpMezzo(da.xy,meta.xy,meta.r?.via),s=da.vivo?(mpRottaValida(mpIo.rotta,da,meta,via)?mpIo.rotta.s:null):mpStradaPronta(da.xy,meta.xy,via);
   Object.assign(r,{mezzo:via,strada:s,min:s?s.min:mpStima(via,da.xy,meta.xy),km:s?s.km:distance(da.xy,meta.xy)*1.3,stima:!s,qui:da.vivo&&mpIo.preciso<=100&&distance(da.xy,meta.xy)*1000<90});
   if(meta.inizio){
-   // Con un biglietto a orario si parte con dieci minuti di anticipo, se no cinque
-   r.margine=meta.fissa?10:5;r.parti=meta.inizio-(r.min+(r.qui?0:r.margine))*60000;r.libero=Math.floor((r.parti-ora)/60000);r.ritardo=r.qui?0:Math.ceil((Math.max(ora,viaggia&&corso.fine||0)+r.min*60000-meta.inizio)/60000)   // su un treno si conta da quando arriva
+   r.margine=anticipo(meta.fissa);r.parti=meta.inizio-(r.min+(r.qui?0:r.margine))*60000;r.libero=Math.floor((r.parti-ora)/60000);r.ritardo=r.qui?0:Math.ceil((Math.max(ora,viaggia&&corso.fine||0)+r.min*60000-meta.inizio)/60000)   // su un treno si conta da quando arriva
   }
  }
  return r

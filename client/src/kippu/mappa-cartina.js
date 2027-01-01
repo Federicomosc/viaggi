@@ -306,11 +306,13 @@ function mpSpazio(){
 const mpAnima=ms=>reduced()?0:ms;
 let mpVolo=null;   // dove si sta andando: chi tocca il pannello intanto non deve fermare la cartina a metà strada
 const mpVola=()=>!!mpVolo&&performance.now()<mpVolo.fino;
-function mpVai(xy,zoom,ms=450){
+const MP_SENZA={top:0,right:0,bottom:0,left:0};
+// `margini`: il mappamondo non scorre, gira. Per metterlo nella parte libera si sposta il centro dello schermo, non la cartina
+function mpVai(xy,zoom,ms=450,margini){
  if(!mpMappa||!validXY(xy))return;
  mpVolo={xy,zoom,fino:performance.now()+ms};
  const s=mpSpazio(),tre=mpPreferenze().tre&&!mpCarta.piccola;
- mpMappa.easeTo({center:lngLat(xy),zoom:Math.max(zoom??mpMappa.getZoom(),0),offset:[(s.left-s.right)/2,(s.top-s.bottom)/2],pitch:tre?55:mpMappa.getPitch(),duration:mpAnima(ms),essential:true,easing:t=>1-(1-t)**3})
+ mpMappa.easeTo({center:lngLat(xy),zoom:Math.max(zoom??mpMappa.getZoom(),0),padding:margini||MP_SENZA,offset:margini?[0,0]:[(s.left-s.right)/2,(s.top-s.bottom)/2],pitch:tre?55:mpMappa.getPitch(),duration:mpAnima(ms),essential:true,easing:t=>1-(1-t)**3})
 }
 function mpInquadra(punti,{ms=450,max=15}={}){
  mpVolo={fino:performance.now()+ms};
@@ -319,7 +321,13 @@ function mpInquadra(punti,{ms=450,max=15}={}){
  const b=new maplibregl.LngLatBounds();let prima=p[0][1];
  // Tokyo–San Francisco passa dal Pacifico, non dal giro lungo
  for(const [la,lo] of p){let x=lo;while(x-prima>180)x-=360;while(x-prima<-180)x+=360;prima=x;b.extend([x,la])}
- mpMappa.fitBounds(b,{padding:mpSpazio(),maxZoom:max,duration:mpAnima(ms),linear:true,essential:true,pitch:mpMappa.getPitch(),bearing:mpMappa.getBearing()});return true
+ const o=b.getEast()-b.getWest();
+ // Milano–Osaka su un telefono: lì il mappamondo si vede tutto, e fitBounds finiva sull’Antartide. Si mette al centro il mezzo della rotta, un po’ a nord perché l’arco passa di lì
+ if(o>50){
+  const s=mpSpazio(),{w,h}=mpCarta,lato=Math.max(80,Math.min(w-s.left-s.right,h-s.top-s.bottom)),la=(b.getNorth()+b.getSouth())/2;
+  mpVai([Math.max(-60,Math.min(60,la+Math.min(12,o/12))),(b.getEast()+b.getWest())/2],Math.min(max,Math.log2(lato*Math.PI/512*Math.cos(la*Math.PI/180)/Math.sin(Math.min(90,o/2+12)*Math.PI/180))),ms,s);return true
+ }
+ mpMappa.setPadding(MP_SENZA);mpMappa.fitBounds(b,{padding:mpSpazio(),maxZoom:max,duration:mpAnima(ms),linear:true,essential:true,pitch:mpMappa.getPitch(),bearing:mpMappa.getBearing()});return true
 }
 // Il punto scelto non resta mai sotto il pannello. Se si vede già, la mappa non si muove
 function mpTieniInVista(ms=260){

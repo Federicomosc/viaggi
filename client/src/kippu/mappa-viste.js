@@ -38,11 +38,12 @@ async function mpMostra(){
  if(nuova){mpGesti();mpBordo();mpAltezza(1,{anima:false,insegui:false})}mpDisponi();if(!mpSchede)void mpLeggiSchede().then(()=>mpVesti());
  for(const [sel,x,y] of mp.scorsi||[]){const e=mpPagina.querySelector(sel);e.scrollTop=y;e.scrollLeft=x}mp.scorsi=null;
  mpVive();mpAggiorna(false);
+ const attende=si=>$('.mp-pannello').classList.toggle('attende',si);attende(!!mp.dopo);   // si sta aprendo uno strumento: non si fa vedere, né toccare, quello che c'è sotto
  const div=$('#geo');
- if(!mpMappa||mpCarta.nodo.parentNode!==div){await mpMonta(div);if(nav!=='map')return;if(!mpMappa){const f=mp.dopo;mp.dopo=null;f?.();mp.dopo=null;return}}   // senza cartina il viaggio non si può rivedere: non resta in attesa
+ if(!mpMappa||mpCarta.nodo.parentNode!==div){await mpMonta(div);if(nav!=='map')return;if(!mpMappa){attende(false);const f=mp.dopo;mp.dopo=null;f?.();mp.dopo=null;return}}   // senza cartina il viaggio non si può rivedere: non resta in attesa
  mpAltezza(mp.altezza,{anima:false,insegui:false});
  mpAggiorna();void mpRiprendiPosizione();void mpLeggiPacchi();
- const dopo=mp.dopo;mp.dopo=null;dopo?.()
+ attende(false);const dopo=mp.dopo;mp.dopo=null;dopo?.()
 }
 // La pagina sta per rifarsi: gli elenchi restano al punto in cui erano
 const mpFerma=()=>{if(mpPagina?.isConnected)mp.scorsi=['.mp-corpo','.mp-giorni'].map(s=>{const e=mpPagina.querySelector(s);return [s,e.scrollLeft,e.scrollTop]})};

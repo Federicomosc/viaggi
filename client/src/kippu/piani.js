@@ -8,8 +8,8 @@ function pianiForm(nuovo=!T.piani){
  if(!libera&&nuovo)return show('Troppi piani','<p>Puoi tenerne sei, archivio compreso. Eliminane uno dall’archivio per farne un altro.</p><div class="actions">'+btn('piani','Apri l’archivio','','btn ink')+'</div>');
  submitBox(!nuovo?'I tuoi piani':ora.length>1?'Un terzo piano':'Aggiungi un altro piano',`${nuovo?`<p>Parte uguale a ${p?esc(nomePiano(T.piano)):'quello di adesso'}: poi togli, sposti e aggiungi quello che vuoi.</p>`:''}
  ${k.map((x,i)=>input(!nuovo?['Primo piano','Secondo piano','Terzo piano'][i]:!p&&x==='a'?'Il viaggio di adesso':'Il nuovo piano',x,p?.[x]||'Piano '+x.toUpperCase(),'text','maxlength="30"')).join('')}
- ${info('Tappe, attività e cose da prenotare cambiano solo nel piano che guardi. Prenotazioni fatte, spese, valigia e documenti sono in comune.')}
- ${nuovo?'':`<div class="card">${ora.length>1?row('confronta',dot('Columns','blue'),'Confronta i piani','Giorno per giorno, solo quello che cambia'):''}${ora.length<3?row('nuovopiano',dot('Plus','lilac'),'Aggiungi un altro piano','Parte uguale a '+nomePiano(T.piano)):''}${ora.length>1?row('tienipiano',dot('Check','green'),'Scelgo '+nomePiano(T.piano),ora.length>2?'Gli altri vanno in archivio':'L’altro va in archivio'):''}</div>${archivioHTML()}`}`,v=>{
+ ${nuovo?'':`<div class="card">${ora.length>1?row('confronta',dot('Columns','blue'),'Confronta i piani','Giorno per giorno, solo quello che cambia'):''}${ora.length<3?row('nuovopiano',dot('Plus','lilac'),'Aggiungi un altro piano','Parte uguale a '+nomePiano(T.piano)):''}${ora.length>1?row('tienipiano',dot('Check','green'),'Scelgo '+nomePiano(T.piano),ora.length>2?'Gli altri vanno in archivio':'L’altro va in archivio'):''}</div>${archivioHTML()}`}
+ ${info('Tappe, attività e cose da prenotare cambiano solo nel piano che guardi. Prenotazioni fatte, spese, valigia e documenti sono in comune.')}`,v=>{
   const nomi={...p,...Object.fromEntries(k.map(x=>[x,v[x].trim()]))};
   if(k.some(x=>!nomi[x]))return err('Dai un nome a ogni piano.');
   if(nuovo){K.creaPiani(T,nomi);annulli=[]}else T.piani=nomi;

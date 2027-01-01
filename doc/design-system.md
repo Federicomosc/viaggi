@@ -10,10 +10,10 @@ Kippu in giapponese vuol dire biglietto. Dal mondo dei treni prendiamo quello ch
 - **La linea è la giornata.** Le cose da fare sono fermate su una linea. Il colore è quello della città, lo stesso del calendario e della mappa. La notte è il capolinea.
 - **Lo strappo separa.** Un biglietto ha una parte da leggere e una da staccare, dove stanno codice e stato.
 
-## Cinque regole
+## Sei regole
 
 1. Un solo segno per «scelto»: il biglietto arancio (`--selected`).
-2. Un solo comando arancio per pagina (`--action`). Gli altri comandi sono neri (`btn ink`) o chiari (`btn subtle`).
+2. Un solo comando arancio per pagina (`--action`). Sul telefono è il + nella barra (`piu()` in base.js, che cambia con `AGGIUNGI`): non va ripetuto nella pagina. Gli altri comandi sono neri (`btn ink`) o chiari (`btn subtle`).
 3. I riquadri solo per gli oggetti veri: biglietti, moduli, schede con foto. Gli elenchi stanno sulla pagina.
 4. Le ore come su un tabellone: in colonna, con le cifre tutte larghe uguali (`tabular-nums`). In grassetto nel Programma, dove si cercano; normali sui biglietti, dove contano prima le sigle.
 5. Il rosso (`--error-text`) solo per errori ed eliminazioni.
@@ -89,7 +89,8 @@ Due caratteri: **Kippu** (Gabarito Black) per titoli, sigle e numeri grandi, **D
 | Stato | Come si vede |
 |---|---|
 | passaggio del mouse | fondo `--faint`, o titolo sottolineato nelle righe |
-| premuto | la riga si schiarisce dopo 100 ms, così non lampeggia mentre scorri |
+| premuto | la riga si schiarisce dopo 60 ms, così non lampeggia mentre scorri |
+| usato | un biglietto già passato perde il tagliando (`.coupon.usato`) |
 | tastiera | contorno `--focus` di 3 px |
 | scelto | biglietto arancio |
 | spento | opacità ridotta, niente cursore |
@@ -111,9 +112,10 @@ Illustrazioni a stampa piatta: niente contorni neri, niente sfumature, inchiostr
 
 ## Aggiungere una pagina
 
-1. Titolo con `.pagehead`, un comando arancio a destra.
-2. Per scegliere fra due o tre viste usa `.modebar`, per filtrare usa `.typeTab`. La selezione arriva da sola.
-3. Per un elenco usa `row()`. Niente riquadro se non è un oggetto vero.
-4. Colori e misure solo con i nomi qui sopra.
-5. Il comando che salva resta in vista: nei moduli lunghi la barra in fondo è fissa, anche sul computer.
-6. Provala a 320 px e nel tema scuro, poi lancia `npm run test:browser`.
+1. Titolo con `.pagehead`. Sul computer un comando arancio a destra; sul telefono ci pensa il + della barra.
+2. Il file giusto: `base.js` (basi), `biglietti.js`, `programma.js`, `spese.js`, `moduli.js`, `carte.js`, `piani.js`, `kippu.js` (azioni e avvio). Condividono lo stesso spazio: un nome nuovo non deve esistere già.
+3. Per scegliere fra due o tre viste usa `.modebar`, per filtrare usa `.typeTab`. La selezione arriva da sola.
+4. Per un elenco usa `row()`. Niente riquadro se non è un oggetto vero.
+5. Colori e misure solo con i nomi qui sopra.
+6. Il comando che salva resta in vista: nei moduli lunghi la barra in fondo è fissa, anche sul computer.
+7. Provala a 320 px e nel tema scuro, poi lancia `npm run test:browser`.
