@@ -26,6 +26,7 @@ test("dopo una sola visita si apre senza rete, coi biglietti mai aperti", async 
   await expect(page.locator("#offline")).toContainText("Offline · dati");
   await page.locator('[data-do="ticket:20"]').first().click();
   await expect(page.locator('dialog [data-copia="80"]')).toContainText("Disponibile senza rete");
+  await page.waitForTimeout(450);   // «Apri biglietto» cade dove si è appena toccato: prima di 400 ms varrebbe come doppio tocco (kippu.js)
   const [scheda] = await Promise.all([page.waitForEvent("popup"), page.locator('dialog [data-do^="getfile"]').first().click()]);
   await expect.poll(() => scheda.url()).toMatch(/^blob:/);
   // D: anche riaprendo da capo sulla Home, il titolo è a un tocco
@@ -92,7 +93,7 @@ test("il file arriva ma il telefono non ha spazio: niente segno verde", async ({
   await expect(page.locator(".stage")).toBeVisible();
   await page.evaluate(() => (0, eval)("prontoUI()"));
   await page.locator('dialog [data-do="preparatutto"]').click();
-  await expect(page.locator('dialog [data-copia="80"]')).toContainText("Spazio insufficiente");
+  await expect(page.locator('dialog [data-copia="80"]')).toContainText("Spazio finito");
   await expect(page.locator("dialog")).toContainText("0 su 1");
 });
 

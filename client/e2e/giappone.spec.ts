@@ -85,7 +85,7 @@ test("due persone, lo stesso campo: si sceglie quale tenere", async ({ page }) =
   expect(finto.rete).toBe(true);
 });
 
-test("anche sul computer, dove non c'è Altro, si arriva alle emergenze", async ({ page }) => {
+test("anche sul computer, dove non c'è Altro, si arriva a emergenze, senza rete, calendario e ricordi", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await serverFinto(page);
   await page.goto("/trips/7/panoramica");
@@ -95,9 +95,14 @@ test("anche sul computer, dove non c'è Altro, si arriva alle emergenze", async 
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 960, height: 720 });
   await expect(page.getByRole("button", { name: "Emergenze" })).toBeVisible();
+  await page.evaluate("settings('viaggio')");
+  for (const c of ["pronto", "calendario", "mpstrumento:ricordi"]) await expect(page.locator(`dialog [data-do="${c}"]`)).toBeVisible();
+  await page.keyboard.press("Escape");
   // sul telefono sta in Altro: qui sopra non c'è posto
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('.utility [data-do="emergenze"]')).toBeHidden();
+  await page.evaluate("settings('viaggio')");
+  await expect(page.locator('dialog [data-do="calendario"]')).toBeHidden();   // qui è già in Altro: niente doppioni
 });
 
 test("le note su più righe restano su più righe", async ({ page }) => {

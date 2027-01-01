@@ -1,5 +1,5 @@
 // Due versioni compilate dell'app, un gesto alla volta e a turno, nello stesso Chrome: stessi dati, stesso orologio, processore rallentato 4 volte.
-//   ../server/node_modules/.bin/tsx strumenti/confronto.ts http://localhost:5196 http://localhost:5192 normale|grande [ripetizioni]
+//   ../server/node_modules/.bin/tsx strumenti/confronto.ts http://localhost:5196 http://localhost:5192 normale|grande [ripetizioni] [ripetizioni degli scorrimenti, 0 = niente]
 // Tocchi, tre tempi diversi:
 //  - lavoroSincrono: quanto dura el.click(), cioè il JavaScript del tocco. NON è il tempo per aprire una pagina
 //  - rispostaApprossimata: dal tocco a due requestAnimationFrame dopo. Stima quando si vede qualcosa di nuovo, non lo misura
@@ -11,7 +11,7 @@ import { writeFileSync } from "node:fs";
 import { chromium, type Page } from "@playwright/test";
 import { serverFinto, viaggioPieno } from "../e2e/finto.ts";
 
-const [prima, dopo, misura, quante = "24"] = process.argv.slice(2), RISCALDA = 4;
+const [prima, dopo, misura, quante = "24", quanteScorse = quante] = process.argv.slice(2), RISCALDA = 4;
 const basi = { prima, dopo };
 for (const b of Object.values(basi)) if (new URL(b).hostname !== "localhost") throw new Error("Solo su localhost");
 const viaggio = misura === "grande" ? viaggioPieno(90, 250, 1000) : viaggioPieno(20, 25, 80);
@@ -138,7 +138,7 @@ async function scorri(page: (typeof dita)["prima"], [, passi, chi, righe]: (type
   await page.evaluate(() => new Promise<void>((ok) => { let n = 6; const p = () => (n-- ? requestAnimationFrame(p) : ok()); p(); }));
   return { ...(await page.evaluate(() => (window as unknown as { corsa: { ferma: () => object } }).corsa.ferma())) as Omit<Scorsa, "disponibile">, disponibile: quanto };
 }
-for (let i = 0; i < RISCALDA + Number(quante); i++) for (const v of i % 2 ? (["dopo", "prima"] as const) : (["prima", "dopo"] as const)) {
+for (let i = 0; i < (Number(quanteScorse) && RISCALDA + Number(quanteScorse)); i++) for (const v of i % 2 ? (["dopo", "prima"] as const) : (["prima", "dopo"] as const)) {
   await dita[v].bringToFront();
   for (const p of POSTI) { const s = await scorri(dita[v], p); if (i >= RISCALDA) ((scorse[p[0]] ??= { prima: [], dopo: [] })[v]).push(s); }
 }

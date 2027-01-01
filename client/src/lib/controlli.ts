@@ -25,11 +25,21 @@ export function fuoriPosto(tappe: any[], libri: any[], note: any[] = tappe): { b
 export function accavallate(attivita: any[], libri: any[], fuso: (giorno: string, ora: string) => string): [any, any][] {
   const viaggi = libri.filter((b) => ["flight", "train", "bus"].includes(b.type) && b.dep && b.arr)
     .map((b) => ({ x: b, da: istante(b.date, b.dep, b.zone), a: istante(b.end, b.arr, b.toZone) })).filter((v) => v.a > v.da).sort((p, q) => p.da - q.da);
-  const giorni = new Set(viaggi.flatMap((v) => [v.x.date, v.x.end]));   // il fuso costa: si chiede solo nei giorni di viaggio
-  const visite = attivita.filter((a) => a.time && giorni.has(a.date) && a.kind !== "ride").map((a) => {
-    const z = fuso(a.date, a.time), da = istante(a.date, a.time, z);
-    return { x: a, da, a: a.until > a.time ? istante(a.date, a.until, z) : da + 1 };
-  });
   const insieme = (p: { da: number; a: number }, q: { da: number; a: number }) => p.da < q.a && q.da < p.a;
-  return viaggi.flatMap((v, i) => [...viaggi.slice(i + 1), ...visite].filter((q) => insieme(v, q)).map((q) => [v.x, q.x] as [any, any]));
+  const perGiorno = new Map<string, typeof viaggi>();
+  for (const v of viaggi) for (const g of new Set([v.x.date, v.x.end])) perGiorno.set(g, [...(perGiorno.get(g) ?? []), v]);
+  // Il fuso costa: si chiede solo per le visite che possono cadere durante un viaggio. In giornata e nello stesso fuso bastano le ore scritte
+  const puo = (v: any, a: any) => v.date !== v.end || v.zone !== v.toZone || (a.time < v.arr && (a.time >= v.dep || a.until > v.dep));
+  const visite = new Map<any, any[]>();
+  for (const a of attivita) {
+    const vicini = a.time && a.kind !== "ride" ? (perGiorno.get(a.date) ?? []).filter((v) => puo(v.x, a)) : [];
+    if (!vicini.length) continue;
+    const z = fuso(a.date, a.time), da = istante(a.date, a.time, z), q = { da, a: a.until > a.time ? istante(a.date, a.until, z) : da + 1 };
+    for (const v of vicini) if (insieme(v, q)) visite.set(v, [...(visite.get(v) ?? []), a]);
+  }
+  return viaggi.flatMap((v, i) => {
+    const altri = [];
+    for (let k = i + 1; k < viaggi.length && viaggi[k].da < v.a; k++) if (insieme(v, viaggi[k])) altri.push(viaggi[k].x);   // sono in ordine di partenza
+    return [...altri, ...(visite.get(v) ?? [])].map((y) => [v.x, y] as [any, any]);
+  });
 }
