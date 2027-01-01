@@ -103,7 +103,9 @@ const mpMancata=e=>{const c=e.closest('.mp-cima')?.nextElementSibling;if(c?.matc
 const mpGuaste=new Map(),mpGuasta=url=>Date.now()-mpGuaste.get(url)<60e3;   // non arrivata: si riprova dopo un minuto, o appena torna la rete
 window.addEventListener('online',()=>{mpGuaste.clear();mpVesti();if(typeof mpFai!=='undefined'&&nav==='map'&&mp.vista==='esplora'){if(mp.cerca?.errore)void mpFai('mpricerca');else if(mp.sugg?.errore){mp.sugg=null;mpAggiorna()}}});
 // Il posto della foto: la misura c'è già da prima, e sotto c'è sempre l'icona
-const mpPosto=(l,forma='',ic='')=>`<span class="mp-f ${forma}" data-f="${esc(l.id)}">${ico(ic||mpIconaDi(l),forma==='copertina'?30:18)}</span>`;
+const mpPosto=(l,forma='',ic='')=>`<span class="mp-f ${forma}" data-f="${esc(l.id)}">${mpCittaPronta(l)||ico(ic||mpIconaDi(l),forma==='copertina'?30:20)}</span>`;
+// Delle città più note la foto è già nell'app: si vede subito, e quella di Wikipedia la copre quando arriva
+const mpCittaPronta=l=>{const i=l.tipo==='citta'&&mpRisparmio()!=='mai'?cities.indexOf(l.nome):-1;return i<0?'':photo(i)};
 const mpIconaDi=l=>l.tipo==='citta'?'Building2':l.icona||(l.tipo==='idea'?MP_CATEGORIE[mpCatIdea(l.idee[0])][1]:l.attivita?.length&&l.tipo==='attivita'?acts[l.attivita[0].kind]?.[0]:'')||MP_ICONE[l.tipo]||'MapPin';
 let mpOcchio=null;
 function mpVesti(dove=mpPagina){

@@ -94,7 +94,7 @@ test("Una foto arrivata in ritardo non sostituisce quella di un altro documento"
   await js(page, `T.docs=['prima','seconda'].map(id=>({id,name:id,filename:id+'.png',tipo:'image/png',cat:'id',holder:0,priv:true}));
     K.file=f=>new Promise(r=>{window[f.id]=r});documentDetail(T.docs[0]);documentDetail(T.docs[1]);
     window.prima(new Blob(['non è una foto']))`);
-  await expect(page.locator("#docpreview")).toContainText("Caricamento anteprima");
+  await expect(page.locator("#docpreview")).toContainText("Apro l’anteprima");
   await expect(page.locator("#docpreview img")).toHaveCount(0);
   await js(page, `window.seconda(new Blob(['file danneggiato']))`);
   await expect(page.locator("#docpreview")).toHaveText("Anteprima non disponibile.");

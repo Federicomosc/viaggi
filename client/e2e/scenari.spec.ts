@@ -110,12 +110,14 @@ test("«Prenotato» toccato per sbaglio: si annulla, e l'altro biglietto cambiat
   await js(page, "go('book')");
   const [a, b] = await js(page, "T.books.slice(0,2).map(b=>b.id)") as string[], stato = () => js(page, "T.books.slice(0,2).map(b=>isBooked(b)).join()"), prima = (await stato() as string).split(",");
   const gira = (s: string) => String(s !== "true");
-  await page.locator(`[data-do="bookstate:${a}"]`).click();
+  const cambia = async (id: string) => { await page.locator(`#bookresults [data-do="ticket:${id}"]`).click(); await page.locator(`dialog [data-do="bookstate:${id}"]`).click(); };
+  await cambia(a);
   expect(await stato()).toBe([gira(prima[0]), prima[1]].join());
   await expect(page.locator("#annulla")).toContainText(prima[0] === "true" ? "da prenotare" : "prenotato");
   await page.locator("#annulla .recover").click();
   expect(await stato()).toBe(prima.join());
-  await page.locator(`[data-do="bookstate:${b}"]`).click();
+  await js(page, "modal.close()");
+  await cambia(b);
   expect(await stato()).toBe([prima[0], gira(prima[1])].join());
 });
 

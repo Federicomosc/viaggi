@@ -190,7 +190,8 @@ test("comprato in un piano: di base vale per tutti, e la copia da prenotare spar
   await apri(page, "prenotazioni");
   await js(page, "K.creaPiani(T,{a:'Sole',b:'Pioggia'});T.books.push({id:'x1',type:'other',name:'Acquario',date:'2027-07-17',end:'2027-07-17',dep:'10:00',arr:'',b:'Osaka',booked:false,files:[]});K.salva(T);render()");
   expect(await js(page, "get('books','x1').piano")).toBe("b");
-  await page.locator('#bookresults [data-do="bookstate:x1"]').click();
+  await page.locator('#bookresults [data-do="ticket:x1"]').click();
+  await page.locator('dialog [data-do="bookstate:x1"]').click();
   await expect(page.locator("dialog")).toContainText("Vale per tutti i piani?");
   await page.getByRole("button", { name: "In tutti i piani" }).click();
   expect(await js(page, "[get('books','x1').piano===undefined,isBooked(get('books','x1'))].join()")).toBe("true,true");

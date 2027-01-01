@@ -154,19 +154,19 @@ const ideeServono=()=>T.end>=oggiQui();
 const guCitta=()=>(guMeta.voci||[]).filter(v=>v.tipo==='citta');
 // Dove cercare le attività: nelle tappe o, se non ce ne sono ancora, nelle città consigliate
 const guTappe=()=>T.stops.length?T.stops:guCitta().length?guCitta().slice(0,8).map((v,i)=>({id:'g'+i,city:v.nome,titolo:v.titolo||v.nome,xy:v.xy})):guMeta.meta?[{id:'g0',city:senzaPaese(guMeta.meta),titolo:guMeta.meta}]:[];
-const guTappaOra=()=>{const l=guTappe();return l.find(s=>s.id===guTappa)||l.find(s=>s===cityAt(during()))||l[0]};
+const guTappaOra=()=>{const l=guTappe(),qui=cityAt(during());return l.find(s=>s.id===guTappa)||l.find(s=>s===qui)||l[0]};
 // Cambia solo quello che c'è dentro: gli scorrimenti e il bottone scelto con la tastiera restano dov'erano
 function guRifai(box,html){
  const strisce=()=>[...box.querySelectorAll('.vl-striscia,.id-schede')],prima=strisce().map(x=>x.scrollLeft),scelto=box.contains(document.activeElement)&&document.activeElement.dataset.do;
  box.innerHTML=html;strisce().forEach((x,i)=>{x.scrollLeft=prima[i]||0});
  if(scelto)[...box.querySelectorAll('[data-do]')].find(x=>x.dataset.do===scelto)?.focus({preventScroll:true})
 }
-const ridisegnaIdee=()=>{
+const ridisegnaIdee=()=>disegnando(()=>{
  if(nav!=='home')return;
  const altre=$('#altre'),idee=$('#idee');
  if(altre)guRifai(altre,altreUI());
  if(idee)guRifai(idee,ideeUI());else guMostra()
-};
+});
 async function cercaIdee(){
  if(!ideeServono())return;
  const tappe=T.stops.length>0,k=[T.id,T.resolved['val-meta']||T.name,tappe].join('|');
@@ -241,7 +241,7 @@ function ideeUI(){
  const A=`<section class="routeblock"><div class="shead"><h2>${meta?'Dove andare: '+esc(meta):'Idee per il viaggio'}</h2><div class="inline">${btn('ideameta',meta?'Cambia meta':'Scegli la meta','Pencil','textbtn')}${guFrecce(citta)}</div></div>${
   !guMeta.stato||guMeta.stato==='cerco'?guAttesaUI:citta.length?`<div class="vl-striscia">${citta.map(v=>guCarta(v,'c','MapPinned','Aggiungi tappa')).join('')}</div>`:
   guMeta.stato==='errore'?guVuoto(errore,riprova):meta?guVuoto('Hai già aggiunto tutte le città della guida.'):guVuoto('Dimmi dove vai e ti consiglio città e attività.',btn('ideameta','Scegli la meta','MapPinned','btn ink'))}</section>`;
- const B=!s?'':`<section class="routeblock">${sectionHead('Idee città per città')}${tappe.length>1?`<div class="id-schede" role="group" aria-label="In quale città?">${tappe.map(x=>click('ideatappa:'+x.id,esc(x.city),x.id===s.id?'on':'','aria-pressed="'+(x.id===s.id)+'"')).join('')}</div>`:''}<div class="cittaIdee card">${guCittaUI()}</div></section>`;
+ const B=!s?'':`<section class="routeblock">${sectionHead('Idee città per città')}${tappe.length>1?`<div class="id-schede" role="group" aria-label="In quale città?">${tappe.map(x=>click('ideatappa:'+x.id,esc(x.city),x.id===s.id?'on':'','aria-pressed="'+(x.id===s.id)+'"')).join('')}</div>`:''}<div class="cittaIdee">${guCittaUI()}</div></section>`;
  return A+B+(citta.length||guVociPosti().length?GUFONTE:'')
 }
 // Le altre città, sotto quelle del viaggio: prima le più vicine al percorso

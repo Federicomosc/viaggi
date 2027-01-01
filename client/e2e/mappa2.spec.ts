@@ -47,8 +47,10 @@ test.describe("telefono", () => {
 
   test("senza una foto sicura resta l'icona", async ({ page }) => {
     await apri(page, { foto: false });
-    await expect(page.locator(".mp-corpo .mp-f svg").first()).toBeVisible();
+    await expect(page.locator(".mp-corpo .mp-f .photo").first()).toBeVisible();   // Osaka è già nell'app
     expect(await page.locator(".mp-f img").count()).toBe(0);
+    await js(page, "document.querySelector('.mp-f .photo').closest('.mp-f').outerHTML=mpPosto({id:'x',tipo:'citta',nome:'Sapporo'})");
+    await expect(page.locator(".mp-corpo .mp-f svg").first()).toBeVisible();   // le altre hanno l'icona
   });
 
   test("una foto rotta torna icona; con «Mai» non se ne chiede nessuna", async ({ page: g }) => {
@@ -58,7 +60,7 @@ test.describe("telefono", () => {
     await apri(g);
     await g.waitForTimeout(500);
     expect(await g.locator(".mp-corpo .mp-f img").count()).toBe(0);
-    await expect(g.locator(".mp-corpo .mp-f svg").first()).toBeVisible();
+    await expect(g.locator(".mp-corpo .mp-f .photo").first()).toBeVisible();
     expect(chieste.length).toBeGreaterThan(0);
     await js(g, "mpPreferisci({foto:'mai'})"); await g.reload();
     await expect.poll(() => js(g, "typeof mpMappa!=='undefined'&&!!mpMappa&&mpMappa.loaded()"), { timeout: 15_000 }).toBe(true);

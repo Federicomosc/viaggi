@@ -24,7 +24,7 @@ test("Dopo una modifica la miniatura mostra il nome nuovo. Aprire la mappa stacc
     return page.evaluate("mpTocchi.length");
   };
   const daProgramma = await apri();
-  await page.locator('.sidebar [data-do="go:home"]').click();
+  await page.locator('.sidebar .navitem[data-do="go:home"]').click();
   expect(await apri()).toBe(daProgramma);
 });
 

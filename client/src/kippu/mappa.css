@@ -467,3 +467,6 @@
 
 .mp-giorni:not(:empty)+.mp-testa h2{font:400 var(--f3)/1.3 Kippu,DM,sans-serif;letter-spacing:-.015em}
 .mp-azioni .icon.ink[data-do="places"],.mp-azioni .icon.ink[data-do^="new"]{background:var(--action);border-radius:var(--r3);color:var(--on-action)}
+
+.mp-f>.photo{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
+.mp-adesso .mp-nota{margin-top:8px;padding:0;border:0;background:none}

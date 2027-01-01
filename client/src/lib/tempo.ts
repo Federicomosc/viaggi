@@ -80,8 +80,8 @@ export function doveSei(T: Viaggio, ora: number, aiuti: Aiuti): Dove {
 // Il fuso di un'ora scritta nel programma ("il 7 aprile alle 09:00"): quello del posto dove sei a quell'ora
 export function fusoAlle(T: Viaggio, giorno: string, ora: string, aiuti: Aiuti): string {
   const punti = spostamenti(T, aiuti);
-  const primo = () => mezzi(T).sort((a, b) => (a.date + a.dep).localeCompare(b.date + b.dep))[0];   // serve solo prima di partire
-  return punti.findLast((p) => p.dal <= giorno + (ora || "23:59"))?.zona ?? primo()?.zone ?? punti[0]?.zona ?? aiuti.telefono;
+  const quando = giorno + (ora || "23:59"), primo = () => mezzi(T).reduce((a, b) => (a && a.date + a.dep <= b.date + b.dep ? a : b), undefined);   // serve solo prima di partire
+  return punti.findLast((p) => p.dal <= quando)?.zona ?? primo()?.zone ?? punti[0]?.zona ?? aiuti.telefono;
 }
 
 export type Evento = { id: string; inizio: number; fine: number; mezzo?: boolean; finestra?: boolean };

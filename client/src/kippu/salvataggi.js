@@ -64,6 +64,8 @@ async function riprendiCreazione(codice){
  }
 }
 
+// Con una finestra aperta tutto il resto è fermo: la riga ci entra dentro, sopra il contenuto, e quando si chiude torna nella pagina
+const posaAnnulli=(box=$('#annulla'))=>{if(!box)return;(modal.open?modal:document.body).append(box);if(box.dataset.chiavi)box.showPopover?.()};
 // ---- «Annulla»: una riga per ogni cosa tolta, sopra la barra. Un altro avviso non la copre, e per i biglietti resta anche se riapri l'app
 const PER_ANNULLARE=8000;
 let annulli=[],annullaTimer;
@@ -71,7 +73,7 @@ function conAnnulla(k,testo,fai,fino=Date.now()+PER_ANNULLARE){annulli=[...annul
 function mostraAnnulli(){
  annulli=annulli.filter(a=>a.fino>Date.now());clearTimeout(annullaTimer);
  const box=$('#annulla'),qui=annulli.filter(a=>a.tid===T.id),chiavi=qui.map(a=>a.k).join();
- if(box&&box.dataset.chiavi!==chiavi){box.dataset.chiavi=chiavi;box.innerHTML=qui.map(a=>`<div><span>${esc(a.testo)}</span>${click('annulla:'+a.k,'Annulla','recover','aria-label="Annulla: '+esc(a.testo)+'"')}</div>`).join('')}
+ if(box&&box.dataset.chiavi!==chiavi){box.dataset.chiavi=chiavi;box.innerHTML=qui.map(a=>`<div><span>${esc(a.testo)}</span>${click('annulla:'+a.k,'Annulla','recover','aria-label="Annulla: '+esc(a.testo)+'"')}</div>`).join('');if(chiavi)posaAnnulli(box);else if(box.matches(':popover-open'))box.hidePopover()}
  if(annulli.length)annullaTimer=setTimeout(mostraAnnulli,Math.min(...annulli.map(a=>a.fino))-Date.now()+20)
 }
 function annulla(k){
@@ -154,8 +156,8 @@ async function segnaOffline(){
 async function prontoUI(){
  const titoli=titoliViaggio(),docs=T.docs.map(f=>({f}));
  show('Pronto senza rete',`<p id="prontoDati" role="status">Controllo le copie…</p><div id="prontoVoci" class="copie"></div>${titoli.length?`<h3 id="prontoTitoli">I tuoi biglietti</h3>`:'<p>Non hai ancora allegato file ai biglietti.</p>'}<div id="copieTitoli" class="copie">${titoli.map(v=>rigaCopia(v)).join('')}</div>${docs.length?'<h3>Documenti</h3><small>Questi non si scaricano da soli: scegli tu quali tenere su questo dispositivo.</small><div class="copie">'+docs.map(v=>rigaCopia(v)).join('')+'</div>':''}
- ${info('Le copie servono quando non c’è rete. La mappa di riserva ha i contorni e le tue tappe: per avere anche le strade, scarica le città da Altro → «Mappa senza rete». Il browser può comunque cancellarle se manca spazio: ricontrolla prima di partire. Un biglietto che la compagnia vuole nella sua app resta solo lì.')}
- <div class="actions">${btn('preparatutto','Prepara senza rete','Download','btn redbtn')}</div>`);
+ ${info('Le copie servono quando non c’è rete. La mappa di riserva ha i contorni e le tue tappe: per avere anche le strade, scarica le città qui sotto. Il browser può comunque cancellarle se manca spazio: ricontrolla prima di partire. Un biglietto che la compagnia vuole nella sua app resta solo lì.')}
+ ${T.stops.length?row('mpstrumento:scarica',dot('Map','blue'),'Mappa delle città','Anche le strade, città per città'):''}<div class="actions">${btn('preparatutto','Prepara senza rete','Download','btn redbtn')}</div>`);
  await segnaOffline();disegnaDati(await K.prontezza(T))
 }
 // Che cosa serve per riaprire l'app su questo viaggio, voce per voce. La mappa è un di più: se manca lo si dice, ma il resto è pronto lo stesso

@@ -6,7 +6,6 @@ const mpCopertina=(l,cls='')=>`<figure class="mp-copertina ${cls}">${click('mpga
 const mpCarta1=(l,sotto,a='mpscegli:'+l.id)=>click(a,mpPosto(l,'larga')+`<b>${esc(l.nome)}</b><small>${sotto}</small>`,'mp-schedina');
 const mpNastro=html=>`<div class="mp-fila mp-nastro">${html}</div>`;
 const mpPeriodo=(a,b)=>a.slice(0,7)===b.slice(0,7)&&a!==b?Number(a.slice(-2))+'–'+fmt(b,{day:'numeric',month:'short'}):short(a)+(a===b?'':' – '+short(b));
-const mpDataLunga=d=>cap(fmt(d,{weekday:'long',day:'numeric',month:'long'}));
 // Il filo tra due città: come ci si va, quanto dura, quanto è lungo
 const mpFilo=c=>{
  const [i,n]=MP_MEZZI[c.tipo],s=c.tipo==='auto'&&mpStradaPronta(c.da.xy,c.a.xy,'Auto o taxi'),min=c.min||s?.min;
@@ -21,7 +20,7 @@ const MP_PEZZI={
   const usati=new Set(),verso=c=>{const l=col.filter(x=>!usati.has(x.k)&&(x.s===c.s||x.b&&x.b.end>=c.s.start&&x.b.end<=(T.stops[c.n+1]?.start||T.end)&&clean(x.b.b)===clean(c.s.city)||x.b&&c.xy&&x.b.end===c.s.start&&distance(x.a.xy,c.xy)<60));l.forEach(x=>usati.add(x.k));return l.map(mpFilo).join('')};
   const righe=citta.map(c=>verso(c)+mpRigaCitta(c)).join('');
   const resto=col.filter(c=>!usati.has(c.k)).map(mpFilo).join('');
-  return {testa,corpo:(guai.length?mpPill('mpguai','CircleAlert',mpPlurale(guai.length,'cosa da sistemare','cose da sistemare')+ico('ChevronRight',15)):'')+
+  return {testa,corpo:(guai.length?mpPill('mpguai','CircleAlert',mpPlurale(guai.length,'cosa da controllare','cose da controllare')+ico('ChevronRight',15)):'')+
    '<div class="mp-elenco linea">'+righe+resto+'</div>'+
    (col.some(c=>['treno','traghetto','boh','volo'].includes(c.tipo))?'<small class="mp-piccolo">Le linee curve e sottili uniscono due posti: non sono il percorso vero.</small>':'')}
  },

@@ -176,9 +176,9 @@ bookFilter='all'
 T.books[0].booked=false
 assert.ok(tasks().some(q=>q.kind==='pending'))
 assert.ok(!homeStack().includes("KPP2JP"))
-assert.ok(/role="switch" aria-checked="false"/.test(ticket(T.books[0])))   // il nome resta lo stesso, cambia solo lo stato
+assert.ok(/role="switch" aria-checked="false"/.test(ticket(T.books[0],true))); assert.ok(!/role="switch"/.test(ticket(T.books[0])),"nell'elenco lo stato si legge e basta")   // il nome resta lo stesso, cambia solo lo stato
 T.books[0].booked=true
-assert.ok(/role="switch" aria-checked="true"/.test(ticket(T.books[0])))
+assert.ok(/role="switch" aria-checked="true"/.test(ticket(T.books[0],true)))
 // 2.3 · Finestre di ricerca, documenti, guida, timbri e calendario
 assert.ok(!homePage().includes('Il viaggio in breve'))
 assert.ok(homePage().indexOf('Guide delle città')<homePage().indexOf('Da sistemare'))

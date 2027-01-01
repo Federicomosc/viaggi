@@ -10,16 +10,18 @@ test.beforeEach(async ({ page }) => {
 
 test("Biglietti, testo e interruttore sono coerenti anche nel dettaglio", async ({ page }) => {
   await page.goto("/trips/7/prenotazioni");
-  const pulsante = page.locator('#bookresults [data-do="bookstate:20"]');
-  await pulsante.press("Space");
-  await expect(pulsante).toHaveAttribute("aria-checked","false");
-  await expect(pulsante).toHaveText("Da prenotare");
-  await expect(pulsante).toBeFocused();
+  const elenco = page.locator('#bookresults [data-coupon="20"] .bookstate');   // nell'elenco si legge e basta
+  expect(await elenco.evaluate((e) => e.tagName)).toBe("SPAN");
   await page.locator('#bookresults [data-do="ticket:20"]').click();
   const dettaglio = page.locator("dialog .bookstate");
+  await dettaglio.press("Space");
+  await expect(dettaglio).toHaveAttribute("aria-checked","false");
+  await expect(dettaglio).toHaveText("Da prenotare");
+  await expect(dettaglio).toBeFocused();
+  await expect(elenco).toHaveText("Da prenotare");
   await dettaglio.click();
   await expect(dettaglio).toHaveText("Prenotato");
-  await expect(pulsante).toHaveText("Prenotato");
+  await expect(elenco).toHaveText("Prenotato");
   await expect(page.locator("#reservedCount")).toContainText("2 su 3");
 });
 

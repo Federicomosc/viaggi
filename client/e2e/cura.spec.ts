@@ -98,13 +98,13 @@ test("la X di «Modifica» riporta al biglietto, e dalla ricerca si torna alla r
 test("tornando in una pagina ritrovi il punto e il filtro; toccando la sua scheda si va in cima", async ({ page }) => {
   await apri(page, "prenotazioni");
   await page.locator('[data-do="bookfilter:train"]').click();
-  await js(page, "scrollTo(0,260)");
+  await js(page, "scrollTo(0,200)");
   await page.locator('.tabs [data-do="go:plan"]').click();
   await page.locator('.tabs [data-do="go:book"]').click();
-  expect(await js(page, "[scrollY,bookFilter]")).toEqual([260, "train"]);
+  expect(await js(page, "[scrollY,bookFilter]")).toEqual([200, "train"]);
   await js(page, "go('money')");
   await page.goBack();
-  await expect.poll(() => js(page, "[nav,scrollY]")).toEqual(["book", 260]);
+  await expect.poll(() => js(page, "[nav,scrollY]")).toEqual(["book", 200]);
   await page.waitForTimeout(420);
   await page.locator('.tabs [data-do="go:book"]').click();
   await expect.poll(() => js(page, "scrollY")).toBe(0);
@@ -112,7 +112,8 @@ test("tornando in una pagina ritrovi il punto e il filtro; toccando la sua sched
 
 test("«Prenotato» resta sullo schermo dopo averlo cambiato", async ({ page }) => {
   await apri(page, "prenotazioni");
-  const stato = page.locator(".bookstate").first();
+  await page.locator('#bookresults [data-do^="ticket:"]').first().click();
+  const stato = page.locator("dialog .bookstate").first();
   await stato.click();
   await page.waitForTimeout(1000);
   expect(await stato.evaluate((e) => [getComputedStyle(e).opacity, e.getBoundingClientRect().width > 80])).toEqual(["1", true]);

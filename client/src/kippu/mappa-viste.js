@@ -11,12 +11,11 @@ const mpSezione=(t,html,extra='')=>html?`<section class="mp-sezione">${t?`<div c
 const mpRiga=(a,prima,nome,sotto,dopo='',cls='')=>click(a,`${prima}<span class="rowtext"><b>${esc(nome)}</b>${sotto?'<small>'+sotto+'</small>':''}</span>${dopo}`,'mp-riga '+cls);
 const mpNumero=(n,cls='')=>`<span class="mp-num ${cls}">${n}</span>`;
 const mpIndietro=(testo='Indietro')=>ib('mpindietro','X',testo,'icon mp-chiudi');
-const mpSiMuove=(el,a,b,ms=220)=>{if(el&&!reduced())el.animate([a,b],{duration:ms,easing:'cubic-bezier(.22,.9,.32,1)'})};
 
 // ---- La pagina: si costruisce una volta e resta viva. Kippu ridisegna tutto a ogni modifica, ma la mappa no
 function mpCostruisci(){
  const p=document.createElement('div');p.className='mp';
- p.innerHTML=`<div class="mp-mappa" id="geo" aria-label="Mappa interattiva"></div>
+ p.innerHTML=`<h1 class="mp-invisibile">Mappa</h1><div class="mp-mappa" id="geo" aria-label="Mappa interattiva"></div>
  <div class="mp-bordo" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Larghezza del pannello" aria-controls="mp-pannello" aria-valuemin="${MP_PAN[0]}" aria-valuemax="${MP_PAN[1]}"></div>${ib('mppannello','ChevronLeft','Nascondi il pannello','icon mp-linguetta',18)}
  <div class="mp-alto">${click('places',ico('Search',19)+'<span>Cerca un posto</span>','mp-cerca')}${ib('mpespandi','Maximize2','Espandi la mappa','icon mp-espandi',19)}<div class="mp-avviso" role="status"></div><p class="mp-invisibile mp-trovati" role="status"></p></div>
  <div class="mp-sopra"><div class="mp-crediti"></div>
@@ -196,6 +195,7 @@ function mpAggiornaGiorni(){
  if(cache.oggi!==oggi||cache.guai.get(mp.giorno)!==guaio){
   cache.guai.set(mp.giorno,guaio);cache.oggi=oggi;cache.html=mpGiorniHTML(oggi,cache.guai)
  }
+ mpPuntini(cache);
  const nuova=mpScrivi(barra,cache.html),prima=barra.querySelector('.on'),ora=barra.querySelector('[data-do="mpgiorno:'+mp.giorno+'"]');
  if(!nuova&&prima===ora)return;
  const era=nuova?null:postoBiglietto(prima);
@@ -203,10 +203,18 @@ function mpAggiornaGiorni(){
  ora?.classList.add('on');ora?.setAttribute('aria-current','date');scivola(era,ora);
  return true
 }
+// I puntini «da controllare» degli altri giorni costano: si contano pochi per volta quando l'app è ferma, e la striscia si riscrive una volta sola
+function mpPuntini(cache){
+ if(cache.conto||days().every(d=>cache.guai.has(d)))return;
+ cache.conto=(window.requestIdleCallback??setTimeout)(()=>{
+  cache.conto=0;if(mpUnaVolta('barraGiorni',()=>cache)!==cache||nav!=='map')return;
+  disegnando(()=>{unaVolta('indiceAgenda',indiceAgenda);const fine=performance.now()+8;for(const d of days()){if(!cache.guai.has(d))cache.guai.set(d,mpSegnali(d).errori.length>0);if(performance.now()>fine)break}});
+  if(!days().every(d=>cache.guai.has(d)))return mpPuntini(cache);
+  cache.html=mpGiorniHTML(cache.oggi,cache.guai);mpAggiornaGiorni()
+ })
+}
 function mpGiorniHTML(oggi,conto){
- if(inDisegno&&conto.size<=1)unaVolta('indiceAgenda',indiceAgenda);
  return days().map(d=>{
-  if(!conto.has(d))conto.set(d,mpSegnali(d).errori.length>0);
   const g=mpGiornata(d),guai=conto.get(d);
   return click('mpgiorno:'+d,`<small>${fmt(d,{weekday:'short'})}</small><b>${Number(d.slice(-2))}</b><i>${guai?'<u class="guaio"></u>':''}</i>`,'mp-giorno'+(d===oggi?' oggi':''),'aria-label="'+esc(long(d)+(d===oggi?', oggi':'')+', '+mpPlurale(g.voci.length,'cosa in programma','cose in programma')+(guai?', da controllare':''))+'"')
  }).join('')

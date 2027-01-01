@@ -240,7 +240,10 @@ const mancanoDi=n=>{const ho=T.pack.map(x=>clean(x.name));return (PRONTI[n]?.[1]
 let listaV='',chiV='tutti';
 // Le cose ancora da rimettere in valigia, a viaggio finito
 const daRiportare=()=>T.pack.filter(x=>doveVa(x)!=='prima'&&!segnoV(x,'r')).length;
-const inRitorno=()=>{const oggi=oggiLi();return oggi>=T.start&&oggi<=plus(T.end,1)};
+const inRitorno=()=>oggiLi()>=T.start;
+// Chi è già pronto sta in fondo, ma si sposta solo riaprendo la pagina: mentre spunti, le righe restano sotto al dito
+let fermeV=null;
+const inFondo=(x,c)=>{fermeV??=new Set(T.pack.filter(x=>pronta(x,c)).map(x=>x.id));return fermeV.has(x.id)};
 const CONTROLLI=['Caricatori rimasti nelle prese','Cassaforte e comodini','Bagno e doccia','Peso della valigia'];
 const DISCONTROLLI=['cavo','passaporto','beauty','borsa'];
 const segnoR=n=>'val-r-'+slugV(n);   // i controlli prima di lasciare l'hotel, che hanno nomi fissi
@@ -293,7 +296,7 @@ function valigiaUI(){
  const manca=diff(oggiLi(),T.start);
  // Dalla valigia spuntano gli ultimi oggetti messi dentro
  const dentro=oggetti.filter(o=>listaV==='ritorno'?fattoR(o.x):pronta(o.x,c)).map(o=>regola(o.x.name)?.g||'borsa');
- const scena=`<section class="vl-scena">${artwork(T)}<div class="vl-testo"><h1>Valigia</h1><p>${manca>0?'Si parte tra '+manca+(manca===1?' giorno':' giorni'):ritorno?'In viaggio':'Viaggio concluso'}</p>${base.length?`<div class="vl-conto"><b>${pronti}</b><span>di ${base.length}<br>${listaV==='prima'?'fatte':listaV==='ritorno'?'a posto':'dentro'}</span></div>`:''}</div>${valigiaDisegnata(quota,[...new Set(dentro)].slice(-6))}</section>`;
+ const scena=`<section class="vl-scena">${artwork(T)}<div class="vl-testo"><h1>Valigia</h1><p>${manca>0?'Si parte tra '+manca+(manca===1?' giorno':' giorni'):during()?'In viaggio':'Viaggio concluso'}</p>${base.length?`<div class="vl-conto"><b>${pronti}</b><span>di ${base.length}<br>${listaV==='prima'?'fatte':listaV==='ritorno'?'a posto':'dentro'}</span></div>`:''}</div>${valigiaDisegnata(quota,[...new Set(dentro)].slice(-6))}</section>`;
  if(!T.pack.length)return scena+`${cieloV()}<section class="vl-vuota"><h2>La preparo io?</h2><p>Conosco date, tappe${meteo.length?', meteo':''} e prenotazioni: metto insieme una prima lista e poi la sistemi tu.</p>${btn('vprepara','Prepara la valigia','Luggage','btn redbtn')}${btn('newpack','Comincio da zero','Plus','btn subtle')}</section>`;
  const schede=[['dentro','Da mettere dentro'],['prima','Prima di partire'],...(ritorno?[['ritorno','Ritorno']]:[])];
  const barra=`<div class="modebar vl-schede" role="group" aria-label="Lista">${schede.map(([k,n])=>click('vlista:'+k,n,k===listaV?'current':'','aria-pressed="'+(k===listaV)+'"')).join('')}</div>`;
@@ -302,16 +305,16 @@ function valigiaUI(){
   const riga=(v,g)=>{const ok=fattoR(v),n=v.name||v,di=v.name&&v.who!=null&&presenti().length>1?'<small>'+esc(who(v.who))+'</small>':'';return `<div class="vl-cosa ${ok?'fatto':''}">${click('vritorno:'+(v.name?v.id:'c:'+slugV(n)),`<span class="vl-dis">${disegno(g)}${ico('Check',18)}</span><span class="vl-nome"><b>${esc(n.replace(/\s*\(.*\)$/,''))}</b>${di}</span>`,'vl-spunta','aria-pressed="'+ok+'"')}</div>`};
   corpo=`<section class="vl-scomparto"><h2>Prima di lasciare l’hotel</h2><div>${CONTROLLI.map((n,i)=>riga(n,DISCONTROLLI[i])).join('')}</div></section><section class="vl-scomparto"><h2>Da riportare a casa</h2>${spunteDubbie()?info('Alcune spunte di prima valevano per più cose con lo stesso nome: ricontrolla quelle doppie.'):''}<div>${oggetti.map(o=>riga(o.x,regola(o.x.name)?.g)).join('')}</div></section>`
  }else{
-  const cons=consigli(c).filter(k=>(k.d==='prima')===(listaV==='prima'));
+  const cons=oggiLi()>T.end?[]:consigli(c).filter(k=>(k.d==='prima')===(listaV==='prima'));
   const cartellini=cons.length?`<section class="vl-consigli"><div class="vl-tit"><h2>Kippu consiglia</h2>${cons.filter(k=>!k.togli).length>1?btn('vtutti','Aggiungi tutti','','textbtn'):''}${cons.length>4?ib('prev','ChevronLeft','Consigli precedenti','icon round',18)+ib('next','ChevronRight','Altri consigli','icon round',18):''}</div><div class="vl-striscia">${cons.map(k=>`<div class="vl-cartellino" data-k="${esc(k.k)}"><span class="vl-dis">${disegno(k.g)}</span>${ib('vno:'+k.k,'X',(k.togli?'La tengo: ':'Non mi serve: ')+k.nome,'icon',15)}<div><b>${esc(k.nome)}</b><small>${esc(k.perche)}</small></div>${click('vsi:'+k.k,k.togli?'Togli':ico('Plus',17)+'Aggiungi','vl-stacca','aria-label="'+(k.togli?'Togli ':'Aggiungi ')+esc(k.nome)+'"')}</div>`).join('')}</div></section>`:'';
   const persone=presenti().length>1?`<div class="vl-persone" role="group" aria-label="Di chi">${[['tutti','Tutti'],...presenti().map(i=>[String(i),who(i)])].map(([k,n])=>click('vchi:'+k,(k==='tutti'?'':avatar(+k,24))+n,k===chiV?'on':'','aria-pressed="'+(k===chiV)+'"')).join('')}</div>`:'';
   corpo=cartellini+persone+(listaV==='prima'?compitiV(compiti.filter(mia),c)+btn('newpack:prima','Aggiungi una cosa da fare','Plus','btn subtle full'):
-   ['mano','stiva'].map(d=>{const l=oggetti.filter(o=>o.d===d&&mia(o.x)).map(o=>o.x).sort((a,b)=>pronta(a,c)-pronta(b,c));return `<section class="vl-scomparto ${d}"><h2>${ico(POSTI[d][0],20)}${POSTI[d][1]}<span>${l.filter(x=>pronta(x,c)).length} di ${l.length}</span></h2><div>${l.map(x=>cosaV(x,c)).join('')}${click('newpack:'+d,ico('Plus',20)+'Aggiungi','vl-nuova')}</div></section>`}).join('')+
+   ['mano','stiva'].map(d=>{const l=oggetti.filter(o=>o.d===d&&mia(o.x)).map(o=>o.x).sort((a,b)=>inFondo(a,c)-inFondo(b,c));return `<section class="vl-scomparto ${d}"><h2>${ico(POSTI[d][0],20)}${POSTI[d][1]}${l.length&&l.every(x=>pronta(x,c))?`<span class="tutto">${ico('Check',16)}${l.length} di ${l.length}</span>`:`<span>${l.filter(x=>pronta(x,c)).length} di ${l.length}</span>`}</h2><div>${l.map(x=>cosaV(x,c)).join('')}${click('newpack:'+d,ico('Plus',20)+'Aggiungi','vl-nuova','aria-label="Aggiungi: '+POSTI[d][1].toLowerCase()+'"')}</div></section>`}).join('')+
    `<section class="vl-pronti"><h2>Aggiungi un gruppo già pronto</h2><div>${Object.entries(PRONTI).map(([n,[g]])=>{const m=mancanoDi(n).length;return click('vkit:'+n,`<span class="vl-dis">${disegno(g)}</span><b>${n}</b><small>${m?m+(m===1?' cosa':' cose'):'Hai già tutto'}</small>`,m?'':'preso',m?'':'disabled')}).join('')}</div></section>`)
  }
  return scena+(listaV==='dentro'?cieloV():'')+barra+corpo
 }
-const bagPage=()=>`<div id="valigia">${valigiaUI()}</div>`;
+const bagPage=()=>{fermeV=null;return `<div id="valigia">${valigiaUI()}</div>`};
 function ridisegnaValigia(){
  const v=$('#valigia');if(!v)return;
  const strisce=[...v.querySelectorAll('.vl-striscia')].map(s=>s.scrollLeft),aperte=v.querySelector('.vl-fatte')?.open;
@@ -333,13 +336,13 @@ function salvaValigia(msg,da){
  if(reduced()||!bag)return;
  const nuova=$('.vl-bagaglio'),b=nuova.getBoundingClientRect();
  const arriva=()=>{
-  nuova.animate([{transform:'none'},{transform:'scale(1.040,.95)'},{transform:'none'}],{duration:260,easing:'ease-out'});
+  nuova.animate([{transform:'none'},{transform:'scale(1.040,.95)'},{transform:'none'}],{duration:160,easing:'ease-out'});
   [...document.querySelectorAll('.vl-adesivi .preso')].slice(prima).forEach(a=>a.animate([{transform:'scale(2.200) rotate(20deg)',opacity:0},{transform:'rotate(var(--g))',opacity:1}],{duration:380,easing:'cubic-bezier(.2,1.500,.4,1)'}))
  };
  if(!copia||b.bottom<70)return;
  copia.classList.add('vl-vola');copia.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;document.body.append(copia);
  const x=b.left+b.width/2-r.left-r.width/2,y=b.top+b.height*.45-r.top-r.height/2;
- copia.animate([{transform:'none'},{transform:`translate(${x*.5}px,${y*.65-50}px) scale(1.150) rotate(-12deg)`,offset:.5},{transform:`translate(${x}px,${y}px) scale(.35) rotate(14deg)`,opacity:.4}],{duration:480,easing:'cubic-bezier(.4,.1,.5,1)'}).onfinish=()=>{copia.remove();arriva()}
+ copia.animate([{transform:'none'},{transform:`translate(${x*.5}px,${y*.65-50}px) scale(1.150) rotate(-12deg)`,offset:.5},{transform:`translate(${x}px,${y}px) scale(.35) rotate(14deg)`,opacity:.4}],{duration:280,easing:'cubic-bezier(.4,.1,.5,1)'}).onfinish=()=>{copia.remove();arriva()}
 }
 function azioneValigia(act,id,el,x_){
  const c=conosco();
